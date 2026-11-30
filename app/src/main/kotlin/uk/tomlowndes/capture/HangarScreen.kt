@@ -94,6 +94,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.LEARN -> Violet
     HangarTool.JOBS -> Teal
     HangarTool.PLAN -> Primary
+    HangarTool.INVENTORY -> Teal
 }
 
 internal val GreenTint = Color(0xFF0D2A1D)

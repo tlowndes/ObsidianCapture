@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 
 /** Inventory (inventory-v1-phone): search by tag number or name, filter by category, add, edit, mark gone. */
 @Composable
-internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () -> Unit = {}) {
+internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () -> Unit = {}, onBack: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val writeLock = remember { Mutex() }
@@ -75,7 +75,10 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("Inventory", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("‹ Hangar") }
+                Text("Inventory", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            }
             TextButton(onClick = { addOpen = true }, enabled = vault != null) { Text("+ Add") }
         }
         OutlinedTextField(
