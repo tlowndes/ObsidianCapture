@@ -215,12 +215,14 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     PEOPLE("people", "People", "👥", "Birthdays and who to say hi to", true),
     LEARN("learn", "Learn", "🧠", "Flashcards that are due", true),
     JOBS("jobs", "Jobs", "💼", "Roles you're applying for", true),
-    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true);
+    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true),
+    /** Tag things you own with a number and find them later (inventory-adder-2026-11-30). */
+    INVENTORY("inventory", "Inventory", "▦", "Tag things with a number, find them by number or name", true);
 
     /** Hangar's group for the tool: Getting out, Finding things, Day to day, or At the desk. */
     val group get() = when (this) {
         TICKET_RAIL, SENSORY -> "At the desk"
-        POCKET_PASS, LAST_SEEN, RETURN_RADAR -> "Finding things"
+        POCKET_PASS, LAST_SEEN, RETURN_RADAR, INVENTORY -> "Finding things"
         COOL_OFF, REFILL, WAITING, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
         BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN -> "Your day"
