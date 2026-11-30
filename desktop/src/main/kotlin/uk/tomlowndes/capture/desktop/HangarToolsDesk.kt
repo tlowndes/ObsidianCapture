@@ -87,6 +87,7 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.SENSORY -> SensoryDesk(state, v)
                 HangarTool.WAITING -> WaitingDesk(state, v)
                 HangarTool.BILLS -> BillsDesk(state, v)
+                HangarTool.INVENTORY -> InventoryDesk(state, v)
                 else -> Sub("${t.title} is on your phone for now.")
             }
         }
