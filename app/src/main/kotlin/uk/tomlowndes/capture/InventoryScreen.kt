@@ -1,9 +1,15 @@
 package uk.tomlowndes.capture
 
 import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,8 +39,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
-/** Inventory (inventory-v1-phone): search by tag number or name, filter by category, add, edit, mark gone. */
+/** Inventory (inventory-v2): search, filter, add with photo and AI identify, edit, mark gone, totals. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () -> Unit = {}, onBack: () -> Unit = {}) {
     val ctx = LocalContext.current
@@ -52,7 +60,7 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
         cats = withContext(Dispatchers.IO) { runCatching { InventoryStore.loadAll(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
     }
 
-    /** Applies [change] to the categories straight away, then writes each touched category once, behind one lock. */
+    /** Applies [change] at once, then writes each category that changed, one write at a time. */
     fun applyChange(change: (List<InvCategory>) -> List<InvCategory>) {
         val uri = vault ?: return
         val before = cats ?: return
@@ -69,6 +77,7 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
     }
 
     val all = cats.orEmpty()
+    val totals = InventoryTotals(all)
     val shown = (if (query.isBlank()) all.flatMap { c -> c.items.filter { !it.gone }.map { c.name to it } }
         else Inventory.search(all, query).map { i -> (all.first { c -> c.items.any { it.no == i.no } }.name) to i })
         .filter { filter == null || it.first == filter }
@@ -81,11 +90,12 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
             }
             TextButton(onClick = { addOpen = true }, enabled = vault != null) { Text("+ Add") }
         }
+        Text(totals, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Search by number, name or place") },
         )
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
             all.forEach { c ->
                 FilterChip(selected = filter == c.name, onClick = { filter = c.name }, label = { Text("${c.name} · ${c.items.count { !it.gone }}") })
@@ -96,7 +106,7 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
                 Column(Modifier.fillMaxWidth().clickable { editing = item }.padding(vertical = 10.dp)) {
                     Text("${Inventory.tag(item.no)}  ${item.name}")
                     Text(
-                        listOf(cat, item.where, "×${item.qty}").filter { it.isNotBlank() }.joinToString(" · "),
+                        listOfNotNull(cat, item.where.ifBlank { null }, "×${item.qty}", item.price?.let { "£%.2f".format(it) }).joinToString(" · "),
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -109,6 +119,7 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
         ItemDialog(
             item = item,
             categories = all.map { it.name },
+            currentCategory = all.firstOrNull { c -> c.items.any { it.no == item.no } }?.name.orEmpty(),
             onDismiss = { editing = null },
             onSave = { updated, toCat ->
                 applyChange { cs ->
@@ -123,21 +134,55 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
 
     if (addOpen) {
         AddDialog(
+            vault = vault,
             categories = all.map { it.name }.ifEmpty { Inventory.STARTER },
+            nextNo = Inventory.nextNo(all),
             onDismiss = { addOpen = false },
-            onAdd = { cat, name, where, qty ->
-                applyChange { cs -> Inventory.add(cs, cat, name, where, qty).first }
+            onAdd = { cat, newCat, name, where, qty, price, bought, warranty, photo ->
+                val chosen = newCat?.takeIf { it.isNotBlank() } ?: cat
+                applyChange { cs ->
+                    val withCat = Inventory.newCategory(cs, chosen)
+                    val no = Inventory.nextNo(all)
+                    val photoPath = photo?.let { "Photos/${Inventory.tag(no)}.jpg" }
+                    val (next, _) = Inventory.add(withCat, chosen, name, where, qty, photo = photoPath, price = price, bought = bought, warrantyUntil = warranty)
+                    if (photo != null) savePhoto(ctx, vault, no, photo)
+                    next
+                }
                 addOpen = false
+                reload++
             },
+            onNewCategory = { name -> applyChange { Inventory.newCategory(it, name) } },
         )
     }
 }
 
+private fun InventoryTotals(cats: List<InvCategory>): String {
+    val t = Inventory.totals(cats, LocalDate.now())
+    val soon = if (t.warrantiesSoon.isEmpty()) "" else " · ${t.warrantiesSoon.size} warranty ending soon"
+    return "${t.items} items · worth £%.0f (${t.priced} priced)".format(t.worth) + soon
+}
+
+/** Writes the photo beside the category files, named by tag, e.g. Photos/0143.jpg. */
+private fun savePhoto(ctx: android.content.Context, vault: Uri?, no: Int, bytes: ByteArray) {
+    val uri = vault ?: return
+    runCatching {
+        val v = appVault(ctx, uri)
+        v.mkdirs(Inventory.PHOTOS)
+        v.writeBytes("${Inventory.PHOTOS}/${Inventory.tag(no)}.jpg", bytes)
+    }
+}
+
 @Composable
-private fun ItemDialog(item: InvItem, categories: List<String>, onDismiss: () -> Unit, onSave: (InvItem, String?) -> Unit, onGone: () -> Unit) {
+private fun ItemDialog(
+    item: InvItem, categories: List<String>, currentCategory: String,
+    onDismiss: () -> Unit, onSave: (InvItem, String?) -> Unit, onGone: () -> Unit,
+) {
     var name by remember { mutableStateOf(item.name) }
     var where by remember { mutableStateOf(item.where) }
     var qty by remember { mutableStateOf(item.qty.toString()) }
+    var price by remember { mutableStateOf(item.price?.let { "%.2f".format(it) }.orEmpty()) }
+    var bought by remember { mutableStateOf(item.bought?.toString().orEmpty()) }
+    var warranty by remember { mutableStateOf(item.warrantyUntil?.toString().orEmpty()) }
     var notes by remember { mutableStateOf(item.notes) }
     var cat by remember { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -148,44 +193,131 @@ private fun ItemDialog(item: InvItem, categories: List<String>, onDismiss: () ->
                 OutlinedTextField(name, { name = it }, label = { Text("Item") }, singleLine = true)
                 OutlinedTextField(where, { where = it }, label = { Text("Where") }, singleLine = true)
                 OutlinedTextField(qty, { qty = it.filter(Char::isDigit) }, label = { Text("Quantity") }, singleLine = true)
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Price (£)") }, singleLine = true)
+                OutlinedTextField(bought, { bought = it }, label = { Text("Bought (yyyy-mm-dd)") }, singleLine = true)
+                OutlinedTextField(warranty, { warranty = it }, label = { Text("Warranty until (yyyy-mm-dd)") }, singleLine = true)
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes") })
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categories.forEach { c -> FilterChip(selected = cat == c, onClick = { cat = if (cat == c) null else c }, label = { Text(c) }) }
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    categories.forEach { c ->
+                        FilterChip(selected = (cat ?: currentCategory) == c, onClick = { cat = c }, label = { Text(c) })
+                    }
                 }
                 TextButton(onClick = onGone) { Text("Mark as gone") }
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(item.copy(name = name.trim(), where = where.trim(), qty = qty.toIntOrNull()?.coerceAtLeast(1) ?: 1, notes = notes.trim()), cat)
+                onSave(
+                    item.copy(
+                        name = name.trim(), where = where.trim(), qty = qty.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                        price = price.toDoubleOrNull(), bought = bought.toDateOrNull(), warrantyUntil = warranty.toDateOrNull(),
+                        notes = notes.trim(),
+                    ),
+                    cat?.takeIf { it != currentCategory },
+                )
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddDialog(categories: List<String>, onDismiss: () -> Unit, onAdd: (String, String, String, Int) -> Unit) {
+private fun AddDialog(
+    vault: Uri?, categories: List<String>, nextNo: Int, onDismiss: () -> Unit,
+    onAdd: (String, String?, String, String, Int, Double?, LocalDate?, LocalDate?, ByteArray?) -> Unit,
+    onNewCategory: (String) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val key = remember { SecretStore(ctx).claudeKey?.takeIf { it.isNotBlank() } }
+    var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    var identifying by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var where by remember { mutableStateOf("") }
     var qty by remember { mutableStateOf("1") }
+    var price by remember { mutableStateOf("") }
+    var bought by remember { mutableStateOf("") }
+    var warranty by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf(categories.firstOrNull() ?: "Other") }
+    var newCat by remember { mutableStateOf("") }
+    var addingCat by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        photoUri = uri
+        identifying = true; note = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = shrunkJpeg(ctx, uri)
+                    val k = key ?: return@runCatching bytes to null
+                    val d = PhoneBrain.vision(
+                        k, InventoryIdentify.system(categories), Base64.encodeToString(bytes, Base64.NO_WRAP),
+                        "image/jpeg", InventoryIdentify.PROMPT,
+                    )
+                    AppPrefs(ctx).spend("Inventory", PhoneBrain.costUsd(PhoneBrain.FAST, d.inTok, d.outTok))
+                    bytes to InventoryIdentify.parse(d.reply)
+                }
+            }
+            identifying = false
+            result.onSuccess { (bytes, g) ->
+                photo = bytes
+                if (key == null) note = "Add your Claude key in Settings › Jarvis › Advanced to identify photos."
+                else if (g == null) note = "Couldn't tell what it is. Type it in."
+                else {
+                    if (name.isBlank()) name = g.name
+                    InventoryIdentify.categoryFor(g, categories)?.let { c ->
+                        if (categories.any { it.equals(c, true) }) cat = categories.first { it.equals(c, true) } else { newCat = c; addingCat = true }
+                    }
+                    note = "Guessed ${g.name}. Check it and save."
+                }
+            }.onFailure { note = "Couldn't identify that one. Type it in." }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New item") },
+        title = { Text("New item · Tag ${Inventory.tag(nextNo)}") },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = vault != null) {
+                        Text(if (photo == null) "📷 Add photo" else "📷 Change photo")
+                    }
+                    if (identifying) Text("Identifying…", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
+                note?.let { Text(it, style = androidx.compose.material3.MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(name, { name = it }, label = { Text("Item") }, singleLine = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    categories.forEach { c -> FilterChip(selected = cat == c, onClick = { cat = c }, label = { Text(c) }) }
+                    FilterChip(selected = addingCat, onClick = { addingCat = !addingCat }, label = { Text("+ New") })
+                }
+                if (addingCat) {
+                    OutlinedTextField(newCat, { newCat = it }, label = { Text("New category name") }, singleLine = true)
+                }
                 OutlinedTextField(where, { where = it }, label = { Text("Where") }, singleLine = true)
                 OutlinedTextField(qty, { qty = it.filter(Char::isDigit) }, label = { Text("Quantity") }, singleLine = true)
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categories.forEach { c -> FilterChip(selected = cat == c, onClick = { cat = c }, label = { Text(c) }) }
-                }
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Price (£, optional)") }, singleLine = true)
+                OutlinedTextField(bought, { bought = it }, label = { Text("Bought (yyyy-mm-dd, optional)") }, singleLine = true)
+                OutlinedTextField(warranty, { warranty = it }, label = { Text("Warranty until (optional)") }, singleLine = true)
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onAdd(cat, name, where, qty.toIntOrNull() ?: 1) }) { Text("Save") }
+            TextButton(
+                enabled = name.isNotBlank() && !identifying && (!addingCat || newCat.isNotBlank()),
+                onClick = {
+                    onAdd(
+                        cat, if (addingCat) newCat.trim() else null, name, where, qty.toIntOrNull() ?: 1,
+                        price.toDoubleOrNull(), bought.toDateOrNull(), warranty.toDateOrNull(), photo,
+                    )
+                },
+            ) { Text("Save as ${Inventory.tag(nextNo)}") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+private fun String.toDateOrNull(): LocalDate? = takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }

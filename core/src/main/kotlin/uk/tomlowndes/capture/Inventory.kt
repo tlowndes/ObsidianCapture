@@ -8,7 +8,15 @@ import java.util.Locale
 data class InvItem(
     val no: Int, val name: String, val where: String = "", val qty: Int = 1,
     val notes: String = "", val photo: String? = null, val gone: Boolean = false,
-)
+    /** Price paid, per item (inventory-v2). Only priced items count in the total. */
+    val price: Double? = null,
+    val bought: java.time.LocalDate? = null,
+    /** Warranty runs until this date; null means none. */
+    val warrantyUntil: java.time.LocalDate? = null,
+) {
+    /** Total paid for this row (price × qty), or null when there's no price. */
+    val lineTotal: Double? get() = price?.let { it * qty }
+}
 
 /** One category file in 99 - Meta/Inventory/, e.g. Cables.md. */
 data class InvCategory(val name: String, val items: List<InvItem>, val updated: String? = null)
@@ -16,7 +24,8 @@ data class InvCategory(val name: String, val items: List<InvItem>, val updated: 
 object Inventory {
     const val FOLDER = "99 - Meta/Inventory"
     val STARTER = listOf("Cables", "Books", "Media", "Lego", "Clothes", "Other")
-    private val HEADER = listOf("No.", "Item", "Where", "Qty", "Notes")
+    private val HEADER = listOf("No.", "Item", "Where", "Qty", "Price", "Bought", "Warranty", "Notes", "Photo")
+    const val PHOTOS = "$FOLDER/Photos"
 
     /** Turns a number into the printed tag form, e.g. 14 -> "0014". */
     fun tag(no: Int): String = "%04d".format(Locale.UK, no)
@@ -25,8 +34,11 @@ object Inventory {
     fun nextNo(cats: List<InvCategory>): Int = (cats.flatMap { c -> c.items.map { it.no } }.maxOrNull() ?: 0) + 1
 
     /** Adds [name] to [cat] with the next global number; returns the category and the new item. */
-    fun add(cats: List<InvCategory>, cat: String, name: String, where: String = "", qty: Int = 1, notes: String = "", photo: String? = null): Pair<List<InvCategory>, InvItem> {
-        val item = InvItem(nextNo(cats), name.trim(), where.trim(), qty.coerceAtLeast(1), notes.trim(), photo)
+    fun add(
+        cats: List<InvCategory>, cat: String, name: String, where: String = "", qty: Int = 1, notes: String = "", photo: String? = null,
+        price: Double? = null, bought: java.time.LocalDate? = null, warrantyUntil: java.time.LocalDate? = null,
+    ): Pair<List<InvCategory>, InvItem> {
+        val item = InvItem(nextNo(cats), name.trim(), where.trim(), qty.coerceAtLeast(1), notes.trim(), photo, false, price?.takeIf { it >= 0 }, bought, warrantyUntil)
         val target = cats.firstOrNull { it.name.equals(cat, true) } ?: InvCategory(cat, emptyList())
         val rest = cats.filterNot { it.name.equals(cat, true) }
         return (rest + target.copy(items = target.items + item)) to item
@@ -65,6 +77,29 @@ object Inventory {
             .sortedBy { it.no }
     }
 
+    private fun String.toDateOrNull(): java.time.LocalDate? = takeIf { it.isNotBlank() }?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+
+    /** Totals across the inventory: what it's worth (priced items, gone left out), and warranties ending soon. */
+    data class Totals(val items: Int, val worth: Double, val priced: Int, val warrantiesSoon: List<InvItem>)
+
+    fun totals(cats: List<InvCategory>, today: java.time.LocalDate, soonDays: Long = 60): Totals {
+        val live = cats.flatMap { it.items }.filterNot { it.gone }
+        return Totals(
+            items = live.sumOf { it.qty },
+            worth = live.sumOf { it.lineTotal ?: 0.0 },
+            priced = live.count { it.price != null },
+            warrantiesSoon = live.filter { w -> w.warrantyUntil?.let { !it.isBefore(today) && !it.isAfter(today.plusDays(soonDays)) } == true }
+                .sortedBy { it.warrantyUntil },
+        )
+    }
+
+    /** Adds an empty category (its file is created on save). Names are trimmed; a clash returns the list unchanged. */
+    fun newCategory(cats: List<InvCategory>, name: String): List<InvCategory> {
+        val n = name.trim()
+        if (n.isEmpty() || cats.any { it.name.equals(n, true) }) return cats
+        return cats + InvCategory(n, emptyList())
+    }
+
     /** Parses a category file. Rows that aren't table rows are ignored, so hand edits in Obsidian survive. */
     fun parse(name: String, text: String): InvCategory {
         val lines = text.replace("\r\n", "\n").split("\n")
@@ -77,14 +112,20 @@ object Inventory {
             if (cells.size < 5) continue
             val no = cells[0].toIntOrNull() ?: continue
             val gone = cells[1].endsWith("(gone)")
-            items += InvItem(
+            val base = InvItem(
                 no = no,
                 name = cells[1].removeSuffix("(gone)").trim(),
                 where = cells[2],
                 qty = cells[3].toIntOrNull() ?: 1,
-                notes = cells[4],
+                notes = if (cells.size >= 9) cells[7] else cells[4],
                 gone = gone,
             )
+            items += if (cells.size >= 9) base.copy(
+                price = cells[4].removePrefix("£").toDoubleOrNull(),
+                bought = cells[5].toDateOrNull(),
+                warrantyUntil = cells[6].toDateOrNull(),
+                photo = cells[8].takeIf { it.isNotBlank() },
+            ) else base
         }
         return InvCategory(name, items, updated)
     }
@@ -100,7 +141,8 @@ object Inventory {
         out += "|---|---|---|---|---|"
         c.items.sortedBy { it.no }.forEach { i ->
             val nm = if (i.gone) "${i.name} (gone)" else i.name
-            out += "| ${tag(i.no)} | $nm | ${i.where} | ${i.qty} | ${i.notes} |"
+            val price = i.price?.let { "£" + "%.2f".format(Locale.UK, it) }.orEmpty()
+            out += "| ${tag(i.no)} | $nm | ${i.where} | ${i.qty} | $price | ${i.bought ?: ""} | ${i.warrantyUntil ?: ""} | ${i.notes} | ${i.photo.orEmpty()} |"
         }
         return out.joinToString("\n").trimEnd() + "\n"
     }
