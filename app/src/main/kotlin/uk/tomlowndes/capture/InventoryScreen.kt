@@ -253,6 +253,7 @@ private fun AddDialog(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = shrunkJpeg(ctx, uri)
+                    InventoryIdentify.fromLabels(InventoryLabeler.labels(bytes), categories)?.let { return@runCatching bytes to it }
                     val k = key ?: return@runCatching bytes to null
                     val d = PhoneBrain.vision(
                         k, InventoryIdentify.system(categories), Base64.encodeToString(bytes, Base64.NO_WRAP),
@@ -265,8 +266,7 @@ private fun AddDialog(
             identifying = false
             result.onSuccess { (bytes, g) ->
                 photo = bytes
-                if (key == null) note = "Add your Claude key in Settings › Jarvis › Advanced to identify photos."
-                else if (g == null) note = "Couldn't tell what it is. Type it in."
+                if (g == null) note = if (key == null) "Add your Claude key in Settings › Jarvis › Advanced to identify photos." else "Couldn't tell what it is. Type it in."
                 else {
                     if (name.isBlank()) name = g.name
                     InventoryIdentify.categoryFor(g, categories)?.let { c ->
