@@ -31,6 +31,21 @@ If you can't tell, use the name "Unknown item" and confidence 0.
         return Guess(name, cat, conf)
     }
 
+    /** One label from the on-phone labeller (ML Kit), with its confidence 0..1. */
+    data class Label(val text: String, val confidence: Float)
+
+    /**
+     * On-phone first: the top label becomes the guess when it's confident enough, else null (ask Claude).
+     * Category is the first existing category that shares a word with the label.
+     */
+    fun fromLabels(labels: List<Label>, categories: List<String>, minConfidence: Float = 0.7f): Guess? {
+        val top = labels.maxByOrNull { it.confidence } ?: return null
+        if (top.confidence < minConfidence || top.text.isBlank()) return null
+        val word = top.text.lowercase()
+        val cat = categories.firstOrNull { c -> c.lowercase().split(" ", "&", "/").any { it.isNotBlank() && word.contains(it) } }
+        return Guess(top.text.trim().replaceFirstChar { it.uppercase() }, cat, top.confidence.toDouble())
+    }
+
     /** Matches a suggested category to an existing one (any case), else keeps the suggestion as a new name. */
     fun categoryFor(guess: Guess, existing: List<String>): String? {
         val c = guess.category ?: return null

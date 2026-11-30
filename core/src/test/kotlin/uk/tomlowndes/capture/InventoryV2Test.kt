@@ -60,4 +60,20 @@ class InventoryV2Test {
         assertNull(InventoryIdentify.parse("I can't tell"))
         assertNull(InventoryIdentify.parse("{broken"))
     }
+
+    @Test
+    fun onDeviceLabelsUseTopLabelWhenConfident() {
+        val g = InventoryIdentify.fromLabels(
+            listOf(InventoryIdentify.Label("cable", 0.4f), InventoryIdentify.Label("electronics", 0.9f)),
+            listOf("Tech", "Books"),
+        )
+        assertEquals("Electronics", g?.name)
+        assertEquals(null, g?.category)
+    }
+
+    @Test
+    fun onDeviceLabelsFallBackToClaudeWhenUnsure() {
+        assertNull(InventoryIdentify.fromLabels(listOf(InventoryIdentify.Label("cable", 0.5f)), listOf("Tech")))
+        assertNull(InventoryIdentify.fromLabels(emptyList(), listOf("Tech")))
+    }
 }
