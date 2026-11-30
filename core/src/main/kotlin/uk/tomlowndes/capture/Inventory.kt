@@ -105,3 +105,34 @@ object Inventory {
         return out.joinToString("\n").trimEnd() + "\n"
     }
 }
+
+/** Reads and writes the category files in the vault. Starter categories are created on first open. */
+object InventoryStore {
+    private val writing = Any()
+
+    fun path(cat: String) = "${Inventory.FOLDER}/${cat.trim()}.md"
+
+    fun loadAll(v: Vault): List<InvCategory> {
+        if (v.entry(Inventory.FOLDER) == null) {
+            v.mkdirs(Inventory.FOLDER)
+            Inventory.STARTER.forEach { save(v, InvCategory(it, emptyList())) }
+        }
+        return v.list(Inventory.FOLDER)
+            .filter { !it.isDir && it.name.endsWith(".md") }
+            .mapNotNull { e ->
+                val name = e.name.removeSuffix(".md")
+                v.read(path(name))?.let { Inventory.parse(name, it) }
+            }
+            .sortedBy { it.name.lowercase(Locale.UK) }
+    }
+
+    /** Writes one category file, one write at a time, so quick edits don't race on the same temp file. */
+    fun save(v: Vault, c: InvCategory) {
+        synchronized(writing) {
+            val text = Inventory.render(c.copy(updated = java.time.LocalDate.now().toString()))
+            val p = path(c.name)
+            if (v.entry(p) == null) { v.mkdirs(Inventory.FOLDER); VaultIo.write(v, v.create(Inventory.FOLDER, c.name.trim(), "md"), text) }
+            else VaultIo.write(v, p, text)
+        }
+    }
+}
