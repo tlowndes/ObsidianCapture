@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,8 +55,12 @@ import javax.swing.UIManager
 fun MainWindow(state: AppState) {
     // Piholegotchi shows the Focus session while it runs (windows-settings-gaps-v1).
     LaunchedEffect(state.focus) { DesktopPi.sendFocus(state) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
+    val narrow = maxWidth < NARROW_BELOW_DP.dp
+    CompositionLocalProvider(LocalWinWidth provides maxWidth) {
+    LaunchedEffect(narrow, state.tab, state.hangarTool) { state.railOpen = false }
     Row(Modifier.fillMaxSize().background(Bg)) {
-        Sidebar(state)
+        if (narrow) Rail(state) else Sidebar(state)
         Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (state.vault == null && state.tab != Tab.SETTINGS) Welcome(state)
@@ -105,6 +111,13 @@ fun MainWindow(state: AppState) {
                     actionColor = SnackAction, shape = RoundedCornerShape(12.dp))
             }
         }
+    }
+    // Narrow mode: the full sidebar over the page, with a dim backdrop that closes it.
+    if (narrow && state.railOpen) Row(Modifier.fillMaxSize()) {
+        Sidebar(state)
+        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0x99000000)).clickable { state.railOpen = false })
+    }
+    }
     }
     if (state.slipOpen) DailySlipDialog(state) { state.slipOpen = false }
     state.printSummaryOf?.let { src -> PrintSummaryDialog(state, src) { state.printSummaryOf = null } }
@@ -169,6 +182,38 @@ private fun Sidebar(state: AppState) {
                 fontSize = 11.5.sp, color = if (state.hotkeyFailed) Warn else Muted, lineHeight = 16.sp
             )
         }
+    }
+}
+
+/** Narrow mode's sidebar: icons only (windows-narrow-v1). ☰ pops the full sidebar open. */
+@Composable
+private fun Rail(state: AppState) {
+    @Composable
+    fun RailIcon(icon: String, on: Boolean, dot: Boolean = false, onClick: () -> Unit) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) PrimaryTint else Color.Transparent).hand().clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(icon, fontSize = 15.sp, color = if (on) Primary else Muted)
+            if (dot) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(7.dp).clip(CircleShape).background(TaskGreen))
+        }
+    }
+    Column(
+        Modifier.width(NARROW_RAIL_WIDTH).fillMaxHeight().background(SideBg).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        RailIcon("☰", state.railOpen) { state.railOpen = !state.railOpen }
+        RailIcon("◎", state.tab == Tab.DECK) { state.tab = Tab.DECK }
+        RailIcon("＋", state.tab == Tab.JARVIS) { state.tab = Tab.JARVIS }
+        RailIcon("✓", state.tab == Tab.TASKS || state.tab == Tab.UPCOMING, dot = state.overdue > 0) { state.taskNote = null; state.tab = Tab.TASKS }
+        RailIcon("🗂", state.tab in VAULT_CHIPS.map { it.first }.toSet() + Tab.FIND) { state.tab = Tab.VAULT }
+        state.hangar?.let { h ->
+            Box(Modifier.width(28.dp).height(1.dp).background(Divider))
+            h.tools.take(SIDE_SLOTS).forEach { t -> RailIcon(t.icon, false, dot = t in h.needs) { openDeskTool(state, t) } }
+            RailIcon("⌂", state.tab == Tab.HANGAR && state.hangarTool == null) { state.hangarTool = null; state.tab = Tab.HANGAR }
+        }
+        Spacer(Modifier.weight(1f))
+        RailIcon("⚙", state.tab == Tab.SETTINGS, dot = DesktopUpdate.waiting()) { state.tab = Tab.SETTINGS }
     }
 }
 

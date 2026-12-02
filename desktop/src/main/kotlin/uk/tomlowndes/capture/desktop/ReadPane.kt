@@ -92,6 +92,9 @@ fun ReadPane(state: AppState) {
     var shelf by remember { mutableStateOf(Shelf.UNREAD) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<ReadRef?>(null) }
+    // Narrow mode shows the list or the article, one at a time.
+    var detailOpen by remember { mutableStateOf(state.readOpen != null) }
+    val narrow = isNarrow()
     var asking by remember { mutableStateOf<ReadRef?>(null) }
     val images = remember(state.vault) { mutableStateMapOf<String, Any>() }
     val keys = remember { FocusRequester() }
@@ -116,7 +119,7 @@ fun ReadPane(state: AppState) {
     LaunchedEffect(state.readOpen, articles) {
         val want = state.readOpen ?: return@LaunchedEffect
         val a = articles?.firstOrNull { it.ref == want || it.ref.file == want.file } ?: return@LaunchedEffect
-        shelf = a.shelf(); query = ""; open = a.ref; state.readOpen = null
+        shelf = a.shelf(); query = ""; open = a.ref; detailOpen = true; state.readOpen = null
     }
     LaunchedEffect(shown.map { it.ref }) { if (open == null || shown.none { it.ref == open } && current == null) open = shown.firstOrNull()?.ref }
 
@@ -128,6 +131,7 @@ fun ReadPane(state: AppState) {
 
     /** Opens [ref]; leaving an unread article you've read to the end asks whether you're done with it. */
     fun select(ref: ReadRef?) {
+        if (ref != null) detailOpen = true
         val cur = current
         if (cur != null && ref != cur.ref && !cur.read && !cur.ref.archived && progress[0] > 0.9f) { asking = ref; return }
         open = ref
@@ -165,7 +169,7 @@ fun ReadPane(state: AppState) {
             }
         }
     ) {
-        Column(Modifier.width(400.dp).fillMaxHeight().padding(horizontal = 20.dp, vertical = 26.dp)) {
+        if (!narrow || !detailOpen) Column(Modifier.listPane(400.dp).padding(horizontal = 20.dp, vertical = 26.dp)) {
             H1("Read later", 26)
             Pill(Shelf.values().map { s -> if (s == Shelf.UNREAD) "Unread ${all.count { it.shelf() == s }}" else s.label },
                 shelf.ordinal, Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp)) { shelf = Shelf.values()[it]; open = null }
@@ -178,14 +182,17 @@ fun ReadPane(state: AppState) {
                 Kbd("J"); Kbd("K"); Hint("next / previous ·"); Kbd("E"); Hint("archive ·"); Kbd("M"); Hint("mark read")
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            val a = current
-            if (a == null) Sub("Pick an article to read.", Modifier.padding(36.dp))
-            else Reader(state, a, images, progress,
-                onToggleRead = { change(if (a.read) "Marked unread" else "Marked read") { setRead(a.ref, !a.read) } },
-                onArchive = { archive(a) },
-                onUnarchive = { change("Back in the inbox") { unarchive(a.ref) }; open = null })
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
+        if (!narrow || detailOpen) Column(Modifier.weight(1f).fillMaxHeight()) {
+            NarrowBack("Read later") { detailOpen = false }
+            Box(Modifier.weight(1f)) {
+                val a = current
+                if (a == null) Sub("Pick an article to read.", Modifier.padding(36.dp))
+                else Reader(state, a, images, progress,
+                    onToggleRead = { change(if (a.read) "Marked unread" else "Marked read") { setRead(a.ref, !a.read) } },
+                    onArchive = { archive(a) },
+                    onUnarchive = { change("Back in the inbox") { unarchive(a.ref) }; open = null })
+            }
         }
     }
 

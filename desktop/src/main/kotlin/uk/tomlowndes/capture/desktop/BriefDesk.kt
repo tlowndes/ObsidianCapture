@@ -228,8 +228,7 @@ internal fun BriefDeskPage(state: AppState) {
         }
     }
 
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 22.dp)) {
+    val leftContent: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             TextAction("‹ Hangar", Muted) { state.hangarTool = null }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Daily Brief", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
@@ -248,10 +247,16 @@ internal fun BriefDeskPage(state: AppState) {
                 }
                 d != null -> DeskBriefBody(state, d, ticked, ::tick) { load(true) }
             }
-        }
-        val d = doc
-        if (d != null) Column(Modifier.width(400.dp).fillMaxHeight().background(Surface2).padding(20.dp).verticalScroll(rememberScrollState())) {
-            DeskPlayer(state, d)
+    }
+    val player = doc
+    // Narrow mode (windows-narrow-v1): the player goes under the brief instead of beside it.
+    if (isNarrow()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), content = leftContent)
+        if (player != null) Column(Modifier.fillMaxWidth().background(Surface2).padding(20.dp)) { DeskPlayer(state, player) }
+    } else Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 22.dp), content = leftContent)
+        if (player != null) Column(Modifier.width(400.dp).fillMaxHeight().background(Surface2).padding(20.dp).verticalScroll(rememberScrollState())) {
+            DeskPlayer(state, player)
         }
     }
 }

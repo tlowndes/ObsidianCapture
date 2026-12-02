@@ -1,6 +1,7 @@
 package uk.tomlowndes.capture.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,15 @@ enum class SettingsPage(val label: String) {
 
 @Composable
 fun SettingsPane(state: AppState) {
+    val narrow = isNarrow()
+    // Narrow mode: the pages become a row of chips along the top (windows-narrow-v1).
+    if (narrow) Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsPage.values().forEach { pg -> Chip(pg.label, state.settingsPage == pg, small = true) { state.settingsPage = pg } }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) { SettingsBody(state) }
+        return
+    }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(220.dp).fillMaxHeight().padding(horizontal = 12.dp, vertical = 22.dp)) {
             SettingsPage.values().forEach { pg ->
@@ -66,20 +76,25 @@ fun SettingsPane(state: AppState) {
         }
         Box(Modifier.fillMaxHeight().width(1.dp).background(Outline))
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 26.dp)) {
-            H1(state.settingsPage.label, size = 26)
-            Column(Modifier.widthIn(max = 760.dp).padding(top = 10.dp)) {
-                when (state.settingsPage) {
-                    SettingsPage.GENERAL -> GeneralPage(state)
-                    SettingsPage.VAULT -> VaultPage(state)
-                    SettingsPage.DECK -> DeckPage(state)
-                    SettingsPage.CALENDARS -> CalendarsPage(state)
-                    SettingsPage.REMINDERS -> RemindersPage(state)
-                    SettingsPage.JARVIS -> JarvisSettingsPage(state)
-                    SettingsPage.PRINTER -> PrinterSettingsPage(state)
-                    SettingsPage.PIHOLEGOTCHI -> PiholegotchiPage(state)
-                    SettingsPage.UPDATES -> UpdatesPage(state)
-                }
-            }
+            SettingsBody(state)
+        }
+    }
+}
+
+@Composable
+private fun SettingsBody(state: AppState) {
+    H1(state.settingsPage.label, size = 26)
+    Column(Modifier.widthIn(max = 760.dp).padding(top = 10.dp)) {
+        when (state.settingsPage) {
+            SettingsPage.GENERAL -> GeneralPage(state)
+            SettingsPage.VAULT -> VaultPage(state)
+            SettingsPage.DECK -> DeckPage(state)
+            SettingsPage.CALENDARS -> CalendarsPage(state)
+            SettingsPage.REMINDERS -> RemindersPage(state)
+            SettingsPage.JARVIS -> JarvisSettingsPage(state)
+            SettingsPage.PRINTER -> PrinterSettingsPage(state)
+            SettingsPage.PIHOLEGOTCHI -> PiholegotchiPage(state)
+            SettingsPage.UPDATES -> UpdatesPage(state)
         }
     }
 }

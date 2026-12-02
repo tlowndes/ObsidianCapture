@@ -276,8 +276,11 @@ fun PeoplePane(state: AppState) {
             }
             TextAction("＋ Add someone") { ask = "Name" to { s -> edit("Added $s") { v -> People.create(v, s) } } }
         }
+        val p = ps.firstOrNull { it.path == picked }
+        // Narrow mode shows the list or the person, one at a time.
+        val narrow = isNarrow()
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.width(360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!narrow || p == null) Column((if (narrow) Modifier.fillMaxWidth() else Modifier.width(360.dp)).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val up = People.comingUp(ps, today)
                 if (up.isNotEmpty()) {
                     SmallLabel("COMING UP")
@@ -298,9 +301,9 @@ fun PeoplePane(state: AppState) {
                     }
                 }
             }
-            val p = ps.firstOrNull { it.path == picked }
-            Box16(Modifier.weight(1f).fillMaxSize()) {
+            if (!narrow || p != null) Box16(Modifier.weight(1f).fillMaxSize()) {
                 if (p == null) { Text("Pick someone to see gift ideas and notes.", fontSize = 13.sp, color = Muted); return@Box16 }
+                NarrowBack("People") { picked = null }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
                     TextAction(p.birthday?.let { "🎂 " + p.nextBirthday(today)!!.format(SHORT) } ?: "＋ Birthday", if (p.birthday == null) Primary else Muted) {

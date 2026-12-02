@@ -113,6 +113,9 @@ fun ProjectsPane(state: AppState) {
     val scope = rememberCoroutineScope()
     var projects by remember { mutableStateOf<List<IdeaSummary>?>(null) }
     var open by remember { mutableStateOf(state.openProject) }
+    val narrow = isNarrow()
+    // Narrow mode shows the list or the project, one at a time.
+    var detailOpen by remember { mutableStateOf(state.openProject != null) }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
@@ -132,7 +135,7 @@ fun ProjectsPane(state: AppState) {
         reload()
         state.io { state.ideaStore()!!.imageIndex() }?.let { images.putAll(it) }
     }
-    LaunchedEffect(state.openProject) { state.openProject?.let { open = it; state.openProject = null } }
+    LaunchedEffect(state.openProject) { state.openProject?.let { open = it; detailOpen = true; state.openProject = null } }
 
     fun saveTo(change: IdeaStore.() -> Unit) = scope.launch {
         state.io("Couldn't save") { state.ideaStore()!!.change() }
@@ -146,7 +149,7 @@ fun ProjectsPane(state: AppState) {
     val counts = all.groupingBy { ProjectGroup.of(it.status) }.eachCount()
 
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(440.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 26.dp)) {
+        if (!narrow || !detailOpen) Column(Modifier.listPane(440.dp).padding(horizontal = 24.dp, vertical = 26.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     H1("Projects", 28)
@@ -179,7 +182,7 @@ fun ProjectsPane(state: AppState) {
                         item(key = group.name) { Box(Modifier.padding(top = 16.dp, bottom = 4.dp)) { MonoLabel(group.label) } }
                         items(list, key = { it.title }) { p ->
                             ProjectRow(p, p.title == open, onStatus = { s -> saveTo { setStatus(p.title, s) } },
-                                onArea = { a -> saveTo { setArea(p.title, a) } }, onType = { t -> saveTo { setType(p.title, t) } }) { open = p.title }
+                                onArea = { a -> saveTo { setArea(p.title, a) } }, onType = { t -> saveTo { setType(p.title, t) } }) { open = p.title; detailOpen = true }
                         }
                     }
                 }
@@ -199,23 +202,28 @@ fun ProjectsPane(state: AppState) {
                     }
                     if (unfolded) items(done, key = { it.title }) { p ->
                         ProjectRow(p, p.title == open, onStatus = { s -> saveTo { setStatus(p.title, s) } },
-                            onArea = { a -> saveTo { setArea(p.title, a) } }, onType = { t -> saveTo { setType(p.title, t) } }) { open = p.title }
+                            onArea = { a -> saveTo { setArea(p.title, a) } }, onType = { t -> saveTo { setType(p.title, t) } }) { open = p.title; detailOpen = true }
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
+        if (!narrow || detailOpen) Box(Modifier.weight(1f).fillMaxHeight()) {
             val title = open
-            if (title == null) Sub("Pick a project, or make a new one.", Modifier.padding(36.dp))
-            else ProjectDetail(state, title, images, onChanged = { reload(); state.changed() })
+            Column(Modifier.fillMaxSize()) {
+                NarrowBack("Projects") { detailOpen = false }
+                Box(Modifier.weight(1f)) {
+                    if (title == null) Sub("Pick a project, or make a new one.", Modifier.padding(36.dp))
+                    else ProjectDetail(state, title, images, onChanged = { reload(); state.changed() })
+                }
+            }
         }
     }
 
     if (creating) NewProjectDialog(onDismiss = { creating = false }) { title, summary ->
         scope.launch {
             val made = state.io { state.ideaStore()!!.create(title, summary) } ?: return@launch
-            creating = false; open = made; reload()
+            creating = false; open = made; detailOpen = true; reload()
         }
     }
 }
