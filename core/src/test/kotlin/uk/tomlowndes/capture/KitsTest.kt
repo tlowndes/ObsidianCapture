@@ -115,4 +115,22 @@ class KitsTest {
         // No backpack day: no backpack items, Power bank isn't charged.
         assertTrue(NightPad.items(listOf(pocket, backpack), trip()).none { it.kit == "Backpack" })
     }
+
+    @Test fun `a kit prints Always, then each rule in words`() {
+        val k = Kits.parse("Pocket", Kits.POCKET_STARTER)
+        val d = Kits.printDoc(k, java.time.LocalDate.of(2026, 12, 2))
+        assertEquals("👖 POCKET", d.title)
+        assertEquals("ALWAYS", d.groups.first().heading)
+        assertEquals(listOf("🔑 Keys", "👛 Wallet", "📱 Phone", "🎧 Headphones"), d.groups.first().items)
+        assertTrue(d.groups.any { it.heading == "IF RAIN OVER ${LaunchPad.RAIN_AT}%" && it.items == listOf("☂️ Umbrella") })
+        assertTrue(d.sub.startsWith("Wed 2 Dec · "))
+    }
+
+    @Test fun `the pass prints only what's still to grab`() {
+        val k = Kits.parse("Pocket", Kits.POCKET_STARTER)
+        val d = Kits.passDoc(listOf(KitPack(k, k.always)), setOf("Keys", "Wallet"), java.time.LocalDate.of(2026, 12, 2))
+        assertEquals(listOf("📱 Phone", "🎧 Headphones"), d.groups.single().items)
+        assertEquals(null, d.groups.single().heading)
+        assertEquals("Wed 2 Dec · 2 to grab", d.sub)
+    }
 }

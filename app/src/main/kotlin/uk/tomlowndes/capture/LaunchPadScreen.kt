@@ -105,17 +105,20 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBa
     // Items skipped for today only (four-fixes-v1).
     var skipped by remember { mutableStateOf(prefs.launchSkips) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
-    var showKit by remember { mutableStateOf(false) }
+    // Which tab (launch-pad-kits-v1): null is Today, else a kit's name. Kits live here now, not on their own page.
+    var tab by remember { mutableStateOf<String?>(null) }
+    var lists by remember { mutableStateOf<List<PackList>>(emptyList()) }
+    var printing by remember { mutableStateOf<ListDoc?>(null) }
     var reload by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) { while (true) { delay(20_000); now = LocalDateTime.now() } }
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
         withContext(Dispatchers.IO) {
-            runCatching { val v = appVault(ctx, uri); Triple(Kits.loadAll(v), TripLoader.load(ctx, v), DidI.today(v)) }
+            runCatching { val v = appVault(ctx, uri); lists = PackLists.loadAll(v); Triple(Kits.loadAll(v), TripLoader.load(ctx, v), DidI.today(v)) }
         }.onSuccess { kits = it.first; trip = it.second; did = it.third }.onFailure { snack.showSnackbar("Couldn't load Launch Pad: ${it.message}") }
     }
-    BackHandler { if (showKit) showKit = false else onBack() }
+    BackHandler { onBack() }
 
     fun tick(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); ticked = ticked + name; prefs.launchTicks = ticked; DoorInkSend.soon(ctx) }
     fun skip(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); skipped = skipped + name; prefs.launchSkips = skipped }
@@ -146,18 +149,27 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBa
     val nextItem = items.firstOrNull { it.name !in ticked && it.name !in skipped }
     val nextDid = did.firstOrNull { it.at == null }
 
+    fun printTab() {
+        val today = LocalDate.now()
+        printing = when (val n = tab) {
+            null -> Kits.passDoc(packs, ticked + skipped, today)
+            else -> k?.firstOrNull { it.name == n }?.let { Kits.printDoc(it, today) }
+                ?: lists.firstOrNull { it.name == n }?.let { PackLists.printDoc(it, lists, today) }
+        }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (showKit) showKit = false else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (showKit) "Kits" else "Launch Pad", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Amber, modifier = Modifier.weight(1f))
-            if (!showKit) Text("Kits", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable { showKit = true }.padding(horizontal = 12.dp, vertical = 8.dp))
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
+            Text("Launch Pad", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Amber, modifier = Modifier.weight(1f))
+            // Print whichever tab is showing (launch-pad-kits-v1): today's pass, or a kit's whole list.
+            if (t != null && k != null) Text("🧾 Print", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { printTab() }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         when {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading today's trip…", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            showKit -> KitsView(vault, snack) { reload++ }
-            else -> {
+            else -> KitsView(vault, snack, homeLabel = "🚀 Today", onPick = { tab = it }, onChanged = { reload++ }, home = {
                 if (late) LateBanner(timing!!, all.size - items.size)
                 else timing?.minutesLeft?.let { m ->
                     Text(if (m <= 0) "Time to go" else "$m min until you leave", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -188,9 +200,10 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBa
                 }
                 Text("Tip: write flightdeck://launch to an NFC tag (any NFC writer app does it) and stick it by the door. Tapping it opens this screen.",
                     color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
-            }
+            })
         }
     }
+    printing?.let { d -> PrintListSheet(d, snack) { printing = null } }
 }
 
 @Composable

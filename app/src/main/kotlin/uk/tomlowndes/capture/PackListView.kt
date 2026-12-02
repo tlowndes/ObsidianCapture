@@ -306,7 +306,7 @@ private fun RepackSheet(p: PackList, onDismiss: () -> Unit, onRepack: (nights: I
 /** The slip preview and the Print button, on the printer saved in Daily Slip. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PrintListSheet(doc: ListDoc, snack: SnackbarHostState, onDismiss: () -> Unit) {
+internal fun PrintListSheet(doc: ListDoc, snack: SnackbarHostState, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var paper by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(doc) { paper = withContext(Dispatchers.Default) { runCatching { SlipRender.drawList(doc) }.getOrNull() } }
