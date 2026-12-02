@@ -302,6 +302,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     // Hangar opens as a pull-up sheet (hangar-menu-v1) from the dock (hangar-dock-v1). Anything that asks for
     // Sub.HANGAR (a tool's back arrow, the app shortcut) lands on the Deck with the sheet open.
     var hangarOpen by remember { mutableStateOf(false) }
+    // Which kit tab Launch Pad opens on, from a kit chip or tile (deck-pads-calendar-v1); null is Today.
+    var launchKit by remember { mutableStateOf<String?>(null) }
     // Edit Deck sheet from the Deck's More row (bottom-dock-v1 A); deckRev makes the Deck re-read its layout after.
     var editDeck by remember { mutableStateOf(false) }
     // Task peek (four-fixes-v1): long-press Tasks, or the ✓ pill on screens with no tab bar.
@@ -377,7 +379,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         settings = false; search = false; cards = false
         when (t) {
             HangarTool.DID_I -> sub = Sub.DID_I
-            HangarTool.LAUNCH_PAD -> sub = Sub.LAUNCH_PAD
+            HangarTool.LAUNCH_PAD -> { launchKit = null; sub = Sub.LAUNCH_PAD }
             HangarTool.HEADS_UP -> { headsSwitch = false; sub = Sub.HEADS_UP }
             HangarTool.TICKET_RAIL -> sub = Sub.TICKET_RAIL
             HangarTool.NIGHT_PAD -> sub = Sub.NIGHT_PAD
@@ -480,7 +482,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             if (hideNav) LaunchedEffect(vault, peek) { vault?.let { dueN = dueCount(ctx, it) } }
             when {
                 sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
+                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; sub = Sub.HANGAR }
                 sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.POCKET_PASS -> PocketPassScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.LAST_SEEN -> LastSeenScreen(vault, snack) { sub = Sub.HANGAR }
@@ -520,6 +522,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 search -> SearchScreen(vault, snack) { search = false }
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onAddTile = { addTiles = true }, onOpenTool = { openTool(it) }, onOpenTab = { tab = it }, onOpenSub = { sub = it },
+                    onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onOpenSearch = { search = true },
                     onOpenArticle = { openArticle = it; tab = Tab.READ }, onPlayRoutine = { routineName = it; sub = Sub.ROUTINE }
                 ) { settings = true }
@@ -576,7 +579,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // Opens halfway; drag up for the full list. A darker scrim so the screen behind doesn't show through.
             ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Surface2,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
-            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, inSheet = true, needs = dockDots) { hangarOpen = false }
+            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, inSheet = true, needs = dockDots,
+                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT }) { hangarOpen = false }
             }
         }
     }

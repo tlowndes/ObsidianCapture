@@ -108,6 +108,7 @@ internal data class DeckData(
 @Composable
 fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onAddTile: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
+    onOpenKit: (String) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenSearch: () -> Unit, onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
     onOpenSettings: () -> Unit
@@ -151,6 +152,7 @@ fun DeckScreen(
 
     // Hangar tools picked as More tiles (add-to-more-v1) and which of them need you.
     val tileTools = remember(layoutRev) { deckTiles(prefs) }
+    val kitChips = rememberKitChips(vault, refresh)
     var tileNeeds by remember { mutableStateOf(emptySet<HangarTool>()) }
     LaunchedEffect(vault, refresh, layoutRev) {
         val uri = vault ?: return@LaunchedEffect
@@ -416,7 +418,8 @@ fun DeckScreen(
             }
             DeckSection.AGENDA -> {
                 val rows = mutableListOf<@Composable () -> Unit>()
-                if (HomeCard.TODAY !in hidden) rows.addAll(calendarRows(data.calendars, cal, onOpenSettings, earlierOpen) {
+                // Events themselves are in Up next at the top now (deck-pads-calendar-v1); this keeps Connect and Reconnect.
+                if (HomeCard.TODAY !in hidden) rows.addAll(calendarRows(data.calendars, cal, onOpenSettings, earlierOpen, withEvents = false) {
                     earlierOpen = !earlierOpen; prefs.earlierOpenOn = if (earlierOpen) LocalDate.now().toString() else null
                 })
                 data.habits?.let { h ->
@@ -480,6 +483,8 @@ fun DeckScreen(
                 }
                 val showLearn = HomeCard.LEARN !in hidden && cardsDue != null
                 val showLife = vault != null
+                // Kits as their own chips (deck-pads-calendar-v1): tap one and Launch Pad opens on its tab.
+                if (showLife) DeckKitsRow(kitChips, onOpenKit)
                 run {
                     SectionLabel("More", "✎ Edit", onEditDeck)
                     val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
@@ -545,6 +550,12 @@ fun DeckScreen(
         // Daily Brief (daily-brief-v1): the morning email as a card; leaves the Deck once heard or read (Hangar has it).
         if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
 
+        // Launch Pad in the morning, Night Pad at night, then the next three events (deck-pads-calendar-v1).
+        DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
+        if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) {
+            prefs.tasksUpcoming = true; prefs.tasksChores = false; prefs.tasksBills = false
+            onOpenTab(Tab.TASKS)
+        }
         // Ticket Rail where Next step was (deck-ticket-rail-hero-v1). Start focus is still the focus pill.
         if (HomeCard.NEXT_STEP !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
