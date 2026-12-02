@@ -260,20 +260,20 @@ internal fun rememberKitChips(vault: Uri?, refresh: Int): List<KitChip> {
     return chips
 }
 
-/** The Deck's kits row: a slim chip per kit. Tap one and Launch Pad opens on that kit's tab. */
+/**
+ * The Deck's kits: one tile per kit, the same size as the More tiles below and four to a row, so nothing runs off the
+ * edge. A kit that needs you (a half-packed list, a check due) gets the green dot. Tap one and Launch Pad opens on it.
+ */
 @Composable
 internal fun DeckKitsRow(chips: List<KitChip>, onOpen: (String) -> Unit) {
     if (chips.isEmpty()) return
     SectionLabel("Kits")
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        chips.forEach { c ->
-            Column(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(12.dp))
-                    .clickable { onOpen(c.name) }.padding(horizontal = 10.dp, vertical = 7.dp)
-            ) {
-                Text("${c.emoji} ${c.name}", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                c.note?.let { Text(it, fontSize = 10.5.sp, color = Muted, maxLines = 1) }
-            }
+    val perRow = 4
+    chips.chunked(perRow).forEachIndexed { i, row ->
+        if (i > 0) Box(Modifier.height(8.dp))
+        TileRow {
+            row.forEach { c -> Tile(c.emoji, c.name, null, dot = c.note != null, compact = true) { onOpen(c.name) } }
+            repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
         }
     }
 }
