@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,5 +35,18 @@ fun Modifier.listPane(width: Dp): Modifier = if (isNarrow()) fillMaxSize() else 
 /** "‹ Projects" at the top of a detail page in narrow mode. Nothing in the wide layout. */
 @Composable
 fun NarrowBack(label: String, onBack: () -> Unit) {
-    if (isNarrow()) TextAction("‹ $label", Muted, Modifier.padding(start = 12.dp, top = 12.dp), onBack)
+    if (!isNarrow()) return
+    // Esc goes back too: the window's key handler calls whatever back link is showing.
+    val latest = rememberUpdatedState(onBack)
+    DisposableEffect(Unit) {
+        val go: () -> Unit = { latest.value() }
+        NarrowNav.back = go
+        onDispose { if (NarrowNav.back === go) NarrowNav.back = null }
+    }
+    TextAction("‹ $label", Muted, Modifier.padding(start = 12.dp, top = 12.dp), onBack)
+}
+
+/** The back link showing right now, if any (narrow mode). */
+object NarrowNav {
+    @Volatile var back: (() -> Unit)? = null
 }
