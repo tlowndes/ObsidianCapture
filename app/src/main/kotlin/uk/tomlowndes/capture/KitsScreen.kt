@@ -66,7 +66,7 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
  */
 @Composable
 internal fun KitsView(
-    vault: Uri?, snack: SnackbarHostState, start: String? = null,
+    vault: Uri?, snack: SnackbarHostState, start: String? = null, startNew: Boolean = false,
     /** Launch Pad and Night Pad (launch-pad-kits-v1): a first tab with the pad itself, shown when no kit is picked. */
     homeLabel: String? = null, home: @Composable () -> Unit = {}, onPick: (String?) -> Unit = {},
     onChanged: () -> Unit = {},
@@ -82,7 +82,7 @@ internal fun KitsView(
     var reload by remember { mutableIntStateOf(0) }
     var edit by remember { mutableStateOf<ItemEdit?>(null) }
     var addTrigger by remember { mutableStateOf(false) }
-    var newKit by remember { mutableStateOf(false) }
+    var newKit by remember { mutableStateOf(startNew) }
     var deleting by remember { mutableStateOf<Kit?>(null) }
 
     LaunchedEffect(vault, reload) {

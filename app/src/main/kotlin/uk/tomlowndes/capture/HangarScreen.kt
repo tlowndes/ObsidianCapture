@@ -145,7 +145,7 @@ private fun dayNudge(d: DayStatus?, list: List<HangarTool>): DayNudge? {
 @Composable
 fun HangarScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpen: (HangarTool) -> Unit,
-    inSheet: Boolean = false, needs: Set<HangarTool> = emptySet(), onBack: () -> Unit,
+    inSheet: Boolean = false, needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {}, onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -167,6 +167,8 @@ fun HangarScreen(
     /** The order before the last drag, for Undo (hangar-dock-v2). */
     var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    // Kits get their own row above the tools (deck-pads-calendar-v1).
+    val kitChips = rememberKitChips(vault, reload)
 
     fun save(t: List<HangarTool>) {
         tools = t; prefs.hangarTools = Hangar.format(t)
@@ -296,7 +298,9 @@ fun HangarScreen(
                                 modifier = Modifier.clip(CircleShape).clickable { save(before); undoOrder = null }.padding(horizontal = 8.dp, vertical = 4.dp))
                         }
                     }
-                    Box(Modifier.padding(top = 12.dp, bottom = 24.dp)) {
+                    HangarKitTiles(kitChips, onOpenKit)
+                    if (kitChips.isNotEmpty()) Box(Modifier.padding(top = 16.dp, start = 2.dp)) { GroupLabel("Tools") }
+                    Box(Modifier.padding(top = if (kitChips.isNotEmpty()) 7.dp else 12.dp, bottom = 24.dp)) {
                         HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, finding, day, sensory, around) },
                             spare = { k, mod ->
                                 if (more && k == 0) SpareTile("＋", "Add tool", mod) { editing = true }

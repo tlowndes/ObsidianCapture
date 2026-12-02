@@ -67,6 +67,9 @@ private val PassAmber = Color(0xFFB26B00)
 private val PassViolet = Color(0xFF5B45C9)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
+/** Hangar's ＋ New kit tile: Launch Pad opens with the New kit sheet up. */
+internal const val NEW_KIT = "＋new"
+
 /** Today's trip, read from the cached calendars, the travel line and the weather. Call off the main thread. */
 object TripLoader {
     fun events(ctx: Context, v: Vault): List<CalEvent> {
@@ -89,7 +92,7 @@ object TripLoader {
  * flightdeck://launch. One big button steps through what's left; Did I? checks are the last lines.
  */
 @Composable
-fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: () -> Unit) {
+fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, startKit: String? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -106,7 +109,8 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBa
     var skipped by remember { mutableStateOf(prefs.launchSkips) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     // Which tab (launch-pad-kits-v1): null is Today, else a kit's name. Kits live here now, not on their own page.
-    var tab by remember { mutableStateOf<String?>(null) }
+    // A kit chip on the Deck or a Hangar kit tile opens straight on that kit (deck-pads-calendar-v1).
+    var tab by remember { mutableStateOf(startKit?.takeIf { it != NEW_KIT }) }
     var lists by remember { mutableStateOf<List<PackList>>(emptyList()) }
     var printing by remember { mutableStateOf<ListDoc?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -169,7 +173,8 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBa
         when {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading today's trip…", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            else -> KitsView(vault, snack, homeLabel = "🚀 Today", onPick = { tab = it }, onChanged = { reload++ }, home = {
+            else -> KitsView(vault, snack, start = startKit?.takeIf { it != NEW_KIT }, startNew = startKit == NEW_KIT,
+                homeLabel = "🚀 Today", onPick = { tab = it }, onChanged = { reload++ }, home = {
                 if (late) LateBanner(timing!!, all.size - items.size)
                 else timing?.minutesLeft?.let { m ->
                     Text(if (m <= 0) "Time to go" else "$m min until you leave", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,

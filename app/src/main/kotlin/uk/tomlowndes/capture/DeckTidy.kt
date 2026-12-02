@@ -218,7 +218,7 @@ internal fun RowsCard(rows: List<@Composable () -> Unit>) {
  */
 internal fun calendarRows(
     sources: List<CalendarSource>?, cache: List<CalendarCache>, onConnect: () -> Unit,
-    earlierOpen: Boolean = false, onToggleEarlier: () -> Unit = {}
+    earlierOpen: Boolean = false, withEvents: Boolean = true, onToggleEarlier: () -> Unit = {}
 ): List<@Composable () -> Unit> {
     if (sources == null) return emptyList()
     val hasApp = cache.any { it.id == AppEvents.CAL_ID && it.events.any { e -> e.on(LocalDate.now()) } }
@@ -231,7 +231,7 @@ internal fun calendarRows(
     val events = mine.flatMap { it.events }.filter { it.on(today) }
     val out = mutableListOf<@Composable () -> Unit>()
     if (mine.any { !it.ok }) out.add { QuietRow("📅", "Calendar out of date", "Reconnect ›", Amber, onClick = onConnect) }
-    TodayEvents.rows(events, now, earlierOpen).forEach { r ->
+    if (withEvents) TodayEvents.rows(events, now, earlierOpen).forEach { r ->
         when (r) {
             is TodayRow.Earlier -> out.add {
                 QuietRow(
