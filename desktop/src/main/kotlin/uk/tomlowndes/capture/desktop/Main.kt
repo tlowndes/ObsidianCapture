@@ -110,6 +110,7 @@ fun main(args: Array<String>) {
             icon = icon,
             onPreviewKeyEvent = { e ->
                 if (e.type == KeyEventType.KeyUp && jarvisKeyUp(state, e.key)) true
+                else if (e.type == KeyEventType.KeyDown && e.key == Key.Escape && NarrowNav.back != null) { NarrowNav.back?.invoke(); true }
                 else if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) false
                 else when (e.key) {
                     Key.N -> { state.quickVisible = true; true }
