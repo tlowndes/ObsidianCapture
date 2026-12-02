@@ -234,7 +234,7 @@ fun DeckScreen(
     var passageIdx by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        chores = withContext(Dispatchers.IO) { runCatching { Chores.load(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        chores = runCatching { VaultMirror.load<List<Chore>>(ctx, uri, { chores = it }) { v -> Chores.load(v) } }.getOrDefault(chores)
     }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect

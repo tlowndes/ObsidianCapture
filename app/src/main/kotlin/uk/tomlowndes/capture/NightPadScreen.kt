@@ -63,6 +63,12 @@ private val ReadyRule = Color(0xFFB7BFD2)
 
 /** Tomorrow's trip: its first event, the drive from here, and the forecast. Call off the main thread. */
 object NightLoader {
+    /** Tomorrow's first event from the calendar alone: no travel or weather lookup, so it is instant. */
+    fun quick(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
+        val e = NightPad.firstTomorrow(TripLoader.events(ctx, v), now)
+        return Trip(e?.title, e?.start, e?.end, null, null, 0, null)
+    }
+
     fun load(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
         val events = TripLoader.events(ctx, v)
         val e = NightPad.firstTomorrow(events, now)
@@ -90,6 +96,9 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
+        runCatching { VaultMirror.load<List<Kit>>(ctx, uri, { kit = it; if (trip == null) trip = NightLoader.quick(ctx, appVault(ctx, uri)) }) { v -> Kits.loadAll(v) } }
+            .onSuccess { kit = it }
+        if (trip == null) withContext(Dispatchers.IO) { runCatching { NightLoader.quick(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
         withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); Kits.loadAll(v) to NightLoader.load(ctx, v) } }
             .onSuccess { kit = it.first; trip = it.second }.onFailure { snack.showSnackbar("Couldn't load Night Pad: ${it.message}") }
     }
