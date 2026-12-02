@@ -31,6 +31,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -142,6 +148,7 @@ private data class SlipSources(
 fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    var fullPreview by remember { mutableStateOf(false) }
     var opts by remember { mutableStateOf(SlipPrefs.load(ctx)) }
     var sources by remember { mutableStateOf<SlipSources?>(null) }
     var slip by remember { mutableStateOf<Bitmap?>(null) }
@@ -340,7 +347,8 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 18.dp)) {
         Text("‹ Deck", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
         Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.BILLS -> "Bills slip"; SlipMode.LIST -> "Print a list"; SlipMode.TICKETS -> "Print tickets" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
@@ -356,6 +364,60 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         ModeSwitch(SlipMode.values().map { it.label }, mode.ordinal) { mode = SlipMode.values()[it] }
         Spacer(Modifier.height(4.dp))
 
+        if (mode == SlipMode.DAILY) {
+            GroupLabel("Day")
+            DayStrip(day, today, onPick = { day = it }, onMore = { pickingDay = true })
+        }
+        GroupLabel("Preview")
+        Box(
+            Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(max = PREVIEW_MAX).clip(RoundedCornerShape(6.dp)).background(Color.White)
+                .border(1.dp, Outline, RoundedCornerShape(6.dp)).clickable(enabled = shown != null) { fullPreview = true }.padding(vertical = 10.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val b = shown
+            if (b == null) Text(when (mode) {
+                SlipMode.WEEK -> "Getting the week's details…"
+                SlipMode.LIST -> if (sources == null) "Reading the vault…" else "Pick a list or type one."
+                SlipMode.BILLS -> "Getting your bills…"
+                SlipMode.DAILY -> "Getting the day's details…"
+                SlipMode.TICKETS -> "Tick some tasks to see their tickets."
+            }, color = Color.DarkGray, fontSize = 13.sp, modifier = Modifier.padding(24.dp))
+            else {
+                Image(b.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f).wrapContentHeight(Alignment.Top, unbounded = true),
+                    contentScale = ContentScale.FillWidth, alignment = Alignment.TopCenter, filterQuality = FilterQuality.Medium)
+                // A long slip fades out at the bottom; tap for the whole thing (print-top-v1).
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))))
+                Text("Tap to see the whole slip", color = Color(0xFF3C62C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
+            }
+        }
+        Button(
+            onClick = { withBluetooth { printSlip() } }, enabled = !busy && shown != null,
+            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = OnPrimary),
+            shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.width(20.dp).height(20.dp), color = OnPrimary, strokeWidth = 2.dp)
+            else Text(when {
+                printer == null -> "Choose a printer"
+                weekMode -> if (nextWeek) "Print next week" else "Print this week"
+                mode == SlipMode.BILLS -> "Print " + today.withDayOfMonth(1).plusMonths(if (billsNext) 1 else 0).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)) + "'s bills"
+                mode == SlipMode.LIST -> "Print list"
+                mode == SlipMode.TICKETS -> "Print ${picked.size} ticket${if (picked.size == 1) "" else "s"}" + (ticketsImg?.let { " · " + TicketRail.paperLabel(it.height) } ?: "")
+                else -> Slip.printLabel(day, today)
+            }, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        }
+        status?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
+
+        // One printer line under the button (print-top-v1): name, text size, Change.
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f))
+            AppChip(!large, { large = false; SlipText.save(ctx, false) }, { Text("Normal") })
+            AppChip(large, { large = true; SlipText.save(ctx, true) }, { Text("Large") })
+            TextButton(onClick = { withBluetooth { picking = true } }) { Text(if (printer == null) "Choose" else "Change", color = Primary) }
+        }
+        Spacer(Modifier.height(10.dp))
         if (mode == SlipMode.TICKETS) {
             GroupLabel("Which tasks")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -424,9 +486,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             SettingRow("Write-in line", "A blank line under each day") { AppSwitch(wopts.writeLine) { setWeek(wopts.copy(writeLine = it)) } }
             SettingRow("Past days", "Leave out days already gone") { AppSwitch(wopts.skipPast) { setWeek(wopts.copy(skipPast = it)) } }
         } else {
-            GroupLabel("Day")
-            DayStrip(day, today, onPick = { day = it }, onMore = { pickingDay = true })
-            Spacer(Modifier.height(4.dp))
 
             GroupLabel("On the slip")
             SettingRow("In brief", briefNote ?: if (day == today) "$who sums up the day in 3 lines" else "$who sums up $dayName in 3 lines") { AppSwitch(opts.brief) { set(opts.copy(brief = it)) } }
@@ -452,52 +511,19 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             SettingRow("Sudoku", if (day == today) "A new puzzle each day" else "$dayName's puzzle") { AppSwitch(opts.sudoku) { set(opts.copy(sudoku = it)) } }
         }
 
-        Spacer(Modifier.height(10.dp))
-        GroupLabel("Printer")
-        SettingRow("Text size", "For every slip") {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppChip(!large, { large = false; SlipText.save(ctx, false) }, { Text("Normal") })
-                AppChip(large, { large = true; SlipText.save(ctx, true) }, { Text("Large") })
+        // Back up to the preview after flipping switches (print-top-v1).
+        OutlinedButton(
+            onClick = { scope.launch { scroll.animateScrollTo(0) } }, shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Primary), modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp).height(48.dp)
+        ) { Text("↑ Back to preview", color = Primary, fontWeight = FontWeight.SemiBold) }
+    }
+
+    if (fullPreview) shown?.let { b ->
+        Dialog(onDismissRequest = { fullPreview = false }) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White).clickable { fullPreview = false }
+                .verticalScroll(rememberScrollState()).padding(vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
+                Image(b.asImageBitmap(), "The whole slip", Modifier.fillMaxWidth(0.9f), contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
             }
-        }
-        SettingRow(printer?.name ?: "No printer yet", printer?.address ?: "Switch the printer on, then choose it") {
-            TextButton(onClick = { withBluetooth { picking = true } }) { Text(if (printer == null) "Choose" else "Change", color = Primary) }
-        }
-
-        Button(
-            onClick = { withBluetooth { printSlip() } }, enabled = !busy && shown != null,
-            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = OnPrimary),
-            shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp)
-        ) {
-            if (busy) CircularProgressIndicator(Modifier.width(20.dp).height(20.dp), color = OnPrimary, strokeWidth = 2.dp)
-            else Text(when {
-                printer == null -> "Choose a printer"
-                weekMode -> if (nextWeek) "Print next week" else "Print this week"
-                mode == SlipMode.BILLS -> "Print " + today.withDayOfMonth(1).plusMonths(if (billsNext) 1 else 0).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)) + "'s bills"
-                mode == SlipMode.LIST -> "Print list"
-                mode == SlipMode.TICKETS -> "Print ${picked.size} ticket${if (picked.size == 1) "" else "s"}" + (ticketsImg?.let { " · " + TicketRail.paperLabel(it.height) } ?: "")
-                else -> Slip.printLabel(day, today)
-            }, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-        }
-        status?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
-
-        Spacer(Modifier.height(18.dp))
-        GroupLabel("Preview")
-        Box(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 28.dp).clip(RoundedCornerShape(6.dp)).background(Color.White)
-                .border(1.dp, Outline, RoundedCornerShape(6.dp)).padding(vertical = 10.dp),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            val b = shown
-            if (b == null) Text(when (mode) {
-                SlipMode.WEEK -> "Getting the week's details…"
-                SlipMode.LIST -> if (sources == null) "Reading the vault…" else "Pick a list or type one."
-                SlipMode.BILLS -> "Getting your bills…"
-                SlipMode.DAILY -> "Getting the day's details…"
-                SlipMode.TICKETS -> "Tick some tasks to see their tickets."
-            }, color = Color.DarkGray, fontSize = 13.sp, modifier = Modifier.padding(24.dp))
-            else Image(b.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f),
-                contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
         }
     }
 
@@ -509,6 +535,8 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     )
 }
 
+/** The preview stops here so Print stays in view (print-top-v1). */
+private val PREVIEW_MAX = 300.dp
 private val DAY_CHIP = 56.dp
 private val DAY_GAP = 6.dp
 

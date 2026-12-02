@@ -200,4 +200,15 @@ class TicketRailTest {
         assertEquals(listOf("Tomorrow", "Sun", "Mon"), TicketRail.dayChips(today).take(3).map { TicketRail.chipLabel(it, today) })
         assertEquals("WED 25", TicketRail.upChip(LocalDate.of(2026, 11, 25)))
     }
+
+    @Test fun `the Deck card shows the most overdue ticket first`() {
+        val open = listOf(
+            task("- [ ] #task Bins out #home 📅 2026-11-20 🆔 hom041"),
+            task("- [ ] #task Gift card #personal 📅 2026-11-18 🆔 per014"),
+            task("- [ ] #task Someday 🆔 tsk009"),
+            task("- [ ] #task Not printed 📅 2026-11-17"),
+            task("- [ ] #task Portfolio link #work 📅 2026-11-20 🆔 wrk012"),
+        )
+        assertEquals(listOf("per014", "hom041", "wrk012", "tsk009"), TicketRail.deckOrder(open).map { TicketRail.railId(it.raw) })
+    }
 }

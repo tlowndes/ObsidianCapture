@@ -65,7 +65,12 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
  * When rules, and what Night Pad charges and lays out. Changes are saved straight to the kit's note.
  */
 @Composable
-internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = null, onChanged: () -> Unit = {}) {
+internal fun KitsView(
+    vault: Uri?, snack: SnackbarHostState, start: String? = null,
+    /** Launch Pad and Night Pad (launch-pad-kits-v1): a first tab with the pad itself, shown when no kit is picked. */
+    homeLabel: String? = null, home: @Composable () -> Unit = {}, onPick: (String?) -> Unit = {},
+    onChanged: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var kits by remember { mutableStateOf<List<Kit>?>(null) }
@@ -73,6 +78,7 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
     val pending = remember { mutableMapOf<String, PackList>() }
     val writeLock = remember { Mutex() }
     var pick by remember { mutableStateOf(start) }
+    LaunchedEffect(pick) { onPick(pick) }
     var reload by remember { mutableIntStateOf(0) }
     var edit by remember { mutableStateOf<ItemEdit?>(null) }
     var addTrigger by remember { mutableStateOf(false) }
@@ -110,9 +116,10 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
         }
     }
 
-    val all = kits ?: run { Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
+    val all = kits ?: run { if (homeLabel != null) home() else Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
     val list = lists.firstOrNull { it.name == pick }
-    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: return
+    val atHome = homeLabel != null && pick == null
+    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: run { if (atHome) home(); return }
     val today = java.time.LocalDate.now()
 
     // Chips: carry kits, then packing and check lists (a pouch shows inside its bag, not as its own chip), then New.
@@ -122,7 +129,10 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
     ) {
         val chips = all.map { Triple(it.name, "${it.emoji} ${it.name}", false) } +
             lists.filter { it.inside == null || it.name == pick }.map { Triple(it.name, "${it.emoji} ${it.name}", PackLists.due(it, today)) }
-        val on = list?.name ?: k.name
+        val on = if (atHome) null else list?.name ?: k.name
+        if (homeLabel != null) Text(homeLabel, maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (atHome) Amber else Muted,
+            modifier = Modifier.clip(CircleShape).background(if (atHome) AmberTint else Surface1).border(1.dp, if (atHome) Amber else Outline, CircleShape)
+                .clickable { pick = null }.padding(horizontal = 12.dp, vertical = 7.dp))
         chips.forEach { (name, label, due) ->
             val sel = name == on
             Text(label + if (due) " ·" else "", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (sel) Amber else if (due) Warn else Muted,
@@ -131,6 +141,19 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
         }
         Text("＋ New", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted,
             modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { newKit = true }.padding(horizontal = 12.dp, vertical = 7.dp))
+    }
+
+    if (atHome) {
+        home()
+        if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
+            newKit = false
+            val uri = vault ?: return@NewKitSheet
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Kits.create(appVault(ctx, uri), name, emoji) } }
+                    .onSuccess { pick = it.name; reload++; onChanged() }.onFailure { snack.showSnackbar("Couldn't add the kit: ${it.message}") }
+            }
+        }
+        return
     }
 
     if (list != null) {

@@ -241,6 +241,36 @@ object Kits {
     // ---- Editing ----
 
     /** Every place an item sits, in page order, for the Kits page. */
+    /**
+     * A kit as a slip (launch-pad-kits-v1): Always, then each When rule in words, then Charge and Wear. Every item is a
+     * tick box.
+     */
+    fun printDoc(k: Kit, today: java.time.LocalDate): ListDoc {
+        val groups = mutableListOf<ListGroup>()
+        fun label(i: KitItem) = "${i.emoji} ${i.name}".trim()
+        if (k.always.isNotEmpty()) groups += ListGroup("ALWAYS", k.always.map(::label))
+        k.rules.filter { it.group == KitGroup.BAG && it.items.isNotEmpty() }
+            .forEach { r -> groups += ListGroup("IF " + words(r.kind, r.arg).uppercase(java.util.Locale.UK), r.items.map(::label)) }
+        val charge = k.charge + k.rules.filter { it.group == KitGroup.CHARGE }.flatMap { it.items }
+        val wear = k.wear + k.rules.filter { it.group == KitGroup.WEAR }.flatMap { it.items }
+        if (charge.isNotEmpty()) groups += ListGroup("CHARGE THE NIGHT BEFORE", charge.map(::label))
+        if (wear.isNotEmpty()) groups += ListGroup("WEAR", wear.map(::label))
+        val n = groups.sumOf { it.items.size }
+        val day = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+        return ListDoc("${k.emoji} ${k.name}".trim().uppercase(java.util.Locale.UK), "$day · $n item" + if (n == 1) "" else "s", groups)
+    }
+
+    /** Today's pass as a slip: what's still to grab, one group per kit. */
+    fun passDoc(packs: List<KitPack>, done: Set<String>, today: java.time.LocalDate): ListDoc {
+        val groups = packs.mapNotNull { p ->
+            p.items.filter { it.name !in done }.map { i -> "${i.emoji} ${i.name}".trim() + (i.reason?.let { " · $it" } ?: "") }
+                .takeIf { it.isNotEmpty() }?.let { ListGroup(if (packs.size > 1) p.kit.name.uppercase(java.util.Locale.UK) else null, it) }
+        }
+        val n = groups.sumOf { it.items.size }
+        val day = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+        return ListDoc("LAUNCH PAD", "$day · $n to grab", groups)
+    }
+
     fun entries(k: Kit): List<Pair<KitSlot, KitItem>> =
         k.always.map { KitSlot() to it } +
             k.rules.filter { it.group == KitGroup.BAG }.flatMap { r -> r.items.map { KitSlot(r.group, r.kind, r.arg) to it } } +
