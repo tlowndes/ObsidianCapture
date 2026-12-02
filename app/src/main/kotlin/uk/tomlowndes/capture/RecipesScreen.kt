@@ -79,7 +79,7 @@ fun RecipesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        list = withContext(Dispatchers.IO) { runCatching { Recipes.list(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        list = runCatching { VaultMirror.load(ctx, uri, { list = it }) { v -> Recipes.list(v) } }.getOrDefault(emptyList())
     }
     BackHandler(enabled = open != null) { if (cooking) cooking = false else open = null }
 

@@ -66,7 +66,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
 
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        inbox = withContext(Dispatchers.IO) { runCatching { InboxNotes.list(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        inbox = runCatching { VaultMirror.load(ctx, uri, { inbox = it }) { v -> InboxNotes.list(v) } }.getOrDefault(emptyList())
     }
 
     LaunchedEffect(vault, refresh) {

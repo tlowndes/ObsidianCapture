@@ -51,7 +51,7 @@ internal fun SharedPill(vault: Uri?) {
     var on by remember { mutableStateOf(false) }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        on = withContext(Dispatchers.IO) { runCatching { SharedList.on(appVault(ctx, uri)) }.getOrDefault(false) }
+        on = runCatching { VaultMirror.load(ctx, uri, { on = it }) { v -> SharedList.on(v) } }.getOrDefault(false)
     }
     if (on) Text("👥 Shared", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(99.dp)).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))

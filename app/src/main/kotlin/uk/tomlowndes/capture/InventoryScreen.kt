@@ -57,7 +57,7 @@ internal fun InventoryView(vault: Uri?, snack: SnackbarHostState, onChanged: () 
 
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
-        cats = withContext(Dispatchers.IO) { runCatching { InventoryStore.loadAll(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        cats = runCatching { VaultMirror.load(ctx, uri, { cats = it }) { v -> InventoryStore.loadAll(v) } }.getOrDefault(emptyList())
     }
 
     /** Applies [change] at once, then writes each category that changed, one write at a time. */

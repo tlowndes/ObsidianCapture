@@ -115,7 +115,7 @@ fun PeopleScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     var picking by remember { mutableStateOf<Person?>(null) }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        people = withContext(Dispatchers.IO) { runCatching { People.list(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        people = runCatching { VaultMirror.load(ctx, uri, { people = it }) { v -> People.list(v) } }.getOrDefault(emptyList())
         open = open?.let { o -> people?.firstOrNull { it.path == o.path } }
     }
     fun edit(msg: String?, work: (Vault) -> Unit) {

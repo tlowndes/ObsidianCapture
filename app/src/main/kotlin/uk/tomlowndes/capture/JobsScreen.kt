@@ -74,7 +74,7 @@ fun JobsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
 
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        jobs = withContext(Dispatchers.IO) { runCatching { Jobs.list(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        jobs = runCatching { VaultMirror.load(ctx, uri, { jobs = it }) { v -> Jobs.list(v) } }.getOrDefault(emptyList())
     }
     fun act(f: (Vault) -> Unit) {
         val uri = vault ?: return

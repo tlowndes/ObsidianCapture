@@ -60,7 +60,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
 
     suspend fun loadToday() {
         val uri = vault ?: return
-        today = withContext(Dispatchers.IO) { runCatching { FlightNotes.loadToday(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        today = runCatching { VaultMirror.load(ctx, uri, { today = it }) { v -> FlightNotes.loadToday(v) } }.getOrDefault(emptyList())
     }
     LaunchedEffect(vault) { loadToday() }
     LaunchedEffect(state) { while (state?.running == true) { now = System.currentTimeMillis(); delay(500) } }

@@ -14,7 +14,48 @@ import kotlinx.coroutines.withContext
  * at once; the real read then replaces it. The vault stays the only master copy.
  */
 internal object VaultMirror {
-    private const val MAX_BYTES = 256 * 1024
+    private const val FRESH_MS = 90_000L
+    private const val WARM_AFTER_WRITE_MS = 5_000L
+
+    @Volatile var syncedAt = 0L
+    @Volatile private var wroteAt = 0L
+    @Volatile private var warming = false
+    @Volatile private var ctx0: Context? = null
+    @Volatile private var tree0: Uri? = null
+    private val handler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    /** A save went to the vault: saved copies are stale until the next warm, which follows a few seconds later. */
+    fun wrote() {
+        wroteAt = System.currentTimeMillis()
+        val c = ctx0 ?: return
+        val t = tree0 ?: return
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ warm(c, t, force = true) }, WARM_AFTER_WRITE_MS)
+    }
+
+    private fun fresh() = syncedAt > wroteAt && System.currentTimeMillis() - syncedAt < FRESH_MS
+
+    /**
+     * The vault sync, apart from any screen: reads what the screens show into the saved copy, on its own thread.
+     * Runs when the app opens or comes back, and a few seconds after any save. Screens never wait on it.
+     */
+    fun warm(ctx: Context, tree: Uri, force: Boolean = false) {
+        ctx0 = ctx.applicationContext; tree0 = tree
+        if (warming || (!force && fresh())) return
+        warming = true
+        val started = System.currentTimeMillis()
+        Thread {
+            try {
+                val v = MirrorVault(appVault(ctx.applicationContext, tree), dir(ctx))
+                fun <T> run(f: (Vault) -> T) { runCatching { f(v) } }
+                run { Kits.loadAll(it) }; run { PackLists.loadAll(it) }; run { DidI.today(it) }; run { Chores.load(it) }
+                run { Habits.load(it) }; run { DeckConfig.load(it) }; run { FlightNotes.loadToday(it) }; run { FlightNotes.loadStuck(it) }
+                run { Sensory.load(it) }; run { InventoryStore.loadAll(it) }; run { Jobs.list(it) }; run { Recipes.list(it) }
+                run { People.list(it) }; run { InboxNotes.list(it) }; run { CalendarConfig.load(it) }; run { InboxSort.calendar(it) }
+                if (wroteAt <= started) syncedAt = System.currentTimeMillis()
+            } finally { warming = false }
+        }.start()
+    }
 
     fun dir(ctx: Context) = File(ctx.applicationContext.cacheDir, "vault-mirror")
 
@@ -22,9 +63,10 @@ internal object VaultMirror {
 
     /** Paints with the saved copy (if there is one), then loads for real. [onSeed] runs on the main thread. */
     suspend fun <T> load(ctx: Context, tree: Uri, onSeed: (T) -> Unit, load: (Vault) -> T): T {
+        ctx0 = ctx.applicationContext; tree0 = tree
         val d = dir(ctx)
         val seed = withContext(Dispatchers.IO) { if (d.isDirectory) runCatching { load(SeedVault(d)) }.getOrNull() else null }
-        if (seed != null) onSeed(seed)
+        if (seed != null) { onSeed(seed); if (fresh()) return seed }
         return withContext(Dispatchers.IO) { load(MirrorVault(appVault(ctx, tree), d)) }
     }
 }

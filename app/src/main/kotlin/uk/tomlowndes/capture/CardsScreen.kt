@@ -56,7 +56,7 @@ fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false,
 
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        layout = withContext(Dispatchers.IO) { runCatching { DeckConfig.load(appVault(ctx, uri)) }.getOrDefault(DeckLayout()) }
+        layout = runCatching { VaultMirror.load(ctx, uri, { layout = it }) { v -> DeckConfig.load(v) } }.getOrDefault(DeckLayout())
             .let { l -> l.copy(order = l.order.filter { it !in PHONE_GONE } + l.order.filter { it in PHONE_GONE }) }
     }
 

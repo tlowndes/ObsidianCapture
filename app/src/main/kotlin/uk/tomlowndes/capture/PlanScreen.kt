@@ -74,7 +74,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
     val nightPad = remember { Hangar.parse(prefs.hangarTools)?.contains(HangarTool.NIGHT_PAD) == true }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        journalDone = withContext(Dispatchers.IO) { runCatching { Journal.written(appVault(ctx, uri), today) }.getOrDefault(false) }
+        journalDone = runCatching { VaultMirror.load(ctx, uri, { journalDone = it }) { v -> Journal.written(v, today) } }.getOrDefault(false)
     }
 
     LaunchedEffect(vault) {

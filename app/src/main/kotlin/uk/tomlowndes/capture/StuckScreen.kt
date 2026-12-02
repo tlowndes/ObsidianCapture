@@ -62,7 +62,7 @@ fun StuckScreen(
 
     suspend fun load() {
         val uri = vault ?: return
-        menu = withContext(Dispatchers.IO) { runCatching { FlightNotes.loadStuck(appVault(ctx, uri)) }.getOrDefault(emptyMap()) }
+        menu = runCatching { VaultMirror.load(ctx, uri, { menu = it }) { v -> FlightNotes.loadStuck(v) } }.getOrDefault(emptyMap())
     }
     LaunchedEffect(vault) { load() }
 

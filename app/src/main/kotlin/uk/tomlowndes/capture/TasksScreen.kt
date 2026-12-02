@@ -172,7 +172,7 @@ fun TasksScreen(
     LaunchedEffect(vault, upcoming) {
         val uri = vault ?: return@LaunchedEffect
         if (!upcoming) return@LaunchedEffect
-        sources = withContext(Dispatchers.IO) { runCatching { CalendarConfig.load(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        sources = runCatching { VaultMirror.load(ctx, uri, { sources = it }) { v -> CalendarConfig.load(v) } }.getOrDefault(emptyList())
         cal = CalendarSync.cached(ctx)
         if (System.currentTimeMillis() - CalendarSync.lastSync(ctx) > CalendarSync.EVERY_MS)
             cal = withContext(Dispatchers.IO) { runCatching { CalendarSync.sync(ctx, uri) }.getOrDefault(cal) }
@@ -677,7 +677,7 @@ fun TasksScreen(
     LaunchedEffect(openEvent) {
         val uri = vault ?: return@LaunchedEffect
         if (openEvent?.calendarId != AppEvents.CAL_ID) return@LaunchedEffect
-        asks = withContext(Dispatchers.IO) { runCatching { InboxSort.calendar(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        asks = runCatching { VaultMirror.load(ctx, uri, { asks = it }) { v -> InboxSort.calendar(v) } }.getOrDefault(emptyList())
     }
     openEvent?.let { e ->
         val own = e.calendarId == AppEvents.CAL_ID
