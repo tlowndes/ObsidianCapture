@@ -281,7 +281,8 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
             @Composable
             fun rows(items: List<TaskItem>) = items.forEach { t ->
                 val kids = nested.children[t].orEmpty()
-                val inline = state.prefs.subtasksInline
+                // Narrow mode keeps steps under the task: there is no room for the side panel.
+                val inline = state.prefs.subtasksInline || isNarrow()
                 TaskRow(t, ::tick, actions, sel, steps = kids.size, stepsOpen = if (inline) t.raw in openSteps else panelFor == t.raw,
                     onSteps = {
                         if (inline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw
@@ -326,7 +327,7 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
             if (selecting) Box(Modifier.height(90.dp))
         }
     }
-    if (!upcoming && !state.prefs.subtasksInline) nested.top.firstOrNull { it.raw == panelFor }?.let { parent ->
+    if (!upcoming && !state.prefs.subtasksInline && !isNarrow()) nested.top.firstOrNull { it.raw == panelFor }?.let { parent ->
         StepsPanel(parent, nested.children[parent].orEmpty(),
             row = { c -> TaskRow(c, ::tick, actions, sel, sub = true) },
             onAdd = { breaking = parent }, onClose = { panelFor = null },

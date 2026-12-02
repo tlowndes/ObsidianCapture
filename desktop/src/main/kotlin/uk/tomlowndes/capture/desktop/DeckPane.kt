@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -170,6 +171,18 @@ fun DeckPane(state: AppState) {
         if (helps == null && uk.tomlowndes.capture.Patterns.showCard(day) && state.prefs.helpsClosed != uk.tomlowndes.capture.Patterns.lastMonth(day).toString())
             helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(state, day) }.getOrNull() }
     }
+    var dataLoaded by remember { mutableStateOf(false) }
+    // A Hangar tile (Habits, Learn, Plan today) asked for one of the Deck's dialogs.
+    LaunchedEffect(state.deckRequest, dataLoaded) {
+        if (!dataLoaded) return@LaunchedEffect
+        when (state.deckRequest) {
+            "habits" -> managing = true
+            "learn" -> learnOpen = true
+            "plan" -> planning = DayPlan.isEvening(LocalDateTime.now())
+            else -> return@LaunchedEffect
+        }
+        state.deckRequest = null
+    }
     val drag = remember { DeckDrag() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val keys = remember { FocusRequester() }
@@ -194,6 +207,7 @@ fun DeckPane(state: AppState) {
                 passages = runCatching { uk.tomlowndes.capture.Highlights.forDay(v, LocalDate.now()) }.getOrDefault(emptyList()),
             )
         } ?: return@launch
+        dataLoaded = true
         // Piholegotchi gets the same Deck when it refreshes (windows-settings-gaps-v1).
         if (state.prefs.piholegotchiAddress.isNotBlank()) state.io { DesktopPi.sendDeck(state) }
     }
@@ -418,7 +432,7 @@ fun DeckPane(state: AppState) {
             HelpsCardDesk(p, onAll = { helpsOpen = true }) { helps = null; state.prefs.helpsClosed = p.month.toString() }
         }
         NowBar(nowItems, nowIndex) { nowIndex++ }
-        Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(bottom = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DeckPill("Tasks due ${Deck.dueCount(data.tasks, today)}", Amber) { state.tab = Tab.TASKS }
             DeckPill("Focus today ${data.focusMin}m", TaskGreen) { state.openInObsidian(FlightNotes.FOCUS_LOG) }
             if (today.dayOfWeek.value >= 5) DeckPill("Weekly review", Primary) { state.tab = Tab.WEEKLY }
@@ -432,14 +446,20 @@ fun DeckPane(state: AppState) {
             }
             cardsDue?.let { n -> DeckPill(if (n > 0) "🧠 Learn $n" else "🧠 Learn ✓", Primary) { learnOpen = true } }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-            val pickUp = { runCatching { keys.requestFocus() }; Unit }
-            DeckDragColumn(Modifier.weight(1f), leftCards, true, drag, pickUp, ::drop) { Show(it) }
-            Column(Modifier.weight(1f).onGloballyPositioned { drag.split = it.positionInRoot().x }) {
+        val pickUp = { runCatching { keys.requestFocus() }; Unit }
+        val leftColumn: @Composable (Modifier) -> Unit = { m -> DeckDragColumn(m, leftCards, true, drag, pickUp, ::drop) { Show(it) } }
+        val rightColumn: @Composable (Modifier) -> Unit = { m ->
+            Column(m.onGloballyPositioned { drag.split = it.positionInRoot().x }) {
                 DeckDragColumn(Modifier.fillMaxWidth(), rightCards, false, drag, pickUp, ::drop) { Show(it) }
                 // Ticket Rail on the Deck too (hangar-dock-v2), when it's in Hangar.
                 railOn?.let { n -> RowCard("▤ Ticket Rail", "$n on the rail ›") { state.hangarTool = uk.tomlowndes.capture.HangarTool.TICKET_RAIL; state.tab = Tab.HANGAR } }
             }
+        }
+        // Narrow mode (windows-narrow-v1): one column, your left cards then your right ones.
+        if (isNarrow()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            leftColumn(Modifier.fillMaxWidth()); rightColumn(Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            leftColumn(Modifier.weight(1f)); rightColumn(Modifier.weight(1f))
         }
     }
     drag.card?.let { c -> LiftedCard(drag, origin) { Show(c) } }

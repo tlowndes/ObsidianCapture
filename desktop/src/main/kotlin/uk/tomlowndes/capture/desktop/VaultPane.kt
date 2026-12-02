@@ -135,6 +135,9 @@ fun VaultPane(state: AppState) {
     var tag by remember { mutableStateOf<String?>(null) }
     val open = remember { mutableStateListOf<String>() }
     var showHidden by remember { mutableStateOf(false) }
+    // Narrow mode shows the notes list or the open note, one at a time.
+    var detailOpen by remember { mutableStateOf(false) }
+    val narrow = isNarrow()
 
     LaunchedEffect(state.vault, state.changes) {
         val v = state.vault ?: return@LaunchedEffect
@@ -146,7 +149,7 @@ fun VaultPane(state: AppState) {
     val all = notes.orEmpty()
     val tags = remember(all) { VaultBrowse.tagCounts(all) }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(300.dp).fillMaxHeight().background(Color(0xFF10141E)).padding(horizontal = 12.dp, vertical = 16.dp)) {
+        if (!narrow || !detailOpen) Column(Modifier.listPane(300.dp).background(Color(0xFF10141E)).padding(horizontal = 12.dp, vertical = 16.dp)) {
             Field(query, { v ->
                 val (left, taken) = VaultSearch.takeTags(v)
                 if (taken.isNotEmpty()) tag = taken.last()
@@ -171,7 +174,7 @@ fun VaultPane(state: AppState) {
                         val on = state.vaultNote == h.note.path
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                                .hand().clickable { open.clear(); state.vaultNote = h.note.path }.padding(horizontal = 8.dp, vertical = 7.dp)
+                                .hand().clickable { open.clear(); state.vaultNote = h.note.path; detailOpen = true }.padding(horizontal = 8.dp, vertical = 7.dp)
                         ) {
                             Text(h.note.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (h.snippet.isNotBlank()) Text(marked(h.snippet, h.marks), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -194,7 +197,7 @@ fun VaultPane(state: AppState) {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent).hand()
                                 .clickable {
                                     if (r.isFolder) { if (r.path in expanded) expanded.remove(r.path) else expanded.add(r.path) }
-                                    else { open.clear(); state.vaultNote = r.path }
+                                    else { open.clear(); state.vaultNote = r.path; detailOpen = true }
                                 }
                                 .padding(start = (8 + r.depth * 16).dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -212,12 +215,15 @@ fun VaultPane(state: AppState) {
                 }
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            val path = open.lastOrNull() ?: state.vaultNote
-            if (path == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sub("Pick a note on the left.") }
-            else NoteView(state, path, all, tags, canGoBack = open.isNotEmpty(), onBack = { open.removeAt(open.size - 1) },
-                onOpen = { open.add(it) }) { info -> notes = all.filter { it.path != info.path } + info }
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
+        if (!narrow || detailOpen) Column(Modifier.weight(1f).fillMaxHeight()) {
+            NarrowBack("Notes") { detailOpen = false }
+            Box(Modifier.weight(1f)) {
+                val path = open.lastOrNull() ?: state.vaultNote
+                if (path == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sub("Pick a note on the left.") }
+                else NoteView(state, path, all, tags, canGoBack = open.isNotEmpty(), onBack = { open.removeAt(open.size - 1) },
+                    onOpen = { open.add(it) }) { info -> notes = all.filter { it.path != info.path } + info }
+            }
         }
     }
 }

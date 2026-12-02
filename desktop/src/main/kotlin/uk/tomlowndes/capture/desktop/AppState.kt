@@ -47,6 +47,10 @@ class AppState(val prefs: DesktopPrefs) {
     /** The routine running from the Routines pane; it keeps going while you switch tabs. */
     var routine by mutableStateOf<RoutineRun?>(null)
     var windowVisible by mutableStateOf(true)
+    /** Narrow mode: the full sidebar popped open over the page (Ctrl+B or the ☰ on the rail). */
+    var railOpen by mutableStateOf(false)
+    /** A Deck dialog asked for from elsewhere (Hangar tiles): "plan", "learn" or "habits". The Deck picks it up and clears it. */
+    var deckRequest by mutableStateOf<String?>(null)
     var quickVisible by mutableStateOf(false)
     /** Bumped when notes may have changed outside the open tab (window refocused, quick capture saved). */
     var changes by mutableIntStateOf(0)

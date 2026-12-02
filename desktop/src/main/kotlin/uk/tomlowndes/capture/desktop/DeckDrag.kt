@@ -138,7 +138,7 @@ private fun DraggableCard(card: HomeCard, drag: DeckDrag, onPickUp: () -> Unit, 
     ) {
         content()
         // Keep the grip while this card is dragged, or the gesture would end with it.
-        if ((hovered && drag.card == null) || dragging) Grip(
+        if (!isNarrow() && ((hovered && drag.card == null) || dragging)) Grip(
             Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 10.dp)
                 .onGloballyPositioned { grip[0] = it }
                 .pointerInput(card) {

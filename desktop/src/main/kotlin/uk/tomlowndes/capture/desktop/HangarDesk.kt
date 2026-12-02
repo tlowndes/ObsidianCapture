@@ -61,7 +61,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** How many tools the sidebar shows under ⌂ Hangar (hangar-windows-v1), like the phone's dock. */
-private const val SIDE_SLOTS = 5
+internal const val SIDE_SLOTS = 5
 
 /** Each tool keeps the phone's colour. */
 internal fun HangarTool.deskColour(): Color = when (this) {
@@ -183,6 +183,10 @@ internal fun openDeskTool(state: AppState, t: HangarTool) {
         HangarTool.PEOPLE -> state.tab = Tab.PEOPLE
         HangarTool.JOBS -> state.tab = Tab.JOBS
         in DESK_TOOLS -> { state.hangarTool = t; state.tab = Tab.HANGAR }
+        // These live on the Deck as dialogs: open the Deck and ask for the one wanted.
+        HangarTool.HABITS -> { state.deckRequest = "habits"; state.tab = Tab.DECK }
+        HangarTool.LEARN -> { state.deckRequest = "learn"; state.tab = Tab.DECK }
+        HangarTool.PLAN -> { state.deckRequest = "plan"; state.tab = Tab.DECK }
         else -> state.say("${t.title} works on your phone only.")
     }
 }
@@ -288,7 +292,8 @@ private fun HangarGridDesk(state: AppState, h: DeskHangar) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        list.indices.chunked(5).forEach { row ->
+        val cols = when { LocalWinWidth.current < TWO_TILES_BELOW_DP.dp -> 2; isNarrow() -> 3; else -> 5 }
+        list.indices.chunked(cols).forEach { row ->
             Row(Modifier.zIndex(if (dragging?.let { it in row } == true) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { i ->
                     val t = list[i]
@@ -336,7 +341,7 @@ private fun HangarGridDesk(state: AppState, h: DeskHangar) {
                                 }.padding(horizontal = 4.dp, vertical = 2.dp))
                     }
                 }
-                repeat(5 - row.size) { Box(Modifier.weight(1f)) }
+                repeat(cols - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
