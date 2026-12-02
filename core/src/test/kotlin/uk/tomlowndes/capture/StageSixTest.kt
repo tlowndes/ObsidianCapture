@@ -67,7 +67,7 @@ class StageSixTest {
         assertFalse(ClaudeCap.paused())
         ClaudeCap.ownUsd += 1.5
         assertTrue(ClaudeCap.paused())
-        try { ClaudeCap.check(); fail() } catch (e: CapReached) { assertTrue(e.message!!.startsWith("Claude paused until 1 Dec")) }
+        try { ClaudeCap.check(); fail() } catch (e: CapReached) { assertTrue(e.message!!.startsWith("Claude paused until " + ClaudeCap.resumes().format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)))) }
 
         // Not shared: only this phone counts.
         ClaudeCap.saveCap(v, 5.0, false)

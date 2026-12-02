@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 internal val DESK_TOOLS = setOf(
     HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.RETURN_RADAR, HangarTool.POCKET_PASS,
     HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.LAST_SEEN, HangarTool.TICKET_RAIL, HangarTool.SENSORY,
-    HangarTool.WAITING, HangarTool.BRIEF, HangarTool.BILLS,
+    HangarTool.WAITING, HangarTool.BRIEF, HangarTool.BILLS, HangarTool.INVENTORY,
 )
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
