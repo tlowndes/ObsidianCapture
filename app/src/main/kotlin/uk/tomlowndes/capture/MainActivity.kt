@@ -86,6 +86,12 @@ class MainActivity : ComponentActivity() {
     /** Set by notification and widget taps (a tab, plus the article for Read) and read by [App]. */
     private var openRequest by mutableStateOf<Pair<Tab, String?>?>(null)
 
+    /** The vault sync runs here, apart from every screen: it fills the saved copies when the app opens or comes back. */
+    override fun onStart() {
+        super.onStart()
+        prefs.vault?.let { VaultMirror.warm(applicationContext, it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.action == Intent.ACTION_SEND && sharedImage(intent)) {

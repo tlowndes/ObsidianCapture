@@ -82,7 +82,7 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
 
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        text = withContext(Dispatchers.IO) { runCatching { Chores.text(appVault(ctx, uri)) }.getOrNull() }
+        text = runCatching { VaultMirror.load(ctx, uri, { text = it }) { v -> Chores.text(v) } }.getOrNull()
     }
 
     /** Writes the note as [change] makes it; [undo] puts the old text back from a snackbar. */

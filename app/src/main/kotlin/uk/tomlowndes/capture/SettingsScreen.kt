@@ -194,7 +194,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
     }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        cardsOn = withContext(Dispatchers.IO) { runCatching { DeckConfig.load(appVault(ctx, uri)) }.getOrNull() }
+        cardsOn = runCatching { VaultMirror.load(ctx, uri, { cardsOn = it }) { v -> DeckConfig.load(v) } }.getOrNull()
     }
 
     val guardSnack = remember { SnackbarHostState() }

@@ -59,7 +59,7 @@ fun HabitsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     suspend fun load() {
         val uri = vault ?: return
-        note = withContext(Dispatchers.IO) { runCatching { Habits.load(appVault(ctx, uri)) }.getOrNull() }
+        note = runCatching { VaultMirror.load(ctx, uri, { note = it }) { v -> Habits.load(v) } }.getOrNull()
     }
     LaunchedEffect(vault, managing) { if (!managing) load() }
 

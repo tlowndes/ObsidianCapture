@@ -187,7 +187,7 @@ fun HangarScreen(
     LaunchedEffect(vault, tools, reload) {
         val uri = vault ?: return@LaunchedEffect
         if (tools?.contains(HangarTool.DID_I) == true)
-            did = withContext(Dispatchers.IO) { runCatching { DidI.today(appVault(ctx, uri)) }.getOrNull() }
+            did = runCatching { VaultMirror.load(ctx, uri, { did = it }) { v -> DidI.today(v) } }.getOrNull()
         if (tools?.contains(HangarTool.LAUNCH_PAD) == true)
             trip = withContext(Dispatchers.IO) { runCatching { TripLoader.load(ctx, appVault(ctx, uri)) }.getOrNull() }
         if (tools?.contains(HangarTool.NIGHT_PAD) == true)
@@ -233,7 +233,7 @@ fun HangarScreen(
         if (tools?.contains(HangarTool.TICKET_RAIL) == true)
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
         if (tools?.contains(HangarTool.SENSORY) == true)
-            sensory = withContext(Dispatchers.IO) { runCatching { Sensory.load(appVault(ctx, uri)) }.getOrNull() }
+            sensory = runCatching { VaultMirror.load(ctx, uri, { sensory = it }) { v -> Sensory.load(v) } }.getOrNull()
     }
 
     // In the pull-up sheet (hangar-menu-v1) the sheet scrolls and closes itself, so there's no back arrow.

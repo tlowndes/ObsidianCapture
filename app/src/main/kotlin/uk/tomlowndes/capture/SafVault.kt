@@ -82,6 +82,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
      * atomic replace, so this is as close as the folder API allows.
      */
     override fun writeBytes(path: String, bytes: ByteArray) {
+        VaultMirror.wrote()
         heal(path)
         val target = find(path) ?: error("${nameOf(path)} not found")
         if (target.isDirectory) error("${nameOf(path)} is a folder")
@@ -183,9 +184,10 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return out.toList().sortedBy { it.path }
     }
 
-    override fun mkdirs(dir: String) { folder(dir) }
+    override fun mkdirs(dir: String) { VaultMirror.wrote(); folder(dir) }
 
     override fun create(dir: String, base: String, ext: String): String {
+        VaultMirror.wrote()
         // The provider adds the extension it knows for the type, and picks a free name if this one is taken.
         val (mime, name) = when (ext) {
             "md" -> "text/markdown" to base
@@ -200,6 +202,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
     }
 
     override fun move(path: String, toDir: String): String {
+        VaultMirror.wrote()
         val f = find(path) ?: error("${nameOf(path)} not found")
         val name = f.name
         val from = find(path.substringBeforeLast('/', "")) ?: error("Cannot move $name")
@@ -216,7 +219,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return copy
     }
 
-    override fun delete(path: String) { find(path)?.delete() }
+    override fun delete(path: String) { VaultMirror.wrote(); find(path)?.delete() }
 
     override fun handle(path: String): Any = (find(path) ?: error("${nameOf(path)} not found")).handle()
 }
