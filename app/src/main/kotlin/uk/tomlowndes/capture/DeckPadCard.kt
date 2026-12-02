@@ -83,7 +83,7 @@ internal fun DeckPadCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onLaunch: (
         val uri = vault ?: return@LaunchedEffect
         data = withContext(Dispatchers.IO) {
             runCatching {
-                val v = appVault(ctx, uri)
+                val v = MirrorVault(appVault(ctx, uri), VaultMirror.dir(ctx)) // reads each kit note once
                 val at = LocalDateTime.now()
                 if (at.hour >= NightPad.FROM_HOUR) {
                     if (!nightOn) PadData(null, null, emptyList()) else PadData(DeckPad.Pad.NIGHT, NightLoader.load(ctx, v, at), Kits.loadAll(v))
@@ -255,7 +255,7 @@ internal fun rememberKitChips(vault: Uri?, refresh: Int): List<KitChip> {
     var chips by remember { mutableStateOf<List<KitChip>>(emptyList()) }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        chips = withContext(Dispatchers.IO) { runCatching { loadKitChips(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        chips = runCatching { VaultMirror.load<List<KitChip>>(ctx, uri, { chips = it }) { v -> loadKitChips(v) } }.getOrDefault(chips)
     }
     return chips
 }

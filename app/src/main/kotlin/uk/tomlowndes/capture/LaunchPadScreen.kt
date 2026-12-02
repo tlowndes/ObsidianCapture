@@ -77,6 +77,13 @@ object TripLoader {
         return CalendarSync.cached(ctx).filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }
     }
 
+    /** The trip from the calendar alone: no travel or weather lookup, so it is instant. */
+    fun quick(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
+        val skip = AppPrefs(ctx).launchSkip
+        val e = LaunchPad.nextEvent(events(ctx, v).filter { it.start.toString() != skip }, now)
+        return Trip(e?.title, e?.start, e?.end, null, null, 0, null)
+    }
+
     fun load(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
         val events = events(ctx, v)
         val skip = AppPrefs(ctx).launchSkip
@@ -118,9 +125,15 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
     LaunchedEffect(Unit) { while (true) { delay(20_000); now = LocalDateTime.now() } }
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
+        // Saved copy first, then the vault; the slow travel and weather lookups come last, so the list never waits on them.
+        runCatching {
+            VaultMirror.load<Triple<List<PackList>, List<Kit>, List<DidStatus>>>(ctx, uri, { s -> lists = s.first; kits = s.second; did = s.third; if (trip == null) trip = TripLoader.quick(ctx, appVault(ctx, uri)) }) { v ->
+                Triple(PackLists.loadAll(v), Kits.loadAll(v), DidI.today(v))
+            }
+        }.onSuccess { lists = it.first; kits = it.second; did = it.third }.onFailure { snack.showSnackbar("Couldn't load Launch Pad: ${it.message}") }
         withContext(Dispatchers.IO) {
-            runCatching { val v = appVault(ctx, uri); lists = PackLists.loadAll(v); Triple(Kits.loadAll(v), TripLoader.load(ctx, v), DidI.today(v)) }
-        }.onSuccess { kits = it.first; trip = it.second; did = it.third }.onFailure { snack.showSnackbar("Couldn't load Launch Pad: ${it.message}") }
+            runCatching { val v = appVault(ctx, uri); if (trip == null) trip = TripLoader.quick(ctx, v); TripLoader.load(ctx, v) }
+        }.onSuccess { trip = it }
     }
     BackHandler { onBack() }
 
