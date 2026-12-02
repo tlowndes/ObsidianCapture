@@ -81,8 +81,8 @@ internal class SeedVault(private val dir: File) : Vault {
 
     override fun entry(path: String): Vault.Entry? {
         if (path.isEmpty()) return Vault.Entry("", true, 0, 0)
-        return list(parentOf(path)).firstOrNull { it.name == nameOf(path) }
-            ?: VaultMirror.file(dir, "t", path).takeIf { it.isFile }?.let { Vault.Entry(nameOf(path), false, it.lastModified(), it.length()) }
+        return list(path.substringBeforeLast('/', "")).firstOrNull { it.name == path.substringAfterLast('/') }
+            ?: VaultMirror.file(dir, "t", path).takeIf { it.isFile }?.let { Vault.Entry(path.substringAfterLast('/'), false, it.lastModified(), it.length()) }
     }
 
     private fun no(): Nothing = error("Saved copy is read-only")
