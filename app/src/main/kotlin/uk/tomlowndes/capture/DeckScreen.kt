@@ -396,31 +396,22 @@ fun DeckScreen(
     @Composable
     fun Section(section: DeckSection) {
         val w = weather
-        val weatherOn = HomeCard.WEATHER !in hidden && (w != null || !canLocate || travel != null)
+        // The forecast itself sits at the top of the Deck now (deck-ticket-rail-hero-v1); this section keeps the
+        // location ask and Leave by.
+        val weatherOn = HomeCard.WEATHER !in hidden && ((w == null && !canLocate) || travel != null)
         when (section) {
             DeckSection.WEATHER -> {
                 if (HomeCard.WEATHER in hidden) return
                 val rows = mutableListOf<@Composable () -> Unit>()
-                if (w != null && !showStrip) rows.add {
-                    QuietRow(
-                        w.parts.firstOrNull()?.icon ?: "⛅", "${w.high}° / ${w.low}° · ${w.headline}",
-                        if (w.tomorrow) "tomorrow ▾" else "▾", onClick = { showStrip = true; prefs.weatherStrip = true }
-                    )
-                }
-                else if (w == null && !canLocate) rows.add {
+                if (w == null && !canLocate) rows.add {
                     QuietRow("📍", "Weather", "Allow location ›", Primary, onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) })
                 }
                 travel?.let { tr ->
                     val hm = DateTimeFormatter.ofPattern("HH:mm")
                     rows.add { QuietRow("🚗", "Leave by ${tr.leaveBy.format(hm)} · ${tr.event.title}", "${tr.minutes} min", Primary) }
                 }
-                val expanded = w != null && showStrip
-                if (rows.isEmpty() && !expanded) return
+                if (rows.isEmpty()) return
                 SectionLabel("Today")
-                if (expanded) {
-                    WeatherCard(w!!, null, true) { showStrip = false; prefs.weatherStrip = false }
-                    if (rows.isNotEmpty()) Box(Modifier.height(8.dp))
-                }
                 RowsCard(rows)
             }
             DeckSection.AGENDA -> {
@@ -431,7 +422,7 @@ fun DeckScreen(
                 data.habits?.let { h ->
                     Body.sleepLine(h, today)?.let { line -> rows.add { QuietRow(null, line, onClick = { onOpenSub(Sub.HABITS) }) } }
                     if (shortNight) rows.add { QuietRow(null, "🔋 Short night, go easy", "tasks under ${Body.EASY_TASK_MIN}m", rightColour = Amber) }
-                    Body.stepsLine(h, today, prefs.stepGoal)?.let { line -> rows.add { QuietRow(null, line, onClick = { onOpenSub(Sub.HABITS) }) } }
+                    // Steps came off the Deck (deck-ticket-rail-hero-v1); they're still in Habits.
                 }
                 home?.let { hb ->
                     hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
@@ -493,22 +484,23 @@ fun DeckScreen(
                     SectionLabel("More", "✎ Edit", onEditDeck)
                     val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
                     if (showRoutines) tiles.add {
-                        Tile("🔁", "Routines", data.routines.singleOrNull()?.name ?: "${data.routines.size} ready") {
+                        Tile("🔁", "Routines", data.routines.singleOrNull()?.name ?: "${data.routines.size} ready", compact = true) {
                             data.routines.singleOrNull()?.let { onPlayRoutine(it.name) } ?: run { routinesOpen = true }
                         }
                     }
-                    if (showJournal) tiles.add { Tile("📓", "Journal", if (journalDone) "✓ written" else "not yet today", dot = !journalDone && nowDt.hour >= Journal.ASK_FROM) { journalOpen = true } }
-                    if (showLearn) tiles.add { Tile("🧠", "Learn", cardsDue?.takeIf { it > 0 }?.let { "$it due · ${Flashcards.minutes(it)} min" } ?: "all done", dot = (cardsDue ?: 0) > 0) { onOpenSub(Sub.LEARN) } }
+                    if (showJournal) tiles.add { Tile("📓", "Journal", if (journalDone) "✓ written" else "not yet today", dot = !journalDone && nowDt.hour >= Journal.ASK_FROM, compact = true) { journalOpen = true } }
+                    if (showLearn) tiles.add { Tile("🧠", "Learn", cardsDue?.takeIf { it > 0 }?.let { "$it due · ${Flashcards.minutes(it)} min" } ?: "all done", dot = (cardsDue ?: 0) > 0, compact = true) { onOpenSub(Sub.LEARN) } }
                     if (showLife) {
-                        if (HomeCard.PEOPLE !in hidden) tiles.add { Tile("👥", "People", home?.people?.firstOrNull()?.let { if (it.birthday != null) "🎂 ${it.person.name} ${it.days}d" else "say hi to ${it.person.name}" } ?: "all good") { onOpenSub(Sub.PEOPLE) } }
-                        tileTools.forEach { t ->
+                        if (HomeCard.PEOPLE !in hidden) tiles.add { Tile("👥", "People", home?.people?.firstOrNull()?.let { if (it.birthday != null) "🎂 ${it.person.name} ${it.days}d" else "say hi to ${it.person.name}" } ?: "all good", compact = true) { onOpenSub(Sub.PEOPLE) } }
+                        // Ticket Rail has its own card at the top now (deck-ticket-rail-hero-v1).
+                        tileTools.filter { it != HangarTool.TICKET_RAIL }.forEach { t ->
                             tiles.add {
                                 val sub = if (t == HangarTool.TICKET_RAIL) railOn?.let { "$it on the rail" } else if (t in tileNeeds) "needs you" else null
-                                Tile(t.icon, t.title, sub, dot = t in tileNeeds, colour = t.colour()) { onOpenTool(t) }
+                                Tile(t.icon, t.title, sub, dot = t in tileNeeds, colour = t.colour(), compact = true) { onOpenTool(t) }
                             }
                         }
                     }
-                    tiles.add { Tile("＋", "Add", "any Hangar tool", onClick = onAddTile) }
+                    tiles.add { Tile("＋", "Add", null, compact = true, onClick = onAddTile) }
                     // Four to a row, like Hangar; a short last row keeps the same tile width.
                     val perRow = 4
                     tiles.chunked(perRow).forEachIndexed { i, chunk ->
@@ -538,17 +530,23 @@ fun DeckScreen(
         CapBanner(prefs, vault, refresh)
         ServerCopyChip(onClick = onOpenSettings)
         NowLine(nowItems, nowIdx) { nowIdx++ }
-        // Daily Brief (daily-brief-v1): the morning email as a card; shrinks to a row once heard or read.
+        // The forecast first (deck-ticket-rail-hero-v1): one row, tap for the day's strip.
+        weather?.takeIf { HomeCard.WEATHER !in hidden }?.let { w ->
+            Box(Modifier.padding(top = 4.dp)) {
+                if (showStrip) WeatherCard(w, null, true) { showStrip = false; prefs.weatherStrip = false }
+                else RowsCard(listOf {
+                    QuietRow(
+                        w.parts.firstOrNull()?.icon ?: "⛅", "${w.high}° / ${w.low}° · ${w.headline}",
+                        if (w.tomorrow) "tomorrow ▾" else "▾", onClick = { showStrip = true; prefs.weatherStrip = true }
+                    )
+                })
+            }
+        }
+        // Daily Brief (daily-brief-v1): the morning email as a card; leaves the Deck once heard or read (Hangar has it).
         if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
 
-        if (HomeCard.NEXT_STEP !in hidden) {
-            val meta = next?.let { t -> listOfNotNull(firstTag(t), t.due?.let { duePhrase(it) }, Deck.minutes(t)?.let { TaskRules.minutesLabel(it) }).joinToString(" · ") }.orEmpty()
-            NextStepHero(
-                next, meta, onStart = onStartFocus,
-                onLater = { t -> later = later + t.raw; prefs.laterToday = later },
-                onSplit = { breaking = it }, onStuck = { onOpenSub(Sub.STUCK) }
-            )
-        }
+        // Ticket Rail where Next step was (deck-ticket-rail-hero-v1). Start focus is still the focus pill.
+        if (HomeCard.NEXT_STEP !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->
@@ -579,7 +577,7 @@ fun DeckScreen(
             DraggableSection(section, drag, ::dropSection) { Section(section) }
         }
         if (!slotShown && drag.target == slotAt) SectionSlot(drag)
-        Box(Modifier.height(16.dp))
+        Box(Modifier.height(28.dp))
     }
     drag.section?.let { s -> LiftedSection(drag, origin) { Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { Section(s) } } }
     }

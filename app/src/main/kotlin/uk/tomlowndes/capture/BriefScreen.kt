@@ -150,16 +150,8 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
     val s = state
     if (s is BriefState.Loading || s is BriefState.NoClaude) return
     val d = (s as? BriefState.Ready)?.doc
-    if (d != null && (d.heard || d.opened) && !BriefPlayer.playing) {
-        DeckCard(modifier = Modifier.padding(top = 12.dp).clickable(onClick = onOpen)) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("☀️", fontSize = 15.sp)
-                Text("Daily Brief ✓", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("Read again ›", fontSize = 12.5.sp, color = Primary)
-            }
-        }
-        return
-    }
+    // Once heard or read it leaves the Deck for the day (deck-ticket-rail-hero-v1); Hangar › Daily Brief opens it again.
+    if (d != null && (d.heard || d.opened) && !BriefPlayer.playing) return
     DeckCard(modifier = Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
