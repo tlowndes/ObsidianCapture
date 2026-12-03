@@ -153,6 +153,8 @@ fun DeckScreen(
     // Hangar tools picked as More tiles (add-to-more-v1) and which of them need you.
     val tileTools = remember(layoutRev) { deckTiles(prefs) }
     val kitChips = rememberKitChips(vault, refresh)
+    var deckKits by remember { mutableStateOf(prefs.deckKits) }
+    var editKits by remember { mutableStateOf(false) }
     var tileNeeds by remember { mutableStateOf(emptySet<HangarTool>()) }
     LaunchedEffect(vault, refresh, layoutRev) {
         val uri = vault ?: return@LaunchedEffect
@@ -484,7 +486,8 @@ fun DeckScreen(
                 val showLearn = HomeCard.LEARN !in hidden && cardsDue != null
                 val showLife = vault != null
                 // Kits as their own chips (deck-pads-calendar-v1): tap one and Launch Pad opens on its tab.
-                if (showLife) DeckKitsRow(kitChips, onOpenKit)
+                if (showLife) DeckKitsRow(kitChips, deckKits, onOpenKit) { editKits = true }
+                if (editKits) DeckKitsSheet(kitChips, deckKits, onSave = { deckKits = it; prefs.deckKits = it }, onDismiss = { editKits = false })
                 run {
                     SectionLabel("More", "✎ Edit", onEditDeck)
                     val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
