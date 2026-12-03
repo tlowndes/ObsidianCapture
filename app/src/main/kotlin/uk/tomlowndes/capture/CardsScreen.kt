@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 private val ROW = 52.dp
 
 /** Cards the phone Deck no longer shows (Read later and Jobs open from Vault chips instead). Desktop still has them. */
-val PHONE_GONE = listOf(HomeCard.READ_LATER, HomeCard.JOBS)
+val PHONE_GONE = listOf(HomeCard.READ_LATER, HomeCard.JOBS, HomeCard.RECIPES)
 
 /** Deck edit: drag ≡ to reorder. Showing and hiding lives in Settings › What's in the app. */
 @Composable

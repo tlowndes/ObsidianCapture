@@ -17,7 +17,9 @@ enum class HomeCard(val label: String) {
     // Tiles under More that used to always show (care-welcome-v1); Errands keeps its tile.
     MEALS("Meals tile"), PEOPLE("People tile"), LEARN("Learn tile"),
     // The morning email as a card at the top (daily-brief-v1).
-    BRIEF("Daily Brief")
+    BRIEF("Daily Brief"),
+    // Vault shortcut, off until switched on in What's in the app. Not drawn as a Deck card.
+    RECIPES("Recipes")
 }
 
 /**
@@ -30,7 +32,7 @@ val QUIET_CARDS = setOf(HomeCard.PROJECTS, HomeCard.JOBS, HomeCard.INBOX, HomeCa
  * The second, later round (care-welcome-v1, "A bit quieter still?"): Shut down covers mood and the journal, and the
  * More tiles that always showed. Asked once too ([DeckConfig.quietStillAsked]), after the first round.
  */
-val QUIET_STILL = setOf(HomeCard.READ_LATER, HomeCard.MOOD, HomeCard.HIGHLIGHTS, HomeCard.MEALS, HomeCard.PEOPLE, HomeCard.LEARN)
+val QUIET_STILL = setOf(HomeCard.READ_LATER, HomeCard.MOOD, HomeCard.HIGHLIGHTS, HomeCard.MEALS, HomeCard.PEOPLE, HomeCard.LEARN, HomeCard.RECIPES)
 
 /** Cards that pop up at the top at their time of day rather than sitting in the order. */
 val TIMED_CARDS = setOf(HomeCard.PLAN, HomeCard.MOOD, HomeCard.BRIEF)
@@ -153,7 +155,11 @@ object DeckConfig {
         fun cards(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { i ->
             HomeCard.values().firstOrNull { it.name == a!!.optString(i) }
         }
-        return DeckLayout(cards(names), cards(hidden).toSet()).normalised()
+        val known = cards(names).toSet()
+        var layout = DeckLayout(cards(names), cards(hidden).toSet()).normalised()
+        // Recipes is opt-in. A layout saved before it existed does not name it, so it stays off.
+        if (HomeCard.RECIPES !in known) layout = layout.copy(hidden = layout.hidden + HomeCard.RECIPES)
+        return layout
     }
 
     fun withLayout(json: String?, layout: DeckLayout): String {

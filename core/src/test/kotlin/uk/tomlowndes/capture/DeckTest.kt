@@ -75,6 +75,13 @@ class DeckTest {
         assertEquals("08:00", org.json.JSONObject(json).getJSONObject("reminders").getString("morning"))
     }
 
+    @Test fun `recipes stays off until a layout names it`() {
+        val old = "{\"cards\":[\"NEXT_STEP\"],\"hiddenCards\":[]}"
+        assertEquals(true, HomeCard.RECIPES in DeckConfig.layout(old).hidden)
+        val on = DeckLayout().toggled(HomeCard.RECIPES)
+        assertEquals(false, HomeCard.RECIPES in DeckConfig.layout(DeckConfig.withLayout("{}", on)).hidden)
+    }
+
     @Test fun `a new install starts with the quiet cards off`() {
         val l = DeckConfig.layout(null)
         assertEquals(QUIET_CARDS + QUIET_STILL, l.hidden)

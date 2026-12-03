@@ -178,12 +178,6 @@ fun HangarScreen(
         vault?.let { uri -> scope.launch(Dispatchers.IO) { runCatching { DeckConfig.saveHangar(appVault(ctx, uri), t, at) } } }
         hangarChanged(ctx, prefs, t)
     }
-    // Long-press a tile and let go without moving it: where should it live? (where-things-live-v1)
-    var placing by remember { mutableStateOf<Element?>(null) }
-    placing?.let { e ->
-        PlaceSheet(vault, prefs, snack, e, onDone = { placing = null; tools = Hangar.parse(prefs.hangarTools) }) { placing = null }
-    }
-
     LaunchedEffect(vault, tools, reload) {
         val uri = vault ?: return@LaunchedEffect
         if (tools?.contains(HangarTool.DID_I) == true)
@@ -247,7 +241,7 @@ fun HangarScreen(
         val list = tools
         when {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            list == null -> FirstRun { t -> save(listOf(t)) }
+            list == null -> FirstRun(onAdd = { t -> save(listOf(t)) }, onAddSet = ::save)
             editing -> EditList(ctx, list, onSave = ::save)
             else -> {
                 val next = did?.let { DidI.nextOpen(it) }
@@ -282,10 +276,8 @@ fun HangarScreen(
                     night = tonight?.takeIf { due == null && nudge == null }, onNight = { onOpen(HangarTool.NIGHT_PAD) },
                     ret = due, onReturn = { onOpen(HangarTool.RETURN_RADAR) },
                     day = nudge, onDay = { onOpen(it) })
-                // In the sheet: one grid of tiles in your order (the first five are the dock), then Add and Edit.
-                // Long-press a tile and drag it to rearrange (hangar-dock-v2).
+                // In the sheet: tiles in your order, then Edit. Long-press a tile and drag it to rearrange.
                 if (inSheet) {
-                    val more = Hangar.available(list).isNotEmpty()
                     if (hadRun) Text("⇢ Errand Run moved to Errands. Tap to go there.", fontSize = 13.sp, color = Primary,
                         modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
                             .clickable { forgetRun(); onOpen(HangarTool.ERRAND_RUN) }.padding(horizontal = 12.dp, vertical = 10.dp))
@@ -293,7 +285,7 @@ fun HangarScreen(
                         LaunchedEffect(before) { kotlinx.coroutines.delay(5000); undoOrder = null }
                         Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
                             .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Order saved · dock updated", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text("Order saved", fontSize = 13.sp, modifier = Modifier.weight(1f))
                             Text("Undo", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clip(CircleShape).clickable { save(before); undoOrder = null }.padding(horizontal = 8.dp, vertical = 4.dp))
                         }
@@ -302,18 +294,16 @@ fun HangarScreen(
                     if (kitChips.isNotEmpty()) Box(Modifier.padding(top = 16.dp, start = 2.dp)) { GroupLabel("Tools") }
                     Box(Modifier.padding(top = if (kitChips.isNotEmpty()) 7.dp else 12.dp, bottom = 24.dp)) {
                         HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, finding, day, sensory, around) },
-                            spare = { k, mod ->
-                                if (more && k == 0) SpareTile("＋", "Add tool", mod) { editing = true }
-                                else SpareTile("✎", "Edit", mod) { editing = true }
-                            }, spareCount = if (more) 2 else 1,
+                            spare = { _, mod -> SpareTile("✎", "Edit", mod) { editing = true } }, spareCount = 1,
                             onMoved = { from, to ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 undoOrder = list
                                 save(list.toMutableList().apply { add(to, removeAt(from)) })
                             },
-                            onHold = { t -> Element.forTool(t)?.let { placing = it } },
                             onOpen = { t -> if (t.ready) onOpen(t) })
                     }
+                    Text("To add or hide a tool, use Settings › What's in the app.", color = Muted, fontSize = 12.5.sp,
+                        modifier = Modifier.padding(bottom = 18.dp))
                     return@Column
                 }
                 // Getting out, Finding things (hangar-phase2), Day to day (hangar-phase3), then At the desk (ticket-rail-v1).
@@ -326,9 +316,8 @@ fun HangarScreen(
                         }
                     }
                 }
-                val more = Hangar.available(list)
-                if (more.isNotEmpty()) Text("＋ Add a tool", color = Primary, fontSize = 14.sp,
-                    modifier = Modifier.padding(vertical = 14.dp).clickable { editing = true })
+                Text("To add or hide a tool, use Settings › What's in the app.", color = Muted, fontSize = 12.5.sp,
+                    modifier = Modifier.padding(vertical = 14.dp))
             }
         }
     }
@@ -578,12 +567,30 @@ private fun SpareTile(icon: String, label: String, modifier: Modifier, onClick: 
 }
 
 @Composable
-private fun FirstRun(onAdd: (HangarTool) -> Unit) {
-    Text("Small tools for getting out the door. Pick the ones you want.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HangarTool.values().forEach { t -> AddRow(t) { onAdd(t) } }
+private fun FirstRun(onAdd: (HangarTool) -> Unit, onAddSet: (List<HangarTool>) -> Unit) {
+    Text("Five tools to start with. The rest can be added later.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+    Hangar.STARTER.groupBy { it.group }.forEach { (group, tools) ->
+        Box(Modifier.padding(top = 10.dp, bottom = 6.dp)) { GroupLabel(group) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            tools.forEach { t -> AddRow(t) { onAdd(t) } }
+        }
     }
-    Text("You can add or hide tools at any time.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+    Text("Use these five", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable { onAddSet(Hangar.STARTER) }.padding(vertical = 12.dp))
+    var more by remember { mutableStateOf(false) }
+    Text(if (more) "Hide the other tools" else "More tools", color = Primary, fontSize = 14.sp,
+        modifier = Modifier.padding(top = 12.dp).clickable { more = !more }.padding(vertical = 6.dp))
+    if (more) {
+        // Errand Run is not here. It moved to Errands, and adding it on its own used to leave Hangar empty.
+        val rest = Hangar.available(Hangar.STARTER)
+        rest.groupBy { it.group }.forEach { (group, tools) ->
+            Box(Modifier.padding(top = 12.dp, bottom = 6.dp)) { GroupLabel(group) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tools.forEach { t -> AddRow(t) { onAdd(t) } }
+            }
+        }
+    }
+    Text("You can change this later in Settings › What's in the app.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
 }
 
 @Composable
@@ -602,7 +609,7 @@ private fun AddRow(t: HangarTool, onAdd: () -> Unit) {
 
 @Composable
 private fun EditList(ctx: Context, list: List<HangarTool>, onSave: (List<HangarTool>) -> Unit) {
-    Text("Reorder, hide, or pin a tool to your home screen.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+    Text("Reorder with the arrows, or pin a tool to your home screen. To add or hide one, use Settings › What's in the app.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEachIndexed { i, t ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -610,14 +617,8 @@ private fun EditList(ctx: Context, list: List<HangarTool>, onSave: (List<HangarT
                 Text("↓", color = if (i < list.lastIndex) TextMain else Outline, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Move ${t.title} down" }.clip(CircleShape).clickable(enabled = i < list.lastIndex) { onSave(Hangar.move(list, i, 1)) }.padding(8.dp))
                 Text(t.title, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
                 if (t.ready) Text("Pin", color = Primary, fontSize = 13.sp, modifier = Modifier.clip(CircleShape).clickable { pinShortcut(ctx, t) }.padding(8.dp))
-                Text("Hide", color = Muted, fontSize = 13.sp, modifier = Modifier.clip(CircleShape).clickable { onSave(Hangar.remove(list, t)) }.padding(8.dp))
             }
         }
-    }
-    val more = Hangar.available(list)
-    if (more.isNotEmpty()) {
-        Box(Modifier.padding(top = 18.dp, bottom = 8.dp)) { GroupLabel("Add") }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { more.forEach { t -> AddRow(t) { onSave(Hangar.add(list, t)) } } }
     }
 }
 
