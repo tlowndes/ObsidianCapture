@@ -553,14 +553,31 @@ fun DeckScreen(
         // Daily Brief (daily-brief-v1): the morning email as a card; leaves the Deck once heard or read (Hangar has it).
         if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
 
-        // Launch Pad in the morning, Night Pad at night, then the next three events (deck-pads-calendar-v1).
+        // Launch Pad only near leave-by, the same window as Hangar. Night Pad is a step inside Shut down.
         DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) {
             prefs.tasksUpcoming = true; prefs.tasksChores = false; prefs.tasksBills = false
             onOpenTab(Tab.TASKS)
         }
-        // Ticket Rail where Next step was (deck-ticket-rail-hero-v1). Start focus is still the focus pill.
-        if (HomeCard.NEXT_STEP !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
+        // One next thing, with Start. Ticket Rail is a small row, and only once that tool is in Hangar.
+        if (HomeCard.NEXT_STEP !in hidden) {
+            val t = next
+            val meta = if (t == null) "" else listOfNotNull(
+                TaskViews.tags(t).firstOrNull()?.let { "#$it" },
+                t.due?.let { dueLabel(it) },
+                Deck.minutes(t)?.let { "about $it min" },
+            ).joinToString(" · ")
+            Box(Modifier.padding(top = 12.dp)) {
+                NextStepHero(
+                    t, meta, onStart = onStartFocus,
+                    onLater = { later = later + it.raw; prefs.laterToday = later },
+                    onSplit = { breaking = it },
+                    onStuck = { onOpenSub(Sub.STUCK) },
+                )
+            }
+        }
+        if (Hangar.parse(prefs.hangarTools)?.contains(HangarTool.TICKET_RAIL) == true)
+            DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->

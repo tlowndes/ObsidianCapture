@@ -56,8 +56,10 @@ object UpNext {
 }
 
 /**
- * Which pad the Deck shows (deck-pads-calendar-v1): Launch Pad in the morning, until you leave (or noon with no
- * leave time), and Night Pad from [NightPad.FROM_HOUR]. Midday shows neither.
+ * Which pad the Deck shows. Launch Pad only near today's leave-by, the same window as Hangar's Right now
+ * ([SHOW_BEFORE] minutes before, [SHOW_AFTER] minutes after). It used to sit there from [LAUNCH_FROM] until noon.
+ * Night Pad is a step inside Shut down, so this does not return [Pad.NIGHT]. The [night] flag is kept so that
+ * call stays easy to put back.
  */
 object DeckPad {
     enum class Pad { LAUNCH, NIGHT }
@@ -66,15 +68,19 @@ object DeckPad {
     const val LAUNCH_UNTIL = 12
     /** Minutes after the leave-by time that Launch Pad stays, in case you're running late. */
     const val LATE_GRACE = 30L
+    /** How early the Deck (and Hangar) shows Launch Pad before you need to leave. */
+    const val SHOW_BEFORE = 30L
+    /** How long it stays once leave-by has passed. Hangar's Right now uses the same 15 minutes. */
+    const val SHOW_AFTER = 15L
 
-    fun which(now: LocalDateTime, leaveBy: LocalDateTime?, launch: Boolean = true, night: Boolean = true): Pad? {
-        val h = now.hour
-        if (night && h >= NightPad.FROM_HOUR) return Pad.NIGHT
-        if (!launch || h < LAUNCH_FROM) return null
-        val by = leaveBy?.takeIf { it.toLocalDate() == now.toLocalDate() }
-        // A leave time later than noon keeps the card until then; an early one lets it go once you're out the door.
-        if (by != null) return if (now.isBefore(by.plusMinutes(LATE_GRACE))) Pad.LAUNCH else null
-        return if (h < LAUNCH_UNTIL) Pad.LAUNCH else null
+    fun which(
+        now: LocalDateTime, leaveBy: LocalDateTime?, launch: Boolean = true,
+        @Suppress("UNUSED_PARAMETER") night: Boolean = true,
+    ): Pad? {
+        if (!launch) return null
+        val by = leaveBy?.takeIf { it.toLocalDate() == now.toLocalDate() } ?: return null
+        val until = Duration.between(now, by).toMinutes()
+        return if (until in -SHOW_AFTER..SHOW_BEFORE) Pad.LAUNCH else null
     }
 
     /** The big line: "25 min until you leave", "Time to go", "Running 5 min late" or "Ready for the day". */
