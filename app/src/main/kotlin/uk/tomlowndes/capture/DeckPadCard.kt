@@ -285,18 +285,14 @@ internal fun DeckKitsRow(chips: List<KitChip>, picked: List<String>, onOpen: (St
     val shown = deckKitsShown(chips, picked)
     SectionLabel("Kits", "✎ Edit", onEdit)
     val state = rememberPagerState { shown.size }
-    HorizontalPager(state, contentPadding = PaddingValues(end = if (shown.size > 1) 26.dp else 0.dp), pageSpacing = 10.dp) { i ->
+    HorizontalPager(state, contentPadding = PaddingValues(end = if (shown.size > 1) 64.dp else 0.dp), pageSpacing = 10.dp) { i ->
         val c = shown[i]
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2236), Surface1)))
                 .border(1.dp, Outline, RoundedCornerShape(18.dp)).clickable { onOpen(c.name) }.padding(horizontal = 14.dp, vertical = 13.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${c.emoji} ${c.name}", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-                Text("${i + 1} / ${shown.size}", fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
-            }
+            Text("${c.emoji} ${c.name}", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(c.note ?: "${c.items} items", fontSize = 12.5.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-            Text("Open kit ›", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Primary, modifier = Modifier.padding(top = 10.dp))
         }
     }
     if (shown.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
@@ -329,7 +325,7 @@ internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (
                     Text("${c?.emoji.orEmpty()} $n", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("▲", color = if (i > 0) Primary else Outline, modifier = Modifier.clickable(enabled = i > 0) { on = on.toMutableList().also { it.add(i - 1, it.removeAt(i)) } }.padding(10.dp))
                     Text("▼", color = if (i < on.lastIndex) Primary else Outline, modifier = Modifier.clickable(enabled = i < on.lastIndex) { on = on.toMutableList().also { it.add(i + 1, it.removeAt(i)) } }.padding(10.dp))
-                    Text("✓", color = Primary, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(enabled = on.size > 1) { on = on - n }.padding(10.dp))
+                    Text("×", color = Muted, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(enabled = on.size > 1) { on = on - n }.padding(10.dp))
                 }
             }
             rest.forEach { n ->
@@ -340,7 +336,7 @@ internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (
                     Text(if (on.size < 4) "＋" else "", color = Primary, fontWeight = FontWeight.Bold)
                 }
             }
-            Text(if (on.size >= 4 && rest.isNotEmpty()) "Untick one to make room." else "New kits are added on Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            Text(if (on.size >= 4 && rest.isNotEmpty()) "Take one off to make room." else "New kits are added on Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

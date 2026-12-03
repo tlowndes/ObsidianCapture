@@ -187,13 +187,13 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading today's trip…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             else -> KitsView(vault, snack, start = startKit?.takeIf { it != NEW_KIT }, startNew = startKit == NEW_KIT,
-                homeLabel = "🚀 Today", onPick = { tab = it }, onChanged = { reload++ }, home = {
+                homeLabel = "🚀 Today", onPick = { tab = it }, onChanged = { reload++ }, home = { onNew ->
                 if (late) LateBanner(timing!!, all.size - items.size)
                 else timing?.minutesLeft?.let { m ->
                     Text(if (m <= 0) "Time to go" else "$m min until you leave", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
                 }
-                KitChips(k, active, packs) { kit, on -> toggleKit(kit, on) }
+                KitChips(k, active, packs, onNew) { kit, on -> toggleKit(kit, on) }
                 val fromNight = items.count { it.name in night }
                 if (fromNight > 0 && !late) Text("☾ $fromNight packed last night · ${items.count { it.name !in ticked && it.name !in skipped }} to go", color = Violet, fontSize = 13.sp,
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
@@ -315,8 +315,7 @@ private fun TripPass(
  * on by itself says why ("work").
  */
 @Composable
-private fun KitChips(kits: List<Kit>, active: List<Kit>, packs: List<KitPack>, onToggle: (Kit, Boolean) -> Unit) {
-    if (kits.size < 2) return
+private fun KitChips(kits: List<Kit>, active: List<Kit>, packs: List<KitPack>, onNew: () -> Unit, onToggle: (Kit, Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 2.dp, bottom = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         kits.forEach { kit ->
             val on = active.any { it.name == kit.name }
@@ -327,6 +326,8 @@ private fun KitChips(kits: List<Kit>, active: List<Kit>, packs: List<KitPack>, o
                     .border(1.dp, if (on) Amber else Outline, CircleShape).clickable { onToggle(kit, on) }
                     .padding(horizontal = 12.dp, vertical = 7.dp))
         }
+        Text("＋ New kit", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Primary, maxLines = 1,
+            modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onNew).padding(horizontal = 12.dp, vertical = 7.dp))
     }
 }
 
