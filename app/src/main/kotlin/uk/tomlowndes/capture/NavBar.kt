@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
@@ -85,17 +84,15 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: (
                     Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted)
                 }
             }
-            Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" + if (needs > 0) ", $needs need you" else "" },
+            Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" + if (needs > 0) ", needs you" else "" },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
                     Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
                         Text("⌂", fontSize = 18.sp, color = if (hangarOpen) Primary else Muted)
                     }
-                    // Badge clear of the icon, at the pill's top-right corner, with a ring in the bar's colour (four-fixes-v1 A).
-                    if (needs > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                        .border(2.dp, NavBg, CircleShape).clip(CircleShape).background(Green).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                        Text("$needs", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1A12))
-                    }
+                    // A quiet dot when something in Hangar needs you. No number.
+                    if (needs > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp).size(9.dp)
+                        .border(2.dp, NavBg, CircleShape).clip(CircleShape).background(Green))
                 }
                 Text("Hangar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (hangarOpen) Primary else Muted)
             }

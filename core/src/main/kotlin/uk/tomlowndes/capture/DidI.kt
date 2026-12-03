@@ -239,9 +239,21 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
 
 /** Hangar's layout: the tools you've added, in your order. Kept as "didi,launch" in the app's settings. */
 object Hangar {
-    /** Null means Hangar has never been set up (first run shows the Add list). */
-    fun parse(saved: String?): List<HangarTool>? =
-        saved?.split(",")?.mapNotNull { HangarTool.byId(it) }?.filter { it != HangarTool.ERRAND_RUN }?.distinct()
+    /**
+     * Null means Hangar has never been set up (first run shows the starter set).
+     * A list that was only Errand Run is treated the same way: that tool is filtered out, and an empty Hangar
+     * used to be what you got if it was the only one added.
+     */
+    fun parse(saved: String?): List<HangarTool>? {
+        if (saved == null) return null
+        val ids = saved.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val tools = ids.mapNotNull { HangarTool.byId(it) }.filter { it != HangarTool.ERRAND_RUN }.distinct()
+        if (tools.isEmpty() && ids.isNotEmpty() && ids.all { it == HangarTool.ERRAND_RUN.id }) return null
+        return tools
+    }
+
+    /** The short set offered on first run. Everything else can be added later, from Settings. */
+    val STARTER = listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.NIGHT_PAD, HangarTool.PLAN)
 
     /** Errand Run moved to the Errands list (fold-doors-v1). True while an old Hangar list still names it. */
     fun hadRun(saved: String?) = saved?.split(",")?.contains(HangarTool.ERRAND_RUN.id) == true

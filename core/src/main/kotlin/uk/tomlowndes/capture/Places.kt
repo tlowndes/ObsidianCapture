@@ -26,6 +26,7 @@ enum class Element(
 
     CHORES("chores", "Home chores", "🏠", "Home", HangarTool.HOME, HomeCard.CHORES),
     MEALS("meals", "Meals", "🍽", "Home", HangarTool.MEALS),
+    RECIPES("recipes", "Recipes", "🍳", "Home", card = HomeCard.RECIPES),
     ERRANDS("errands", "Errands", "📍", "Home", HangarTool.ERRANDS),
     INBOX("inbox", "Inbox", "✉", "Home", HangarTool.INBOX, HomeCard.INBOX),
     PEOPLE("people", "People", "👥", "Home", HangarTool.PEOPLE, HomeCard.PEOPLE),
@@ -69,6 +70,7 @@ enum class Element(
     val mainSpot: String get() = when {
         this == BILLS -> "Deck bills + Tasks › Bills"
         this == CHORES -> "Deck chore row + Tasks › Chores"
+        this == RECIPES -> "Vault shortcut"
         this == NEXT_STEP -> "Always on the Deck"
         view != null -> "Tasks view"
         card != null && card in TILE_CARDS -> "More tile"
@@ -83,6 +85,7 @@ enum class Element(
     /** One or two words for where it shows in the main app, for the row's label ("Deck", "Tasks", "Deck + Tasks"). */
     val mainShort: String get() = when {
         this == BILLS || this == CHORES -> "Deck + Tasks"
+        this == RECIPES -> "Vault"
         view != null -> "Tasks"
         card != null && card in TILE_CARDS -> "More"
         card != null && card in PHONE_AS_TILE -> "Windows Deck"

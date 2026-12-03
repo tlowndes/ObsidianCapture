@@ -122,7 +122,8 @@ internal fun agoLabel(millis: Long, now: Long = System.currentTimeMillis()): Str
 
 /**
  * Vault tab: every note, by folder or by search, rendered to read, with quick edits (tap a block to change it,
- * tick checkboxes, change tags). Read later, Projects and Jobs sit inside it as chips ([onOpenRead], [onOpenProjects], [onOpenJobs]).
+ * tick checkboxes, change tags). Read later is a shortcut. Projects opens from Browse. Jobs and Recipes are shortcuts
+ * only when they are on in Settings › What's in the app.
  */
 @Composable
 fun VaultScreen(
@@ -183,6 +184,14 @@ fun VaultScreen(
     }
 
     val tags = remember(notes) { VaultBrowse.tagCounts(notes) }
+    var showJobs by remember { mutableStateOf(false) }
+    var showRecipes by remember { mutableStateOf(false) }
+    LaunchedEffect(vault) {
+        val uri = vault ?: return@LaunchedEffect
+        val places = withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull() }
+        showJobs = places?.on(Element.JOBS) == true
+        showRecipes = places?.on(Element.RECIPES) == true
+    }
     when {
         vault == null -> Column(Modifier.fillMaxSize().padding(20.dp)) { ScreenTitle("Vault", "Pick your vault in Settings") }
         open.isNotEmpty() -> NoteScreen(
@@ -194,7 +203,7 @@ fun VaultScreen(
         folder != null -> FolderScreen(notes, folder!!, prefs, showHidden, onBack = { folder = parentOf(folder!!).takeIf { it.isNotEmpty() } },
             onFolder = { folder = it }, onSearch = { searchIn = folder; startTag = null; searching = true }) { open.add(it) }
         else -> VaultHome(
-            notes, tags, unread, jobsOpen, showHidden,
+            notes, tags, unread, jobsOpen, showHidden, showJobs, showRecipes,
             onSearch = { searchIn = null; startTag = null; searching = true },
             onTag = { searchIn = null; startTag = it; searching = true },
             onRead = onOpenRead, onProjects = onOpenProjects, onJobs = onOpenJobs, onRecipes = onOpenRecipes, onFolder = { folder = it }, onNote = { open.add(it) },
@@ -209,6 +218,7 @@ fun VaultScreen(
 @Composable
 private fun VaultHome(
     notes: List<NoteInfo>, tags: List<Pair<String, Int>>, unread: Int, jobsOpen: Int, showHidden: Boolean,
+    showJobs: Boolean, showRecipes: Boolean,
     onSearch: () -> Unit, onTag: (String) -> Unit, onRead: () -> Unit, onProjects: () -> Unit, onJobs: () -> Unit, onFolder: (String) -> Unit, onNote: (String) -> Unit,
     onToggleHidden: () -> Unit,
     onRecipes: () -> Unit = {},
@@ -232,19 +242,16 @@ private fun VaultHome(
             }
             SearchBox("Search notes, text or #tag", onSearch)
         }
-        // Shortcuts (tidy-v1): Read later, Projects and Jobs as tiles. Tags now sit in search.
+        // Shortcuts: Read later, plus Jobs and Recipes when they are on in What's in the app.
+        // Projects has one door, in Browse below.
         item {
+            val extras = (if (showJobs) 1 else 0) + (if (showRecipes) 1 else 0)
             SectionLabel("Shortcuts")
             TileRow {
                 Tile("📖", "Read later", if (unread > 0) "$unread unread" else "all read", onClick = onRead)
-                Tile("💡", "Projects", if (quiet.isNotEmpty()) "${quiet.size} quiet" else "open", dot = quiet.isNotEmpty(), onClick = onProjects)
-                Tile("💼", "Jobs", if (jobsOpen > 0) "$jobsOpen open" else "none open", onClick = onJobs)
-            }
-            Box(Modifier.height(8.dp))
-            TileRow {
-                Tile("🍳", "Recipes", "saved + cook", onClick = onRecipes)
-                Box(Modifier.weight(1f))
-                Box(Modifier.weight(1f))
+                if (showJobs) Tile("💼", "Jobs", if (jobsOpen > 0) "$jobsOpen open" else "none open", onClick = onJobs)
+                if (showRecipes) Tile("🍳", "Recipes", "saved + cook", onClick = onRecipes)
+                repeat(3 - 1 - extras) { Box(Modifier.weight(1f)) }
             }
         }
         // PARA (paper-hybrid-v1): four doors over the vault's own folders, as one 2×2 card.

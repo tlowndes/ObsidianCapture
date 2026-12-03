@@ -86,6 +86,10 @@ class DidITest {
         assertTrue(Hangar.hadRun(saved))
         assertFalse(Hangar.hadRun(Hangar.format(Hangar.parse(saved)!!)))
         assertFalse(HangarTool.ERRAND_RUN in Hangar.available(emptyList()))
+        // Errand Run on its own used to parse as an empty Hangar. First run should show again.
+        assertNull(Hangar.parse("run"))
+        assertEquals(5, Hangar.STARTER.size)
+        assertFalse(HangarTool.ERRAND_RUN in Hangar.STARTER)
     }
 
     @Test
