@@ -60,6 +60,11 @@ class DesktopPrefs(private val p: Preferences = Preferences.userRoot().node("uk/
         set(v) { p.putBoolean("bg_sync", v); p.flush() }
 
 
+    /** The sidebar shortcut tip. Hidden once you close it. The shortcut itself stays. */
+    var captureTip: Boolean
+        get() = p.getBoolean("capture_tip", true)
+        set(v) { p.putBoolean("capture_tip", v); p.flush() }
+
     /** The quick capture shortcut, one of [Hotkey.CHOICES]. */
     var hotkey: String
         get() = str("hotkey", Hotkey.CHOICES.first().label)

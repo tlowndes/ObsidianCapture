@@ -432,6 +432,14 @@ fun DeckPane(state: AppState) {
             HelpsCardDesk(p, onAll = { helpsOpen = true }) { helps = null; state.prefs.helpsClosed = p.month.toString() }
         }
         NowBar(nowItems, nowIndex) { nowIndex++ }
+        // Same top order as the phone: Launch Pad only near leave-by, then Calendar. Next step stays the first card below.
+        Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LeavePadRow(data.events, state.hangar?.tools.orEmpty().contains(uk.tomlowndes.capture.HangarTool.LAUNCH_PAD)) {
+                state.hangarTool = uk.tomlowndes.capture.HangarTool.LAUNCH_PAD; state.tab = Tab.HANGAR
+            }
+            CalendarRow(data.events) { state.tab = Tab.UPCOMING }
+            RowCard("Kits", "Open ›") { state.kitsOpen = true }
+        }
         Row(Modifier.padding(bottom = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DeckPill("Tasks due ${Deck.dueCount(data.tasks, today)}", Amber) { state.tab = Tab.TASKS }
             DeckPill("Focus today ${data.focusMin}m", TaskGreen) { state.openInObsidian(FlightNotes.FOCUS_LOG) }
@@ -464,6 +472,32 @@ fun DeckPane(state: AppState) {
     }
     drag.card?.let { c -> LiftedCard(drag, origin) { Show(c) } }
     }
+    if (state.kitsOpen) KitsDialog(state) { state.kitsOpen = false }
+}
+
+/** Launch Pad on the Deck only in the same short window as the phone and Hangar: 30 minutes before leave-by, 15 after. */
+@Composable
+private fun LeavePadRow(events: List<uk.tomlowndes.capture.CalEvent>, inHangar: Boolean, onOpen: () -> Unit) {
+    if (!inHangar) return
+    val now = java.time.LocalDateTime.now()
+    val next = events.filter { !it.allDay && it.end.isAfter(now) && it.start.toLocalDate() == now.toLocalDate() }.minByOrNull { it.start } ?: return
+    val mins = java.time.Duration.between(now, next.start).toMinutes()
+    if (mins !in -15..30) return
+    val whenText = if (mins < 0) "${-mins} min late" else if (mins == 0L) "now" else "in ${mins} min"
+    RowCard("↗ Launch Pad", "${next.title} · $whenText ›", onOpen)
+}
+
+/** The next few events. Named Calendar so it is not Next step or Later. */
+@Composable
+private fun CalendarRow(events: List<uk.tomlowndes.capture.CalEvent>, onOpen: () -> Unit) {
+    val now = java.time.LocalDateTime.now()
+    val next = uk.tomlowndes.capture.UpNext.events(events, now)
+    if (next.isEmpty()) return
+    val line = next.take(3).joinToString("  ·  ") { e ->
+        val (a, b) = uk.tomlowndes.capture.UpNext.whenLines(e, now)
+        "$a ${e.title}".let { if (b.isNotBlank() && b != "today") "$it" else it }
+    }
+    RowCard("Calendar", "$line ›", onOpen)
 }
 
 @Composable
