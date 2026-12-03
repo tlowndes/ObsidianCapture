@@ -8,7 +8,8 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,11 +69,12 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
  * Kits page (kits-backpack-v1): a tab per kit, and every kit edited the same way in the app: Use when, Always,
  * When rules, and what Night Pad charges and lays out. Changes are saved straight to the kit's note.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun KitsView(
     vault: Uri?, snack: SnackbarHostState, start: String? = null, startNew: Boolean = false,
     /** Launch Pad and Night Pad (launch-pad-kits-v1): a first tab with the pad itself, shown when no kit is picked. */
-    homeLabel: String? = null, home: @Composable () -> Unit = {}, onPick: (String?) -> Unit = {},
+    homeLabel: String? = null, home: @Composable (onNew: () -> Unit) -> Unit = {}, onPick: (String?) -> Unit = {},
     onChanged: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -121,13 +123,12 @@ internal fun KitsView(
         }
     }
 
-    val all = kits ?: run { if (homeLabel != null) home() else Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
+    val all = kits ?: run { if (homeLabel != null) home {} else Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
     val list = lists.firstOrNull { it.name == pick }
     val atHome = homeLabel != null && pick == null
-    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: run { if (atHome) home(); return }
-    val today = java.time.LocalDate.now()
+    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: run { if (atHome) home {}; return }
 
-    // Pages (launch-pad-kits-v2): Today, then each kit and list. Swipe sideways, or tap the names either side.
+    // Pages: Today, then each kit and list. The pager follows the finger, same as the Deck's kits row.
     val order: List<String?> = (if (homeLabel != null) listOf<String?>(null) else emptyList()) + all.map { it.name } +
         lists.filter { it.inside == null || it.name == pick }.map { it.name }
     val on = if (atHome) null else list?.name ?: k.name
@@ -138,136 +139,131 @@ internal fun KitsView(
         all.firstOrNull { it.name == n }?.let { return "${it.emoji} ${it.name}" }
         return lists.firstOrNull { it.name == n }?.let { "${it.emoji} ${it.name}" } ?: n
     }
-    fun go(d: Int) { if (at + d in order.indices) pick = order[at + d] }
+    val pager = rememberPagerState(initialPage = at.coerceIn(0, (order.size - 1).coerceAtLeast(0))) { order.size.coerceAtLeast(1) }
+    LaunchedEffect(pager.settledPage, order) {
+        val key = order.getOrNull(pager.settledPage)
+        if (key != pick) pick = key
+    }
+    LaunchedEffect(pick, order) {
+        val target = order.indexOf(pick).coerceAtLeast(0)
+        if (order.isNotEmpty() && target != pager.currentPage && !pager.isScrollInProgress) pager.scrollToPage(target)
+    }
+    val page = if (order.isEmpty()) 0 else pager.currentPage.coerceIn(0, order.lastIndex)
+    val pageKey = order.getOrNull(page)
+    val pageList = pageKey?.let { n -> lists.firstOrNull { it.name == n } }
+    val pageKit = pageKey?.let { n -> all.firstOrNull { it.name == n } }
     PageHeader(
-        title = if (atHome) homeLabel.orEmpty() else if (list != null) "${list.emoji} ${list.name}" else "${k.emoji} ${k.name}",
-        sub = if (atHome || list != null) null else k.useWhen?.let { u -> if (u.isEmpty()) "Only when you tap it on" else "Use when: " + u.joinToString(", ") { Kits.words(it.kind, it.arg) } } ?: "Every trip",
-        count = order.size, at = at, prev = nameAt(at - 1), next = nameAt(at + 1), onPrev = { go(-1) }, onNext = { go(1) }, onNew = { newKit = true },
+        title = when {
+            pageKey == null -> ""
+            pageList != null -> "${pageList.emoji} ${pageList.name}"
+            pageKit != null -> "${pageKit.emoji} ${pageKit.name}"
+            else -> ""
+        },
+        sub = if (pageKey == null || pageList != null) null else pageKit?.useWhen?.let { u -> if (u.isEmpty()) "Only when you tap it on" else "Use when: " + u.joinToString(", ") { Kits.words(it.kind, it.arg) } } ?: "Every trip",
+        count = order.size, at = page, prev = nameAt(page - 1), next = nameAt(page + 1),
+        onPrev = { if (page > 0) pick = order[page - 1] }, onNext = { if (page < order.lastIndex) pick = order[page + 1] },
     )
 
-    Column(Modifier.fillMaxWidth().pointerInput(pick, order.size) {
-        var dx = 0f
-        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragCancel = { dx = 0f },
-            onDragEnd = { if (dx < -140f) go(1) else if (dx > 140f) go(-1) }) { change, d -> change.consume(); dx += d }
-    }) {
-    if (atHome) {
-        home()
-        if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
-            newKit = false
-            val uri = vault ?: return@NewKitSheet
-            scope.launch {
-                withContext(Dispatchers.IO) { runCatching { Kits.create(appVault(ctx, uri), name, emoji) } }
-                    .onSuccess { pick = it.name; reload++; onChanged() }.onFailure { snack.showSnackbar("Couldn't add the kit: ${it.message}") }
+    @Composable
+    fun KitPage(k: Kit) {
+        lists.filter { it.inside.equals(k.name, true) }.takeIf { it.isNotEmpty() }?.let { pouches ->
+            Section("Pouches")
+            ListCard(Modifier.padding(top = 6.dp)) {
+                pouches.forEachIndexed { i, pl ->
+                    if (i > 0) HorizontalDivider(color = Outline)
+                    KitRow("${pl.emoji}  ${pl.name}", end = "${PackLists.count(pl, lists)} ›") { pick = pl.name }
+                }
             }
         }
-        return
-    }
-
-    if (list != null) {
-        PackListView(list, lists, snack, onOpen = { pick = it }, save = ::saveLists)
-        if (list.inside != null) Text("← Back to ${lists.firstOrNull { l -> l.items.any { it.link.equals(list.name, true) } }?.name ?: "Kits"}",
-            color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp).clickable {
-                pick = lists.firstOrNull { l -> l.items.any { it.link.equals(list.name, true) } }?.name
-            }.padding(vertical = 6.dp))
-        val path = list.path ?: Kits.path(list.name)
-        Text("Saved to $path · Open in Obsidian ↗", color = Muted, fontSize = 12.sp,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 24.dp).clickable { openKitInObsidian(ctx, vault, path) }.padding(vertical = 6.dp))
-        if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
-            newKit = false
-            val uri = vault ?: return@NewKitSheet
-            scope.launch {
-                withContext(Dispatchers.IO) { runCatching { Kits.create(appVault(ctx, uri), name, emoji) } }
-                    .onSuccess { pick = it.name; reload++; onChanged() }.onFailure { snack.showSnackbar("Couldn't add the kit: ${it.message}") }
-            }
-        }
-        return
-    }
-
-    // Pouches that live in this bag (packing-list-v4, frame 6).
-    lists.filter { it.inside.equals(k.name, true) }.takeIf { it.isNotEmpty() }?.let { pouches ->
-        Section("Pouches")
+        Section("Use this kit when")
         ListCard(Modifier.padding(top = 6.dp)) {
-            pouches.forEachIndexed { i, pl ->
+            val u = k.useWhen
+            if (u == null) KitRow("Every trip", sub = "Add a trigger to bring it only on some days")
+            else if (u.isEmpty()) KitRow("Only when you tap it on", sub = "Or add a trigger below")
+            u?.forEach { t ->
+                HorizontalDivider(color = Outline)
+                KitRow(Kits.words(t.kind, t.arg), end = "×") { save(Kits.removeTrigger(k, t)) }
+            }
+            HorizontalDivider(color = Outline)
+            KitRow("＋ Add a trigger", add = true) { addTrigger = true }
+        }
+        Section("Always")
+        ListCard(Modifier.padding(top = 6.dp)) {
+            val density = LocalDensity.current
+            val rowPx = with(density) { 46.dp.toPx() }
+            k.always.forEachIndexed { i, item ->
+                var drag by remember(k.name, item.name) { mutableFloatStateOf(0f) }
                 if (i > 0) HorizontalDivider(color = Outline)
-                KitRow("${pl.emoji}  ${pl.name}", end = "${PackLists.count(pl, lists)} ›") { pick = pl.name }
+                Row(
+                    Modifier.fillMaxWidth().offset { IntOffset(0, drag.roundToInt()) }.clickable { edit = ItemEdit(KitSlot(), item) }
+                        .padding(start = 4.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("≡", color = Muted, fontSize = 18.sp, modifier = Modifier.pointerInput(k.name, item.name, k.always.size) {
+                        detectDragGesturesAfterLongPress(
+                            onDrag = { change, amount -> change.consume(); drag += amount.y },
+                            onDragCancel = { drag = 0f },
+                            onDragEnd = {
+                                val to = (i + (drag / rowPx).roundToInt()).coerceIn(0, k.always.lastIndex)
+                                drag = 0f
+                                if (to != i) save(Kits.moveAlways(k, i, to))
+                            }
+                        )
+                    }.padding(horizontal = 10.dp, vertical = 12.dp))
+                    Text("${item.emoji}  ${item.name}", fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text("›", color = Muted, fontSize = 16.sp)
+                }
             }
+            if (k.always.isNotEmpty()) HorizontalDivider(color = Outline)
+            KitRow("＋ Add item", add = true) { edit = ItemEdit(KitSlot()) }
         }
-    }
-
-    // Use when
-    Section("Use this kit when")
-    ListCard(Modifier.padding(top = 6.dp)) {
-        val u = k.useWhen
-        if (u == null) KitRow("Every trip", sub = "Add a trigger to bring it only on some days")
-        else if (u.isEmpty()) KitRow("Only when you tap it on", sub = "Or add a trigger below")
-        u?.forEach { t ->
-            HorizontalDivider(color = Outline)
-            KitRow(Kits.words(t.kind, t.arg), end = "×") { save(Kits.removeTrigger(k, t)) }
-        }
-        HorizontalDivider(color = Outline)
-        KitRow("＋ Add a trigger", add = true) { addTrigger = true }
-    }
-
-    // Always, with drag to reorder.
-    Section("Always")
-    ListCard(Modifier.padding(top = 6.dp)) {
-        val density = LocalDensity.current
-        val rowPx = with(density) { 46.dp.toPx() }
-        k.always.forEachIndexed { i, item ->
-            var drag by remember(k.name, item.name) { mutableFloatStateOf(0f) }
-            if (i > 0) HorizontalDivider(color = Outline)
-            Row(
-                Modifier.fillMaxWidth().offset { IntOffset(0, drag.roundToInt()) }.clickable { edit = ItemEdit(KitSlot(), item) }
-                    .padding(start = 4.dp, end = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("≡", color = Muted, fontSize = 18.sp, modifier = Modifier.pointerInput(k.name, item.name, k.always.size) {
-                    detectDragGesturesAfterLongPress(
-                        onDrag = { change, amount -> change.consume(); drag += amount.y },
-                        onDragCancel = { drag = 0f },
-                        onDragEnd = {
-                            val to = (i + (drag / rowPx).roundToInt()).coerceIn(0, k.always.lastIndex)
-                            drag = 0f
-                            if (to != i) save(Kits.moveAlways(k, i, to))
-                        }
-                    )
-                }.padding(horizontal = 10.dp, vertical = 12.dp))
-                Text("${item.emoji}  ${item.name}", fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Text("›", color = Muted, fontSize = 16.sp)
+        Section("When…")
+        ListCard(Modifier.padding(top = 6.dp)) {
+            k.rules.filter { it.group == KitGroup.BAG }.forEach { r ->
+                Text(Kits.words(r.kind, r.arg), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
+                r.items.forEach { item -> KitRow("${item.emoji}  ${item.name}", end = "›") { edit = ItemEdit(KitSlot(r.group, r.kind, r.arg), item) } }
+                HorizontalDivider(color = Outline)
             }
+            KitRow("＋ Add a rule", add = true) { edit = ItemEdit(KitSlot(kind = KitRule.Kind.RAIN)) }
         }
-        if (k.always.isNotEmpty()) HorizontalDivider(color = Outline)
-        KitRow("＋ Add item", add = true) { edit = ItemEdit(KitSlot()) }
+        Section("Night before · charge and wear")
+        ListCard(Modifier.padding(top = 6.dp)) {
+            val night = Kits.entries(k).filter { it.first.group != KitGroup.BAG }
+            night.forEach { (slot, item) ->
+                val where = (if (slot.group == KitGroup.CHARGE) "Charge" else "Wear") + (slot.kind?.let { " · " + Kits.words(it, slot.arg).lowercase() } ?: "")
+                KitRow("${item.emoji}  ${item.name}", sub = where, end = "›") { edit = ItemEdit(slot, item) }
+                HorizontalDivider(color = Outline)
+            }
+            KitRow("＋ Add to charge or wear", add = true) { edit = ItemEdit(KitSlot(KitGroup.CHARGE)) }
+        }
+        val path = k.path ?: Kits.path(k.name)
+        Text("Saved to $path · Open in Obsidian ↗", color = Muted, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp).clickable { openKitInObsidian(ctx, vault, path) }.padding(vertical = 6.dp))
+        if (!k.name.equals(Kits.POCKET, true)) Text("Delete this kit", color = Warn, fontSize = 13.sp,
+            modifier = Modifier.padding(start = 4.dp, bottom = 24.dp).clickable { deleting = k }.padding(vertical = 8.dp))
     }
 
-    // When rules
-    Section("When…")
-    ListCard(Modifier.padding(top = 6.dp)) {
-        k.rules.filter { it.group == KitGroup.BAG }.forEach { r ->
-            Text(Kits.words(r.kind, r.arg), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
-            r.items.forEach { item -> KitRow("${item.emoji}  ${item.name}", end = "›") { edit = ItemEdit(KitSlot(r.group, r.kind, r.arg), item) } }
-            HorizontalDivider(color = Outline)
+    HorizontalPager(pager, modifier = Modifier.fillMaxWidth()) { index ->
+        val key = order.getOrNull(index)
+        val shownList = key?.let { n -> lists.firstOrNull { it.name == n } }
+        val shownKit = key?.let { n -> all.firstOrNull { it.name == n } }
+        Column(Modifier.fillMaxWidth()) {
+        when {
+        key == null -> home { newKit = true }
+        shownList != null -> {
+            PackListView(shownList, lists, snack, onOpen = { pick = it }, save = ::saveLists)
+            if (shownList.inside != null) Text("← Back to ${lists.firstOrNull { l -> l.items.any { it.link.equals(shownList.name, true) } }?.name ?: "Kits"}",
+                color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp).clickable {
+                    pick = lists.firstOrNull { l -> l.items.any { it.link.equals(shownList.name, true) } }?.name
+                }.padding(vertical = 6.dp))
+            val path = shownList.path ?: Kits.path(shownList.name)
+            Text("Saved to $path · Open in Obsidian ↗", color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 24.dp).clickable { openKitInObsidian(ctx, vault, path) }.padding(vertical = 6.dp))
         }
-        KitRow("＋ Add a rule", add = true) { edit = ItemEdit(KitSlot(kind = KitRule.Kind.RAIN)) }
-    }
-
-    // Night Pad: charge and wear
-    Section("Night before · charge and wear")
-    ListCard(Modifier.padding(top = 6.dp)) {
-        val night = Kits.entries(k).filter { it.first.group != KitGroup.BAG }
-        night.forEach { (slot, item) ->
-            val where = (if (slot.group == KitGroup.CHARGE) "Charge" else "Wear") + (slot.kind?.let { " · " + Kits.words(it, slot.arg).lowercase() } ?: "")
-            KitRow("${item.emoji}  ${item.name}", sub = where, end = "›") { edit = ItemEdit(slot, item) }
-            HorizontalDivider(color = Outline)
+        shownKit != null -> KitPage(shownKit)
         }
-        KitRow("＋ Add to charge or wear", add = true) { edit = ItemEdit(KitSlot(KitGroup.CHARGE)) }
+        }
     }
-
-    val path = k.path ?: Kits.path(k.name)
-    Text("Saved to $path · Open in Obsidian ↗", color = Muted, fontSize = 12.sp,
-        modifier = Modifier.padding(start = 4.dp, top = 2.dp).clickable { openKitInObsidian(ctx, vault, path) }.padding(vertical = 6.dp))
-    if (!k.name.equals(Kits.POCKET, true)) Text("Delete this kit", color = Warn, fontSize = 13.sp,
-        modifier = Modifier.padding(start = 4.dp, bottom = 24.dp).clickable { deleting = k }.padding(vertical = 8.dp))
 
     edit?.let { e ->
         ItemSheet(e, k, all, onDismiss = { edit = null },
@@ -312,14 +308,13 @@ internal fun KitsView(
             containerColor = Surface1,
         )
     }
-    }
 }
 
-/** The page's name with dots under it and its neighbours either side (launch-pad-kits-v2). Tap a neighbour or swipe. */
+/** Dots and the neighbour names. The screen title already names Launch Pad or Night Pad, so the home page has no second title. */
 @Composable
-private fun PageHeader(title: String, sub: String?, count: Int, at: Int, prev: String?, next: String?, onPrev: () -> Unit, onNext: () -> Unit, onNew: () -> Unit) {
+private fun PageHeader(title: String, sub: String?, count: Int, at: Int, prev: String?, next: String?, onPrev: () -> Unit, onNext: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (title.isNotEmpty()) Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         if (sub != null) Text(sub, fontSize = 12.sp, color = Muted, maxLines = 1)
         Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             repeat(count) { i ->
@@ -328,7 +323,6 @@ private fun PageHeader(title: String, sub: String?, count: Int, at: Int, prev: S
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (prev != null) "‹ $prev" else "", color = Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f).clickable(enabled = prev != null, onClick = onPrev).padding(vertical = 6.dp))
-            Text("＋ New kit", color = Primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onNew).padding(horizontal = 8.dp, vertical = 6.dp))
             Text(if (next != null) "$next ›" else "", color = Muted, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f).clickable(enabled = next != null, onClick = onNext).padding(vertical = 6.dp))
         }
     }

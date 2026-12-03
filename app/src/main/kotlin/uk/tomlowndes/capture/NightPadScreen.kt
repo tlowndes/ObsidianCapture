@@ -123,7 +123,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading tomorrow…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             // Kits sit in tabs beside Tonight (launch-pad-kits-v1), not on their own page.
-            else -> KitsView(vault, snack, homeLabel = "☾ Tonight", onChanged = { reload++ }, home = { when {
+            else -> KitsView(vault, snack, homeLabel = "☾ Tonight", onChanged = { reload++ }, home = { onNew -> when {
             next == null && items.isNotEmpty() -> {
                 ReadyPass(t, items)
                 Spacer(Modifier.height(14.dp))
@@ -150,9 +150,12 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 if (next != null) Big("Next: ${verb(next)}", Violet) { tick(next) }
                 if (ticked.isNotEmpty()) StartAgain { ticked = emptySet(); prefs.nightTicks = ticked; prefs.nightBag = emptySet() }
                 Text("Tip: Heads Up can buzz you at 21:00 to open this. Switch it on in Heads Up's settings.",
-                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
+                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
             }
-            } })
+            }
+            Text("＋ New kit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 20.dp).clickable(onClick = onNew).padding(vertical = 8.dp))
+            })
         }
     }
 }
