@@ -88,8 +88,17 @@ internal class MirrorVault(private val real: Vault, private val dir: File) : Vau
         return t
     }
 
-    override fun entry(path: String): Vault.Entry? =
-        if (entries.containsKey(path)) entries[path] else real.entry(path).also { entries[path] = it }
+    override fun entry(path: String): Vault.Entry? {
+        if (entries.containsKey(path)) return entries[path]
+        val e = real.entry(path)
+        entries[path] = e
+        // Saved too: the loaders ask "is the Kits folder there?" before listing it, and a seed that can't answer is thrown away.
+        runCatching {
+            dir.mkdirs()
+            VaultMirror.file(dir, "e", path).writeText(if (e == null) "none" else "${e.isDir}\t${e.modified}\t${e.size}\t${e.name}")
+        }
+        return e
+    }
 
     override fun list(dir: String): List<Vault.Entry> = lists.getOrPut(dir) {
         real.list(dir).also { l ->
@@ -123,6 +132,11 @@ internal class SeedVault(private val dir: File) : Vault {
 
     override fun entry(path: String): Vault.Entry? {
         if (path.isEmpty()) return Vault.Entry("", true, 0, 0)
+        VaultMirror.file(dir, "e", path).takeIf { it.isFile }?.readText()?.let { t ->
+            if (t == "none") return null
+            val p = t.split('\t', limit = 4)
+            if (p.size == 4) return Vault.Entry(p[3], p[0] == "true", p[1].toLongOrNull() ?: 0, p[2].toLongOrNull() ?: 0)
+        }
         return list(path.substringBeforeLast('/', "")).firstOrNull { it.name == path.substringAfterLast('/') }
             ?: VaultMirror.file(dir, "t", path).takeIf { it.isFile }?.let { Vault.Entry(path.substringAfterLast('/'), false, it.lastModified(), it.length()) }
     }
