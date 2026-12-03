@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
         val text = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         if (ShareIntent.isPage(text)) return false
         prefs.setDraft("capture", ShareIntent.captureDraft(prefs.draft("capture"), text))
-        prefs.captureMode = 2
+        CapturePreset.mode = 2
         openRequest = Tab.CAPTURE to null
         return true
     }
@@ -538,7 +538,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onStartFocus = { t, m -> startFocus(t.text, t.raw, t.path, m) }, onOpenSettings = { settings = true },
                     onOpenTriage = { sub = Sub.TRIAGE },
                     onOpenGuardBackups = { settingsBackups = true; settings = true },
-                    onAddOn = { d -> CapturePreset.date = d; prefs.captureMode = 0; tab = Tab.CAPTURE },
+                    onAddOn = { d -> CapturePreset.date = d; CapturePreset.mode = 0; tab = Tab.CAPTURE },
                     onOpenBills = { sub = Sub.BILLS },
                 )
                 tab == Tab.VAULT -> VaultScreen(

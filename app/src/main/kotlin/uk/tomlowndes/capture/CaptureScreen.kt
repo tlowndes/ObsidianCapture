@@ -75,7 +75,9 @@ import java.util.Locale
 fun CaptureScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScan: () -> Unit = {}, onScanPage: () -> Unit = onScan, onPrintToday: () -> Unit = {}, onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var mode by remember { mutableIntStateOf(prefs.captureMode.coerceIn(0, 2)) }
+    // Always open on Add (a task). The last visit is not remembered. A share can ask for Tower once.
+    var mode by remember { mutableIntStateOf(CapturePreset.mode?.coerceIn(0, 2) ?: 0) }
+    LaunchedEffect(Unit) { CapturePreset.mode = null }
     var found by remember { mutableStateOf(prefs.jarvisFound) }
     var checking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -87,7 +89,8 @@ fun CaptureScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScan
 
     val pill: @Composable () -> Unit = {
         Column {
-            PillSwitch(listOf("Task", "Read later", prefs.assistantName), mode) { mode = it; prefs.captureMode = it }
+            // "Add" is where it goes. Task, event, idea and explore are the kind row under it, so Task is not picked twice.
+            PillSwitch(listOf("Add", "Read later", prefs.assistantName), mode) { mode = it }
             if (waiting > 0) Text(
                 if (waiting == 1) "1 thing waiting to save or send. It will be tried again on its own."
                 else "$waiting things waiting to save or send. They will be tried again on their own.",
