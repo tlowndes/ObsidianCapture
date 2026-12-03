@@ -57,7 +57,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-// deck-pads-calendar-v1: the Pad card (Launch Pad in the morning, Night Pad at night), Up next and the kits row.
+// deck-pads-calendar-v1: Launch Pad near leave-by, the calendar, and the kits row. Night Pad lives in Shut down.
 
 private val LaunchTop = Color(0xFF2C2414)
 private val LaunchEdge = Color(0xFF5E4A26)
@@ -69,8 +69,9 @@ private val BarBg = Color(0xFF2A3040)
 private data class PadData(val pad: DeckPad.Pad?, val trip: Trip?, val kits: List<Kit>)
 
 /**
- * The Pad card under the weather: Launch Pad from waking until you leave (or noon), Night Pad from 7pm. One button
- * ticks the next item, Skip passes it for today, and Open goes to the full page. Ticks are the same ones the pages use.
+ * Launch Pad under the weather, only in the same short window as Hangar's Right now. One button ticks the next
+ * item, Skip passes it for today, and Open goes to the full page. Ticks are the same ones the page uses.
+ * The evening card stays in this function, but [DeckPad.which] no longer asks for it: Night Pad is a step inside Shut down.
  */
 @Composable
 internal fun DeckPadCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onLaunch: () -> Unit, onNight: () -> Unit) {
@@ -78,30 +79,24 @@ internal fun DeckPadCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onLaunch: (
     val haptics = LocalHapticFeedback.current
     val tools = remember(refresh) { Hangar.parse(prefs.hangarTools).orEmpty() }
     val launchOn = HangarTool.LAUNCH_PAD in tools
-    val nightOn = HangarTool.NIGHT_PAD in tools
-    if (!launchOn && !nightOn) return
+    if (!launchOn) return
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = LocalDateTime.now() } }
-    val evening = now.hour >= NightPad.FROM_HOUR
     var data by remember { mutableStateOf<PadData?>(null) }
     var tickRev by remember { mutableIntStateOf(0) }
-    // Read again when the evening starts, so the card swaps from Launch Pad's trip to tomorrow's.
-    LaunchedEffect(vault, refresh, evening) {
+    LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
         data = withContext(Dispatchers.IO) {
             runCatching {
                 val v = MirrorVault(appVault(ctx, uri), VaultMirror.dir(ctx)) // reads each kit note once
                 val at = LocalDateTime.now()
-                if (at.hour >= NightPad.FROM_HOUR) {
-                    if (!nightOn) PadData(null, null, emptyList()) else PadData(DeckPad.Pad.NIGHT, NightLoader.load(ctx, v, at), Kits.loadAll(v))
-                } else if (!launchOn || at.hour < DeckPad.LAUNCH_FROM) PadData(null, null, emptyList())
-                else TripLoader.load(ctx, v, at).let { t -> PadData(DeckPad.which(at, LaunchPad.leaveBy(t), launchOn, nightOn), t, Kits.loadAll(v)) }
+                TripLoader.load(ctx, v, at).let { t -> PadData(DeckPad.which(at, LaunchPad.leaveBy(t), launch = true, night = false), t, Kits.loadAll(v)) }
             }.getOrNull()
         }
     }
     val d = data ?: return
     val t = d.trip ?: return
-    val pad = DeckPad.which(now, LaunchPad.leaveBy(t).takeIf { d.pad == DeckPad.Pad.LAUNCH }, launchOn, nightOn)?.takeIf { it == d.pad } ?: return
+    val pad = DeckPad.which(now, LaunchPad.leaveBy(t), launch = true, night = false) ?: return
 
     when (pad) {
         DeckPad.Pad.LAUNCH -> {
@@ -204,8 +199,9 @@ private fun PadFrame(
 }
 
 /**
- * Up next: the next three calendar events across the coming week (Proton and the app's own), soonest first. Today's
- * show the time, later ones the day. The first gets "in 50m" when it's under two hours away. No events, no card.
+ * Calendar: the next three events across the coming week (Proton and the app's own), soonest first. Today's show
+ * the time, later ones the day. The first gets "in 50m" when it's under two hours away. No events, no card.
+ * Named Calendar so it isn't confused with Next step or with Later on Tasks.
  */
 @Composable
 internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCache>, onOpen: () -> Unit) {
@@ -220,7 +216,7 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
             .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("UP NEXT", color = Primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
+            Text("CALENDAR", color = Primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
             Text("Calendar ›", color = Primary, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
         }
         events.forEachIndexed { i, e ->

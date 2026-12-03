@@ -44,7 +44,7 @@ private val ROW = 52.dp
 /** Cards the phone Deck no longer shows (Read later and Jobs open from Vault chips instead). Desktop still has them. */
 val PHONE_GONE = listOf(HomeCard.READ_LATER, HomeCard.JOBS)
 
-/** Settings › Cards on home: drag ≡ to reorder, switch cards on and off. Saved to the vault config. */
+/** Deck edit: drag ≡ to reorder. Showing and hiding lives in Settings › What's in the app. */
 @Composable
 fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -71,7 +71,7 @@ fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false,
 
     Column((if (inSheet) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         ScreenTitle(if (inSheet) "Edit Deck" else "Cards on home") { TextButton(onClick = onBack) { Text(if (inSheet) "Done" else "Close", color = Muted) } }
-        if (inSheet) Text("Hold ≡ and drag to reorder. Switch off to hide.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+        Text("Hold ≡ and drag to reorder. To show or hide something, use Settings › What's in the app.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
         val l = layout ?: return@Column
         // Phone-only cards sit at the end of the order and aren't listed, so drag indices still match.
         val lastShown = l.order.count { it !in PHONE_GONE } - 1
@@ -112,7 +112,6 @@ fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false,
                         }.padding(horizontal = 16.dp, vertical = 12.dp)
                     )
                     Text(card.label, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    AppSwitch(card !in l.hidden) { save(l.toggled(card)) }
                 }
             } }
         }

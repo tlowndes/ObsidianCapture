@@ -51,23 +51,30 @@ class DeckPadsTest {
         assertNull(UpNext.soon(ev("a", now.plusMinutes(121)), now))
     }
 
-    @Test fun `launch pad in the morning, night pad in the evening, nothing midday`() {
-        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(now, null))
-        assertNull(DeckPad.which(now.withHour(13), null))
-        assertEquals(DeckPad.Pad.NIGHT, DeckPad.which(now.withHour(21), null))
-        assertNull(DeckPad.which(now.withHour(3), null))
+    @Test fun `launch pad only near leave-by, matching Hangar`() {
+        val by = now.withHour(8).withMinute(40)
+        assertNull(DeckPad.which(now.withHour(5), by))
+        assertNull(DeckPad.which(now, null))
+        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(by.minusMinutes(DeckPad.SHOW_BEFORE), by))
+        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(by.plusMinutes(DeckPad.SHOW_AFTER), by))
+        assertNull(DeckPad.which(by.plusMinutes(DeckPad.SHOW_AFTER + 1), by))
+        // Night Pad is a step inside Shut down, so a leave time that has passed does not bring an evening card.
+        assertNull(DeckPad.which(now.withHour(21), null))
+        assertNull(DeckPad.which(now.withHour(21), by))
     }
 
-    @Test fun `launch pad stays until you leave, with a bit of grace`() {
+    @Test fun `launch pad stays a little after you should have left`() {
         val by = now.withHour(14)
-        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(now.withHour(13), by))
-        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(by.plusMinutes(20), by))
-        assertNull(DeckPad.which(by.plusMinutes(40), by))
+        assertNull(DeckPad.which(now.withHour(13), by))
+        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(by.minusMinutes(20), by))
+        assertEquals(DeckPad.Pad.LAUNCH, DeckPad.which(by.plusMinutes(10), by))
+        assertNull(DeckPad.which(by.plusMinutes(20), by))
         assertNull(DeckPad.which(now.withHour(9), now.withHour(8)))
     }
 
     @Test fun `pads switched off in Hangar don't show`() {
-        assertNull(DeckPad.which(now, null, launch = false))
+        val by = now.withHour(8)
+        assertNull(DeckPad.which(by.minusMinutes(10), by, launch = false))
         assertNull(DeckPad.which(now.withHour(21), null, night = false))
     }
 
