@@ -85,7 +85,7 @@ fun QuickCaptureWindow(state: AppState, icon: Painter) {
         size = DpSize(width.dp, 300.dp),
         position = WindowPosition(((screen.width - width) / 2).dp, (screen.height / 5).dp)
     )
-    fun close() { state.quickVisible = false }
+    fun close() { state.quickVisible = false; state.quickAsLink = false }
     Window(
         onCloseRequest = ::close, state = winState, title = "Quick capture", icon = icon,
         undecorated = true, transparent = true, alwaysOnTop = true, resizable = false, focusable = true,
@@ -116,7 +116,7 @@ fun QuickCaptureWindow(state: AppState, icon: Painter) {
 private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Boolean, tall: Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
-    var link by remember { mutableStateOf(false) }
+    var link by remember { mutableStateOf(state.quickAsLink) }
     var jarvisMode by remember { mutableStateOf(false) }
     var value by remember { mutableStateOf(TextFieldValue("")) }
     var preview by remember { mutableStateOf<Article?>(null) }
