@@ -55,9 +55,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** List · Upcoming · Chores across the top of Tasks (chores-rooms-v1). */
-/** The Tasks tab's views (four-fixes-v1): Tasks, Chores, Bills, Upcoming. */
-internal enum class TasksView(val label: String) { LIST("Tasks"), CHORES("Chores"), BILLS("Bills"), UPCOMING("Upcoming") }
+/** The Tasks tab's views: Today, Chores, Bills, Later. Today is this list. Later is further ahead, not Next step. */
+internal enum class TasksView(val label: String) { LIST("Today"), CHORES("Chores"), BILLS("Bills"), UPCOMING("Later") }
 
 private val RESET_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private val ROOM_ICONS = listOf("🛁", "🍳", "🛏️", "🛋️", "🧺", "🚗", "🌱", "🏠", "🧸", "🖥️")

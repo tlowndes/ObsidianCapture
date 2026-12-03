@@ -220,7 +220,7 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
             .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("UP NEXT", color = Primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
+            Text("CALENDAR", color = Primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
             Text("Calendar ›", color = Primary, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
         }
         events.forEachIndexed { i, e ->

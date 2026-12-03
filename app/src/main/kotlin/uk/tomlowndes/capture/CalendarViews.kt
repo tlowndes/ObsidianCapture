@@ -320,7 +320,9 @@ private fun SheetButton(label: String, primary: Boolean, modifier: Modifier, col
     )
 }
 
-/** "＋ Add on this day": Capture opens on Task with this date picked. */
+/** "＋ Add on this day": Capture opens on Task with this date picked. A share can ask for Tower once, via [mode]. */
 internal object CapturePreset {
     var date by mutableStateOf<LocalDate?>(null)
+    /** Null means open on Task. Set just before opening Capture when this visit should start somewhere else. */
+    var mode by mutableStateOf<Int?>(null)
 }

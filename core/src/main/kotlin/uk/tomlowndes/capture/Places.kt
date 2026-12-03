@@ -35,7 +35,7 @@ enum class Element(
     WEATHER("weather", "Weather & travel", "☁", "Day", card = HomeCard.WEATHER),
     TODAY("today", "Today's calendar", "📅", "Day", card = HomeCard.TODAY),
     TOP_TASKS("top", "Top tasks", "✓", "Day", card = HomeCard.TOP_TASKS),
-    UPCOMING("upcoming", "Upcoming", "📆", "Day", view = "UPCOMING"),
+    UPCOMING("upcoming", "Later", "📆", "Day", view = "UPCOMING"),
     PLAN("plan", "Plan today · Shut down", "☑", "Day", HangarTool.PLAN, HomeCard.PLAN),
     HABITS("habits", "Habits", "✿", "Day", HangarTool.HABITS, HomeCard.HABITS),
     STUCK("stuck", "Stuck? Pick one.", "⚑", "Day", card = HomeCard.STUCK),
