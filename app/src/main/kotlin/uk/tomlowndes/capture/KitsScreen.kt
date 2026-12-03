@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,7 +91,8 @@ internal fun KitsView(
 
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); Kits.loadAll(v) to PackLists.loadAll(v) } }
+        // The saved copy first, so the kits show at once; the vault read then replaces it.
+        runCatching { VaultMirror.load<Pair<List<Kit>, List<PackList>>>(ctx, uri, { kits = it.first; lists = it.second }) { v -> Kits.loadAll(v) to PackLists.loadAll(v) } }
             .onSuccess { kits = it.first; lists = it.second }.onFailure { snack.showSnackbar("Couldn't read your kits: ${it.message}") }
     }
 
@@ -122,27 +127,29 @@ internal fun KitsView(
     val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: run { if (atHome) home(); return }
     val today = java.time.LocalDate.now()
 
-    // Chips: carry kits, then packing and check lists (a pouch shows inside its bag, not as its own chip), then New.
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        val chips = all.map { Triple(it.name, "${it.emoji} ${it.name}", false) } +
-            lists.filter { it.inside == null || it.name == pick }.map { Triple(it.name, "${it.emoji} ${it.name}", PackLists.due(it, today)) }
-        val on = if (atHome) null else list?.name ?: k.name
-        if (homeLabel != null) Text(homeLabel, maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (atHome) Amber else Muted,
-            modifier = Modifier.clip(CircleShape).background(if (atHome) AmberTint else Surface1).border(1.dp, if (atHome) Amber else Outline, CircleShape)
-                .clickable { pick = null }.padding(horizontal = 12.dp, vertical = 7.dp))
-        chips.forEach { (name, label, due) ->
-            val sel = name == on
-            Text(label + if (due) " ·" else "", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (sel) Amber else if (due) Warn else Muted,
-                modifier = Modifier.clip(CircleShape).background(if (sel) AmberTint else Surface1).border(1.dp, if (sel) Amber else Outline, CircleShape)
-                    .clickable { pick = name }.padding(horizontal = 12.dp, vertical = 7.dp))
-        }
-        Text("＋ New", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted,
-            modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { newKit = true }.padding(horizontal = 12.dp, vertical = 7.dp))
+    // Pages (launch-pad-kits-v2): Today, then each kit and list. Swipe sideways, or tap the names either side.
+    val order: List<String?> = (if (homeLabel != null) listOf<String?>(null) else emptyList()) + all.map { it.name } +
+        lists.filter { it.inside == null || it.name == pick }.map { it.name }
+    val on = if (atHome) null else list?.name ?: k.name
+    val at = order.indexOf(on).coerceAtLeast(0)
+    fun nameAt(i: Int): String? {
+        if (i !in order.indices) return null
+        val n = order[i] ?: return homeLabel
+        all.firstOrNull { it.name == n }?.let { return "${it.emoji} ${it.name}" }
+        return lists.firstOrNull { it.name == n }?.let { "${it.emoji} ${it.name}" } ?: n
     }
+    fun go(d: Int) { if (at + d in order.indices) pick = order[at + d] }
+    PageHeader(
+        title = if (atHome) homeLabel.orEmpty() else if (list != null) "${list.emoji} ${list.name}" else "${k.emoji} ${k.name}",
+        sub = if (atHome || list != null) null else k.useWhen?.let { u -> if (u.isEmpty()) "Only when you tap it on" else "Use when: " + u.joinToString(", ") { Kits.words(it.kind, it.arg) } } ?: "Every trip",
+        count = order.size, at = at, prev = nameAt(at - 1), next = nameAt(at + 1), onPrev = { go(-1) }, onNext = { go(1) }, onNew = { newKit = true },
+    )
 
+    Column(Modifier.fillMaxWidth().pointerInput(pick, order.size) {
+        var dx = 0f
+        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragCancel = { dx = 0f },
+            onDragEnd = { if (dx < -140f) go(1) else if (dx > 140f) go(-1) }) { change, d -> change.consume(); dx += d }
+    }) {
     if (atHome) {
         home()
         if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
@@ -304,6 +311,26 @@ internal fun KitsView(
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep") } },
             containerColor = Surface1,
         )
+    }
+    }
+}
+
+/** The page's name with dots under it and its neighbours either side (launch-pad-kits-v2). Tap a neighbour or swipe. */
+@Composable
+private fun PageHeader(title: String, sub: String?, count: Int, at: Int, prev: String?, next: String?, onPrev: () -> Unit, onNext: () -> Unit, onNew: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (sub != null) Text(sub, fontSize = 12.sp, color = Muted, maxLines = 1)
+        Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(count) { i ->
+                Box(Modifier.height(6.dp).width(if (i == at) 16.dp else 6.dp).clip(CircleShape).background(if (i == at) Primary else Outline))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (prev != null) "‹ $prev" else "", color = Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f).clickable(enabled = prev != null, onClick = onPrev).padding(vertical = 6.dp))
+            Text("＋ New kit", color = Primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onNew).padding(horizontal = 8.dp, vertical = 6.dp))
+            Text(if (next != null) "$next ›" else "", color = Muted, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f).clickable(enabled = next != null, onClick = onNext).padding(vertical = 6.dp))
+        }
     }
 }
 

@@ -2,6 +2,13 @@ package uk.tomlowndes.capture
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -240,13 +247,13 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
 }
 
 /** A kit for the chips and tiles: carry kits (Pocket, Backpack) and list kits (Packing, Car, Go bag). */
-internal data class KitChip(val name: String, val emoji: String, val note: String?)
+internal data class KitChip(val name: String, val emoji: String, val note: String?, val items: Int = 0)
 
 /** Carry kits first, then list kits; a pouch shows inside its bag, not here. Call off the main thread. */
 internal fun loadKitChips(v: Vault, today: LocalDate = LocalDate.now()): List<KitChip> {
     val lists = runCatching { PackLists.loadAll(v) }.getOrDefault(emptyList())
-    return Kits.loadAll(v).map { KitChip(it.name, it.emoji, null) } +
-        lists.filter { it.inside == null }.map { KitChip(it.name, it.emoji, DeckPad.listNote(it, lists, today)) }
+    return Kits.loadAll(v).map { KitChip(it.name, it.emoji, null, it.always.size) } +
+        lists.filter { it.inside == null }.map { KitChip(it.name, it.emoji, DeckPad.listNote(it, lists, today), it.items.size) }
 }
 
 @Composable
@@ -260,20 +267,80 @@ internal fun rememberKitChips(vault: Uri?, refresh: Int): List<KitChip> {
     return chips
 }
 
-/** The Deck's kits row: a slim chip per kit. Tap one and Launch Pad opens on that kit's tab. */
+/** The kits the Deck row shows: the ones picked in Edit, in that order, else the first four. At most four. */
+internal fun deckKitsShown(chips: List<KitChip>, picked: List<String>): List<KitChip> {
+    val byName = chips.associateBy { it.name.lowercase() }
+    val chosen = picked.mapNotNull { byName[it.lowercase()] }
+    return (if (chosen.isEmpty()) chips else chosen).take(4)
+}
+
+/**
+ * The Deck's kits row (kits-swipe-v1): one full-width card per kit, swipe sideways, dots underneath. Tap a card and
+ * Launch Pad opens on that kit. ✎ Edit chooses up to four and their order.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun DeckKitsRow(chips: List<KitChip>, onOpen: (String) -> Unit) {
+internal fun DeckKitsRow(chips: List<KitChip>, picked: List<String>, onOpen: (String) -> Unit, onEdit: () -> Unit) {
     if (chips.isEmpty()) return
-    SectionLabel("Kits")
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        chips.forEach { c ->
-            Column(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(12.dp))
-                    .clickable { onOpen(c.name) }.padding(horizontal = 10.dp, vertical = 7.dp)
-            ) {
-                Text("${c.emoji} ${c.name}", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                c.note?.let { Text(it, fontSize = 10.5.sp, color = Muted, maxLines = 1) }
+    val shown = deckKitsShown(chips, picked)
+    SectionLabel("Kits", "✎ Edit", onEdit)
+    val state = rememberPagerState { shown.size }
+    HorizontalPager(state, contentPadding = PaddingValues(end = if (shown.size > 1) 26.dp else 0.dp), pageSpacing = 10.dp) { i ->
+        val c = shown[i]
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2236), Surface1)))
+                .border(1.dp, Outline, RoundedCornerShape(18.dp)).clickable { onOpen(c.name) }.padding(horizontal = 14.dp, vertical = 13.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${c.emoji} ${c.name}", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("${i + 1} / ${shown.size}", fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
             }
+            Text(c.note ?: "${c.items} items", fontSize = 12.5.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            Text("Open kit ›", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Primary, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+    if (shown.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
+        shown.indices.forEach { i ->
+            Box(Modifier.padding(horizontal = 3.dp).height(6.dp).width(if (i == state.currentPage) 16.dp else 6.dp).clip(CircleShape)
+                .background(if (i == state.currentPage) Primary else Outline))
+        }
+    }
+}
+
+/** Edit kits: tick up to four, move them with the arrows. Everything else stays in Hangar and Launch Pad. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val start = deckKitsShown(chips, picked).map { it.name }
+    var on by remember { mutableStateOf(start) }
+    val rest = chips.map { it.name }.filter { n -> on.none { it.equals(n, true) } }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Kits on the Deck", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Done", color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onSave(on); onDismiss() }.padding(8.dp))
+            }
+            Text("Pick up to 4 · ${on.size} of 4 chosen", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+            on.forEachIndexed { i, n ->
+                val c = chips.firstOrNull { it.name == n }
+                Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(13.dp)).background(Bg).border(1.dp, Outline, RoundedCornerShape(13.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${c?.emoji.orEmpty()} $n", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("▲", color = if (i > 0) Primary else Outline, modifier = Modifier.clickable(enabled = i > 0) { on = on.toMutableList().also { it.add(i - 1, it.removeAt(i)) } }.padding(10.dp))
+                    Text("▼", color = if (i < on.lastIndex) Primary else Outline, modifier = Modifier.clickable(enabled = i < on.lastIndex) { on = on.toMutableList().also { it.add(i + 1, it.removeAt(i)) } }.padding(10.dp))
+                    Text("✓", color = Primary, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(enabled = on.size > 1) { on = on - n }.padding(10.dp))
+                }
+            }
+            rest.forEach { n ->
+                val c = chips.firstOrNull { it.name == n }
+                Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(13.dp)).border(1.dp, Outline, RoundedCornerShape(13.dp))
+                    .clickable(enabled = on.size < 4) { on = on + n }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${c?.emoji.orEmpty()} $n", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text(if (on.size < 4) "＋" else "", color = Primary, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text(if (on.size >= 4 && rest.isNotEmpty()) "Untick one to make room." else "New kits are added on Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
