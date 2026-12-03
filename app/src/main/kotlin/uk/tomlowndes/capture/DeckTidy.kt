@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -217,7 +218,7 @@ internal fun RowsCard(rows: List<@Composable () -> Unit>) {
  */
 internal fun calendarRows(
     sources: List<CalendarSource>?, cache: List<CalendarCache>, onConnect: () -> Unit,
-    earlierOpen: Boolean = false, onToggleEarlier: () -> Unit = {}
+    earlierOpen: Boolean = false, withEvents: Boolean = true, onToggleEarlier: () -> Unit = {}
 ): List<@Composable () -> Unit> {
     if (sources == null) return emptyList()
     val hasApp = cache.any { it.id == AppEvents.CAL_ID && it.events.any { e -> e.on(LocalDate.now()) } }
@@ -230,7 +231,7 @@ internal fun calendarRows(
     val events = mine.flatMap { it.events }.filter { it.on(today) }
     val out = mutableListOf<@Composable () -> Unit>()
     if (mine.any { !it.ok }) out.add { QuietRow("📅", "Calendar out of date", "Reconnect ›", Amber, onClick = onConnect) }
-    TodayEvents.rows(events, now, earlierOpen).forEach { r ->
+    if (withEvents) TodayEvents.rows(events, now, earlierOpen).forEach { r ->
         when (r) {
             is TodayRow.Earlier -> out.add {
                 QuietRow(
@@ -268,17 +269,28 @@ private fun NowBadge() {
 
 /** A More tile, drawn like Hangar's grid tiles (same icon size, label, border and corner) so the two match. */
 @Composable
-internal fun RowScope.Tile(icon: String, title: String, sub: String?, dot: Boolean = false, colour: Color = TextMain, onClick: () -> Unit) {
+internal fun RowScope.Tile(icon: String, title: String, sub: String?, dot: Boolean = false, colour: Color = TextMain, compact: Boolean = false, onClick: () -> Unit) {
     Box(Modifier.weight(1f)) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))
-                .clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+                .clickable(onClick = onClick).padding(horizontal = if (compact) 2.dp else 6.dp, vertical = if (compact) 7.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
-            Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-            Text(sub ?: " ", color = Muted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+            if (compact) {
+                // The Deck's More tiles (deck-ticket-rail-hero-v1): a fixed icon box so every name lines up, one line
+                // of name, and the small line only when something needs you.
+                Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+                    Text(icon, fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { })
+                }
+                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (dot && sub != null) Text(sub, color = Muted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            } else {
+                Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+                Text(sub ?: " ", color = Muted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+            }
         }
         if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp).clip(CircleShape).background(Green))
     }

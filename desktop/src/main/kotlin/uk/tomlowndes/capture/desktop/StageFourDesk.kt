@@ -396,8 +396,11 @@ fun InboxPane(state: AppState) {
         val lists = InboxFilter.values().associateWith { f ->
             f.section?.let { sec[it].orEmpty() } ?: all.filter { it.kind == MailKind.JOB && it !in sec[InboxSection.HANDLED].orEmpty() && it !in sec[InboxSection.HIDDEN].orEmpty() }
         }
+        // Narrow mode shows the filters and list, or the open email, one at a time.
+        val narrow = isNarrow()
+        val showList = !narrow || picked == null
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.width(170.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (showList) Column(Modifier.width(170.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 InboxFilter.values().forEach { f ->
                     val c = lists[f]?.size ?: 0
                     if (c > 0 || f == InboxFilter.NEEDS || f == filter) Chip("${f.label}  $c", selected = f == filter) { filter = f; picked = null }
@@ -417,7 +420,7 @@ fun InboxPane(state: AppState) {
             }
             val shape = RoundedCornerShape(16.dp)
             val list = lists[filter].orEmpty()
-            Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState())) {
+            if (showList) Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState())) {
                 if (filter == InboxFilter.HIDDEN && settings != null && (settings.hide.isNotEmpty() || settings.important.isNotEmpty())) {
                     Text("HIDDEN SENDERS · the box skips these, nothing is deleted in Proton", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted,
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
@@ -478,7 +481,8 @@ fun InboxPane(state: AppState) {
                 }
                 Text("Right-click any row for Important, Not important, Snooze or Open in Proton Mail.", fontSize = 11.5.sp, color = Faint, modifier = Modifier.padding(16.dp))
             }
-            Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState()).padding(20.dp)) {
+            if (!narrow || picked != null) Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState()).padding(20.dp)) {
+                if (narrow) TextAction("‹ Inbox", Muted) { picked = null }
                 picked?.let { g -> MailDetail(state, g) { picked = null; reload() } }
                     ?: Text("Pick an email to see Claude's summary and what to save.", fontSize = 13.sp, color = Muted)
             }

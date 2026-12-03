@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, POCKET_PASS, LAST_SEEN, RETURN_RADAR, COOL_OFF, REFILL, WAITING, ERRAND_RUN, SENSORY }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, POCKET_PASS, LAST_SEEN, RETURN_RADAR, COOL_OFF, REFILL, WAITING, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES, INVENTORY }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -85,6 +85,12 @@ class MainActivity : ComponentActivity() {
 
     /** Set by notification and widget taps (a tab, plus the article for Read) and read by [App]. */
     private var openRequest by mutableStateOf<Pair<Tab, String?>?>(null)
+
+    /** The vault sync runs here, apart from every screen: it fills the saved copies when the app opens or comes back. */
+    override fun onStart() {
+        super.onStart()
+        prefs.vault?.let { VaultMirror.warm(applicationContext, it) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -180,6 +186,7 @@ class MainActivity : ComponentActivity() {
 
     private fun readOpenRequest(i: Intent?) {
         if (i?.getStringExtra("tab") == "RAIL") { openRequest = Tab.DECK to "rail"; return }
+        if (i?.getStringExtra("tab") == "BRIEF") { openRequest = Tab.DECK to "brief"; return }
         if (i?.getStringExtra("tab") == "FOCUS") { openRequest = Tab.DECK to "focus"; return }
         if (i?.getStringExtra("tab") == "WEEKLY") { openRequest = Tab.DECK to "weekly"; return }
         if (i?.getStringExtra("tab") == "PLAN") { openRequest = Tab.DECK to "plan"; return }
@@ -278,6 +285,8 @@ private fun subFor(slot: String?) = when (slot) {
     "waiting" -> Sub.WAITING
     "run" -> Sub.ERRAND_RUN
     "sensory" -> Sub.SENSORY
+    "brief" -> Sub.BRIEF
+    "bills" -> Sub.BILLS
     else -> null
 }
 
@@ -299,6 +308,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     // Hangar opens as a pull-up sheet (hangar-menu-v1) from the dock (hangar-dock-v1). Anything that asks for
     // Sub.HANGAR (a tool's back arrow, the app shortcut) lands on the Deck with the sheet open.
     var hangarOpen by remember { mutableStateOf(false) }
+    // Which kit tab Launch Pad opens on, from a kit chip or tile (deck-pads-calendar-v1); null is Today.
+    var launchKit by remember { mutableStateOf<String?>(null) }
     // Edit Deck sheet from the Deck's More row (bottom-dock-v1 A); deckRev makes the Deck re-read its layout after.
     var editDeck by remember { mutableStateOf(false) }
     // Task peek (four-fixes-v1): long-press Tasks, or the ✓ pill on screens with no tab bar.
@@ -322,12 +333,18 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     var unread by remember { mutableStateOf(0) }
     var jobsOpen by remember { mutableStateOf(0) }
     val snack = remember { SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // The Hangar dock (hangar-dock-v1): tools in Hangar's order, re-read when the sheet closes (Edit may have changed them).
     // Inbox, Home, Projects, Errands and Meals moved off the Deck into Hangar (hangar-dock-v2): added once to a Hangar set up before.
     remember {
         if (!prefs.hangarDeckToolsAdded) {
             Hangar.parse(prefs.hangarTools)?.let { prefs.hangarTools = Hangar.format(Hangar.withDeckTools(it)) }
             prefs.hangarDeckToolsAdded = true
+        }
+        // Daily Brief (daily-brief-v1): added once to the front of a Hangar set up before it existed.
+        if (!prefs.hangarBriefAdded) {
+            Hangar.parse(prefs.hangarTools)?.let { prefs.hangarTools = Hangar.format(listOf(HangarTool.BRIEF) + (it - HangarTool.BRIEF)) }
+            prefs.hangarBriefAdded = true
         }
     }
     var dockTools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)) }
@@ -337,14 +354,25 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         val uri = vault
         // Windows can reorder Hangar (hangar-windows-v1): take its order when it holds the same tools, and keep the
         // vault's copy up to date with the phone's otherwise.
+        // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
+        // changed later than the phone did wins outright, tools added or removed there included.
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs) } }
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
             runCatching {
                 val v = appVault(ctx, uri)
-                val saved = DeckConfig.loadHangar(v)
-                val now = Hangar.merged(phone, saved)
-                if (now != phone) prefs.hangarTools = Hangar.format(now)
+                val json = v.read(DeckConfig.PATH)
+                val saved = Hangar.parse(DeckConfig.hangar(json))
+                val vaultAt = Places.hangarAt(json)
+                val now = Places.synced(phone, prefs.hangarAt, saved, vaultAt)
+                if (now != phone) {
+                    prefs.hangarTools = Hangar.format(now)
+                    if (vaultAt > prefs.hangarAt) prefs.hangarAt = vaultAt
+                    withContext(Dispatchers.Main) { hangarChanged(ctx, prefs, now) }
+                }
                 if (now != saved) DeckConfig.saveHangar(v, now)
+                // More tiles live in the vault too, so Windows can set them.
+                Places.tiles(json)?.let { t -> if (Hangar.format(t) != prefs.deckTiles) prefs.deckTiles = Hangar.format(t) }
             }
         }
         val t = Hangar.parse(prefs.hangarTools)
@@ -357,7 +385,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         settings = false; search = false; cards = false
         when (t) {
             HangarTool.DID_I -> sub = Sub.DID_I
-            HangarTool.LAUNCH_PAD -> sub = Sub.LAUNCH_PAD
+            HangarTool.LAUNCH_PAD -> { launchKit = null; sub = Sub.LAUNCH_PAD }
             HangarTool.HEADS_UP -> { headsSwitch = false; sub = Sub.HEADS_UP }
             HangarTool.TICKET_RAIL -> sub = Sub.TICKET_RAIL
             HangarTool.NIGHT_PAD -> sub = Sub.NIGHT_PAD
@@ -373,7 +401,15 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.HOME -> sub = Sub.CHORES
             HangarTool.ERRANDS -> sub = Sub.ERRANDS
             HangarTool.MEALS -> sub = Sub.MEALS
+            HangarTool.BRIEF -> sub = Sub.BRIEF
             HangarTool.PROJECTS -> { sub = null; openIdea = null; tab = Tab.PROJECTS }
+            HangarTool.BILLS -> sub = Sub.BILLS
+            HangarTool.HABITS -> sub = Sub.HABITS
+            HangarTool.PEOPLE -> sub = Sub.PEOPLE
+            HangarTool.LEARN -> sub = Sub.LEARN
+            HangarTool.JOBS -> sub = Sub.JOBS
+            HangarTool.PLAN -> sub = Sub.PLAN
+            HangarTool.INVENTORY -> sub = Sub.INVENTORY
         }
     }
 
@@ -452,7 +488,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             if (hideNav) LaunchedEffect(vault, peek) { vault?.let { dueN = dueCount(ctx, it) } }
             when {
                 sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
+                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; sub = Sub.HANGAR }
                 sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.POCKET_PASS -> PocketPassScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.LAST_SEEN -> LastSeenScreen(vault, snack) { sub = Sub.HANGAR }
@@ -480,14 +516,19 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.MEALS -> MealsScreen(vault, snack) { sub = null }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { sub = null }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.PLAN -> PlanScreen(vault, prefs, snack) { sub = null }
+                sub == Sub.PLAN -> PlanScreen(vault, prefs, snack, onOpenBrief = { sub = Sub.BRIEF }) { sub = null }
+                sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { sub = null }
+                sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { sub = Sub.HANGAR }
+                sub == Sub.INVENTORY -> InventoryView(vault, snack, onBack = { sub = Sub.HANGAR })
+                sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { sub = null; settings = true; deckRev++ }
                 sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = { sub = Sub.PLAN }) { sub = null }
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { sub = null }) { i -> startFocus(i.name, null, null, i.minutes) }
                 cards -> CardsScreen(vault, snack) { cards = false }
-                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenCards = { cards = true }, onOpenHabits = { settings = false; sub = Sub.HABITS }, onOpenWeekly = { settings = false; sub = Sub.WEEKLY }, onOpenPrint = { settings = false; sub = Sub.PRINT })
+                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { settings = false; sub = Sub.PLACES }, onOpenHabits = { settings = false; sub = Sub.HABITS }, onOpenWeekly = { settings = false; sub = Sub.WEEKLY }, onOpenPrint = { settings = false; sub = Sub.PRINT })
                 search -> SearchScreen(vault, snack) { search = false }
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onAddTile = { addTiles = true }, onOpenTool = { openTool(it) }, onOpenTab = { tab = it }, onOpenSub = { sub = it },
+                    onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onOpenSearch = { search = true },
                     onOpenArticle = { openArticle = it; tab = Tab.READ }, onPlayRoutine = { routineName = it; sub = Sub.ROUTINE }
                 ) { settings = true }
@@ -498,6 +539,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onOpenTriage = { sub = Sub.TRIAGE },
                     onOpenGuardBackups = { settingsBackups = true; settings = true },
                     onAddOn = { d -> CapturePreset.date = d; prefs.captureMode = 0; tab = Tab.CAPTURE },
+                    onOpenBills = { sub = Sub.BILLS },
                 )
                 tab == Tab.VAULT -> VaultScreen(
                     vault, prefs, snack, unread, jobsOpen, onOpenRead = { tab = Tab.READ }, onOpenProjects = { openIdea = null; tab = Tab.PROJECTS },
@@ -522,8 +564,14 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         }
         if (peek) TaskPeekSheet(vault, snack, onAll = { tab = Tab.TASKS; tasksNote = null; settings = false; cards = false; search = false; sub = null; hangarOpen = false }, onDismiss = { peek = false })
         if (addTiles) {
-            ModalBottomSheet(onDismissRequest = { addTiles = false; deckRev++ }, containerColor = Surface2, scrimColor = Color.Black.copy(alpha = 0.6f)) {
-                AddTilesSheet(prefs) { addTiles = false; deckRev++ }
+            // More tiles are shared with Windows through the vault (where-things-live-v1).
+            fun tilesDone() {
+                addTiles = false; deckRev++
+                val uri = vault ?: return
+                scope.launch(Dispatchers.IO) { runCatching { PhonePlaces.save(ctx, uri, prefs, PhonePlaces.load(ctx, uri, prefs).copy(tiles = deckTiles(prefs))) } }
+            }
+            ModalBottomSheet(onDismissRequest = { tilesDone() }, containerColor = Surface2, scrimColor = Color.Black.copy(alpha = 0.6f)) {
+                AddTilesSheet(prefs) { tilesDone() }
             }
         }
         if (editDeck) {
@@ -537,43 +585,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // Opens halfway; drag up for the full list. A darker scrim so the screen behind doesn't show through.
             ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Surface2,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
-            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, inSheet = true, needs = dockDots) { hangarOpen = false }
-            }
-        }
-    }
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: () -> Unit, onPeek: () -> Unit, onSelect: (Tab) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(NavBg)) {
-        HorizontalDivider(color = Outline)
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().height(66.dp),
-            horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically
-        ) {
-            Tab.NAV.forEach { t ->
-                val on = t == selected
-                Column(Modifier.combinedClickable(onLongClick = if (t == Tab.TASKS) onPeek else null) { onSelect(t) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                        Text(t.icon, fontSize = 18.sp, color = if (on) Primary else Muted)
-                    }
-                    Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted)
-                }
-            }
-            Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" + if (needs > 0) ", $needs need you" else "" },
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Box {
-                    Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                        Text("⌂", fontSize = 18.sp, color = if (hangarOpen) Primary else Muted)
-                    }
-                    // Badge clear of the icon, at the pill's top-right corner, with a ring in the bar's colour (four-fixes-v1 A).
-                    if (needs > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                        .border(2.dp, NavBg, CircleShape).clip(CircleShape).background(Green).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                        Text("$needs", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1A12))
-                    }
-                }
-                Text("Hangar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (hangarOpen) Primary else Muted)
+            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, inSheet = true, needs = dockDots,
+                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT }) { hangarOpen = false }
             }
         }
     }

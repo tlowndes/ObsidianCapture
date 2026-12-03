@@ -55,11 +55,24 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private const val PRINTED_CHIP = "printed"
+
+/** The PRINTED chip as inline text content, sized to fit [tag] (10sp monospace, about 0.62em a character). */
+private fun printedInline(tag: String) = mapOf(
+    PRINTED_CHIP to InlineTextContent(
+        Placeholder(width = (tag.length * 6.9f + 16f).sp, height = 17.sp, placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter)
+    ) { PrintedChip(tag) }
+)
 
 /**
  * One task line as Flight Deck draws it: optional work/personal edge, tick box, text with up to two tags, then
@@ -94,8 +107,15 @@ internal fun TaskLine(
                 Deck.minutes(t)?.let { m ->
                     withStyle(SpanStyle(color = Muted, fontFamily = FontFamily.Monospace, fontSize = 12.sp)) { append(" ${TaskRules.minutesLabel(m)}") }
                 }
+                // printed-marks-v1: a printed task carries its paper tag, drawn as the rounded PrintedChip so it
+                // stays in one piece and wraps to the next line whole.
+                printedTag(t)?.let { tag ->
+                    append(" ")
+                    appendInlineContent(PRINTED_CHIP, tag)
+                }
             },
             fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            inlineContent = printedTag(t)?.let { printedInline(it) } ?: emptyMap(),
             color = if (faded) Muted else TextMain,
             modifier = Modifier.weight(1f).padding(vertical = 9.dp)
                 .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
@@ -156,10 +176,12 @@ internal fun TaskRow(
     select: Boolean? = null, onLongPress: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit
 ) {
+    val printed = printedTag(t)
     val side = if (TaskViews.isWork(t)) WorkEdge else PersonalEdge
     // Select mode (multiselect-swipes-v1): a round select mark replaces the tick box and the whole row toggles.
     val bg by animateColorAsState(if (select == true) SelectTint else if (ticked) TaskTint else Color.Transparent, tween(250), label = "rowBg")
-    val edge by animateColorAsState(if (ticked) Green else side, tween(250), label = "rowEdge")
+    // A printed task's edge is ticket paper (printed-marks-v1); the tick box keeps the side's colour.
+    val edge by animateColorAsState(if (ticked) Green else if (printed != null && !sub) Paper else side, tween(250), label = "rowEdge")
     val textColour by animateColorAsState(if (ticked) Muted else TextMain, tween(200), label = "rowText")
     Row(
         Modifier.fillMaxWidth().background(bg)
@@ -183,8 +205,13 @@ internal fun TaskRow(
                 TaskViews.kindMark(t)?.let { m -> Text(m, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (m == "!") Amber else Purple) }
                 Text(
                     TaskViews.plainText(t), fontSize = if (sub) 14.sp else 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    color = textColour, textDecoration = if (ticked) TextDecoration.LineThrough else null
+                    color = textColour, textDecoration = if (ticked) TextDecoration.LineThrough else null,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                printed?.let { PrintedChip(it) }
+            }
+            if (printed != null && !ticked) TicketMarks.line(t)?.let {
+                Text(it, color = Paper, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             }
             val tags = TaskViews.tags(t).take(2)
             val mins = Deck.minutes(t)
@@ -258,14 +285,8 @@ private val DoneMark = Color(0xFFBFEEDD)
 private val Faint = Color(0xFF5C6478)
 
 /** Flag colours (priority-flags-v1): text and tint for each priority. */
-internal fun priorityColours(p: Priority): Pair<Color, Color> = when (p) {
-    Priority.HIGHEST -> Color(0xFFFF6B6B) to Color(0xFF3A1D22)
-    Priority.HIGH -> Color(0xFFFFA36B) to Color(0xFF3A2618)
-    Priority.MEDIUM -> Color(0xFFF5C06A) to Color(0xFF2E2616)
-    Priority.LOW -> Color(0xFF7AA2FF) to Color(0xFF1A2340)
-    Priority.LOWEST -> Color(0xFF5C6478) to Color(0xFF1C212C)
-    Priority.NONE -> Muted to Color.Transparent
-}
+internal fun priorityColours(p: Priority): Pair<Color, Color> =
+    Tones.priority(p)?.let { (fg, tint) -> Color(fg) to Color(tint) } ?: (Muted to Color.Transparent)
 
 /** The small "!!" / "↓" flag before a task's text. Nothing for no priority. */
 @Composable

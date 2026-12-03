@@ -84,8 +84,10 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
      * copy a free name instead: "⚡ Quick Task (1).md", with every task in it twice (2026-11-24). Sync also took the
      * swap as a delete plus a new file and merged old and new copies together. An edit in place is what Sync expects.
      * If the write fails, the bytes from before go back. With [verify], a read-back that differs throws.
+     * [VaultMirror.wrote] runs first so the saved-copy cache refreshes after the save, the same as every other vault write.
      */
     private fun put(path: String, bytes: ByteArray, verify: Boolean) {
+        VaultMirror.wrote()
         heal(path)
         val target = find(path) ?: error("${nameOf(path)} not found")
         if (target.isDirectory) error("${nameOf(path)} is a folder")
@@ -102,7 +104,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         if (back == null || !back.contentEquals(bytes)) error("Cannot write ${target.name}")
     }
 
-    /** Puts a note back if an old-style swap (before 1.63) stopped halfway, and drops leftover temp files. */
+    /** Puts a note back if a rename-swap stopped halfway, and drops leftover temp files once the real name is there. */
     private fun heal(path: String) {
         val name = nameOf(path)
         if (name.isEmpty()) return
@@ -176,9 +178,10 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return out.toList().sortedBy { it.path }
     }
 
-    override fun mkdirs(dir: String) { folder(dir) }
+    override fun mkdirs(dir: String) { VaultMirror.wrote(); folder(dir) }
 
     override fun create(dir: String, base: String, ext: String): String {
+        VaultMirror.wrote()
         // The provider adds the extension it knows for the type, and picks a free name if this one is taken.
         val (mime, name) = when (ext) {
             "md" -> "text/markdown" to base
@@ -193,6 +196,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
     }
 
     override fun move(path: String, toDir: String): String {
+        VaultMirror.wrote()
         val f = find(path) ?: error("${nameOf(path)} not found")
         val name = f.name
         val from = find(path.substringBeforeLast('/', "")) ?: error("Cannot move $name")
@@ -209,7 +213,7 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return copy
     }
 
-    override fun delete(path: String) { find(path)?.delete() }
+    override fun delete(path: String) { VaultMirror.wrote(); find(path)?.delete() }
 
     override fun handle(path: String): Any = (find(path) ?: error("${nameOf(path)} not found")).handle()
 }
@@ -307,9 +311,14 @@ private class AndroidDoc(
 /** How long Android reuses the vault's note list before walking every folder again (the app's own writes show at once). */
 const val TASK_WALK_TTL_MS = 120_000L
 
-fun VaultWriter(ctx: Context, tree: Uri) =
-    VaultWriter(appVault(ctx, tree), File(ctx.cacheDir, "vault-tasks.json"), { Widgets.tasksChanged(ctx) }, TASK_WALK_TTL_MS,
-        guardDir = if (AppPrefs(ctx).quickGuard) File(ctx.filesDir, "quick-task-copies") else null)
+fun VaultWriter(ctx: Context, tree: Uri): VaultWriter {
+    val prefs = AppPrefs(ctx)
+    return VaultWriter(appVault(ctx, tree), File(ctx.cacheDir, "vault-tasks.json"), { Widgets.tasksChanged(ctx) }, TASK_WALK_TTL_MS,
+        guardDir = if (prefs.quickGuard) File(ctx.filesDir, "quick-task-copies") else null,
+        printFile = File(ctx.filesDir, "printed-tickets.json"),
+        tickFile = File(ctx.filesDir, "recent-ticks.txt"),
+    ).also { w -> prefs.takeOldTicks()?.let { w.seedTicks(it) } }
+}
 
 fun ReadStore(ctx: Context, tree: Uri) = ReadStore(appVault(ctx, tree)) { Widgets.readChanged(ctx) }
 

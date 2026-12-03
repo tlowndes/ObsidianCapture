@@ -128,7 +128,7 @@ fun copyImage(img: BufferedImage) {
 }
 
 /** Sends [img] to the saved printer. Returns false when there's no printer saved yet. */
-private suspend fun printImage(state: AppState, img: BufferedImage, progress: (Float?) -> Unit): Boolean {
+internal suspend fun printImage(state: AppState, img: BufferedImage, progress: (Float?) -> Unit): Boolean {
     val port = state.prefs.printerAddress ?: return false
     progress(0f)
     val ok = state.io("Couldn't print. Is the printer on and paired?") {
@@ -324,7 +324,8 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
         sources = withContext(Dispatchers.IO) {
             val lists = runCatching { state.writer()!!.listTaskLists() }.getOrNull()
             SlipSources(
-                lists?.open.orEmpty(),
+                // Bills switched off in Where things live: the slips leave them out too (printed-marks-v1).
+                uk.tomlowndes.capture.Places.forBills(lists?.open.orEmpty(), runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull()),
                 runCatching { DesktopCalendar.load(v).second }.getOrDefault(emptyList()),
                 runCatching { DesktopWeather.today(p) }.getOrNull(),
                 runCatching { Jobs.list(v) }.getOrDefault(emptyList()),

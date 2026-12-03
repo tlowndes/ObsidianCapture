@@ -62,7 +62,7 @@ internal fun CalendarSection(vault: Uri?, startAdding: Boolean = false) {
 
     suspend fun load() {
         val uri = vault ?: return
-        sources = withContext(Dispatchers.IO) { runCatching { CalendarConfig.load(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        sources = runCatching { VaultMirror.load(ctx, uri, { sources = it }) { v -> CalendarConfig.load(v) } }.getOrDefault(emptyList())
     }
     fun save(list: List<CalendarSource>) {
         sources = list

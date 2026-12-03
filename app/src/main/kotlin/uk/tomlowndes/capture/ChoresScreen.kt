@@ -48,12 +48,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** The bar colour for a chore: green when fresh, blue filling, amber near due, red past due (home-life-v1). */
-internal fun choreColour(fill: Double): Color = when {
-    fill >= Chores.OVERDUE -> Warn
-    fill >= 0.75 -> Amber
-    fill >= 0.4 -> Primary
-    else -> Green
-}
+internal fun choreColour(fill: Double): Color = Tones.chore(fill).colour
 
 /** A chore's fill bar. */
 @Composable
@@ -77,7 +72,7 @@ fun ChoresScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        chores = withContext(Dispatchers.IO) { runCatching { Chores.load(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        chores = runCatching { VaultMirror.load<List<Chore>>(ctx, uri, { chores = it }) { v -> Chores.load(v) } }.getOrDefault(chores)
     }
     fun act(f: (Vault) -> Unit) {
         val uri = vault ?: return

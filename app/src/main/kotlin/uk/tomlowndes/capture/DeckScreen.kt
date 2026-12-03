@@ -88,12 +88,6 @@ private const val SHORT_MIN = TaskViews.SHORT_MIN
 /** Energy chip on Flight Deck. Low brings Stuck? to the top and short tasks; High shows 3 top tasks. */
 enum class Energy(val label: String) { LOW("Low"), MED("Med"), HIGH("High") }
 
-internal fun greeting(now: LocalTime = LocalTime.now()) = when {
-    now.hour < 12 -> "good morning"
-    now.hour < 18 -> "good afternoon"
-    else -> "good evening"
-}
-
 /** What Flight Deck reads from the vault in one go. */
 internal data class DeckData(
     val tasks: List<TaskItem> = emptyList(),
@@ -114,6 +108,7 @@ internal data class DeckData(
 @Composable
 fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onAddTile: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
+    onOpenKit: (String) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenSearch: () -> Unit, onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
     onOpenSettings: () -> Unit
@@ -157,6 +152,9 @@ fun DeckScreen(
 
     // Hangar tools picked as More tiles (add-to-more-v1) and which of them need you.
     val tileTools = remember(layoutRev) { deckTiles(prefs) }
+    val kitChips = rememberKitChips(vault, refresh)
+    var deckKits by remember { mutableStateOf(prefs.deckKits) }
+    var editKits by remember { mutableStateOf(false) }
     var tileNeeds by remember { mutableStateOf(emptySet<HangarTool>()) }
     LaunchedEffect(vault, refresh, layoutRev) {
         val uri = vault ?: return@LaunchedEffect
@@ -238,7 +236,7 @@ fun DeckScreen(
     var passageIdx by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        chores = withContext(Dispatchers.IO) { runCatching { Chores.load(appVault(ctx, uri)) }.getOrDefault(emptyList()) }
+        chores = runCatching { VaultMirror.load<List<Chore>>(ctx, uri, { chores = it }) { v -> Chores.load(v) } }.getOrDefault(chores)
     }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
@@ -402,42 +400,34 @@ fun DeckScreen(
     @Composable
     fun Section(section: DeckSection) {
         val w = weather
-        val weatherOn = HomeCard.WEATHER !in hidden && (w != null || !canLocate || travel != null)
+        // The forecast itself sits at the top of the Deck now (deck-ticket-rail-hero-v1); this section keeps the
+        // location ask and Leave by.
+        val weatherOn = HomeCard.WEATHER !in hidden && ((w == null && !canLocate) || travel != null)
         when (section) {
             DeckSection.WEATHER -> {
                 if (HomeCard.WEATHER in hidden) return
                 val rows = mutableListOf<@Composable () -> Unit>()
-                if (w != null && !showStrip) rows.add {
-                    QuietRow(
-                        w.parts.firstOrNull()?.icon ?: "⛅", "${w.high}° / ${w.low}° · ${w.headline}",
-                        if (w.tomorrow) "tomorrow ▾" else "▾", onClick = { showStrip = true; prefs.weatherStrip = true }
-                    )
-                }
-                else if (w == null && !canLocate) rows.add {
+                if (w == null && !canLocate) rows.add {
                     QuietRow("📍", "Weather", "Allow location ›", Primary, onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) })
                 }
                 travel?.let { tr ->
                     val hm = DateTimeFormatter.ofPattern("HH:mm")
                     rows.add { QuietRow("🚗", "Leave by ${tr.leaveBy.format(hm)} · ${tr.event.title}", "${tr.minutes} min", Primary) }
                 }
-                val expanded = w != null && showStrip
-                if (rows.isEmpty() && !expanded) return
+                if (rows.isEmpty()) return
                 SectionLabel("Today")
-                if (expanded) {
-                    WeatherCard(w!!, null, true) { showStrip = false; prefs.weatherStrip = false }
-                    if (rows.isNotEmpty()) Box(Modifier.height(8.dp))
-                }
                 RowsCard(rows)
             }
             DeckSection.AGENDA -> {
                 val rows = mutableListOf<@Composable () -> Unit>()
-                if (HomeCard.TODAY !in hidden) rows.addAll(calendarRows(data.calendars, cal, onOpenSettings, earlierOpen) {
+                // Events themselves are in Up next at the top now (deck-pads-calendar-v1); this keeps Connect and Reconnect.
+                if (HomeCard.TODAY !in hidden) rows.addAll(calendarRows(data.calendars, cal, onOpenSettings, earlierOpen, withEvents = false) {
                     earlierOpen = !earlierOpen; prefs.earlierOpenOn = if (earlierOpen) LocalDate.now().toString() else null
                 })
                 data.habits?.let { h ->
                     Body.sleepLine(h, today)?.let { line -> rows.add { QuietRow(null, line, onClick = { onOpenSub(Sub.HABITS) }) } }
                     if (shortNight) rows.add { QuietRow(null, "🔋 Short night, go easy", "tasks under ${Body.EASY_TASK_MIN}m", rightColour = Amber) }
-                    Body.stepsLine(h, today, prefs.stepGoal)?.let { line -> rows.add { QuietRow(null, line, onClick = { onOpenSub(Sub.HABITS) }) } }
+                    // Steps came off the Deck (deck-ticket-rail-hero-v1); they're still in Habits.
                 }
                 home?.let { hb ->
                     hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
@@ -495,26 +485,30 @@ fun DeckScreen(
                 }
                 val showLearn = HomeCard.LEARN !in hidden && cardsDue != null
                 val showLife = vault != null
+                // Kits as their own chips (deck-pads-calendar-v1): tap one and Launch Pad opens on its tab.
+                if (showLife) DeckKitsRow(kitChips, deckKits, onOpenKit) { editKits = true }
+                if (editKits) DeckKitsSheet(kitChips, deckKits, onSave = { deckKits = it; prefs.deckKits = it }, onDismiss = { editKits = false })
                 run {
                     SectionLabel("More", "✎ Edit", onEditDeck)
                     val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
                     if (showRoutines) tiles.add {
-                        Tile("🔁", "Routines", data.routines.singleOrNull()?.name ?: "${data.routines.size} ready") {
+                        Tile("🔁", "Routines", data.routines.singleOrNull()?.name ?: "${data.routines.size} ready", compact = true) {
                             data.routines.singleOrNull()?.let { onPlayRoutine(it.name) } ?: run { routinesOpen = true }
                         }
                     }
-                    if (showJournal) tiles.add { Tile("📓", "Journal", if (journalDone) "✓ written" else "not yet today", dot = !journalDone && nowDt.hour >= Journal.ASK_FROM) { journalOpen = true } }
-                    if (showLearn) tiles.add { Tile("🧠", "Learn", cardsDue?.takeIf { it > 0 }?.let { "$it due · ${Flashcards.minutes(it)} min" } ?: "all done", dot = (cardsDue ?: 0) > 0) { onOpenSub(Sub.LEARN) } }
+                    if (showJournal) tiles.add { Tile("📓", "Journal", if (journalDone) "✓ written" else "not yet today", dot = !journalDone && nowDt.hour >= Journal.ASK_FROM, compact = true) { journalOpen = true } }
+                    if (showLearn) tiles.add { Tile("🧠", "Learn", cardsDue?.takeIf { it > 0 }?.let { "$it due · ${Flashcards.minutes(it)} min" } ?: "all done", dot = (cardsDue ?: 0) > 0, compact = true) { onOpenSub(Sub.LEARN) } }
                     if (showLife) {
-                        if (HomeCard.PEOPLE !in hidden) tiles.add { Tile("👥", "People", home?.people?.firstOrNull()?.let { if (it.birthday != null) "🎂 ${it.person.name} ${it.days}d" else "say hi to ${it.person.name}" } ?: "all good") { onOpenSub(Sub.PEOPLE) } }
-                        tileTools.forEach { t ->
+                        if (HomeCard.PEOPLE !in hidden) tiles.add { Tile("👥", "People", home?.people?.firstOrNull()?.let { if (it.birthday != null) "🎂 ${it.person.name} ${it.days}d" else "say hi to ${it.person.name}" } ?: "all good", compact = true) { onOpenSub(Sub.PEOPLE) } }
+                        // Ticket Rail has its own card at the top now (deck-ticket-rail-hero-v1).
+                        tileTools.filter { it != HangarTool.TICKET_RAIL }.forEach { t ->
                             tiles.add {
                                 val sub = if (t == HangarTool.TICKET_RAIL) railOn?.let { "$it on the rail" } else if (t in tileNeeds) "needs you" else null
-                                Tile(t.icon, t.title, sub, dot = t in tileNeeds, colour = t.colour()) { onOpenTool(t) }
+                                Tile(t.icon, t.title, sub, dot = t in tileNeeds, colour = t.colour(), compact = true) { onOpenTool(t) }
                             }
                         }
                     }
-                    tiles.add { Tile("＋", "Add", "any Hangar tool", onClick = onAddTile) }
+                    tiles.add { Tile("＋", "Add", null, compact = true, onClick = onAddTile) }
                     // Four to a row, like Hangar; a short last row keeps the same tile width.
                     val perRow = 4
                     tiles.chunked(perRow).forEachIndexed { i, chunk ->
@@ -544,17 +538,30 @@ fun DeckScreen(
         CapBanner(prefs, vault, refresh)
         ServerCopyChip(onClick = onOpenSettings)
         NowLine(nowItems, nowIdx) { nowIdx++ }
-
-        if (HomeCard.NEXT_STEP !in hidden) {
-            val meta = next?.let { t -> listOfNotNull(firstTag(t), t.due?.let { duePhrase(it) }, Deck.minutes(t)?.let { TaskRules.minutesLabel(it) }).joinToString(" · ") }.orEmpty()
-            NextStepHero(
-                next, meta, onStart = onStartFocus,
-                onLater = { t -> later = later + t.raw; prefs.laterToday = later },
-                onSplit = { breaking = it }, onStuck = { onOpenSub(Sub.STUCK) }
-            )
+        // The forecast first (deck-ticket-rail-hero-v1): one row, tap for the day's strip.
+        weather?.takeIf { HomeCard.WEATHER !in hidden }?.let { w ->
+            Box(Modifier.padding(top = 4.dp)) {
+                if (showStrip) WeatherCard(w, null, true) { showStrip = false; prefs.weatherStrip = false }
+                else RowsCard(listOf {
+                    QuietRow(
+                        w.parts.firstOrNull()?.icon ?: "⛅", "${w.high}° / ${w.low}° · ${w.headline}",
+                        if (w.tomorrow) "tomorrow ▾" else "▾", onClick = { showStrip = true; prefs.weatherStrip = true }
+                    )
+                })
+            }
         }
+        // Daily Brief (daily-brief-v1): the morning email as a card; leaves the Deck once heard or read (Hangar has it).
+        if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+
+        // Launch Pad in the morning, Night Pad at night, then the next three events (deck-pads-calendar-v1).
+        DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
+        if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) {
+            prefs.tasksUpcoming = true; prefs.tasksChores = false; prefs.tasksBills = false
+            onOpenTab(Tab.TASKS)
+        }
+        // Ticket Rail where Next step was (deck-ticket-rail-hero-v1). Start focus is still the focus pill.
+        if (HomeCard.NEXT_STEP !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
-        // The morning briefing moved to Plan today's ▶ Briefing button (care-welcome-v1).
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->
             HelpsCard(p, onAll = { helpsOpen = true }) {
@@ -584,7 +591,7 @@ fun DeckScreen(
             DraggableSection(section, drag, ::dropSection) { Section(section) }
         }
         if (!slotShown && drag.target == slotAt) SectionSlot(drag)
-        Box(Modifier.height(16.dp))
+        Box(Modifier.height(28.dp))
     }
     drag.section?.let { s -> LiftedSection(drag, origin) { Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { Section(s) } } }
     }
@@ -640,214 +647,5 @@ fun DeckScreen(
         val on = data.calendars.orEmpty().filter { it.enabled }.map { it.id }.toSet()
         val events = cal.filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }.count { it.on(LocalDate.now()) }
         JournalSheet(vault, events, snack) { journalDone = true; journalOpen = false; refresh++ }
-    }
-}
-
-/** A bottom sheet holding one of the Deck's cards. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DeckSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable () -> Unit) {
-    // [full] opens straight to full height, so a tall card (the journal) shows its Save button without a drag.
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = full)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Bg) {
-        Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) { content() }
-    }
-}
-
-@Composable
-private fun DeckHeader(onOpenSearch: () -> Unit, onOpenSettings: () -> Unit, onPrint: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text("Flight Deck", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
-        Row {
-            // Daily Slip: today's printout for the pocket thermal printer.
-            // Hangar moved to the dock above the bottom bar (hangar-dock-v1).
-            // Spoken labels for the emoji buttons (care-welcome-v1).
-            if (onPrint != null) IconButton(onClick = onPrint, modifier = Modifier.semantics { contentDescription = "Daily Slip" }) { Text("🧾", fontSize = 19.sp, modifier = Modifier.clearAndSetSemantics { }) }
-            IconButton(onClick = onOpenSearch) { Icon(Icons.Outlined.Search, "Search", tint = Muted) }
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings", tint = Muted) }
-        }
-    }
-}
-
-@Composable
-private fun EnergyChip(selected: Energy, onSelect: (Energy) -> Unit) {
-    Row(
-        Modifier.clip(CircleShape).background(Surface1)
-            .border(1.dp, Outline, CircleShape).padding(2.dp)
-    ) {
-        Energy.values().forEach { e ->
-            val on = e == selected
-            val (bg, fg) = when {
-                !on -> Color.Transparent to Muted
-                e == Energy.LOW -> AmberTint to Amber
-                e == Energy.HIGH -> TaskTint to Green
-                else -> PrimaryTint to Primary
-            }
-            Box(Modifier.clip(CircleShape).background(bg).clickable { onSelect(e) }.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                Text(
-                    e.label, color = fg, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Boolean, onToggle: () -> Unit) {
-    DeckCard(border = WeatherBorder, bg = WeatherBg, modifier = Modifier.clickable(onClick = onToggle)) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text((if (travel != null) "WEATHER & TRAVEL" else "WEATHER") + if (w.tomorrow) " · TOMORROW" else "", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = WeatherLabel)
-                if (w.parts.isNotEmpty()) Text(if (showStrip) "▴" else "▾", fontSize = 12.sp, color = Muted)
-            }
-            Text("${w.high}° / ${w.low}° · ${w.headline}", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
-            if (showStrip && w.parts.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    w.parts.forEach { p ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(WeatherSlot)
-                                .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Text(p.name.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)
-                            Text(p.icon, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
-                            Text("${p.temp}°", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("${p.rain}%", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
-                        }
-                    }
-                }
-            }
-            Text(w.detail, fontSize = 13.sp, color = Muted, lineHeight = 19.sp)
-            w.tip?.let { Text(it, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp)) }
-            w.tonight?.let {
-                HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
-                Text(it, fontSize = 12.5.sp, color = Muted, lineHeight = 18.sp)
-            }
-            if (travel != null) {
-                HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
-                val hm = DateTimeFormatter.ofPattern("HH:mm")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("🚗 ${travel.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary)
-                    Column {
-                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = 13.5.sp)
-                        Text("Leave by ${travel.leaveBy.format(hm)} · ${travel.event.location}", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StuckCard(items: List<StuckItem>, onOpen: () -> Unit, onStart: (StuckItem) -> Unit) {
-    DeckCard {
-        CardHead("Stuck? Pick one.", "All ›", onOpen)
-        items.forEach { i ->
-            HorizontalDivider(color = Outline)
-            Row(Modifier.fillMaxWidth().clickable { onStart(i) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text("${i.emoji} ${i.name}", fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-                Text("${i.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun DeckCard(border: Color = Outline, bg: Color = Surface1, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    ListCard(modifier, border, bg, content)
-
-@Composable
-internal fun CardHead(title: String, trailing: String? = null, onTrailing: (() -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 7.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        if (trailing != null) Text(
-            trailing, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
-            modifier = if (onTrailing != null) Modifier.clickable(onClick = onTrailing) else Modifier
-        )
-    }
-}
-
-private fun firstTag(t: TaskItem) = TaskViews.tags(t).firstOrNull()
-
-private fun duePhrase(d: LocalDate, today: LocalDate = LocalDate.now()) = when {
-    d.isBefore(today) -> "overdue"
-    d == today -> "due today"
-    d == today.plusDays(1) -> "due tomorrow"
-    else -> "due " + d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK))
-}
-
-@Composable
-internal fun DeckButton(text: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(
-        text, textAlign = TextAlign.Center, fontSize = 13.sp,
-        fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal,
-        color = if (primary) OnPrimary else Muted,
-        modifier = modifier.clip(CircleShape)
-            .then(if (primary) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))
-            .clickable(onClick = onClick).padding(vertical = 9.dp)
-    )
-}
-
-/** Habits on home: a bar and press button per counter, today's ticks with streaks. "All ›" opens the full Habits screen. */
-@Composable
-private fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Unit, onAll: () -> Unit) {
-    val today = LocalDate.now()
-    val day = n.day(today)
-    val (done, total) = n.progress(today)
-    DeckCard {
-        CardHead("Habits", "$done of $total · All ›", onAll)
-        n.on(today).forEach { h ->
-            HorizontalDivider(color = Outline)
-            if (h.counter) {
-                val v = day.value(h)
-                val over = h.max && v > h.goal
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(h.emoji.ifEmpty { h.name.take(1) }, fontSize = 13.sp)
-                    Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Surface2)) {
-                        Box(Modifier.fillMaxWidth((v.toFloat() / h.goal.coerceAtLeast(1)).coerceIn(0f, 1f)).height(6.dp).background(if (over) Amber else Primary))
-                    }
-                    Text(Habits.short(h, v), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
-                    Text(
-                        Habits.press(h), color = Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(CircleShape).background(PrimaryTint)
-                            .clickable { onChange { it.add(h, h.step) } }.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            } else {
-                val on = h.name in day.done
-                val streak = n.streak(h, today)
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TickBox(done = on, onClick = { onChange { it.toggle(h) } })
-                    Text(h.label, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-                    if (streak > 0) Text("🔥 $streak", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RowCard(title: String, trailing: String, accent: Boolean = false, onClick: () -> Unit) {
-    DeckCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, fontSize = 13.5.sp, color = if (accent) Primary else TextMain, fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal)
-            Text(trailing, fontSize = 13.sp, color = Muted, fontFamily = if (accent) FontFamily.Default else FontFamily.Monospace)
-        }
     }
 }

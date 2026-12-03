@@ -107,7 +107,7 @@ object TicketRail {
     }
 
     /** A line without its checkbox, `🆔` or `✅` date, spaces evened out: how a Print now link names it. */
-    private fun body(line: String): String =
+    fun body(line: String): String =
         line.replace(Regex("^\\s*- \\[.]\\s*"), "").replace(ID_PIECE, "").replace(Regex("\\s*✅\\s*\\d{4}-\\d{2}-\\d{2}"), "")
             .replace(Regex("\\s+"), " ").trim()
 
@@ -118,6 +118,13 @@ object TicketRail {
     /** Open tasks already on the rail (printed, not yet cleared), oldest code first. */
     fun onRail(open: List<TaskItem>): List<TaskItem> =
         open.filter { railId(it.raw) != null }.distinctBy { railId(it.raw) }.sortedBy { railId(it.raw) }
+
+    /**
+     * The Deck's Ticket Rail card (deck-ticket-rail-hero-v1): tickets on the rail, the most overdue first, then the
+     * rest by day (no date last), then by code.
+     */
+    fun deckOrder(open: List<TaskItem>): List<TaskItem> =
+        onRail(open).sortedWith(compareBy<TaskItem, LocalDate?>(nullsLast()) { it.due }.thenBy { railId(it.raw) })
 
     /** Tasks cleared on [day]: ticked tasks that carried a rail id. */
     fun clearedOn(done: List<TickedTask>, day: LocalDate): List<TickedTask> = done.filter { it.done == day && railId(it.raw) != null }

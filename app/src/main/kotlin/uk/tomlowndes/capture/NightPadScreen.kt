@@ -63,6 +63,12 @@ private val ReadyRule = Color(0xFFB7BFD2)
 
 /** Tomorrow's trip: its first event, the drive from here, and the forecast. Call off the main thread. */
 object NightLoader {
+    /** Tomorrow's first event from the calendar alone: no travel or weather lookup, so it is instant. */
+    fun quick(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
+        val e = NightPad.firstTomorrow(TripLoader.events(ctx, v), now)
+        return Trip(e?.title, e?.start, e?.end, null, null, 0, null)
+    }
+
     fun load(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
         val events = TripLoader.events(ctx, v)
         val e = NightPad.firstTomorrow(events, now)
@@ -86,15 +92,17 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     var kit by remember { mutableStateOf<List<Kit>?>(null) }
     var ticked by remember { mutableStateOf(prefs.nightTicks) }
     var ready by remember { mutableIntStateOf(prefs.nightReady) }
-    var showKit by remember { mutableStateOf(false) }
 
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
+        runCatching { VaultMirror.load<List<Kit>>(ctx, uri, { kit = it; if (trip == null) trip = NightLoader.quick(ctx, appVault(ctx, uri)) }) { v -> Kits.loadAll(v) } }
+            .onSuccess { kit = it }
+        if (trip == null) withContext(Dispatchers.IO) { runCatching { NightLoader.quick(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
         withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); Kits.loadAll(v) to NightLoader.load(ctx, v) } }
             .onSuccess { kit = it.first; trip = it.second }.onFailure { snack.showSnackbar("Couldn't load Night Pad: ${it.message}") }
     }
-    BackHandler { if (showKit) showKit = false else onBack() }
+    BackHandler { onBack() }
 
     val t = trip
     val k = kit
@@ -108,15 +116,14 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (showKit) showKit = false else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (showKit) "Kits" else "Night Pad", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Violet, modifier = Modifier.weight(1f))
-            if (!showKit) Text("Kits", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable { showKit = true }.padding(horizontal = 12.dp, vertical = 8.dp))
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
+            Text("Night Pad", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Violet, modifier = Modifier.weight(1f))
         }
         when {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading tomorrow…", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            showKit -> KitsView(vault, snack) { reload++ }
+            // Kits sit in tabs beside Tonight (launch-pad-kits-v1), not on their own page.
+            else -> KitsView(vault, snack, homeLabel = "☾ Tonight", onChanged = { reload++ }, home = { when {
             next == null && items.isNotEmpty() -> {
                 ReadyPass(t, items)
                 Spacer(Modifier.height(14.dp))
@@ -145,6 +152,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 Text("Tip: Heads Up can buzz you at 21:00 to open this. Switch it on in Heads Up's settings.",
                     color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
             }
+            } })
         }
     }
 }

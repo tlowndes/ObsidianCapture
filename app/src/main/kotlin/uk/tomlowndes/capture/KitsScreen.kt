@@ -5,6 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -51,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -62,21 +69,31 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
  * When rules, and what Night Pad charges and lays out. Changes are saved straight to the kit's note.
  */
 @Composable
-internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = null, onChanged: () -> Unit = {}) {
+internal fun KitsView(
+    vault: Uri?, snack: SnackbarHostState, start: String? = null, startNew: Boolean = false,
+    /** Launch Pad and Night Pad (launch-pad-kits-v1): a first tab with the pad itself, shown when no kit is picked. */
+    homeLabel: String? = null, home: @Composable () -> Unit = {}, onPick: (String?) -> Unit = {},
+    onChanged: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var kits by remember { mutableStateOf<List<Kit>?>(null) }
+    var lists by remember { mutableStateOf<List<PackList>>(emptyList()) }
+    val pending = remember { mutableMapOf<String, PackList>() }
+    val writeLock = remember { Mutex() }
     var pick by remember { mutableStateOf(start) }
+    LaunchedEffect(pick) { onPick(pick) }
     var reload by remember { mutableIntStateOf(0) }
     var edit by remember { mutableStateOf<ItemEdit?>(null) }
     var addTrigger by remember { mutableStateOf(false) }
-    var newKit by remember { mutableStateOf(false) }
+    var newKit by remember { mutableStateOf(startNew) }
     var deleting by remember { mutableStateOf<Kit?>(null) }
 
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { Kits.loadAll(appVault(ctx, uri)) } }
-            .onSuccess { kits = it }.onFailure { snack.showSnackbar("Couldn't read your kits: ${it.message}") }
+        // The saved copy first, so the kits show at once; the vault read then replaces it.
+        runCatching { VaultMirror.load<Pair<List<Kit>, List<PackList>>>(ctx, uri, { kits = it.first; lists = it.second }) { v -> Kits.loadAll(v) to PackLists.loadAll(v) } }
+            .onSuccess { kits = it.first; lists = it.second }.onFailure { snack.showSnackbar("Couldn't read your kits: ${it.message}") }
     }
 
     /** Saves changed kits, then reloads. */
@@ -88,23 +105,93 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
         }
     }
 
-    val all = kits ?: run { Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
-    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: return
-
-    // Tabs: one per kit, then New.
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Surface1).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        all.forEach { kit ->
-            val on = kit.name == k.name
-            Text("${kit.emoji} ${kit.name}", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) TextMain else Muted,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) Surface2 else Surface1)
-                    .clickable { pick = kit.name }.padding(vertical = 8.dp))
+    /** Saves changed list kits (Packing, the pouch, Car, Go bag), then reloads. */
+    // Ticks show at once; writes queue behind one lock and only the newest copy of each list is written.
+    fun saveLists(changed: List<PackList>) {
+        val uri = vault ?: return
+        lists = lists.map { l -> changed.firstOrNull { it.name == l.name } ?: l }
+        changed.forEach { pending[it.name] = it }
+        scope.launch {
+            writeLock.withLock {
+                val batch = pending.values.toList().also { pending.clear() }
+                if (batch.isEmpty()) return@withLock
+                withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); batch.forEach { PackLists.save(v, it) } } }
+                    .onSuccess { onChanged() }.onFailure { snack.showSnackbar("Couldn't save: ${it.message}") }
+            }
         }
-        Text("＋ New", maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted,
-            modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable { newKit = true }.padding(horizontal = 10.dp, vertical = 8.dp))
+    }
+
+    val all = kits ?: run { if (homeLabel != null) home() else Text("Loading your kits…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return }
+    val list = lists.firstOrNull { it.name == pick }
+    val atHome = homeLabel != null && pick == null
+    val k = all.firstOrNull { it.name == pick } ?: all.firstOrNull() ?: run { if (atHome) home(); return }
+    val today = java.time.LocalDate.now()
+
+    // Pages (launch-pad-kits-v2): Today, then each kit and list. Swipe sideways, or tap the names either side.
+    val order: List<String?> = (if (homeLabel != null) listOf<String?>(null) else emptyList()) + all.map { it.name } +
+        lists.filter { it.inside == null || it.name == pick }.map { it.name }
+    val on = if (atHome) null else list?.name ?: k.name
+    val at = order.indexOf(on).coerceAtLeast(0)
+    fun nameAt(i: Int): String? {
+        if (i !in order.indices) return null
+        val n = order[i] ?: return homeLabel
+        all.firstOrNull { it.name == n }?.let { return "${it.emoji} ${it.name}" }
+        return lists.firstOrNull { it.name == n }?.let { "${it.emoji} ${it.name}" } ?: n
+    }
+    fun go(d: Int) { if (at + d in order.indices) pick = order[at + d] }
+    PageHeader(
+        title = if (atHome) homeLabel.orEmpty() else if (list != null) "${list.emoji} ${list.name}" else "${k.emoji} ${k.name}",
+        sub = if (atHome || list != null) null else k.useWhen?.let { u -> if (u.isEmpty()) "Only when you tap it on" else "Use when: " + u.joinToString(", ") { Kits.words(it.kind, it.arg) } } ?: "Every trip",
+        count = order.size, at = at, prev = nameAt(at - 1), next = nameAt(at + 1), onPrev = { go(-1) }, onNext = { go(1) }, onNew = { newKit = true },
+    )
+
+    Column(Modifier.fillMaxWidth().pointerInput(pick, order.size) {
+        var dx = 0f
+        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragCancel = { dx = 0f },
+            onDragEnd = { if (dx < -140f) go(1) else if (dx > 140f) go(-1) }) { change, d -> change.consume(); dx += d }
+    }) {
+    if (atHome) {
+        home()
+        if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
+            newKit = false
+            val uri = vault ?: return@NewKitSheet
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Kits.create(appVault(ctx, uri), name, emoji) } }
+                    .onSuccess { pick = it.name; reload++; onChanged() }.onFailure { snack.showSnackbar("Couldn't add the kit: ${it.message}") }
+            }
+        }
+        return
+    }
+
+    if (list != null) {
+        PackListView(list, lists, snack, onOpen = { pick = it }, save = ::saveLists)
+        if (list.inside != null) Text("← Back to ${lists.firstOrNull { l -> l.items.any { it.link.equals(list.name, true) } }?.name ?: "Kits"}",
+            color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp).clickable {
+                pick = lists.firstOrNull { l -> l.items.any { it.link.equals(list.name, true) } }?.name
+            }.padding(vertical = 6.dp))
+        val path = list.path ?: Kits.path(list.name)
+        Text("Saved to $path · Open in Obsidian ↗", color = Muted, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 24.dp).clickable { openKitInObsidian(ctx, vault, path) }.padding(vertical = 6.dp))
+        if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
+            newKit = false
+            val uri = vault ?: return@NewKitSheet
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Kits.create(appVault(ctx, uri), name, emoji) } }
+                    .onSuccess { pick = it.name; reload++; onChanged() }.onFailure { snack.showSnackbar("Couldn't add the kit: ${it.message}") }
+            }
+        }
+        return
+    }
+
+    // Pouches that live in this bag (packing-list-v4, frame 6).
+    lists.filter { it.inside.equals(k.name, true) }.takeIf { it.isNotEmpty() }?.let { pouches ->
+        Section("Pouches")
+        ListCard(Modifier.padding(top = 6.dp)) {
+            pouches.forEachIndexed { i, pl ->
+                if (i > 0) HorizontalDivider(color = Outline)
+                KitRow("${pl.emoji}  ${pl.name}", end = "${PackLists.count(pl, lists)} ›") { pick = pl.name }
+            }
+        }
     }
 
     // Use when
@@ -200,7 +287,7 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
             })
     }
     if (addTrigger) TriggerSheet(onDismiss = { addTrigger = false }) { t -> addTrigger = false; save(Kits.addTrigger(k, t)) }
-    if (newKit) NewKitSheet(all.map { it.name.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
+    if (newKit) NewKitSheet((all.map { it.name } + lists.map { it.name }).map { it.lowercase() }.toSet(), onDismiss = { newKit = false }) { name, emoji ->
         newKit = false
         val uri = vault ?: return@NewKitSheet
         scope.launch {
@@ -224,6 +311,26 @@ internal fun KitsView(vault: Uri?, snack: SnackbarHostState, start: String? = nu
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep") } },
             containerColor = Surface1,
         )
+    }
+    }
+}
+
+/** The page's name with dots under it and its neighbours either side (launch-pad-kits-v2). Tap a neighbour or swipe. */
+@Composable
+private fun PageHeader(title: String, sub: String?, count: Int, at: Int, prev: String?, next: String?, onPrev: () -> Unit, onNext: () -> Unit, onNew: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (sub != null) Text(sub, fontSize = 12.sp, color = Muted, maxLines = 1)
+        Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(count) { i ->
+                Box(Modifier.height(6.dp).width(if (i == at) 16.dp else 6.dp).clip(CircleShape).background(if (i == at) Primary else Outline))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (prev != null) "‹ $prev" else "", color = Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f).clickable(enabled = prev != null, onClick = onPrev).padding(vertical = 6.dp))
+            Text("＋ New kit", color = Primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onNew).padding(horizontal = 8.dp, vertical = 6.dp))
+            Text(if (next != null) "$next ›" else "", color = Muted, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f).clickable(enabled = next != null, onClick = onNext).padding(vertical = 6.dp))
+        }
     }
 }
 

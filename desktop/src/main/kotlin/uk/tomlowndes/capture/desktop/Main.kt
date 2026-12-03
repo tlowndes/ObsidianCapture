@@ -110,17 +110,19 @@ fun main(args: Array<String>) {
             icon = icon,
             onPreviewKeyEvent = { e ->
                 if (e.type == KeyEventType.KeyUp && jarvisKeyUp(state, e.key)) true
+                else if (e.type == KeyEventType.KeyDown && e.key == Key.Escape && NarrowNav.back != null) { NarrowNav.back?.invoke(); true }
                 else if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) false
                 else when (e.key) {
                     Key.N -> { state.quickVisible = true; true }
                     Key.K -> { state.tab = Tab.FIND; true }
                     Key.R -> { state.changed(); true }
+                    Key.B -> { state.railOpen = !state.railOpen; true }
                     Key.P -> if (state.slipOpen) { state.slipPrint++; true } else if (state.tab == Tab.DECK) { state.slipOpen = true; true } else false
                     else -> false
                 }
             }
         ) {
-            remember(window) { window.minimumSize = java.awt.Dimension(980, 640) }
+            remember(window) { window.minimumSize = java.awt.Dimension(640, 560) }
             LaunchedEffect(state.windowVisible) { if (state.windowVisible) { darkTitleBar(window); window.toFront() } }
             DisposableEffect(window) {
                 val l = object : java.awt.event.WindowAdapter() {

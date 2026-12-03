@@ -61,7 +61,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** How many tools the sidebar shows under ⌂ Hangar (hangar-windows-v1), like the phone's dock. */
-private const val SIDE_SLOTS = 5
+internal const val SIDE_SLOTS = 5
 
 /** Each tool keeps the phone's colour. */
 internal fun HangarTool.deskColour(): Color = when (this) {
@@ -78,6 +78,13 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
     HangarTool.TICKET_RAIL -> Color(0xFFE9D9B4)
     HangarTool.SENSORY -> Color(0xFFE8963A)
+    HangarTool.BRIEF, HangarTool.BILLS -> Amber
+    HangarTool.HABITS -> TaskGreen
+    HangarTool.PEOPLE -> Color(0xFFFF8AC0)
+    HangarTool.LEARN -> Color(0xFFB9A2FF)
+    HangarTool.JOBS -> Color(0xFF5FC8D3)
+    HangarTool.PLAN -> Primary
+    HangarTool.INVENTORY -> Color(0xFF5FC8D3)
 }
 
 /** What the Hangar page and sidebar show on Windows: the shared order, what needs you, and each tile's line. */
@@ -104,6 +111,8 @@ internal val DESK_FALLBACK: List<HangarTool> = HangarTool.values().filter { it.r
 
 /** Reads the Hangar list the phone shares through the vault, and each tool's status. Off the UI thread. */
 internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
+    // Where things live (where-things-live-v1): the one-off move, if the phone hasn't made it yet.
+    runCatching { DeskPlaces.moveOnce(v) }
     val all = DeckConfig.loadHangar(v)?.takeIf { it.isNotEmpty() } ?: DESK_FALLBACK
     val tools = all - PHONE_ONLY
     val today = LocalDate.now()
@@ -117,6 +126,16 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
         did = DidI.today(v)
         lines[HangarTool.DID_I] = DidI.progress(did)
         if (DidI.nextOpen(did) != null) needs += HangarTool.DID_I
+    }
+    look(HangarTool.BRIEF) {
+        val d = uk.tomlowndes.capture.DailyBrief.load(v, today)
+        lines[HangarTool.BRIEF] = when { d == null -> "Not written yet"; d.heard -> "Heard ✓"; d.opened -> "Read"; else -> "Ready" }
+        if (d != null && !d.heard && !d.opened) needs += HangarTool.BRIEF
+    }
+    look(HangarTool.BILLS) {
+        val open = state.writer()!!.listTasks()
+        lines[HangarTool.BILLS] = uk.tomlowndes.capture.BillPage.nextLine(open, today) ?: "Nothing to pay"
+        if (uk.tomlowndes.capture.BillPage.needsYou(open, today)) needs += HangarTool.BILLS
     }
     look(HangarTool.INBOX) {
         val n = state.inboxOpen
@@ -149,7 +168,7 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
         if (meds.any { Refill.needsOrder(it, Refill.left(it, stamps), today) }) needs += HangarTool.REFILL
     }
     look(HangarTool.TICKET_RAIL) {
-        rail = TicketRail.onRail(state.writer()!!.listTaskLists().open).size
+        rail = TicketRail.onRail(uk.tomlowndes.capture.Places.forBills(state.writer()!!.listTaskLists().open, runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull())).size
         lines[HangarTool.TICKET_RAIL] = "$rail on the rail"
     }
     return DeskHangar(tools, needs, lines, did, rail, all)
@@ -161,7 +180,13 @@ internal fun openDeskTool(state: AppState, t: HangarTool) {
         HangarTool.INBOX -> state.tab = Tab.INBOX
         HangarTool.HOME, HangarTool.ERRANDS, HangarTool.MEALS -> state.tab = Tab.HOME
         HangarTool.PROJECTS -> state.openProjects(null)
+        HangarTool.PEOPLE -> state.tab = Tab.PEOPLE
+        HangarTool.JOBS -> state.tab = Tab.JOBS
         in DESK_TOOLS -> { state.hangarTool = t; state.tab = Tab.HANGAR }
+        // These live on the Deck as dialogs: open the Deck and ask for the one wanted.
+        HangarTool.HABITS -> { state.deckRequest = "habits"; state.tab = Tab.DECK }
+        HangarTool.LEARN -> { state.deckRequest = "learn"; state.tab = Tab.DECK }
+        HangarTool.PLAN -> { state.deckRequest = "plan"; state.tab = Tab.DECK }
         else -> state.say("${t.title} works on your phone only.")
     }
 }
@@ -258,16 +283,17 @@ private fun HangarGridDesk(state: AppState, h: DeskHangar) {
         val saved = withPhoneOnly(h.all, after)
         state.hangar = DeskHangar(after, h.needs, h.lines, h.did, h.rail, saved)
         state.scope.launch {
-            state.io("Couldn't save the Hangar order") { DeckConfig.saveHangar(v, saved) }
+            state.io("Couldn't save the Hangar order") { DeckConfig.saveHangar(v, saved, System.currentTimeMillis()) }
             state.offerUndo("Order saved · phone too") {
-                state.io("Couldn't undo") { DeckConfig.saveHangar(v, before) }
+                state.io("Couldn't undo") { DeckConfig.saveHangar(v, before, System.currentTimeMillis()) }
                 state.changed()
             }
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        list.indices.chunked(5).forEach { row ->
+        val cols = when { LocalWinWidth.current < TWO_TILES_BELOW_DP.dp -> 2; isNarrow() -> 3; else -> 5 }
+        list.indices.chunked(cols).forEach { row ->
             Row(Modifier.zIndex(if (dragging?.let { it in row } == true) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { i ->
                     val t = list[i]
@@ -315,7 +341,7 @@ private fun HangarGridDesk(state: AppState, h: DeskHangar) {
                                 }.padding(horizontal = 4.dp, vertical = 2.dp))
                     }
                 }
-                repeat(5 - row.size) { Box(Modifier.weight(1f)) }
+                repeat(cols - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

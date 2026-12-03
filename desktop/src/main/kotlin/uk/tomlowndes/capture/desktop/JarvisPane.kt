@@ -63,6 +63,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import uk.tomlowndes.capture.dueLabel
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(HM)
@@ -182,26 +183,30 @@ fun JarvisPane(state: AppState) {
     LaunchedEffect(Unit) { while (true) { withContext(Dispatchers.IO) { DesktopJarvis.newDone(state.prefs) }.let { if (it.isNotEmpty()) s.done = s.done + it }; delay(120_000) } }
     LaunchedEffect(s.mic.recording) { while (s.mic.recording) { tick++; delay(250) } }
 
+    // Narrow mode: the chat list is a page of its own behind a "Chats" chip (windows-narrow-v1).
+    val narrow = isNarrow()
+    var chatsOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(230.dp).fillMaxHeight().padding(horizontal = 12.dp, vertical = 22.dp)) {
+        if (!narrow || chatsOpen) Column((if (narrow) Modifier.fillMaxSize() else Modifier.width(230.dp).fillMaxHeight()).padding(horizontal = 12.dp, vertical = 22.dp)) {
             Text("CHATS", fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace,
                 color = Primary, modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
             history.take(10).forEach { c ->
                 val on = c.id == s.chat.id
                 Text(DesktopJarvis.title(c), fontSize = 12.5.sp, color = if (on) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) Surface2 else Color.Transparent)
-                        .hand().clickable { s.chat = c }.padding(horizontal = 10.dp, vertical = 6.dp))
+                        .hand().clickable { s.chat = c; chatsOpen = false }.padding(horizontal = 10.dp, vertical = 6.dp))
             }
             if (history.isEmpty()) Text("No chats yet", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(start = 10.dp))
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Outline))
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Outline))
+        if (!narrow || !chatsOpen) Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 H1(state.prefs.assistantName, 22)
                 Spacer(Modifier.weight(1f))
                 val ready = DesktopJarvis.ready(state.prefs)
                 Text(if (!ready) "not set up" else if (Jarvis.isDemo(state.prefs.jarvisAddress)) "demo" else "box",
                     fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = if (ready) TaskGreen else Warn, modifier = Modifier.padding(end = 12.dp))
+                if (narrow) Chip("☰ Chats", small = true, modifier = Modifier.padding(end = 8.dp)) { chatsOpen = true }
                 if (s.chat.messages.isNotEmpty()) Chip("🧾 Print", small = true, modifier = Modifier.padding(end = 8.dp)) {
                     val recent = s.chat.messages.takeLast(12)
                     state.printSummaryOf = PrintSource.Chat(recent.filter { it.mine }.joinToString("\n") { it.text }, recent.filter { !it.mine }.joinToString("\n") { it.text })

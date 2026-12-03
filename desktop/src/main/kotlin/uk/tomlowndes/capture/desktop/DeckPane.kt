@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,6 +94,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import uk.tomlowndes.capture.greeting
+import uk.tomlowndes.capture.duePhrase
 
 private const val OWNER = "Tom"
 private const val SHORT_MIN = TaskViews.SHORT_MIN
@@ -124,12 +127,6 @@ private data class DeckData(
     val chores: List<uk.tomlowndes.capture.Chore> = emptyList(),
     val passages: List<uk.tomlowndes.capture.Passage> = emptyList(),
 )
-
-private fun greeting(now: LocalTime = LocalTime.now()) = when {
-    now.hour < 12 -> "good morning"
-    now.hour < 18 -> "good afternoon"
-    else -> "good evening"
-}
 
 /** Flight Deck on Windows: the phone's home cards in two columns, from the same vault and card settings. */
 @Composable
@@ -174,6 +171,18 @@ fun DeckPane(state: AppState) {
         if (helps == null && uk.tomlowndes.capture.Patterns.showCard(day) && state.prefs.helpsClosed != uk.tomlowndes.capture.Patterns.lastMonth(day).toString())
             helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(state, day) }.getOrNull() }
     }
+    var dataLoaded by remember { mutableStateOf(false) }
+    // A Hangar tile (Habits, Learn, Plan today) asked for one of the Deck's dialogs.
+    LaunchedEffect(state.deckRequest, dataLoaded) {
+        if (!dataLoaded) return@LaunchedEffect
+        when (state.deckRequest) {
+            "habits" -> managing = true
+            "learn" -> learnOpen = true
+            "plan" -> planning = DayPlan.isEvening(LocalDateTime.now())
+            else -> return@LaunchedEffect
+        }
+        state.deckRequest = null
+    }
     val drag = remember { DeckDrag() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val keys = remember { FocusRequester() }
@@ -198,6 +207,7 @@ fun DeckPane(state: AppState) {
                 passages = runCatching { uk.tomlowndes.capture.Highlights.forDay(v, LocalDate.now()) }.getOrDefault(emptyList()),
             )
         } ?: return@launch
+        dataLoaded = true
         // Piholegotchi gets the same Deck when it refreshes (windows-settings-gaps-v1).
         if (state.prefs.piholegotchiAddress.isNotBlank()) state.io { DesktopPi.sendDeck(state) }
     }
@@ -405,13 +415,8 @@ fun DeckPane(state: AppState) {
                     color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
                 )
             }
-            if (hasClaude(state)) BriefingButton(state, hasWeather = weather != null) {
-                uk.tomlowndes.capture.Briefing.prompt(
-                    uk.tomlowndes.capture.Slip.build(today, data.tasks, data.events, weather, uk.tomlowndes.capture.SlipOptions(), today),
-                    next?.let { TaskViews.plainText(it) },
-                    listOfNotNull(data.habits?.progress(today)?.let { (a, b) -> "Habits today: $a of $b done" }),
-                )
-            }
+            // The morning briefing is the Daily Brief now (daily-brief-v1): this opens its page in Hangar.
+            BriefDeckButton(state)
             Text("🧾", fontSize = 17.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable { state.slipOpen = true }.padding(8.dp))
             Text("⟳", fontSize = 18.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable { state.changed() }.padding(8.dp))
         }
@@ -427,7 +432,7 @@ fun DeckPane(state: AppState) {
             HelpsCardDesk(p, onAll = { helpsOpen = true }) { helps = null; state.prefs.helpsClosed = p.month.toString() }
         }
         NowBar(nowItems, nowIndex) { nowIndex++ }
-        Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(bottom = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DeckPill("Tasks due ${Deck.dueCount(data.tasks, today)}", Amber) { state.tab = Tab.TASKS }
             DeckPill("Focus today ${data.focusMin}m", TaskGreen) { state.openInObsidian(FlightNotes.FOCUS_LOG) }
             if (today.dayOfWeek.value >= 5) DeckPill("Weekly review", Primary) { state.tab = Tab.WEEKLY }
@@ -441,14 +446,20 @@ fun DeckPane(state: AppState) {
             }
             cardsDue?.let { n -> DeckPill(if (n > 0) "🧠 Learn $n" else "🧠 Learn ✓", Primary) { learnOpen = true } }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-            val pickUp = { runCatching { keys.requestFocus() }; Unit }
-            DeckDragColumn(Modifier.weight(1f), leftCards, true, drag, pickUp, ::drop) { Show(it) }
-            Column(Modifier.weight(1f).onGloballyPositioned { drag.split = it.positionInRoot().x }) {
+        val pickUp = { runCatching { keys.requestFocus() }; Unit }
+        val leftColumn: @Composable (Modifier) -> Unit = { m -> DeckDragColumn(m, leftCards, true, drag, pickUp, ::drop) { Show(it) } }
+        val rightColumn: @Composable (Modifier) -> Unit = { m ->
+            Column(m.onGloballyPositioned { drag.split = it.positionInRoot().x }) {
                 DeckDragColumn(Modifier.fillMaxWidth(), rightCards, false, drag, pickUp, ::drop) { Show(it) }
                 // Ticket Rail on the Deck too (hangar-dock-v2), when it's in Hangar.
                 railOn?.let { n -> RowCard("▤ Ticket Rail", "$n on the rail ›") { state.hangarTool = uk.tomlowndes.capture.HangarTool.TICKET_RAIL; state.tab = Tab.HANGAR } }
             }
+        }
+        // Narrow mode (windows-narrow-v1): one column, your left cards then your right ones.
+        if (isNarrow()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            leftColumn(Modifier.fillMaxWidth()); rightColumn(Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            leftColumn(Modifier.weight(1f)); rightColumn(Modifier.weight(1f))
         }
     }
     drag.card?.let { c -> LiftedCard(drag, origin) { Show(c) } }
@@ -529,13 +540,6 @@ private fun DeckButton(text: String, primary: Boolean, modifier: Modifier = Modi
             .then(if (primary) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))
             .hand().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 9.dp)
     )
-}
-
-private fun duePhrase(d: LocalDate, today: LocalDate = LocalDate.now()) = when {
-    d.isBefore(today) -> "overdue"
-    d == today -> "due today"
-    d == today.plusDays(1) -> "due tomorrow"
-    else -> "due " + d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK))
 }
 
 private fun clock(ms: Long): String {

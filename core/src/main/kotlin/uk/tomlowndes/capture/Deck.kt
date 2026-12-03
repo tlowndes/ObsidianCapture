@@ -15,7 +15,9 @@ enum class HomeCard(val label: String) {
     // Added in Stage 4 (proton-inbox-v1, meals-spend-v1): the email digest and spend from receipts.
     INBOX("Inbox"), SPEND("Spent this month"),
     // Tiles under More that used to always show (care-welcome-v1); Errands keeps its tile.
-    MEALS("Meals tile"), PEOPLE("People tile"), LEARN("Learn tile")
+    MEALS("Meals tile"), PEOPLE("People tile"), LEARN("Learn tile"),
+    // The morning email as a card at the top (daily-brief-v1).
+    BRIEF("Daily Brief")
 }
 
 /**
@@ -31,7 +33,7 @@ val QUIET_CARDS = setOf(HomeCard.PROJECTS, HomeCard.JOBS, HomeCard.INBOX, HomeCa
 val QUIET_STILL = setOf(HomeCard.READ_LATER, HomeCard.MOOD, HomeCard.HIGHLIGHTS, HomeCard.MEALS, HomeCard.PEOPLE, HomeCard.LEARN)
 
 /** Cards that pop up at the top at their time of day rather than sitting in the order. */
-val TIMED_CARDS = setOf(HomeCard.PLAN, HomeCard.MOOD)
+val TIMED_CARDS = setOf(HomeCard.PLAN, HomeCard.MOOD, HomeCard.BRIEF)
 
 /** Card order and which cards are switched off, from Settings › Cards on home. */
 /** Newer cards that belong somewhere other than the end: the Inbox under Today, Spend after Top tasks. */
@@ -213,12 +215,14 @@ object DeckConfig {
 
     fun loadHangar(v: Vault): List<HangarTool>? = Hangar.parse(hangar(v.read(PATH)))
 
-    fun saveHangar(v: Vault, tools: List<HangarTool>) {
+    /** Saves the Hangar list; [at] (epoch millis) stamps it as a change made here, so the other device takes it. */
+    fun saveHangar(v: Vault, tools: List<HangarTool>, at: Long? = null) {
         if (v.entry(PATH) == null) {
             v.mkdirs(parentOf(PATH))
             v.create(parentOf(PATH), nameOf(PATH).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, PATH, withHangar(v.read(PATH), Hangar.format(tools)))
+        val json = withHangar(v.read(PATH), Hangar.format(tools))
+        VaultIo.write(v, PATH, if (at == null) json else JSONObject(json).put("hangarAt", at).toString(2))
     }
 
     fun save(v: Vault, layout: DeckLayout) {

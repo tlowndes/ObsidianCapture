@@ -91,6 +91,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import uk.tomlowndes.capture.relativeDay
 
 private fun parentOf(path: String) = path.substringBeforeLast('/', "")
 private fun nameOf(path: String) = path.substringAfterLast('/')
@@ -134,6 +135,9 @@ fun VaultPane(state: AppState) {
     var tag by remember { mutableStateOf<String?>(null) }
     val open = remember { mutableStateListOf<String>() }
     var showHidden by remember { mutableStateOf(false) }
+    // Narrow mode shows the notes list or the open note, one at a time.
+    var detailOpen by remember { mutableStateOf(false) }
+    val narrow = isNarrow()
 
     LaunchedEffect(state.vault, state.changes) {
         val v = state.vault ?: return@LaunchedEffect
@@ -145,7 +149,7 @@ fun VaultPane(state: AppState) {
     val all = notes.orEmpty()
     val tags = remember(all) { VaultBrowse.tagCounts(all) }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(300.dp).fillMaxHeight().background(Color(0xFF10141E)).padding(horizontal = 12.dp, vertical = 16.dp)) {
+        if (!narrow || !detailOpen) Column(Modifier.listPane(300.dp).background(Color(0xFF10141E)).padding(horizontal = 12.dp, vertical = 16.dp)) {
             Field(query, { v ->
                 val (left, taken) = VaultSearch.takeTags(v)
                 if (taken.isNotEmpty()) tag = taken.last()
@@ -170,7 +174,7 @@ fun VaultPane(state: AppState) {
                         val on = state.vaultNote == h.note.path
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                                .hand().clickable { open.clear(); state.vaultNote = h.note.path }.padding(horizontal = 8.dp, vertical = 7.dp)
+                                .hand().clickable { open.clear(); state.vaultNote = h.note.path; detailOpen = true }.padding(horizontal = 8.dp, vertical = 7.dp)
                         ) {
                             Text(h.note.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (h.snippet.isNotBlank()) Text(marked(h.snippet, h.marks), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -193,7 +197,7 @@ fun VaultPane(state: AppState) {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent).hand()
                                 .clickable {
                                     if (r.isFolder) { if (r.path in expanded) expanded.remove(r.path) else expanded.add(r.path) }
-                                    else { open.clear(); state.vaultNote = r.path }
+                                    else { open.clear(); state.vaultNote = r.path; detailOpen = true }
                                 }
                                 .padding(start = (8 + r.depth * 16).dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -211,12 +215,15 @@ fun VaultPane(state: AppState) {
                 }
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            val path = open.lastOrNull() ?: state.vaultNote
-            if (path == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sub("Pick a note on the left.") }
-            else NoteView(state, path, all, tags, canGoBack = open.isNotEmpty(), onBack = { open.removeAt(open.size - 1) },
-                onOpen = { open.add(it) }) { info -> notes = all.filter { it.path != info.path } + info }
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
+        if (!narrow || detailOpen) Column(Modifier.weight(1f).fillMaxHeight()) {
+            NarrowBack("Notes") { detailOpen = false }
+            Box(Modifier.weight(1f)) {
+                val path = open.lastOrNull() ?: state.vaultNote
+                if (path == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sub("Pick a note on the left.") }
+                else NoteView(state, path, all, tags, canGoBack = open.isNotEmpty(), onBack = { open.removeAt(open.size - 1) },
+                    onOpen = { open.add(it) }) { info -> notes = all.filter { it.path != info.path } + info }
+            }
         }
     }
 }
@@ -501,52 +508,12 @@ private fun TagEditor(current: List<String>, known: List<Pair<String, Int>>, onC
     }
 }
 
-private val TAG_IN_TEXT = Regex("(?<![\\w#/&])#[\\p{L}\\p{N}_/-]*[\\p{L}_/-][\\p{L}\\p{N}_/-]*")
 private val CHECK = Regex("^\\[([ xX])]\\s+")
-
-private fun noteInline(s: String): AnnotatedString = buildAnnotatedString {
-    fun plain(p: String) {
-        var at = 0
-        for (m in TAG_IN_TEXT.findAll(p)) {
-            append(p.substring(at, m.range.first))
-            val tag = Tags.norm(m.value)
-            if (tag == null || tag == "#task") append(m.value) else withStyle(SpanStyle(color = tagColour(tag).first)) { append(m.value) }
-            at = m.range.last + 1
-        }
-        append(p.substring(at))
-    }
-    fun inline(p: String) {
-        var at = 0
-        for (m in MdBlocks.INLINE.findAll(p)) {
-            plain(p.substring(at, m.range.first))
-            val g = m.groups
-            when {
-                m.value.startsWith("!") -> Unit
-                g[1] != null -> {
-                    pushStringAnnotation("url", g[2]!!.value)
-                    withStyle(SpanStyle(color = Primary, textDecoration = TextDecoration.Underline)) { append(g[1]!!.value) }
-                    pop()
-                }
-                g[3] != null || g[4] != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline((g[3] ?: g[4])!!.value) }
-                g[5] != null -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Surface2)) { append(g[5]!!.value) }
-                g[6] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { inline(g[6]!!.value) }
-                g[7] != null -> {
-                    pushStringAnnotation("wiki", g[7]!!.value)
-                    withStyle(SpanStyle(color = Primary, textDecoration = TextDecoration.Underline)) { append((g[8] ?: g[7])!!.value) }
-                    pop()
-                }
-            }
-            at = m.range.last + 1
-        }
-        plain(p.substring(at))
-    }
-    inline(s)
-}
 
 @Suppress("DEPRECATION")
 @Composable
 private fun Rich(text: String, style: TextStyle, modifier: Modifier, onTap: () -> Unit, onLink: (String) -> Unit, onUrl: (String) -> Unit) {
-    val s = remember(text) { noteInline(text) }
+    val s = remember(text) { inlineText(text, tags = true, tapWiki = true) }
     ClickableText(s, modifier.hand(), style) { off ->
         s.getStringAnnotations("wiki", off, off).firstOrNull()?.let { onLink(it.item); return@ClickableText }
         s.getStringAnnotations("url", off, off).firstOrNull()?.let { onUrl(it.item); return@ClickableText }
@@ -609,14 +576,6 @@ private fun Chunk(c: NoteChunk, lines: List<String>, body: TextStyle, onEdit: ()
 }
 
 // ---------------------------------------------------------------- query blocks
-
-/** "today", "yesterday", "tomorrow" or "5 Nov". */
-private fun dayWord(d: LocalDate, today: LocalDate): String = when (d) {
-    today -> "today"
-    today.minusDays(1) -> "yesterday"
-    today.plusDays(1) -> "tomorrow"
-    else -> DataViews.shortDate(d, today)
-}
 
 /**
  * A ```tasks or ```dataview block, run against the vault index ([DataViews]) and shown as a card. Ticks write to
@@ -737,13 +696,13 @@ private fun QueryTaskRow(qt: QueryTask, today: LocalDate, onTick: () -> Unit, on
             contentAlignment = Alignment.Center
         ) { if (qt.done) Text("✓", fontSize = 11.sp, color = Color(0xFF0D2A1D), fontWeight = FontWeight.ExtraBold) }
         Column(Modifier.weight(1f).hand().clickable(onClick = onOpen)) {
-            val s = remember(qt.text) { noteInline(qt.text) }
+            val s = remember(qt.text) { inlineText(qt.text, tags = true, tapWiki = true) }
             Text(s, fontSize = 14.sp, lineHeight = 20.sp, color = if (qt.done) Muted else TextMain,
                 textDecoration = if (qt.done) TextDecoration.LineThrough else null)
             val (label, late) = when {
-                qt.due != null -> "due ${dayWord(qt.due!!, today)}" to (!qt.done && qt.due!! <= today)
-                qt.scheduled != null -> "scheduled ${dayWord(qt.scheduled!!, today)}" to false
-                qt.start != null -> "starts ${dayWord(qt.start!!, today)}" to false
+                qt.due != null -> "due ${relativeDay(qt.due!!, today)}" to (!qt.done && qt.due!! <= today)
+                qt.scheduled != null -> "scheduled ${relativeDay(qt.scheduled!!, today)}" to false
+                qt.start != null -> "starts ${relativeDay(qt.start!!, today)}" to false
                 else -> "" to false
             }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {

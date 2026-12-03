@@ -57,7 +57,6 @@ object Kits {
         ## Always
         - 💻 Laptop
         - 🔌 Charger
-        - 💧 Water bottle
 
         ## When
         - long 4 · 🍎 Snack, 🔋 Power bank
@@ -146,14 +145,30 @@ object Kits {
     /** Every kit, Pocket first. The first time, the old Launch Pad kit note moves to Kits/Pocket.md and Backpack is added. */
     fun loadAll(v: Vault): List<Kit> {
         ensure(v)
-        return v.list(DIR).filter { !it.isDir && it.name.endsWith(".md") }
-            .map { e -> val name = e.name.removeSuffix(".md"); parse(name, VaultIo.read(v, join(DIR, e.name)), join(DIR, e.name)) }
+        val all = v.list(DIR).filter { !it.isDir && it.name.endsWith(".md") }
+            .mapNotNull { e ->
+                val p = join(DIR, e.name)
+                val text = VaultIo.read(v, p)
+                if (PackLists.isList(text)) null else parse(cleanName(e.name.removeSuffix(".md")), text, p)
+            }
+        return dedupe(all, { it.name }, { it.path })
             .sortedWith(compareBy<Kit> { !it.name.equals(POCKET, true) }.thenBy { it.name.lowercase(Locale.UK) })
     }
 
+    private val CLASH = Regex("\\s*\\(# ?Name clash[^)]*\\)\\s*$", RegexOption.IGNORE_CASE)
+
+    /** A kit's name from its file name, without an Obsidian Sync clash tag: "Pocket (# Name clash 2026-11-24 ygoka3C #)" is Pocket. */
+    fun cleanName(file: String): String = file.replace(CLASH, "").trim().ifEmpty { file }
+
+    /** One kit per name: the plain file wins over a Sync clash copy. */
+    fun <T> dedupe(all: List<T>, name: (T) -> String, path: (T) -> String?): List<T> =
+        all.groupBy { name(it).lowercase(Locale.UK) }.values.map { same ->
+            same.firstOrNull { p -> path(p)?.let { nameOf(it).removeSuffix(".md") }.equals(name(p), true) } ?: same.first()
+        }
+
     /** Makes the Kits folder once, moving the old single kit note into it. Never runs again once a kit exists. */
     fun ensure(v: Vault) {
-        if (v.entry(DIR) != null && v.list(DIR).any { !it.isDir && it.name.endsWith(".md") }) return
+        if (v.entry(DIR) != null && v.list(DIR).any { !it.isDir && it.name.endsWith(".md") && !PackLists.isList(VaultIo.read(v, join(DIR, it.name))) }) return
         v.mkdirs(DIR)
         val old = if (v.entry(LaunchPad.KIT) != null) VaultIo.read(v, LaunchPad.KIT) else null
         val pocket = old?.let { o -> retitle(NightPad.upgrade(o) ?: o, "👖 $POCKET") } ?: POCKET_STARTER
@@ -226,6 +241,36 @@ object Kits {
     // ---- Editing ----
 
     /** Every place an item sits, in page order, for the Kits page. */
+    /**
+     * A kit as a slip (launch-pad-kits-v1): Always, then each When rule in words, then Charge and Wear. Every item is a
+     * tick box.
+     */
+    fun printDoc(k: Kit, today: java.time.LocalDate): ListDoc {
+        val groups = mutableListOf<ListGroup>()
+        fun label(i: KitItem) = "${i.emoji} ${i.name}".trim()
+        if (k.always.isNotEmpty()) groups += ListGroup("ALWAYS", k.always.map(::label))
+        k.rules.filter { it.group == KitGroup.BAG && it.items.isNotEmpty() }
+            .forEach { r -> groups += ListGroup("IF " + words(r.kind, r.arg).uppercase(java.util.Locale.UK), r.items.map(::label)) }
+        val charge = k.charge + k.rules.filter { it.group == KitGroup.CHARGE }.flatMap { it.items }
+        val wear = k.wear + k.rules.filter { it.group == KitGroup.WEAR }.flatMap { it.items }
+        if (charge.isNotEmpty()) groups += ListGroup("CHARGE THE NIGHT BEFORE", charge.map(::label))
+        if (wear.isNotEmpty()) groups += ListGroup("WEAR", wear.map(::label))
+        val n = groups.sumOf { it.items.size }
+        val day = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+        return ListDoc("${k.emoji} ${k.name}".trim().uppercase(java.util.Locale.UK), "$day · $n item" + if (n == 1) "" else "s", groups)
+    }
+
+    /** Today's pass as a slip: what's still to grab, one group per kit. */
+    fun passDoc(packs: List<KitPack>, done: Set<String>, today: java.time.LocalDate): ListDoc {
+        val groups = packs.mapNotNull { p ->
+            p.items.filter { it.name !in done }.map { i -> "${i.emoji} ${i.name}".trim() + (i.reason?.let { " · $it" } ?: "") }
+                .takeIf { it.isNotEmpty() }?.let { ListGroup(if (packs.size > 1) p.kit.name.uppercase(java.util.Locale.UK) else null, it) }
+        }
+        val n = groups.sumOf { it.items.size }
+        val day = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+        return ListDoc("LAUNCH PAD", "$day · $n to grab", groups)
+    }
+
     fun entries(k: Kit): List<Pair<KitSlot, KitItem>> =
         k.always.map { KitSlot() to it } +
             k.rules.filter { it.group == KitGroup.BAG }.flatMap { r -> r.items.map { KitSlot(r.group, r.kind, r.arg) to it } } +

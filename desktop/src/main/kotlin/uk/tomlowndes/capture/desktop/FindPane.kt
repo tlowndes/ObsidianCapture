@@ -38,6 +38,7 @@ import uk.tomlowndes.capture.DateWords
 import uk.tomlowndes.capture.NoteSearch
 import uk.tomlowndes.capture.VaultNote
 import java.time.LocalDate
+import uk.tomlowndes.capture.dayChip
 
 /** Find a note by name or folder, then add a task (under its "## Tasks") or a line at its end. */
 @Composable
@@ -45,6 +46,9 @@ fun FindPane(state: AppState) {
     var notes by remember { mutableStateOf<List<VaultNote>?>(null) }
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<VaultNote?>(null) }
+    // Narrow mode shows the list or the note, one at a time.
+    var detailOpen by remember { mutableStateOf(false) }
+    val narrow = isNarrow()
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(state.vault, state.changes) { notes = state.io("Couldn't read the vault") { state.writer()!!.allNotes() } }
@@ -54,11 +58,11 @@ fun FindPane(state: AppState) {
     LaunchedEffect(results.firstOrNull()) { if (picked == null || picked !in results) picked = results.firstOrNull() }
 
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(440.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 26.dp)) {
+        if (!narrow || !detailOpen) Column(Modifier.listPane(440.dp).padding(horizontal = 24.dp, vertical = 26.dp)) {
             H1("Find a note", 26)
             Sub("Search by name or folder, then add a task or a line to it.", Modifier.padding(top = 4.dp, bottom = 14.dp))
             Field(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus).padding(bottom = 12.dp)
-                .onKeys(enter = { picked = results.firstOrNull() }), "🔍  Note name", shape = RoundedCornerShape(999.dp))
+                .onKeys(enter = { picked = results.firstOrNull(); detailOpen = true }), "🔍  Note name", shape = RoundedCornerShape(999.dp))
             if (notes == null) Sub("Reading the vault…")
             uk.tomlowndes.capture.NoteIndex.privateHint(query)?.let { Sub(it.replace("Open it from Hangar.", "Open it from Hangar on the phone."), Modifier.padding(bottom = 8.dp)) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -68,7 +72,7 @@ fun FindPane(state: AppState) {
                     Column(
                         Modifier.fillMaxWidth().clip(shape).background(if (on) Surface2 else Color.Transparent)
                             .then(if (on) Modifier.border(1.5.dp, Primary, shape) else Modifier)
-                            .hand().clickable { picked = n }.padding(horizontal = 12.dp, vertical = 9.dp)
+                            .hand().clickable { picked = n; detailOpen = true }.padding(horizontal = 12.dp, vertical = 9.dp)
                     ) {
                         Text(n.path.substringAfterLast('/').removeSuffix(".md"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -79,9 +83,12 @@ fun FindPane(state: AppState) {
                 }
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
-        Box(Modifier.weight(1f).fillMaxHeight().padding(36.dp)) {
-            picked?.let { n -> AddToNote(state, n) } ?: Sub("Pick a note.")
+        if (!narrow) Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
+        if (!narrow || detailOpen) Column(Modifier.weight(1f).fillMaxHeight()) {
+            NarrowBack("Find a note") { detailOpen = false }
+            Box(Modifier.weight(1f).padding(if (narrow) 20.dp else 36.dp)) {
+                picked?.let { n -> AddToNote(state, n) } ?: Sub("Pick a note.")
+            }
         }
     }
 }

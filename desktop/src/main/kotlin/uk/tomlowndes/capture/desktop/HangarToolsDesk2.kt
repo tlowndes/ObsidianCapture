@@ -42,6 +42,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import uk.tomlowndes.capture.dayChip
 
 /*
  * Hangar tools on Windows, batch 2 (hangar-windows-v1 stage 2): Launch Pad, Night Pad, Last Seen, Ticket Rail and
@@ -212,17 +213,22 @@ private fun printTickets(state: AppState, tasks: List<TaskItem>) = state.scope.l
         val today = LocalDate.now()
         val now = LocalTime.now()
         var printed = 0
+        var unsaved = 0
         tasks.forEach { t ->
             val had = TicketRail.railId(t.raw)
-            val id = had ?: TicketRail.nextId(TicketRail.prefix(t.text), taken).also { taken += it }
+            val id = had ?: w.printedId(t, lists.open) ?: TicketRail.nextId(TicketRail.prefix(t.text), taken).also { taken += it }
             DesktopPrinter.send(port, DesktopSlip.job(DesktopTicket.draw(TicketRail.ticket(t, id, today, now))))
-            if (had == null) runCatching { w.giveTicketId(t, id) }
+            // printed-marks-v1: noted first, so a line that won't take its 🆔 now gets it next time.
+            w.recordPrinted(listOf(uk.tomlowndes.capture.PrintLog.of(t, id, java.time.LocalDateTime.now())))
+            if (had == null && runCatching { w.giveTicketId(t, id) }.isFailure) unsaved++
             printed++
         }
-        printed
+        printed to unsaved
     } ?: return@launch
     state.changed()
-    state.say(if (n == 1) "Printed 1 ticket" else "Printed $n tickets")
+    val (count, unsaved) = n
+    state.say((if (count == 1) "Printed 1 ticket" else "Printed $count tickets") +
+        if (unsaved > 0) ", but $unsaved couldn't be marked in the vault yet. Flight Deck will mark ${if (unsaved == 1) "it" else "them"} next time it looks." else "")
 }
 
 /** The paper [tasks] will take as tickets (ticket-adaptive-v1): "about 17 cm". */
@@ -254,10 +260,16 @@ private fun addJob(state: AppState, text: String, tag: String?, day: LocalDate, 
 internal fun TicketRailDesk(state: AppState, v: Vault) {
     val lists = loaded(state, "Couldn't read your tasks") { state.writer()!!.listTaskLists() } ?: return
     val today = LocalDate.now()
-    val rail = TicketRail.onRail(lists.open)
+    // Where things live: with Bills off, #bill tasks stay off the rail, the morning run and Coming up.
+    val places = remember(lists) { runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull() }
+    val open = remember(lists, places) { uk.tomlowndes.capture.Places.forBills(lists.open, places) }
+    val rail = TicketRail.onRail(open)
     val later = rail.filter { TicketRail.isLater(it, today) }
     val railNow = rail - later.toSet()
     val cleared = TicketRail.clearedOn(lists.done, today).size
+    // When each ticket printed, from this PC's own list (printed-marks-v1).
+    val log = remember(lists) { runCatching { state.writer()?.printed() }.getOrNull().orEmpty() }
+    fun stampOf(id: String): String? = uk.tomlowndes.capture.PrintLog.at(log, id)?.let { uk.tomlowndes.capture.PrintLog.stamp(it, today) }
     fun clear(t: TaskItem) = state.scope.launch {
         val c = state.io("Couldn't clear it") { state.writer()!!.completeTask(t, state.prefs.recurring) } ?: return@launch
         state.changed()
@@ -275,7 +287,7 @@ internal fun TicketRailDesk(state: AppState, v: Vault) {
             railNow.forEach { t ->
                 val id = TicketRail.railId(t.raw) ?: return@forEach
                 val (slot, note) = TicketRail.slot(t.due, today)
-                ToolRow("${TicketRail.code(id)} · ${t.text}", listOf(slot, note).filter { it.isNotBlank() }.joinToString(" · "),
+                ToolRow("${TicketRail.code(id)} · ${t.text}", (listOf(slot, note) + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
                     if (slot.startsWith("LATE")) Warn else TextMain) {
                     TextAction("Reprint", Muted) { printTickets(state, listOf(t)) }
                     PrimaryButton("Clear") { clear(t) }
@@ -287,7 +299,7 @@ internal fun TicketRailDesk(state: AppState, v: Vault) {
                     val id = TicketRail.railId(t.raw) ?: return@forEach
                     val (slot, note) = TicketRail.slot(t.due, today)
                     ToolRow("${TicketRail.code(id)} · ${t.text} · ${TicketRail.dayTag(t.due!!, today)}",
-                        listOf(slot, note).filter { it.isNotBlank() }.joinToString(" · ") + " · printed early", Muted) {
+                        (listOf(slot, note) + listOf(stampOf(id) ?: "printed early")).filter { it.isNotBlank() }.joinToString(" · "), Muted) {
                         TextAction("Reprint", Muted) { printTickets(state, listOf(t)) }
                         PrimaryButton("Clear") { clear(t) }
                     }
@@ -307,7 +319,7 @@ internal fun TicketRailDesk(state: AppState, v: Vault) {
                     }
                 }
             }
-            val morning = TicketRail.morningRun(lists.open, today)
+            val morning = TicketRail.morningRun(open, today)
             if (morning.isNotEmpty()) {
                 GroupLabel("Morning run · not printed yet")
                 morning.forEach { t -> ToolRow(t.text, TicketRail.slot(t.due, today).first, Muted) }
@@ -316,7 +328,7 @@ internal fun TicketRailDesk(state: AppState, v: Vault) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             NewTicketCard(state, today)
-            ComingUpCard(state, lists.open, today)
+            ComingUpCard(state, open, today)
         }
     }
     Sub(if (state.prefs.printerAddress == null) "To print here, pick your printer in Daily Slip first." else "Prints on the Daily Slip printer.",

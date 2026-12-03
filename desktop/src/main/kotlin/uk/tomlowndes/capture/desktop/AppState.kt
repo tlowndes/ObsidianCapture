@@ -47,6 +47,10 @@ class AppState(val prefs: DesktopPrefs) {
     /** The routine running from the Routines pane; it keeps going while you switch tabs. */
     var routine by mutableStateOf<RoutineRun?>(null)
     var windowVisible by mutableStateOf(true)
+    /** Narrow mode: the full sidebar popped open over the page (Ctrl+B or the ☰ on the rail). */
+    var railOpen by mutableStateOf(false)
+    /** A Deck dialog asked for from elsewhere (Hangar tiles): "plan", "learn" or "habits". The Deck picks it up and clears it. */
+    var deckRequest by mutableStateOf<String?>(null)
     var quickVisible by mutableStateOf(false)
     /** Bumped when notes may have changed outside the open tab (window refocused, quick capture saved). */
     var changes by mutableIntStateOf(0)
@@ -95,7 +99,8 @@ class AppState(val prefs: DesktopPrefs) {
     fun changed() { changes++ }
 
     fun writer() = vault?.let {
-        VaultWriter(it, File(prefs.cacheDir, "vault-tasks.json"), guardDir = if (prefs.quickGuard) File(prefs.cacheDir, "quick-task-copies") else null)
+        VaultWriter(it, File(prefs.cacheDir, "vault-tasks.json"), guardDir = if (prefs.quickGuard) File(prefs.cacheDir, "quick-task-copies") else null,
+            printFile = File(prefs.cacheDir, "printed-tickets.json"), tickFile = File(prefs.cacheDir, "recent-ticks.txt"))
     }
     fun readStore() = vault?.let { ReadStore(it) }
     fun ideaStore() = vault?.let { IdeaStore(it, prefs) }

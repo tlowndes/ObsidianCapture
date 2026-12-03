@@ -34,7 +34,7 @@ class KitsTest {
     @Test fun `packs group items by kit with no repeats and say why`() {
         val packs = Kits.packs(Kits.active(listOf(pocket, backpack), trip("Work", hours = 5)), trip("Work", hours = 5))
         assertEquals(listOf("Keys", "Wallet", "Phone", "Headphones"), packs[0].items.map { it.name })
-        assertEquals(listOf("Laptop", "Charger", "Water bottle", "Snack", "Power bank"), packs[1].items.map { it.name })
+        assertEquals(listOf("Laptop", "Charger", "Snack", "Power bank"), packs[1].items.map { it.name })
         assertEquals("work", packs[1].why)
         assertNull(packs[0].why)
         val tapped = Kits.packs(listOf(pocket, backpack), trip(), on = setOf("Backpack"))
@@ -109,10 +109,28 @@ class KitsTest {
     @Test fun `night pad packs the whole backpack and only pocket extras`() {
         val night = NightPad.items(listOf(pocket, backpack), trip("Work", rain = 80))
         val bag = night.filter { it.group == KitGroup.BAG }
-        assertEquals(listOf("Umbrella", "Laptop", "Charger", "Water bottle", "Packable jacket"), bag.map { it.item.name })
+        assertEquals(listOf("Umbrella", "Laptop", "Charger", "Packable jacket"), bag.map { it.item.name })
         assertEquals("Backpack", bag.first { it.item.name == "Laptop" }.kit)
         assertEquals(listOf("Phone", "Headphones", "Power bank"), night.filter { it.group == KitGroup.CHARGE }.map { it.item.name })
         // No backpack day: no backpack items, Power bank isn't charged.
         assertTrue(NightPad.items(listOf(pocket, backpack), trip()).none { it.kit == "Backpack" })
+    }
+
+    @Test fun `a kit prints Always, then each rule in words`() {
+        val k = Kits.parse("Pocket", Kits.POCKET_STARTER)
+        val d = Kits.printDoc(k, java.time.LocalDate.of(2026, 12, 2))
+        assertEquals("👖 POCKET", d.title)
+        assertEquals("ALWAYS", d.groups.first().heading)
+        assertEquals(listOf("🔑 Keys", "👛 Wallet", "📱 Phone", "🎧 Headphones"), d.groups.first().items)
+        assertTrue(d.groups.any { it.heading == "IF RAIN OVER ${LaunchPad.RAIN_AT}%" && it.items == listOf("☂️ Umbrella") })
+        assertTrue(d.sub.startsWith("Wed 2 Dec · "))
+    }
+
+    @Test fun `the pass prints only what's still to grab`() {
+        val k = Kits.parse("Pocket", Kits.POCKET_STARTER)
+        val d = Kits.passDoc(listOf(KitPack(k, k.always)), setOf("Keys", "Wallet"), java.time.LocalDate.of(2026, 12, 2))
+        assertEquals(listOf("📱 Phone", "🎧 Headphones"), d.groups.single().items)
+        assertEquals(null, d.groups.single().heading)
+        assertEquals("Wed 2 Dec · 2 to grab", d.sub)
     }
 }

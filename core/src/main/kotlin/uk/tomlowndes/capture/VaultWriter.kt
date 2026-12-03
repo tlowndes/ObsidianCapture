@@ -13,16 +13,36 @@ data class TaskItem(
 data class TickedTask(val raw: String, val text: String, val done: LocalDate?, val path: String = VaultTasks.QUICK_TASK)
 
 /** Open tasks plus ticked ones (Quick Task's Archive first, newest first, then the rest of the vault). */
-data class TaskLists(val open: List<TaskItem>, val done: List<TickedTask>, val quickAlert: QuickGuard.Alert? = null)
+data class TaskLists(
+    val open: List<TaskItem>, val done: List<TickedTask>, val quickAlert: QuickGuard.Alert? = null,
+    /** Printed tasks whose `🆔` couldn't be saved on their line yet (printed-marks-v1); the app tries again next time. */
+    val unmarked: List<TaskItem> = emptyList(),
+)
 
 /**
  * Result of ticking a task: the archived line and, for recurring tasks, the follow-up line left in Active.
  * In Quick Task, [at] is the line it was on and [steps] its subtasks as they were, so Undo can put both back.
  */
-data class Completion(val doneLine: String, val nextLine: String?, val at: Int = -1, val steps: List<String> = emptyList())
+/**
+ * A ticked task. [at] and [steps] are where it was and its sub-tasks as they were; [doneSteps] are those
+ * sub-tasks as ticking the parent left them (ticked too), so Undo can find and reopen them.
+ */
+data class Completion(
+    val doneLine: String,
+    val nextLine: String?,
+    val at: Int = -1,
+    val steps: List<String> = emptyList(),
+    val doneSteps: List<String> = emptyList(),
+)
 
 /** Where a removed task was ([at]) and, in Quick Task, its subtasks as they were, for Undo. */
 data class Removed(val at: Int, val steps: List<String> = emptyList())
+
+private val PRINT_LOCK = Any()
+private val TICK_LOCK = Any()
+/** When a printed task's line last refused its `🆔`, by note and line, so it isn't retried on every look. */
+private val failedAt = mutableMapOf<String, Long>()
+private const val RETRY_MS = 120_000L
 
 /**
  * Tasks and quick notes in the vault. [cacheFile] keeps the vault-wide task scan between runs; [onTasksChanged]
@@ -34,6 +54,10 @@ class VaultWriter(
     private val walkTtlMs: Long = 0,
     /** Where this device keeps its Quick Task copies (quick-task-guard-v1); null turns the guard off. */
     guardDir: File? = null,
+    /** This device's list of printed tickets (printed-marks-v1, [PrintLog]); null keeps none. */
+    private val printFile: File? = null,
+    /** This device's recent ticks ([TickLog]), so un-tick can take a repeat's follow-up away; null keeps none. */
+    private val tickFile: File? = null,
 ) {
     private val taskPath = "$INBOX/$TASK_FILE"
     private val guard = guardDir?.let { QuickGuard.Store(it) }
@@ -126,10 +150,64 @@ class VaultWriter(
     }
 
     /** Quick Task's open tasks first, then `#task` tasks from every other note in the vault. */
-    fun listTasks(): List<TaskItem> = listQuickTasks() + VaultScan.tasks(vault, cacheFile, walkTtlMs)
+    fun listTasks(): List<TaskItem> {
+        val open = listQuickTasks() + VaultScan.tasks(vault, cacheFile, walkTtlMs)
+        return if (healPrinted(open).first > 0) listQuickTasks() + VaultScan.tasks(vault, cacheFile, walkTtlMs) else open
+    }
 
     /** [listTasks] plus ticked tasks, from the same vault scan. */
     fun listTaskLists(): TaskLists {
+        val first = readTaskLists()
+        if (printFile == null) return first
+        val log = printed()
+        val kept = PrintLog.prune(log, first.done, java.time.LocalDateTime.now())
+        if (kept.size != log.size) synchronized(PRINT_LOCK) { savePrinted(kept) }
+        val (fixed, still) = healPrinted(first.open)
+        return (if (fixed > 0) readTaskLists() else first).copy(unmarked = still)
+    }
+
+    // ---- printed tickets (printed-marks-v1) ----
+
+    /** This device's printed tickets, newest last. */
+    fun printed(): List<Printed> = printFile?.let { f -> runCatching { PrintLog.decode(f.takeIf { it.exists() }?.readText()) }.getOrNull() } ?: emptyList()
+
+    private fun savePrinted(log: List<Printed>) {
+        val f = printFile ?: return
+        runCatching { f.parentFile?.mkdirs(); f.writeText(PrintLog.encode(log)) }
+    }
+
+    /** Notes that [items] were printed just now, before their ids go on their lines. */
+    fun recordPrinted(items: List<Printed>) {
+        if (printFile == null || items.isEmpty()) return
+        synchronized(PRINT_LOCK) { savePrinted(PrintLog.add(printed(), items)) }
+    }
+
+    /** The id this device printed [t] with, when its line lost it. */
+    fun printedId(t: TaskItem, open: List<TaskItem>): String? =
+        PrintLog.missing(printed(), open).firstOrNull { (m, _) -> m.path == t.path && m.raw == t.raw }?.second
+
+    /**
+     * Puts a lost `🆔` back on each printed task that's missing it. A line that won't take it is left for a couple of
+     * minutes before trying again. Returns how many were fixed and the tasks still without their id.
+     */
+    private fun healPrinted(open: List<TaskItem>): Pair<Int, List<TaskItem>> {
+        if (printFile == null) return 0 to emptyList()
+        val missing = PrintLog.missing(printed(), open)
+        if (missing.isEmpty()) return 0 to emptyList()
+        val now = System.currentTimeMillis()
+        var fixed = 0
+        val still = mutableListOf<TaskItem>()
+        for ((t, id) in missing) {
+            val key = t.path + "\u0000" + t.raw
+            val last = synchronized(PRINT_LOCK) { failedAt[key] }
+            if (last != null && now - last < RETRY_MS) { still += t; continue }
+            if (runCatching { giveTicketId(t, id) }.isSuccess) fixed++
+            else { still += t; synchronized(PRINT_LOCK) { failedAt[key] = now } }
+        }
+        return fixed to still
+    }
+
+    private fun readTaskLists(): TaskLists {
         val text = taskFile(false)?.let { VaultIo.read(vault, it) }
         val quick = text?.split("\n")
         val alert = QuickGuard.withCopies(guard?.let { g -> runCatching { g.seen(text) }.getOrNull() }, strayCopies())
@@ -141,8 +219,30 @@ class VaultWriter(
         )
     }
 
-    /** Un-ticks [d]; [nextLine] is the follow-up a repeat left when it was ticked, removed again if still there. */
-    fun untickTask(d: TickedTask, nextLine: String? = null) {
+    /** This device's recent ticks, newest last. */
+    fun ticks(): List<TickLog.Tick> = tickFile?.let { f -> runCatching { TickLog.decode(f.takeIf { it.exists() }?.readText()) }.getOrNull() } ?: emptyList()
+
+    private fun saveTicks(change: (List<TickLog.Tick>) -> List<TickLog.Tick>) {
+        val f = tickFile ?: return
+        synchronized(TICK_LOCK) { runCatching { f.parentFile?.mkdirs(); f.writeText(TickLog.encode(change(ticks()))) } }
+    }
+
+    /** Starts this device's tick log from [log] (ticks kept elsewhere before), if it has none yet. */
+    fun seedTicks(log: List<TickLog.Tick>) {
+        val f = tickFile ?: return
+        if (log.isNotEmpty() && !f.exists()) saveTicks { log.takeLast(TickLog.KEEP) }
+    }
+
+    /**
+     * Un-ticks [d]; [nextLine] is the follow-up a repeat left when it was ticked, removed again if still there.
+     * With no [nextLine], the tick log is asked for it.
+     */
+    fun untickTask(d: TickedTask, nextLine: String? = TickLog.nextFor(ticks(), d.raw)) {
+        untickAt(d, nextLine)
+        saveTicks { TickLog.remove(it, d.raw) }
+    }
+
+    private fun untickAt(d: TickedTask, nextLine: String?) {
         if (d.path == VaultTasks.QUICK_TASK) {
             val file = taskFile(false) ?: error("Task note not found")
             edit(file) { TaskNote.untick(it, d.raw, nextLine) }
@@ -162,12 +262,14 @@ class VaultWriter(
 
     /**
      * Ticks the task. In Quick Task it moves to the top of "## Archive"; in any other note it is ticked where it is.
+     * Its open sub-tasks are ticked with it (they go along to the Archive in Quick Task); Undo reopens them.
      * With [recurring], a task that has a 🔁 rule also leaves its next occurrence in place, like the Tasks plugin does.
      */
     fun completeTask(t: TaskItem, recurring: Boolean = true): Completion {
         val c = TaskNote.completion(t.raw, LocalDate.now(), recurring)
         var out = c
-        edit(noteOf(t)) { if (isQuick(t)) out = TaskNote.complete(it, t.raw, c) else VaultTasks.completeInPlace(it, t.raw, c) }
+        edit(noteOf(t)) { out = if (isQuick(t)) TaskNote.complete(it, t.raw, c) else VaultTasks.completeInPlace(it, t.raw, c) }
+        saveTicks { TickLog.add(it, TickLog.Tick(out.doneLine, System.currentTimeMillis(), out.nextLine)) }
         return out
     }
 
@@ -251,6 +353,7 @@ class VaultWriter(
         } else {
             edit(noteOf(t)) { VaultTasks.restoreInPlace(it, t.raw, done, replace, at?.at) }
         }
+        if (done != null) saveTicks { TickLog.remove(it, done.doneLine) }
     }
 
     /** Every note in the vault except dot-folders, for quick search. */
