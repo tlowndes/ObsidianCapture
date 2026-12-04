@@ -137,14 +137,14 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
     }
     BackHandler { onBack() }
 
-    fun tick(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); ticked = ticked + name; prefs.launchTicks = ticked; DoorInkSend.soon(ctx) }
+    fun tick(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); ticked = ticked + name; prefs.launchTicks = ticked }
     fun skip(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); skipped = skipped + name; prefs.launchSkips = skipped }
     fun stamp(c: DidCheck) {
         val uri = vault ?: return
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { DidI.stamp(appVault(ctx, uri), c.name) } }
-                .onSuccess { s -> did = did.map { if (it.check == c) it.copy(at = s.time) else it }; DidWidgets.changed(ctx); DoorInkSend.soon(ctx) }
+                .onSuccess { s -> did = did.map { if (it.check == c) it.copy(at = s.time) else it }; DidWidgets.changed(ctx) }
                 .onFailure { snack.showSnackbar("Couldn't save: ${it.message}") }
         }
     }

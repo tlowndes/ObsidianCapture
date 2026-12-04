@@ -208,8 +208,6 @@ fun DeckPane(state: AppState) {
             )
         } ?: return@launch
         dataLoaded = true
-        // Piholegotchi gets the same Deck when it refreshes (windows-settings-gaps-v1).
-        if (state.prefs.piholegotchiAddress.isNotBlank()) state.io { DesktopPi.sendDeck(state) }
     }
     LaunchedEffect(state.vault, state.changes) { reload() }
     LaunchedEffect(state.changes) {

@@ -48,7 +48,7 @@ import uk.tomlowndes.capture.ReminderSettings
 /** Settings pages down the left (windows-settings-v1), like the phone's tidied Settings. */
 enum class SettingsPage(val label: String) {
     GENERAL("General"), VAULT("Vault & folders"), DECK("Deck & weather"), CALENDARS("Calendars"),
-    REMINDERS("Reminders"), JARVIS("Assistant"), PRINTER("Printer"), PIHOLEGOTCHI("Piholegotchi"), UPDATES("Updates")
+    REMINDERS("Reminders"), JARVIS("Assistant"), PRINTER("Printer"), UPDATES("Updates")
 }
 
 @Composable
@@ -93,7 +93,6 @@ private fun SettingsBody(state: AppState) {
             SettingsPage.REMINDERS -> RemindersPage(state)
             SettingsPage.JARVIS -> JarvisSettingsPage(state)
             SettingsPage.PRINTER -> PrinterSettingsPage(state)
-            SettingsPage.PIHOLEGOTCHI -> PiholegotchiPage(state)
             SettingsPage.UPDATES -> UpdatesPage(state)
         }
     }
@@ -601,29 +600,3 @@ private fun ClaudeSettings(state: AppState) {
 }
 
 private fun mask(k: String) = k.trim().let { if (it.length <= 10) "••••" else it.take(7) + "…" + it.takeLast(4) }
-
-/** Settings › Piholegotchi (windows-settings-gaps-v1): the same as the phone's page. */
-@Composable
-private fun PiholegotchiPage(state: AppState) {
-    val p = state.prefs
-    val scope = rememberCoroutineScope()
-    var addr by remember { mutableStateOf(p.piholegotchiAddress) }
-    var result by remember { mutableStateOf<String?>(null) }
-    var testing by remember { mutableStateOf(false) }
-    Sub("Shows your next step, tasks due, focus, habits and job follow-ups on the Piholegotchi screen, and a Focus " +
-        "session while it runs. Sent over your home Wi-Fi when Deck refreshes. Leave blank to turn it off.", Modifier.padding(top = 4.dp))
-    Setting("Address", "piholegotchi.local, or the IP address the Pi shows on its screen") {
-        Field(addr, { addr = it; p.piholegotchiAddress = it; result = null }, Modifier.width(260.dp), "piholegotchi.local")
-    }
-    Setting("Test connection", result ?: if (testing) "Checking…" else "Checks the Pi answers, then sends today's Deck") {
-        Chip(if (testing) "Testing…" else "Test", small = true, color = result?.let { if (it.startsWith("Connected")) TaskGreen else Warn }) {
-            if (testing || addr.isBlank()) return@Chip
-            testing = true; result = null
-            scope.launch {
-                val r = state.io { DesktopPi.test(addr) } ?: "Can't reach it"
-                if (r == "Connected") { state.io { DesktopPi.sendDeck(state) }; result = "Connected · sent today's Deck" } else result = r
-                testing = false
-            }
-        }
-    }
-}

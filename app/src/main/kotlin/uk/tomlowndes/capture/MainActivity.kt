@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Door Ink is gone: stop its 15-minute job on phones that had it on (a no-op everywhere else).
+        runCatching { androidx.work.WorkManager.getInstance(this).cancelUniqueWork("door_ink") }
         if (intent?.action == Intent.ACTION_SEND && sharedImage(intent)) {
             // An image goes to Snap anything (snap-anything-v1).
         } else if (intent?.action == Intent.ACTION_SEND && sharedCool(intent)) {
