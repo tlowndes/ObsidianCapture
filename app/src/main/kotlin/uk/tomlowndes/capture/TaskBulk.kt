@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 /** A bulk action on the selected tasks (multiselect-swipes-v1). */
 internal enum class BulkAction(val icon: String, val label: String, val colour: Color = TextMain) {
     TODAY("☀", "Today"), TOMORROW("→", "Tomorrow"), DATE("📅", "Date"), FLAG("!", "Flag"),
-    TAG("#", "Tag"), DONE("✓", "Done"), REMOVE("🗑", "Remove", Warn)
+    TAG("#", "Tag"), PRINT("▤", "Print"), DONE("✓", "Done"), REMOVE("🗑", "Remove", Warn)
 }
 
 /** Top of the Tasks tab in select mode: ✕, "N selected" and Select all. */
@@ -58,7 +58,7 @@ internal fun BulkActionBar(modifier: Modifier = Modifier, onAction: (BulkAction)
     ) {
         BulkAction.values().forEach { a ->
             Column(
-                Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).clickable { onAction(a) }.padding(vertical = 4.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onAction(a) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(a.icon, fontSize = 18.sp, color = if (a == BulkAction.REMOVE) Warn else TextMain)

@@ -56,7 +56,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** The Tasks tab's views: Today, Chores, Bills, Later. Today is this list. Later is further ahead, not Next step. */
-internal enum class TasksView(val label: String) { LIST("Today"), CHORES("Chores"), BILLS("Bills"), UPCOMING("Later") }
+/** Which Tasks view to open on (the Deck's Ticket Rail card opens Tasks › Rail); read once. */
+internal object TasksOpen {
+    var view by androidx.compose.runtime.mutableStateOf<TasksView?>(null)
+    fun take(): TasksView? = view.also { view = null }
+}
+
+internal enum class TasksView(val label: String) { LIST("Today"), RAIL("Rail"), UPCOMING("Later"), CHORES("Chores"), BILLS("Bills") }
 
 private val RESET_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private val ROOM_ICONS = listOf("🛁", "🍳", "🛏️", "🛋️", "🧺", "🚗", "🌱", "🏠", "🧸", "🖥️")
