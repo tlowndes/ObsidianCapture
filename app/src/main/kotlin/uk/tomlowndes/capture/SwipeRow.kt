@@ -45,6 +45,7 @@ enum class SwipeChoice(val title: String, val short: String, val label: String, 
     TODAY("Move to today", "Today", "Today ☀", "☀", Teal),
     PRIORITY("Set priority", "Priority", "Priority !", "!", Color(0xFFFFA36B)),
     FOCUS("Start focus", "Focus", "Focus ▶", "▶", Purple),
+    PRINT("Print a ticket", "Print", "Print ▤", "▤", Color(0xFFE9D9B4)),
     REMOVE("Remove", "Remove", "Remove 🗑", "🗑", Warn),
     NOTHING("Nothing", "Nothing", "", "–", Muted);
 

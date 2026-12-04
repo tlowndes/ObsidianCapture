@@ -187,7 +187,7 @@ private suspend fun scanCode(ctx: Context): String? = suspendCancellableCoroutin
  * from a `flightdeck://clear/<id>` link (the phone's own camera reading a ticket) and is cleared on open.
  */
 @Composable
-fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, clearId: String?, onClearHandled: () -> Unit, onBack: () -> Unit) {
+fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, clearId: String?, onClearHandled: () -> Unit, embedded: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -276,8 +276,8 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
 
     if (newOpen) TicketLaterSheet(busy, { t, tag, d, p -> addJob(t, tag, d, p) }, { if (!busy) newOpen = false })
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (embedded) 0.dp else 18.dp)) {
+        if (!embedded) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
             Text("Ticket Rail", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
         }

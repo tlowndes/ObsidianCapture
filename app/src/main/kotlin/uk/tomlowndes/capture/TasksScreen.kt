@@ -19,6 +19,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +115,7 @@ fun TasksScreen(
     val tagData = rememberTagData(vault)
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf(if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksBills) TasksView.BILLS else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
+    var view by remember { mutableStateOf(TasksOpen.take() ?: if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksBills) TasksView.BILLS else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
     // Where things live (where-things-live-v1): which views Tasks has, and whether bills are in it at all.
     var places by remember { mutableStateOf<PlaceState?>(null) }
     LaunchedEffect(vault) {
@@ -127,13 +129,15 @@ fun TasksScreen(
             TasksView.BILLS -> p.main(Element.BILLS)
             TasksView.CHORES -> p.main(Element.CHORES)
             TasksView.UPCOMING -> p.main(Element.UPCOMING)
-            TasksView.LIST -> true
+            TasksView.LIST, TasksView.RAIL -> true
         }
     }
     LaunchedEffect(views) { if (view !in views) view = TasksView.LIST }
+    LaunchedEffect(TasksOpen.view) { TasksOpen.take()?.let { view = it } }
     val upcoming = view == TasksView.UPCOMING
     val chores = view == TasksView.CHORES
     val billsView = view == TasksView.BILLS
+    val railView = view == TasksView.RAIL
     val swipe = remember { prefs.taskSwipe }
     val swipes = remember { Triple(prefs.swipeRight, prefs.swipeLeft, prefs.swipeLongLeft) }
     // Select mode (multiselect-swipes-v1): long-press a row; the selected lines, by their raw text.
@@ -354,6 +358,17 @@ fun TasksScreen(
     fun bulkDone(items: List<TaskItem>) = bulk(items) { w, l -> TaskOps.bulkDone(w, l, prefs.recurring) }
     fun bulkRemove(items: List<TaskItem>) = bulk(items) { w, l -> TaskOps.bulkRemove(w, l) }
 
+    /** Print tickets for [items] (rail-in-tasks-v2): one per task, then the lists reload so the PRINTED marks show. */
+    fun printTickets(items: List<TaskItem>) {
+        val uri = vault ?: return
+        if (items.isEmpty()) return
+        scope.launch {
+            val r = runCatching { TicketPrint.print(ctx, uri, items) }
+            reload()
+            snack.showSnackbar(r.fold({ TicketMarks.warning ?: if (it == 1) "Ticket printed. It's on the rail" else "$it tickets printed. They're on the rail" }, { "Couldn't print: ${it.message}" }))
+        }
+    }
+
     /** What a swipe does, as set in Settings › Swipes. */
     fun swiped(t: TaskItem, c: SwipeChoice) {
         when (c) {
@@ -363,6 +378,7 @@ fun TasksScreen(
             SwipeChoice.TODAY -> move(t, LocalDate.now())
             SwipeChoice.PRIORITY -> flagging = listOf(t)
             SwipeChoice.FOCUS -> onStartFocus(t, Deck.minutes(t) ?: TaskViews.SHORT_MIN)
+            SwipeChoice.PRINT -> printTickets(listOf(t))
             SwipeChoice.REMOVE -> remove(t)
             SwipeChoice.NOTHING -> {}
         }
@@ -418,6 +434,29 @@ fun TasksScreen(
             color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
         )
+        // Today progress (rail-in-tasks-v2): done so far against what's still due, as a thin bar.
+        if (!selecting && view == TasksView.LIST) {
+            val doneToday = ticked.count { it.done == today }
+            val planned = doneToday + todayCount + overdueCount
+            if (planned > 0) Column(Modifier.padding(bottom = 10.dp)) {
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
+                    Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(Green))
+                }
+                Text("$doneToday of $planned done today", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            // Print N not on the rail: today's and late tasks that have no ticket yet.
+            val unprinted = TicketRail.morningRun(Places.forBills(tasks.toList(), places), today)
+            if (unprinted.isNotEmpty()) Row(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
+                    .border(1.dp, Paper.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable { printTickets(unprinted) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("▤", color = Paper, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
+                Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Print ›", color = Paper, fontSize = 13.sp)
+            }
+        }
         ServerCopyBanner(onClick = onOpenSettings)
         // Bills moved to Hangar (where-things-live-v1): said once, then gone.
         if (!billsHere && !prefs.billsHintSeen) {
@@ -442,7 +481,7 @@ fun TasksScreen(
                 TaskFilter.URGENT -> "High+"
                 else -> null
             } ?: tag ?: if (sort == TaskSort.PRIORITY && !upcoming) "priority" else null
-            if (!chores && !billsView) Row(
+            if (!chores && !billsView && !railView) Row(
                 Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, if (active != null) Primary else Outline, RoundedCornerShape(12.dp))
                     .clickable { filtering = true }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -457,7 +496,7 @@ fun TasksScreen(
         // ! Ideas and ? Explore (capture-compact-v3): one tap to see just those.
         val ideaCount = tasks.count { TaskViews.IDEA_TAG in TaskViews.tags(it) }
         val exploreCount = tasks.count { TaskViews.EXPLORE_TAG in TaskViews.tags(it) }
-        if (!upcoming && !chores && !billsView && (ideaCount > 0 || exploreCount > 0)) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!upcoming && !chores && !billsView && !railView && (ideaCount > 0 || exploreCount > 0)) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (ideaCount > 0) MiniChip("! Ideas · $ideaCount", tag == TaskViews.IDEA_TAG, Amber) { pickTag(if (tag == TaskViews.IDEA_TAG) null else TaskViews.IDEA_TAG) }
             if (exploreCount > 0) MiniChip("? Explore · $exploreCount", tag == TaskViews.EXPLORE_TAG, Purple) { pickTag(if (tag == TaskViews.EXPLORE_TAG) null else TaskViews.EXPLORE_TAG) }
         }
@@ -506,7 +545,9 @@ fun TasksScreen(
         }
 
         val calColours = sources.associate { it.id to hexColour(it.colour) } + (AppEvents.CAL_ID to hexColour(AppEvents.COLOUR))
-        if (chores) {
+        if (railView) {
+            TicketRailScreen(vault, prefs, snack, null, onClearHandled = {}, embedded = true, onBack = {})
+        } else if (chores) {
             ChoreRoomsView(vault, snack)
         } else if (billsView) {
             // Bills (four-fixes-v1): this month's bills with a tick for paid, the same card Upcoming used to carry.
@@ -576,6 +617,10 @@ fun TasksScreen(
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
                                         if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
+                                            if (TicketRail.railId(t.raw) == null) {
+                                                Text("▤", fontSize = 16.sp, color = Muted,
+                                                    modifier = Modifier.clip(CircleShape).clickable { printTickets(listOf(t)) }.padding(horizontal = 10.dp, vertical = 8.dp))
+                                            }
                                             (Deck.minutes(t) ?: TaskViews.SHORT_MIN).let { m -> StartPill(m) { onStartFocus(t, m) } }
                                         } else {
                                             t.due?.let { DuePill(it) { rescheduling = t } }
@@ -623,7 +668,7 @@ fun TasksScreen(
     }
 
     // The action bar (multiselect-swipes-v1): each action covers every selected task, then select mode ends.
-    if (selecting && !upcoming) {
+    if (selecting && !upcoming && !railView) {
         val picked = (tasks.toList()).filter { it.raw in selected }
         BulkActionBar(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)) { a ->
             val today = LocalDate.now()
@@ -633,6 +678,7 @@ fun TasksScreen(
                 BulkAction.DATE -> bulkDate = picked
                 BulkAction.FLAG -> flagging = picked
                 BulkAction.TAG -> tagging = picked
+                BulkAction.PRINT -> { selected.clear(); printTickets(picked) }
                 BulkAction.DONE -> bulkDone(picked)
                 BulkAction.REMOVE -> removingAll = picked
             }

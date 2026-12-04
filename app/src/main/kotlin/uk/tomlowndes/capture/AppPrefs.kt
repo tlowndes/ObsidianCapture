@@ -158,6 +158,11 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getBoolean("tickets_with_slip", true)
         set(v) { p.edit().putBoolean("tickets_with_slip", v).apply() }
 
+    /** Capture: the Print now switch on a new task (rail-in-tasks-v2). */
+    var capturePrintNow: Boolean
+        get() = p.getBoolean("capture_print_now", false)
+        set(v) { p.edit().putBoolean("capture_print_now", v).apply() }
+
     /** Tickets: sub-tasks print as tick boxes on the ticket. */
     var ticketSteps: Boolean
         get() = p.getBoolean("ticket_steps", true)

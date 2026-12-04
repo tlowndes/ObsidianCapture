@@ -475,6 +475,7 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
     val history = remember { mutableStateListOf<Added>() }
     var text by remember(link) { mutableStateOf("") }
     var due by remember { mutableStateOf<LocalDate?>(null) }
+    var printNow by remember { mutableStateOf(prefs.capturePrintNow) }
     // "＋ Add on this day" from Month view: start with that date picked.
     LaunchedEffect(CapturePreset.date) { CapturePreset.date?.let { due = it; CapturePreset.date = null } }
     var minutes by remember { mutableStateOf<Int?>(null) }
@@ -586,6 +587,8 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
         val wasDue = due ?: entry?.due ?: if (wasRule != null) LocalDate.now() else null
         val wasMin = minutes ?: entry?.minutes
         val star = ""
+        val wantPrint = printNow && wasKind == LogKind.TASK && !link
+        var toPrint: TaskItem? = null
         val wasTags = picked.filter { it !in typedTags }
         val wasTyped = typedTags
         val wasPriority = if (priority == Priority.NONE && wasKind == LogKind.PRIORITY) Priority.HIGH else priority
@@ -603,7 +606,12 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                             val v = appVault(ctx, uri)
                             People.find(People.list(v), who)?.also { p -> People.addGift(v, p, idea) }
                         }
-                        if (gift == null) VaultWriter(ctx, uri).addTask(taskLine(), wasDue?.toString())
+                        if (gift == null) {
+                            val w = VaultWriter(ctx, uri)
+                            w.addTask(taskLine(), wasDue?.toString())
+                            // Print now: find the line just added so its ticket can print.
+                            if (wantPrint) toPrint = runCatching { w.listQuickTasks().lastOrNull { it.raw.trimEnd() == TaskNote.newTask(taskLine(), wasDue?.toString()) } }.getOrNull()
+                        }
                         true
                     }
                 }
@@ -617,7 +625,12 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                         (wasRule?.let { " · ↻ $it" } ?: "") + (if (wasPriority != Priority.NONE) " · ${wasPriority.mark}" else "")) + tagNote))
                 text = ""; due = null; minutes = null; repeat = null; picked = emptyList(); kindPick = LogKind.TASK; priority = Priority.NONE
                 ideaProject = null; exploreLink = ""
-                snack.showSnackbar(if (!link) (when (wasKind) { LogKind.IDEA -> "Idea added"; LogKind.EXPLORE -> "Added to explore"; else -> "Task added" }) else if (full) "Saved page to Read It Later" else "Saved link only (couldn't fetch the page)")
+                val pt = toPrint
+                if (pt != null) scope.launch {
+                    val pr = runCatching { TicketPrint.print(ctx, uri, listOf(pt)) }
+                    snack.showSnackbar(pr.fold({ TicketMarks.warning ?: "Task added and printed. It's on the rail" }, { "Task added. Couldn't print: ${it.message}" }))
+                } else if (wantPrint) snack.showSnackbar("Task added. Couldn't find it to print, use ▤ on its row")
+                else snack.showSnackbar(if (!link) (when (wasKind) { LogKind.IDEA -> "Idea added"; LogKind.EXPLORE -> "Added to explore"; else -> "Task added" }) else if (full) "Saved page to Read It Later" else "Saved link only (couldn't fetch the page)")
             }.onFailure {
                 if (link) {
                     val url = if (Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(value)) value else "https://$value"
@@ -720,6 +733,17 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                 RepeatMini(repeat) { repeat = it }
                 TagRow(tagData, onTags, compact = true, onToggle = ::toggleTag)
                 PlaceRow(vault, text, { text = it }, hint = null, compact = true)
+                Row(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
+                        .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("▤ Print now", fontSize = 14.sp)
+                        Text("A ticket for this task comes out of the printer", fontSize = 11.5.sp, color = Muted)
+                    }
+                    AppSwitch(printNow) { printNow = it; prefs.capturePrintNow = it }
+                }
             }
         }
         Text(
