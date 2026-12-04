@@ -133,4 +133,18 @@ class KitsTest {
         assertEquals(null, d.groups.single().heading)
         assertEquals("Wed 2 Dec · 2 to grab", d.sub)
     }
+
+    @Test fun `night pad prints what's left by group with tomorrow's first event`() {
+        val items = listOf(
+            NightItem(KitGroup.CHARGE, KitItem("🎧", "Headphones")), NightItem(KitGroup.CHARGE, KitItem("💻", "Laptop")),
+            NightItem(KitGroup.WEAR, KitItem("🧣", "Scarf", reason = "low 4°")),
+        )
+        val trip = Trip("Studio", java.time.LocalDateTime.of(2026, 12, 3, 9, 30), null, java.time.LocalDateTime.of(2026, 12, 3, 9, 5), 20, 70, 4)
+        val d = NightPad.printDoc(items, setOf("Headphones"), trip, java.time.LocalDate.of(2026, 12, 3))
+        assertEquals("☾ NIGHT PAD", d.title)
+        assertEquals("Thu 3 Dec · 2 to do · Studio 09:30 · leave 09:05", d.sub)
+        assertEquals(listOf("CHARGE", "WEAR"), d.groups.map { it.heading })
+        assertEquals(listOf("💻 Laptop"), d.groups.first().items)
+        assertEquals(listOf("🧣 Scarf · low 4°"), d.groups.last().items)
+    }
 }
