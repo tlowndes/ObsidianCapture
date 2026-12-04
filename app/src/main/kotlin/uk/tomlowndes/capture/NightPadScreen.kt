@@ -92,6 +92,10 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     var kit by remember { mutableStateOf<List<Kit>?>(null) }
     var ticked by remember { mutableStateOf(prefs.nightTicks) }
     var ready by remember { mutableIntStateOf(prefs.nightReady) }
+    // Which tab (night-pad-kits-v1): null is Tonight, else a kit's name. Print follows it.
+    var tab by remember { mutableStateOf<String?>(null) }
+    var lists by remember { mutableStateOf<List<PackList>>(emptyList()) }
+    var printing by remember { mutableStateOf<ListDoc?>(null) }
 
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, reload) {
@@ -99,7 +103,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
         runCatching { VaultMirror.load<List<Kit>>(ctx, uri, { kit = it; if (trip == null) trip = NightLoader.quick(ctx, appVault(ctx, uri)) }) { v -> Kits.loadAll(v) } }
             .onSuccess { kit = it }
         if (trip == null) withContext(Dispatchers.IO) { runCatching { NightLoader.quick(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
-        withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); Kits.loadAll(v) to NightLoader.load(ctx, v) } }
+        withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); lists = PackLists.loadAll(v); Kits.loadAll(v) to NightLoader.load(ctx, v) } }
             .onSuccess { kit = it.first; trip = it.second }.onFailure { snack.showSnackbar("Couldn't load Night Pad: ${it.message}") }
     }
     BackHandler { onBack() }
@@ -114,16 +118,28 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     }
     val next = items.firstOrNull { it.item.name !in ticked }
 
+    fun printTab() {
+        val tt = t ?: return
+        printing = when (val n = tab) {
+            null -> NightPad.printDoc(items, ticked, tt, LocalDate.now().plusDays(1))
+            else -> k?.firstOrNull { it.name == n }?.let { Kits.printDoc(it, LocalDate.now()) }
+                ?: lists.firstOrNull { it.name == n }?.let { PackLists.printDoc(it, lists, LocalDate.now()) }
+        }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
             Text("Night Pad", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Violet, modifier = Modifier.weight(1f))
+            // Print whichever tab is showing (night-pad-kits-v1): what's left tonight, or a kit's whole list.
+            if (t != null && k != null) Text("🧾 Print", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { printTab() }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         when {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             t == null || k == null -> Text("Loading tomorrow…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             // Kits sit in tabs beside Tonight (launch-pad-kits-v1), not on their own page.
-            else -> KitsView(vault, snack, homeLabel = "☾ Tonight", onChanged = { reload++ }, home = { onNew -> when {
+            else -> KitsView(vault, snack, homeLabel = "☾ Tonight", onPick = { tab = it }, onChanged = { reload++ }, home = { onNew -> when {
             next == null && items.isNotEmpty() -> {
                 ReadyPass(t, items)
                 Spacer(Modifier.height(14.dp))
@@ -158,6 +174,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             })
         }
     }
+    printing?.let { d -> PrintListSheet(d, snack) { printing = null } }
 }
 
 private fun groupName(g: KitGroup) = when (g) { KitGroup.CHARGE -> "Charge"; KitGroup.BAG -> "Bag"; KitGroup.WEAR -> "Wear" }

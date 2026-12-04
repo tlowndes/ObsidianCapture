@@ -301,4 +301,19 @@ object NightPad {
         LaunchPad.leaveBy(trip)?.minusMinutes(readyMinutes.toLong())
 
     fun nudge(now: LocalDateTime) = now.hour >= FROM_HOUR
+
+    /** Tonight's print (night-pad-kits-v1): what's still to do, by Charge, Bag and Wear, with tomorrow's first event. */
+    fun printDoc(items: List<NightItem>, done: Set<String>, trip: Trip, day: java.time.LocalDate): ListDoc {
+        val heads = mapOf(KitGroup.CHARGE to "CHARGE", KitGroup.BAG to "BAG", KitGroup.WEAR to "WEAR")
+        val groups = listOf(KitGroup.CHARGE, KitGroup.BAG, KitGroup.WEAR).mapNotNull { g ->
+            items.filter { it.group == g && it.item.name !in done }
+                .map { i -> "${i.item.emoji} ${i.item.name}".trim() + (i.item.reason?.let { " · $it" } ?: "") }
+                .takeIf { it.isNotEmpty() }?.let { ListGroup(heads.getValue(g), it) }
+        }
+        val n = groups.sumOf { it.items.size }
+        val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        val first = trip.title?.let { t -> listOfNotNull("$t ${trip.start?.format(hm).orEmpty()}".trim(), LaunchPad.leaveBy(trip)?.let { "leave ${it.format(hm)}" }).joinToString(" · ") }
+        val date = day.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))
+        return ListDoc("☾ NIGHT PAD", listOfNotNull(date, "$n to do", first).joinToString(" · "), groups)
+    }
 }
