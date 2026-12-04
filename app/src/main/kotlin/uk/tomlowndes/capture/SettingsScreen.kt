@@ -295,8 +295,6 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             { QuietRow("🗄", "Folders", "projects, images, the notes the app uses ›", onClick = { page = SettingsPage.VAULT }) },
             { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
             { QuietRow("🛰", "Server", "Oracle, Tailscale, and sync fallback ›", onClick = { page = SettingsPage.ADVANCED }) },
-            { QuietRow("📟", "Piholegotchi", (if (prefs.piholegotchiAddress.isNotBlank()) "on" else "off") + " ›", onClick = { page = SettingsPage.PIHOLEGOTCHI }) },
-            { QuietRow("🚪", "Door Ink", (if (prefs.doorInkAddress.isNotBlank()) "on" else "off") + " ›", onClick = { page = SettingsPage.DOOR_INK }) },
             { QuietRow("⬇", "Updates", (if (newer) "$latest available" else "$installed · up to date") + " ›", if (newer) Green else Muted, onClick = { page = SettingsPage.UPDATES }) },
         ))
         Box(Modifier.height(20.dp))
@@ -318,14 +316,6 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         SettingsPage.CALENDARS -> {
             SubPageTitle("Calendars", back)
             CalendarSection(vault)
-        }
-        SettingsPage.PIHOLEGOTCHI -> {
-            SubPageTitle("Piholegotchi", back)
-            PiholegotchiSection(prefs)
-        }
-        SettingsPage.DOOR_INK -> {
-            SubPageTitle("Door Ink", back)
-            DoorInkSection(prefs)
         }
         SettingsPage.JARVIS -> {
             SubPageTitle(prefs.assistantName, back)
@@ -494,4 +484,4 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
     }
 }
 
-private enum class SettingsPage { MAIN, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, PIHOLEGOTCHI, DOOR_INK, UPDATES, VAULT, ADVANCED }
+private enum class SettingsPage { MAIN, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, UPDATES, VAULT, ADVANCED }

@@ -53,8 +53,6 @@ import javax.swing.UIManager
 
 @Composable
 fun MainWindow(state: AppState) {
-    // Piholegotchi shows the Focus session while it runs (windows-settings-gaps-v1).
-    LaunchedEffect(state.focus) { DesktopPi.sendFocus(state) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
     val narrow = maxWidth < NARROW_BELOW_DP.dp
     CompositionLocalProvider(LocalWinWidth provides maxWidth) {

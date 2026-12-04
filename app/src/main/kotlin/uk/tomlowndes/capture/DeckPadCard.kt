@@ -122,7 +122,7 @@ internal fun DeckPadCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onLaunch: (
                 onButton = {
                     val n = next ?: return@PadFrame
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    prefs.launchTicks = prefs.launchTicks + n.name; DoorInkSend.soon(ctx); tickRev++
+                    prefs.launchTicks = prefs.launchTicks + n.name; tickRev++
                 },
                 onSkip = {
                     val n = next ?: return@PadFrame

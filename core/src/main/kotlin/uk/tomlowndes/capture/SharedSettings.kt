@@ -131,10 +131,6 @@ abstract class SharedSettings(
         get() = s.float("jarvis_speed", 1f)
         set(v) = s.putFloat("jarvis_speed", v)
 
-    var piholegotchiAddress: String
-        get() = s.string("piholegotchi_address").orEmpty()
-        set(v) = s.putString("piholegotchi_address", v.trim().ifEmpty { null })
-
     /** Claude's better model for harder asks. */
     var brainClever: Boolean
         get() = s.bool("brain_clever", false)
