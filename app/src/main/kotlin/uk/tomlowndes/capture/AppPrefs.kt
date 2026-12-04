@@ -153,6 +153,11 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getBoolean("hangar_brief_added", false)
         set(v) { p.edit().putBoolean("hangar_brief_added", v).apply() }
 
+    /** Ticket Rail: today's skipped tasks (rail-skip-printed-v1), as [RailSkips.format] writes them. */
+    var railSkips: String?
+        get() = p.getString("rail_skips", null)
+        set(v) { p.edit().putString("rail_skips", v).apply() }
+
     /** Ticket Rail: print the morning's task tickets on the end of the Daily Slip. */
     var ticketsWithSlip: Boolean
         get() = p.getBoolean("tickets_with_slip", true)

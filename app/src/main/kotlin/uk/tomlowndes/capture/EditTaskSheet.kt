@@ -2,6 +2,8 @@ package uk.tomlowndes.capture
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,6 +50,10 @@ internal fun EditTaskSheet(
     onBreakDown: (() -> Unit)? = null,
     /** Ticket Rail: prints this task as a ticket for the rail (only when Ticket Rail is in Hangar). */
     onPrintTicket: (() -> Unit)? = null,
+    /** Ticket Rail (rail-skip-printed-v1): onto the rail without printing. */
+    onMarkPrinted: (() -> Unit)? = null,
+    /** Ticket Rail (rail-skip-printed-v1): out of today's morning run and Print bar. */
+    onSkip: (() -> Unit)? = null,
     /** Sub-tasks list (four-fixes-v1): edits write straight to the note. */
     steps: StepOps? = null,
     onSnack: (String) -> Unit = {},
@@ -112,12 +118,22 @@ internal fun EditTaskSheet(
                     TicketMarks.line(t)?.let { Text(it, color = Paper, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
-            if (onPrintTicket != null) Text(
-                if (TicketRail.railId(t.raw) != null) "▤ Reprint ticket ${TicketRail.code(TicketRail.railId(t.raw)!!)}" else "▤ Print ticket",
+            val onRail = TicketRail.railId(t.raw) != null
+            if (onPrintTicket != null && onRail) Text(
+                "▤ Reprint ticket ${TicketRail.code(TicketRail.railId(t.raw)!!)}",
                 color = PaperInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).background(Paper)
                     .clickable(onClick = onPrintTicket).padding(vertical = 10.dp)
             )
+            // Not on the rail yet: Print ticket, Mark printed or Skip today (rail-skip-printed-v1).
+            if (onPrintTicket != null && !onRail) Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("▤ Print ticket", color = PaperInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                    modifier = Modifier.weight(1f).clip(CircleShape).background(Paper).clickable(onClick = onPrintTicket).padding(vertical = 10.dp))
+                if (onMarkPrinted != null) Text("✓ Mark printed", color = Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                    modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Color(0xFF5C5238), CircleShape).clickable(onClick = onMarkPrinted).padding(vertical = 10.dp))
+                if (onSkip != null) Text("Skip today", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                    modifier = Modifier.weight(0.8f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onSkip).padding(vertical = 10.dp))
+            }
             Text(
                 "Remove task", color = Warn, fontSize = 14.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).clickable(onClick = onRemove).padding(vertical = 8.dp)

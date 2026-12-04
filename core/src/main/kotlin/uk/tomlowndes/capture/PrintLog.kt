@@ -8,8 +8,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** One ticket this device printed: its [id], the note it lives in, the task's line as [TicketRail.body] reads it, and when. */
-data class Printed(val id: String, val path: String, val body: String, val at: LocalDateTime)
+/**
+ * One ticket this device printed: its [id], the note it lives in, the task's line as [TicketRail.body] reads it, and
+ * when. [marked] is a task put on the rail with Mark printed, with no ticket printed (rail-skip-printed-v1).
+ */
+data class Printed(val id: String, val path: String, val body: String, val at: LocalDateTime, val marked: Boolean = false)
 
 /**
  * The app's own note of what it printed (printed-marks-v1). A task counts as printed once its `🆔` is on its line,
@@ -21,7 +24,10 @@ object PrintLog {
     const val KEEP_DAYS = 60L
     private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
-    fun of(t: TaskItem, id: String, at: LocalDateTime) = Printed(id.lowercase(), t.path, TicketRail.body(t.raw), at)
+    fun of(t: TaskItem, id: String, at: LocalDateTime, marked: Boolean = false) = Printed(id.lowercase(), t.path, TicketRail.body(t.raw), at, marked)
+
+    /** True when the ticket with [id] was last put on the rail with Mark printed, not printed. */
+    fun isMarked(log: List<Printed>, id: String): Boolean = log.lastOrNull { it.id == id.lowercase() }?.marked == true
 
     /** [log] with [new] added; an id printed again keeps its newest time. */
     fun add(log: List<Printed>, new: List<Printed>): List<Printed> {
@@ -89,19 +95,22 @@ object PrintLog {
         return "PRINTED ${s.uppercase(Locale.UK)}"
     }
 
+    /** [stamp] for a task marked printed without a print: "MARKED 10:15". */
+    fun markedStamp(at: LocalDateTime, today: LocalDate): String = stamp(at, today).replaceFirst("PRINTED", "MARKED")
+
     /** The tag on a printed task's row: "🧾 PRINTED", or "🧾 FRI" for one printed ahead of its day. */
     fun tag(t: TaskItem, today: LocalDate): String =
         if (t.due != null && t.due.isAfter(today)) "🧾 ${TicketRail.dayTag(t.due, today)}" else "🧾 PRINTED"
 
     fun encode(log: List<Printed>): String = JSONArray().apply {
-        log.forEach { put(JSONObject().put("id", it.id).put("p", it.path).put("b", it.body).put("at", it.at.toString())) }
+        log.forEach { put(JSONObject().put("id", it.id).put("p", it.path).put("b", it.body).put("at", it.at.toString()).apply { if (it.marked) put("m", true) }) }
     }.toString()
 
     fun decode(s: String?): List<Printed> = runCatching {
         val a = JSONArray(s ?: return emptyList())
         (0 until a.length()).mapNotNull { i ->
             val o = a.getJSONObject(i)
-            runCatching { Printed(o.getString("id"), o.getString("p"), o.getString("b"), LocalDateTime.parse(o.getString("at"))) }.getOrNull()
+            runCatching { Printed(o.getString("id"), o.getString("p"), o.getString("b"), LocalDateTime.parse(o.getString("at")), o.optBoolean("m", false)) }.getOrNull()
         }
     }.getOrElse { emptyList() }
 }

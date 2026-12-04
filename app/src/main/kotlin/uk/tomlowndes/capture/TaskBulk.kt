@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 /** A bulk action on the selected tasks (multiselect-swipes-v1). */
 internal enum class BulkAction(val icon: String, val label: String, val colour: Color = TextMain) {
     TODAY("☀", "Today"), TOMORROW("→", "Tomorrow"), DATE("📅", "Date"), FLAG("!", "Flag"),
-    TAG("#", "Tag"), PRINT("▤", "Print"), DONE("✓", "Done"), REMOVE("🗑", "Remove", Warn)
+    TAG("#", "Tag"), PRINT("▤", "Print"), MARK("🧾", "Printed"), DONE("✓", "Done"), REMOVE("🗑", "Remove", Warn)
 }
 
 /** Top of the Tasks tab in select mode: ✕, "N selected" and Select all. */

@@ -646,7 +646,7 @@ internal data class RailStatus(val onRail: Int, val cleared: Int, val toPrint: I
         fun load(ctx: Context, vault: Uri, today: LocalDate = LocalDate.now()): RailStatus {
             val l = VaultWriter(ctx, vault).listTaskLists()
             val open = Places.forBills(l.open, runCatching { PhonePlaces.load(ctx, vault, AppPrefs(ctx)) }.getOrNull())
-            return RailStatus(TicketRail.onRail(open).size, TicketRail.clearedOn(l.done, today).size, TicketRail.morningRun(open, today).size)
+            return RailStatus(TicketRail.onRail(open).size, TicketRail.clearedOn(l.done, today).size, TicketRail.morningRun(PhoneSkips.without(ctx, open), today).size)
         }
     }
 }
