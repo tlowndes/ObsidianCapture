@@ -198,6 +198,6 @@ private fun RoundButton(icon: String, label: String, colour: Color, onClick: () 
         Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, colour, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Text(icon, fontSize = 22.sp, color = colour)
         }
-        Text(label, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

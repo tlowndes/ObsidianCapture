@@ -99,7 +99,7 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
                     Line(c.hasInbox, if (c.hasInbox) "Can save to ${VaultWriter.INBOX}" else "No ${VaultWriter.INBOX} yet. One will be made.")
                     if (!c.hasQuickTask) { HorizontalDivider(color = Outline); Line(false, "No Quick Task note yet. One will be made.") }
                 }
-                Text("KEPT PRIVATE", fontSize = 10.5.sp, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+                Text("KEPT PRIVATE", fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
                 Text("🔒 Pocket Pass, Refill, Did I? logs and Last Seen never reach Claude or search.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp))
             }

@@ -136,7 +136,7 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
                 Row(Modifier.fillMaxWidth().background(if (cur) PrimaryTint else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(s.label, fontSize = 13.5.sp, color = when { cur -> Primary; past -> Muted; else -> TextMain }, modifier = Modifier.weight(1f),
                         textDecoration = if (past) TextDecoration.LineThrough else null)
-                    Text("${s.minutes}m", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${s.minutes}m", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
         }
@@ -149,6 +149,6 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
             } else Text("Close", fontSize = 14.sp, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable(onClick = onBack).padding(vertical = 12.dp))
         }
-        Text("Started ${startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · edit steps in Routines.md", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(bottom = 16.dp))
+        Text("Started ${startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · edit steps in Routines.md", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 16.dp))
     }
 }

@@ -435,7 +435,7 @@ private fun RightNow(
                 .border(1.dp, Pink.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("RIGHT NOW", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
             Text("Return the ${ret.item.lowercase(java.util.Locale.UK)} " + when { d < 0 -> "(it's late)"; d == 0L -> "today"; d == 1L -> "by tomorrow"; else -> "in $d days" },
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Pink)
             Text(listOfNotNull(ret.shop.ifBlank { null }, ret.step.takeIf { it == ReturnStep.PACKED }?.let { "packed" } ?: "not packed yet").joinToString(" · "),
@@ -453,7 +453,7 @@ private fun RightNow(
                 .border(1.dp, c.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("RIGHT NOW", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
             Text(day.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c)
             Text(day.sub, color = Muted, fontSize = 13.sp)
             Text(day.button, color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -469,7 +469,7 @@ private fun RightNow(
                 .border(1.dp, Violet.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("RIGHT NOW", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
             Text(if (trip.title == null) "Charge up for tomorrow" else "Pack for tomorrow", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Violet)
             Text(listOfNotNull(trip.title?.let { n -> trip.start?.let { "$n at ${it.format(HM)}" } ?: n },
                 trip.rainChance.takeIf { it >= LaunchPad.RAIN_AT }?.let { "rain likely" }, if (left == 1) "1 thing" else "$left things").joinToString(" · "),
@@ -487,7 +487,7 @@ private fun RightNow(
                 .border(1.dp, Amber.copy(alpha = 0.45f), RoundedCornerShape(18.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("RIGHT NOW", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
             Text("Leave for ${trip.title ?: "your next thing"} by ${by.format(HM)}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Amber)
             Text("Open Launch Pad", color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                 .clip(CircleShape).background(Amber).clickable(onClick = onLaunch).padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -500,7 +500,7 @@ private fun RightNow(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("RIGHT NOW", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+        Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
         if (next == null) {
             Text(if (hasDid) "All clear" else "Nothing needs you", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(if (hasDid) "Every check is done today." else "Add Did I? to see your checks here.", color = Muted, fontSize = 13.sp)
@@ -546,7 +546,7 @@ private fun GridTile(t: HangarTool, status: Pair<String, String>, modifier: Modi
         // Two lines so a long name wraps at large text instead of clipping (care-welcome-v1).
         Text(t.title, color = c, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        Text(status.second.ifEmpty { status.first }, color = Muted, fontSize = 11.sp, maxLines = 1,
+        Text(status.second.ifEmpty { status.first }, color = Muted, fontSize = 12.sp, maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
     if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp).clip(CircleShape).background(Green))
@@ -562,7 +562,7 @@ private fun SpareTile(icon: String, label: String, modifier: Modifier, onClick: 
     ) {
         Text(icon, fontSize = 20.sp, color = Muted, modifier = Modifier.clearAndSetSemantics { })
         Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-        Text(" ", fontSize = 11.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(" ", fontSize = 12.sp, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

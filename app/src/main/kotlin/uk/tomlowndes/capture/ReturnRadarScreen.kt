@@ -202,7 +202,7 @@ private fun ReturnCard(r: Return, today: LocalDate, onLong: () -> Unit, onStep: 
                     listOf(ReturnStep.PACKED, ReturnStep.DROPPED, ReturnStep.REFUNDED).forEach { s ->
                         val done = r.step >= s
                         val next = r.step.ordinal + 1 == s.ordinal
-                        Text((if (done) "✓ " else "") + s.label, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1,
+                        Text((if (done) "✓ " else "") + s.label, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1,
                             color = if (done) Pink else if (next) TextMain else Muted,
                             modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                                 .background(if (done) PinkTint else Surface2).border(1.dp, if (next) Pink.copy(alpha = 0.5f) else Outline, RoundedCornerShape(8.dp))
@@ -240,7 +240,7 @@ private fun AddReturnDialog(guess: ReturnGuess?, onDismiss: () -> Unit, onAdd: (
                     AppChip(exact != null, { pick(by ?: LocalDate.now()) { exact = it } }, { Text("Date…") })
                 }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2).padding(12.dp)) {
-                    Text("RETURN BY", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text("RETURN BY", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                     Text(by?.format(DAY) ?: "—", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Pink)
                     Text("Buzz 3 days before and on the morning", color = Muted, fontSize = 12.sp)
                 }

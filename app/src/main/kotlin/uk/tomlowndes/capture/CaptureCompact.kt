@@ -68,7 +68,7 @@ internal fun KindRow(kind: LogKind, onPick: (LogKind) -> Unit) {
 /** The small header above a row. */
 @Composable
 internal fun MiniLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
 
 /** A header and one line of chips that scrolls sideways when it runs out of room. */
 @Composable

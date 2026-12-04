@@ -115,7 +115,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
             Column(Modifier.weight(1f)) {
                 Text(TaskViews.plainText(t), fontSize = 13.5.sp, color = if (done) Muted else TextMain,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textDecoration = if (done) TextDecoration.LineThrough else null)
-                if (late != null && !done) Text(late, fontSize = 11.sp, color = Warn)
+                if (late != null && !done) Text(late, fontSize = 12.sp, color = Warn)
             }
             if (!done) {
                 SmallPill("Tomorrow") { sorted.add(t.raw); write({ rescheduleTask(t, today.plusDays(1)) }) }
@@ -209,7 +209,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
                         TickBox(done = on, onClick = { if (on) picked.remove(t.raw) else if (picked.size < DayPlan.PICK_MAX) picked.add(t.raw) },
                             outline = if (TaskViews.isWork(t)) Amber else Primary, fill = if (TaskViews.isWork(t)) Amber else Primary)
                         Text(TaskViews.plainText(t), fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text(TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
             }

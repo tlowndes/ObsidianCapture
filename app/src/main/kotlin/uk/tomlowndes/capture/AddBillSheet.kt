@@ -96,7 +96,7 @@ internal fun AddBillSheet(suggestions: List<BillSuggestion>, onAdd: (String, Loc
             }
 
             Text("Saves to Quick Task:\n" + Bills.preview(name.ifBlank { "…" }, money, repeat, due),
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 16.sp,
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 16.sp,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).background(Surface2).padding(10.dp))
 
             Text("Add bill", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (ok) OnPrimary else Muted,
@@ -111,6 +111,6 @@ internal fun AddBillSheet(suggestions: List<BillSuggestion>, onAdd: (String, Loc
 
 @Composable
 private fun Label(text: String) {
-    Text(text.uppercase(java.util.Locale.UK), fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontFamily = FontFamily.Monospace,
+    Text(text.uppercase(java.util.Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontFamily = FontFamily.Monospace,
         modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
 }

@@ -210,7 +210,7 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, on
 }
 
 @Composable
-private fun Tag(s: String, c: Color) = Text(s, color = c, fontSize = 10.sp,
+private fun Tag(s: String, c: Color) = Text(s, color = c, fontSize = 12.sp,
     modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
 
 /** Add or edit an item (packing-list-v3, 3b): emoji, name, type, per day + spare, skip, delete. */
@@ -237,7 +237,7 @@ private fun PackItemSheet(e: PackEdit, sections: List<String>, onDismiss: () -> 
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), placeholder = { Text("e.g. T-shirts") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
             }
-            Text("TYPE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+            Text("TYPE", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                 sections.forEach { s ->
                     val on = s == section && newSection.isBlank()

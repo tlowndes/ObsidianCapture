@@ -1,5 +1,7 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +42,7 @@ internal fun SelectBar(count: Int, onClose: () -> Unit, onAll: () -> Unit, modif
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("✕", fontSize = 18.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(4.dp))
+        Text("✕", fontSize = 18.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).wrapContentSize(Alignment.Center))
         Text("$count selected", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("Select all", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAll).padding(4.dp))
@@ -62,7 +64,7 @@ internal fun BulkActionBar(modifier: Modifier = Modifier, onAction: (BulkAction)
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(a.icon, fontSize = 18.sp, color = if (a == BulkAction.REMOVE) Warn else TextMain)
-                Text(a.label, fontSize = 10.5.sp, color = Muted, maxLines = 1)
+                Text(a.label, fontSize = 12.sp, color = Muted, maxLines = 1)
             }
         }
     }

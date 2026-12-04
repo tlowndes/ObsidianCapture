@@ -218,9 +218,9 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
             Column(Modifier.weight(1f)) {
                 Text(vaultName ?: "No vault chosen", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
-            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         }
 
         SectionLabel("Everyday")
@@ -229,6 +229,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
             { QuietRow("⌂", "What's in the app", "›", onClick = onOpenPlaces) },
             { QuietRow("✅", "Habits", "›", onClick = onOpenHabits) },
+            { QuietRow("Aa", "Display", (DisplayText.CHOICES.firstOrNull { it.second == DisplayText.scale }?.first ?: "Normal") + " ›", onClick = { page = SettingsPage.DISPLAY }) },
         ))
         // Optional systems only while their cards are on (care-welcome-v1).
         cardsOn?.let { l ->
@@ -287,12 +288,16 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             { QuietRow("🎙", prefs.assistantName, (if (brainOn && ckMasked != null) "Claude on this phone" else "Claude off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
         ))
 
+        SectionLabel("Gadgets")
+        RowsCard(listOf(
+            { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
+        ))
+
         SectionLabel("Advanced")
         val latest = AppUpdate.release?.version ?: prefs.updateLatest?.removePrefix("v")
         val newer = latest != null && Updater.isNewer(latest, installed)
         RowsCard(listOf(
             { QuietRow("🗄", "Folders", "projects, images, the notes the app uses ›", onClick = { page = SettingsPage.VAULT }) },
-            { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
             { QuietRow("🛰", "Server", "Oracle, Tailscale, and sync fallback ›", onClick = { page = SettingsPage.ADVANCED }) },
             { QuietRow("⬇", "Updates", (if (newer) "$latest available" else "$installed · up to date") + " ›", if (newer) Green else Muted, onClick = { page = SettingsPage.UPDATES }) },
         ))
@@ -303,6 +308,14 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             SubPageTitle("Quick Task backups", back)
             QuickBackupsSection(vault, prefs) { msg -> scope.launch { guardSnack.showSnackbar(msg) } }
             SnackbarHost(guardSnack)
+        }
+        SettingsPage.DISPLAY -> {
+            SubPageTitle("Display", back)
+            GroupLabel("Text size")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
+                DisplayText.CHOICES.forEach { (label, v) -> AppChip(DisplayText.scale == v, { DisplayText.save(ctx, v) }, { Text(label) }) }
+            }
+            Text("Scales the text everywhere in the app. Taps and layouts stay as they are.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
         }
         SettingsPage.SWIPES -> {
             SubPageTitle("Swipes", back)
@@ -483,4 +496,4 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
     }
 }
 
-private enum class SettingsPage { MAIN, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, UPDATES, VAULT, ADVANCED }
+private enum class SettingsPage { MAIN, DISPLAY, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, UPDATES, VAULT, ADVANCED }

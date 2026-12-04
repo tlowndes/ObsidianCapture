@@ -85,7 +85,7 @@ internal fun EditTaskSheet(
                 }
             }
             // Priority (priority-flags-v1): writes the Tasks plugin mark (🔺 ⏫ 🔼 🔽 ⏬); None takes it out.
-            Text("PRIORITY", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            Text("PRIORITY", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Priority.CHOICES.forEach { p ->
                     AppChip(priority == p, { priority = p }, {
@@ -109,7 +109,7 @@ internal fun EditTaskSheet(
             printedTag(t)?.let { tag ->
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     PrintedChip(tag)
-                    TicketMarks.line(t)?.let { Text(it, color = Paper, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 8.dp)) }
+                    TicketMarks.line(t)?.let { Text(it, color = Paper, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
             if (onPrintTicket != null) Text(

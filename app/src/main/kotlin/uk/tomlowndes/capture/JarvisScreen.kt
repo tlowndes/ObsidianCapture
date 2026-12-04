@@ -624,7 +624,7 @@ fun JarvisScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("🔒", fontSize = 17.sp)
-            Text(if (locking) "Lock" else "▲", fontSize = 11.sp, color = if (locking) Primary else Muted)
+            Text(if (locking) "Lock" else "▲", fontSize = 12.sp, color = if (locking) Primary else Muted)
         }
     }
 
@@ -683,7 +683,7 @@ fun JarvisScreen(
             ScreenTitle(title.ifBlank { who }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (usesBrain(worker) || usesNano(worker)) Text(
-                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 5.dp)
                     )
@@ -759,7 +759,7 @@ fun JarvisScreen(
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Chat · $who · ${chat.messages.size} messages".uppercase(Locale.UK),
-                        fontSize = 10.5.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF5C6478),
+                        fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF5C6478),
                         modifier = Modifier.weight(1f)
                     )
                     Text(

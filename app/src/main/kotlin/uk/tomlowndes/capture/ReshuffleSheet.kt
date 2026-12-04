@@ -83,7 +83,7 @@ internal fun ReshuffleSheet(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$after of $shownToday", fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "ACTIONS TODAY · ${level.label.uppercase()}", fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                        "ACTIONS TODAY · ${level.label.uppercase()}", fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                         color = Muted, letterSpacing = 0.8.sp
                     )
                 }
@@ -98,7 +98,7 @@ internal fun ReshuffleSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(l.label, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color(0xFF1B1305) else TextMain)
-                        Text(l.fits(usual).toString(), fontSize = 10.5.sp, color = if (on) Color(0xFF4A3912) else Muted)
+                        Text(l.fits(usual).toString(), fontSize = 12.sp, color = if (on) Color(0xFF4A3912) else Muted)
                     }
                 }
             }
@@ -114,11 +114,11 @@ internal fun ReshuffleSheet(
                             .border(1.dp, if (isToday) Amber else Outline, RoundedCornerShape(10.dp)).padding(top = 6.dp, bottom = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(d.format(day), fontSize = 11.sp, color = Muted)
+                        Text(d.format(day), fontSize = 12.sp, color = Muted)
                         Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Text(
                             if (diff == 0) " " else if (diff > 0) "+$diff" else "−${-diff}",
-                            fontSize = 10.5.sp, color = if (isToday) Amber else Green
+                            fontSize = 12.sp, color = if (isToday) Amber else Green
                         )
                     }
                 }
@@ -155,7 +155,7 @@ internal fun ReshuffleSheet(
 
 @Composable
 private fun Label(text: String) = Text(
-    text.uppercase(), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, letterSpacing = 1.1.sp,
+    text.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, letterSpacing = 1.1.sp,
     modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
 )
 

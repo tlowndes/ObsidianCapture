@@ -85,7 +85,7 @@ internal fun RescheduleSheet(
                             Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (on) Primary else TextMain)
                             Text(
                                 listOf(d.format(dayFmt), busy).filter { it.isNotEmpty() }.joinToString(" · "),
-                                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if ((ev ?: 0) >= 3) Amber else Muted,
+                                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if ((ev ?: 0) >= 3) Amber else Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)
                             )
                         }
@@ -103,7 +103,7 @@ internal fun RescheduleSheet(
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                    Text(it, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 }
             }
             val first = month.atDay(1)

@@ -196,7 +196,7 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(14.dp)) {
-                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                     Text(money(CoolOff.notSpent(all, YearMonth.from(today))), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ice)
                 }
                 CoolOff.due(all, now).forEach { c ->
@@ -276,7 +276,7 @@ private fun TimesUp(c: CoolItem, onYes: () -> Unit, onMore: () -> Unit, onLetGo:
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Ice.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
+        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
         Text(listOfNotNull(c.what, c.now?.let(::money)).joinToString(" · "), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = 13.sp) }
         Text("Still want it?", color = Ice, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

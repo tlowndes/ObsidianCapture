@@ -50,7 +50,7 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
             .background(Brush.verticalGradient(listOf(RecapTop, RecapBottom))).border(1.dp, NextBorder, RoundedCornerShape(18.dp))
             .padding(16.dp)
     ) {
-        Text("YOUR WEEK · ${r.from.dayOfMonth}–${r.to.format(dm).uppercase(Locale.UK)}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Purple)
+        Text("YOUR WEEK · ${r.from.dayOfMonth}–${r.to.format(dm).uppercase(Locale.UK)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Purple)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) {
             Text("${r.tasksDone}", fontSize = 40.sp, fontWeight = FontWeight.Bold)
             Text(" tasks done", fontSize = 15.sp, color = Primary, modifier = Modifier.padding(bottom = 8.dp))
@@ -75,7 +75,7 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            r.perDay.forEach { (d, _) -> Text(d.dayOfWeek.name.take(1), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            r.perDay.forEach { (d, _) -> Text(d.dayOfWeek.name.take(1), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
         }
         (listOfNotNull(Recaps.bestLine(r), r.mood)).forEach { Text(it, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,7 +91,7 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
 private fun Tile(big: String, small: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(RecapTile).padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(big, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(small, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(small, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 

@@ -117,7 +117,7 @@ private fun DidContent(ctx: Context, d: WidgetDid?) {
                     ) {
                         Text(if (done) "✓ ${s.check.name}" else s.check.name, maxLines = 1,
                             style = TextStyle(color = cp(if (done) Green else TextMain), fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                        Text(s.at?.format(HM) ?: "tap", style = TextStyle(color = cp(Muted), fontSize = 11.sp))
+                        Text(s.at?.format(HM) ?: "tap", style = TextStyle(color = cp(Muted), fontSize = 12.sp))
                     }
                 }
             }

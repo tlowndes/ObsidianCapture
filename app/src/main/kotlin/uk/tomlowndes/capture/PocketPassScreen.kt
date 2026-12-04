@@ -219,7 +219,7 @@ private fun CodeRow(c: PassCode, hide: Boolean, onTap: () -> Unit, onLong: () ->
     ) {
         Column(Modifier.weight(1f)) {
             Text(listOfNotNull(c.name, c.until?.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))).joinToString(" · ").uppercase(Locale.UK),
-                color = Muted, fontSize = 11.sp, letterSpacing = 0.6.sp, maxLines = 1)
+                color = Muted, fontSize = 12.sp, letterSpacing = 0.6.sp, maxLines = 1)
             Text(if (!hide) c.value else if (c.isWifi) "•".repeat(10) else PocketPass.masked(c.value),
                 fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, letterSpacing = 0.6.sp, maxLines = 1)
         }

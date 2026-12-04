@@ -313,7 +313,7 @@ private fun WeekCard(week: List<Pair<java.time.LocalDate, Int>>, now: LocalDateT
             week.forEach { (_, m) ->
                 val c = when { m == 0 -> Outline; m >= 60 -> EmberDeep; else -> Ember }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (m > 0) Text("$m", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    if (m > 0) Text("$m", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                     Box(Modifier.fillMaxWidth().height((70f * m / top).coerceAtLeast(4f).dp).clip(RoundedCornerShape(4.dp)).background(c))
                 }
             }
@@ -321,7 +321,7 @@ private fun WeekCard(week: List<Pair<java.time.LocalDate, Int>>, now: LocalDateT
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             week.forEach { (d, _) ->
                 Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.UK), color = if (d == now.toLocalDate()) TextMain else Muted,
-                    fontSize = 11.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
         Text("Minutes turned down each day. No judgement, just a pattern to notice.", fontSize = 14.sp, lineHeight = 19.sp)

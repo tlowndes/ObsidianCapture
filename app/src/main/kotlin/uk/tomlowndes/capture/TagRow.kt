@@ -179,7 +179,7 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
                             contentAlignment = Alignment.Center
                         ) { if (on) Text("✓", fontSize = 12.sp, color = OnPrimary) }
                         Text(tag, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                     HorizontalDivider(color = Outline)
                 }

@@ -114,10 +114,10 @@ internal fun BreakdownSheet(t: TaskItem, vault: Uri?, prefs: AppPrefs, snack: Sn
                         if (i > 0) HorizontalDivider(color = Outline)
                         Row(Modifier.fillMaxWidth().clickable { if (i in off) off.remove(i) else off.add(i) }.padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("${i + 1}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${i + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                             TickBox(done = i !in off, onClick = { if (i in off) off.remove(i) else off.add(i) }, outline = Amber)
                             Text(s.text, fontSize = 13.5.sp, color = if (i in off) Muted else TextMain, modifier = Modifier.weight(1f))
-                            s.minutes?.let { Text("${it}m", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                            s.minutes?.let { Text("${it}m", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                         }
                     }
                 }

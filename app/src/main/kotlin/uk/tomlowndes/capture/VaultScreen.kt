@@ -286,7 +286,7 @@ private fun VaultHome(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(nameOf(p), fontSize = 14.sp)
-                            Text("${(System.currentTimeMillis() - last) / 86_400_000L} days quiet", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${(System.currentTimeMillis() - last) / 86_400_000L} days quiet", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                         Text("Keep", fontSize = 12.sp, color = Muted, modifier = Modifier.clickable { onKeep(p) }.padding(8.dp))
                         Text("Archive?", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Amber,
@@ -333,7 +333,7 @@ private fun ParaDoor(k: ParaKind, dir: String?, count: Int?, modifier: Modifier,
         }
         Text(
             if (dir == null) "no folder yet" else "${count ?: 0} notes",
-            fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
+            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
         )
     }
 }
@@ -391,7 +391,7 @@ private fun FolderRow(path: String, count: String, sub: Boolean = false, onClick
                 Text(nameOf(path), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub) Text(count, fontSize = 12.sp, color = Muted)
             }
-            if (!sub) Text(count, fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+            if (!sub) Text(count, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
             Text("›", color = Muted, fontSize = 18.sp)
         }
         HorizontalDivider(color = Outline)
@@ -412,7 +412,7 @@ private fun NoteRow(n: NoteInfo, showFolder: Boolean, preview: Boolean = true, s
             }
             FlowRow(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val where = if (showFolder) listOf(n.folder.ifEmpty { "Vault" }, agoLabel(n.modified)) else listOf(agoLabel(n.modified))
-                Text(where.joinToString(" · "), fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+                Text(where.joinToString(" · "), fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
                 n.tags.take(4).forEach { MiniTag(it) }
             }
         }
@@ -423,7 +423,7 @@ private fun NoteRow(n: NoteInfo, showFolder: Boolean, preview: Boolean = true, s
 @Composable
 internal fun MiniTag(tag: String) {
     val (fg, bg) = tagColour(tag)
-    Text(Tags.label(tag).let { if (Tags.kind(tag) == TagKind.OTHER) it else it.lowercase() }, fontSize = 11.sp,
+    Text(Tags.label(tag).let { if (Tags.kind(tag) == TagKind.OTHER) it else it.lowercase() }, fontSize = 12.sp,
         fontFamily = FontFamily.Monospace, color = fg,
         modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 1.dp))
 }
@@ -717,7 +717,7 @@ private fun NoteScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("✓ $openTasks open task${if (openTasks == 1) "" else "s"}", color = Primary, fontSize = 13.5.sp)
-                        Text("Open in Tasks, filtered to this note", color = Muted, fontSize = 11.5.sp)
+                        Text("Open in Tasks, filtered to this note", color = Muted, fontSize = 12.sp)
                     }
                     Text("›", color = Primary, fontWeight = FontWeight.Bold)
                 }
@@ -805,7 +805,7 @@ private fun BarAction(icon: String, label: String, tint: Color = TextMain, onCli
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(icon, fontSize = 17.sp, color = tint)
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (tint == TextMain) Muted else tint)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (tint == TextMain) Muted else tint)
     }
 }
 
@@ -936,7 +936,7 @@ private fun EditBlock(title: String, original: String, known: List<Pair<String, 
         }
         Column(Modifier.weight(1f).padding(horizontal = 18.dp).verticalScroll(rememberScrollState())) {
             Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text("EDITING · MARKDOWN", fontSize = 10.5.sp, letterSpacing = 1.sp, color = Primary, fontFamily = FontFamily.Monospace,
+            Text("EDITING · MARKDOWN", fontSize = 12.sp, letterSpacing = 1.sp, color = Primary, fontFamily = FontFamily.Monospace,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             OutlinedTextField(
                 value = field, onValueChange = { field = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -1014,7 +1014,7 @@ private fun NoteTagSheet(current: List<String>, known: List<Pair<String, Int>>, 
                 ) {
                     Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).border(1.5.dp, Muted, RoundedCornerShape(6.dp)))
                     Text(tag, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(if (n == 1) "1 note" else "$n notes", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text(if (n == 1) "1 note" else "$n notes", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
                 HorizontalDivider(color = Outline)
             }
@@ -1071,7 +1071,7 @@ private fun QueryCard(
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                v?.kind ?: q.first.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = Primary,
+                v?.kind ?: q.first.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Primary,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(PrimaryTint).padding(horizontal = 6.dp, vertical = 1.dp)
             )
             Text(v?.title ?: "", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1083,7 +1083,7 @@ private fun QueryCard(
                 is QueryView.Unsupported -> if (v.script) "" else if (showCode) "query ▴" else "query ▾"
                 null -> ""
             }
-            Text(count, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Faint,
+            Text(count, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Faint,
                 modifier = if (v is QueryView.Unsupported) Modifier.clickable { showCode = !showCode } else Modifier)
         }
         HorizontalDivider(color = Outline)
@@ -1105,7 +1105,7 @@ private fun QueryCard(
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     v.headers.forEachIndexed { ci, h ->
                         Column(Modifier.width(IntrinsicSize.Max).then(if (ci == 0) Modifier.widthIn(min = firstMin) else Modifier)) {
-                            Text(h.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = Muted, maxLines = 1,
+                            Text(h.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Muted, maxLines = 1,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
                             v.rows.forEach { row ->
                                 HorizontalDivider(color = Outline)
@@ -1122,7 +1122,7 @@ private fun QueryCard(
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("•", color = Faint, modifier = Modifier.padding(end = 8.dp))
                         QueryCellText(main, today, onOpen, Modifier.weight(1f))
-                        if (extra != null) Text(extra.text, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, maxLines = 1,
+                        if (extra != null) Text(extra.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, maxLines = 1,
                             color = if (extra.date != null && extra.date!! < today) Warn else Faint, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
@@ -1142,7 +1142,7 @@ private fun QueryCard(
             }
         }
         if (showCode) Text(
-            q.second, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, lineHeight = 17.sp, color = Primary,
+            q.second, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp, color = Primary,
             modifier = Modifier.fillMaxWidth().background(PrimaryTint).padding(horizontal = 12.dp, vertical = 10.dp)
         )
     }
@@ -1189,8 +1189,8 @@ private fun QueryTaskRow(qt: QueryTask, today: LocalDate, onTick: () -> Unit, on
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 val mark = qt.priorityMark
                 if (mark.isNotEmpty() || label.isNotEmpty()) Text(listOf(mark, label).filter { it.isNotEmpty() }.joinToString(" "),
-                    fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = if (late) Warn else Muted)
-                Text((if (mark.isNotEmpty() || label.isNotEmpty()) " · " else "") + qt.note, fontSize = 11.5.sp, color = Faint,
+                    fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = if (late) Warn else Muted)
+                Text((if (mark.isNotEmpty() || label.isNotEmpty()) " · " else "") + qt.note, fontSize = 12.sp, color = Faint,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

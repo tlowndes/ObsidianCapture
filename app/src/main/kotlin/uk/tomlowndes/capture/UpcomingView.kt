@@ -145,7 +145,7 @@ internal fun UpcomingList(
                     ) {
                         d.allDay.forEach { e ->
                             Text(
-                                e.title, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = OnPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                e.title, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = OnPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colours[e.calendarId] ?: Primary).padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -200,7 +200,7 @@ internal fun UpcomingList(
             Column(Modifier.weight(1f)) {
                 Text(TaskViews.plainText(t), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    hit?.label(t) ?: TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    hit?.label(t) ?: TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                     color = if (hit?.fits(t) == false) Warn else Primary
                 )
             }
@@ -244,12 +244,12 @@ private fun NextUpCard(e: CalEvent, now: LocalDateTime) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(if (on) "ON NOW" else "NEXT UP", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Primary)
+            Text(if (on) "ON NOW" else "NEXT UP", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Primary)
             Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(Upcoming.countdown(e, now), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Primary)
-            Text(if (on) "until ${e.end.format(HM)}" else e.start.format(HM), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(if (on) "until ${e.end.format(HM)}" else e.start.format(HM), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         }
     }
 }
@@ -268,7 +268,7 @@ private fun WeekStrip(days: List<AgendaDay>, colours: Map<String, Color>, drag: 
                     .clickable { onDay(i) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(d.date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(d.date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 Text(d.date.dayOfMonth.toString(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain)
                 Row(Modifier.height(8.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     val evColours = (d.allDay + d.items.filterIsInstance<AgendaItem.Event>().map { it.event }).map { colours[it.calendarId] ?: Purple }
@@ -289,15 +289,15 @@ private fun DayHead(d: LocalDate, today: LocalDate) {
     }
     Row(Modifier.padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (d == today) Primary else TextMain)
-        if (d == today || d == today.plusDays(1)) Text(d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        if (d == today || d == today.plusDays(1)) Text(d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 
 /** The time column every Upcoming line starts with. */
 @Composable
 private fun TimeCol(top: String, bottom: String? = null, colour: Color = Muted) = Column(Modifier.width(44.dp)) {
-    Text(top, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp)
-    bottom?.let { Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp) }
+    Text(top, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp)
+    bottom?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp) }
 }
 
 @Composable
@@ -313,7 +313,7 @@ private fun EventRow(e: CalEvent, now: LocalDateTime, colour: Color, calendar: S
         Column(Modifier.weight(1f)) {
             Text(e.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(calendar, travel?.let { "leave by ${it.leaveBy.format(HM)}" } ?: e.location, e.note).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp))
         }
     }
@@ -364,7 +364,7 @@ internal fun AgendaTaskRow(t: TaskItem, late: Boolean, ticked: Boolean, onTick: 
                 Deck.minutes(t)?.let { TaskRules.minutesLabel(it) },
                 TaskViews.tags(t).firstOrNull { it !in Tags.BUILT_IN },
             ).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+            if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
         }
         if (ticked) Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Green)
     }
