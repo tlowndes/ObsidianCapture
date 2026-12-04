@@ -358,7 +358,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         // vault's copy up to date with the phone's otherwise.
         // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
         // changed later than the phone did wins outright, tools added or removed there included.
-        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs) } }
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs) } }
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
             runCatching {
@@ -530,7 +530,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 search -> SearchScreen(vault, snack) { search = false }
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onAddTile = { addTiles = true }, onOpenTool = { openTool(it) }, onOpenTab = { tab = it }, onOpenSub = { sub = it },
-                    onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onOpenSearch = { search = true },
                     onOpenArticle = { openArticle = it; tab = Tab.READ }, onPlayRoutine = { routineName = it; sub = Sub.ROUTINE }
                 ) { settings = true }

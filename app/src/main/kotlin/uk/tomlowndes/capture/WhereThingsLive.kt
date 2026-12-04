@@ -68,9 +68,9 @@ internal object PhonePlaces {
         Places.load(appVault(ctx, uri), Hangar.parse(prefs.hangarTools), deckTiles(prefs))
 
     /** Saves [s] to the vault and the phone, then starts or stops what depends on the Hangar list. */
-    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState) {
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false) {
         val at = System.currentTimeMillis()
-        Places.save(appVault(ctx, uri), s, at)
+        Places.save(appVault(ctx, uri), s, at, cut)
         prefs.hangarTools = Hangar.format(s.hangar)
         prefs.deckTiles = Hangar.format(s.tiles)
         prefs.hangarAt = at
@@ -85,6 +85,17 @@ internal object PhonePlaces {
         val v = appVault(ctx, uri)
         if (Places.moved(v.read(DeckConfig.PATH))) return
         save(ctx, uri, prefs, Places.migrated(load(ctx, uri, prefs)))
+    }
+
+    /**
+     * Once per vault: the Hangar cut (declutter-v1, see [Places.decluttered]). Runs after [moveOnce], so the cut starts
+     * from the move's result. Windows reads the same vault config, so it shows five tools too.
+     */
+    fun cutOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val v = appVault(ctx, uri)
+        val json = v.read(DeckConfig.PATH)
+        if (Places.cut(json) || !Places.moved(json)) return
+        save(ctx, uri, prefs, Places.decluttered(load(ctx, uri, prefs)), cut = true)
     }
 
     /** True when bills belong in Tasks and on the Deck (Bills set to Both). */

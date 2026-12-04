@@ -108,7 +108,6 @@ internal data class DeckData(
 @Composable
 fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onAddTile: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
-    onOpenKit: (String) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenSearch: () -> Unit, onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
     onOpenSettings: () -> Unit
@@ -152,9 +151,6 @@ fun DeckScreen(
 
     // Hangar tools picked as More tiles (add-to-more-v1) and which of them need you.
     val tileTools = remember(layoutRev) { deckTiles(prefs) }
-    val kitChips = rememberKitChips(vault, refresh)
-    var deckKits by remember { mutableStateOf(prefs.deckKits) }
-    var editKits by remember { mutableStateOf(false) }
     var tileNeeds by remember { mutableStateOf(emptySet<HangarTool>()) }
     LaunchedEffect(vault, refresh, layoutRev) {
         val uri = vault ?: return@LaunchedEffect
@@ -357,7 +353,6 @@ fun DeckScreen(
     }
 
     var earlierOpen by remember { mutableStateOf(prefs.earlierOpenOn == LocalDate.now().toString()) }
-    var habitsOpen by remember { mutableStateOf(false) }
     var routinesOpen by remember { mutableStateOf(false) }
     var pulling by remember { mutableStateOf(false) }
     LaunchedEffect(data) { pulling = false }
@@ -485,9 +480,7 @@ fun DeckScreen(
                 }
                 val showLearn = HomeCard.LEARN !in hidden && cardsDue != null
                 val showLife = vault != null
-                // Kits as their own chips (deck-pads-calendar-v1): tap one and Launch Pad opens on its tab.
-                if (showLife) DeckKitsRow(kitChips, deckKits, onOpenKit) { editKits = true }
-                if (editKits) DeckKitsSheet(kitChips, deckKits, onSave = { deckKits = it; prefs.deckKits = it }, onDismiss = { editKits = false })
+                // Kits are not on the Deck any more (declutter-v1): Launch Pad and Night Pad are where they live.
                 run {
                     SectionLabel("More", "✎ Edit", onEditDeck)
                     val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
@@ -550,8 +543,8 @@ fun DeckScreen(
                 })
             }
         }
-        // Daily Brief (daily-brief-v1): the morning email as a card; leaves the Deck once heard or read (Hangar has it).
-        if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+        // The Daily Brief card left the Deck (declutter-v1): Plan today is the one morning start. The brief opens from
+        // Settings › What's in the app if you switch it back on.
 
         // Launch Pad only near leave-by, the same window as Hangar. Night Pad is a step inside Shut down.
         DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
@@ -576,8 +569,8 @@ fun DeckScreen(
                 )
             }
         }
-        if (Hangar.parse(prefs.hangarTools)?.contains(HangarTool.TICKET_RAIL) == true)
-            DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
+        // Ticket Rail lives on the Deck now, not in Hangar (declutter-v1).
+        DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->
@@ -585,11 +578,7 @@ fun DeckScreen(
                 helps = null; helpsClosed = p.month.toString(); prefs.helpsClosed = helpsClosed
             }
         }
-        StatPills(
-            Deck.dueCount(data.tasks, today), data.focusMin, data.habits?.progress(today),
-            onTasks = { onOpenTab(Tab.TASKS) }, onFocus = { onOpenSub(Sub.FOCUS) },
-            onHabits = { if (data.habits != null && HomeCard.HABITS !in hidden) habitsOpen = true else onOpenSub(Sub.HABITS) }
-        )
+        // The due / focus / habits pills left the Deck (declutter-v1): they repeated Tasks, Focus and Habits.
         // Low energy keeps the Stuck? list near the top.
         if (low && HomeCard.STUCK !in hidden && data.stuck.isNotEmpty()) {
             Box(Modifier.height(12.dp))
@@ -629,9 +618,6 @@ fun DeckScreen(
         TalkSheet(t, vault, prefs, snack, onFocus = onStartFocus) {
             talking = null; snoozed = TalkThrough.snooze(snoozed, t, today); prefs.talkSnoozed = snoozed; refresh++
         }
-    }
-    if (habitsOpen) data.habits?.let { n ->
-        DeckSheet({ habitsOpen = false }) { HabitsCard(n, ::changeHabits) { habitsOpen = false; onOpenSub(Sub.HABITS) } }
     }
     if (routinesOpen) DeckSheet({ routinesOpen = false }) { RoutinesCard(data.routines) { routinesOpen = false; onPlayRoutine(it.name) } }
     if (quietAsk && data.layout.loudCards.isNotEmpty()) {

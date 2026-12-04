@@ -714,7 +714,7 @@ fun TasksScreen(
             onBreakDown = { editing = null; breaking = t },
             steps = vault?.let { StepOps(ctx, it, t) },
             onSnack = { m -> scope.launch { snack.showSnackbar(m) } },
-            onPrintTicket = if (Hangar.parse(prefs.hangarTools)?.contains(HangarTool.TICKET_RAIL) == true) ({
+            onPrintTicket = ({
                 editing = null
                 val uri = vault
                 if (uri != null) scope.launch {
@@ -722,7 +722,7 @@ fun TasksScreen(
                     reload()
                     snack.showSnackbar(r.fold({ TicketMarks.warning ?: "Ticket printed. It's on the rail" }, { "Couldn't print: ${it.message}" }))
                 }
-            }) else null,
+            }),
         )
     }
     breaking?.let { t -> BreakdownSheet(t, vault, prefs, snack, onDone = { breaking = null; reload() }) }

@@ -112,7 +112,7 @@ internal val DESK_FALLBACK: List<HangarTool> = HangarTool.values().filter { it.r
 /** Reads the Hangar list the phone shares through the vault, and each tool's status. Off the UI thread. */
 internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
     // Where things live (where-things-live-v1): the one-off move, if the phone hasn't made it yet.
-    runCatching { DeskPlaces.moveOnce(v) }
+    runCatching { DeskPlaces.moveOnce(v); DeskPlaces.cutOnce(v) }
     val all = DeckConfig.loadHangar(v)?.takeIf { it.isNotEmpty() } ?: DESK_FALLBACK
     val tools = all - PHONE_ONLY
     val today = LocalDate.now()
@@ -121,7 +121,8 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
     val lines = mutableMapOf<HangarTool, String>()
     var did = emptyList<DidStatus>()
     var rail: Int? = null
-    fun look(t: HangarTool, work: () -> Unit) { if (t in tools) runCatching(work) }
+    // Ticket Rail is on the Deck, not a Hangar tile (declutter-v1), so its count loads whatever Hangar holds.
+    fun look(t: HangarTool, work: () -> Unit) { if (t in tools || t == HangarTool.TICKET_RAIL) runCatching(work) }
     look(HangarTool.DID_I) {
         did = DidI.today(v)
         lines[HangarTool.DID_I] = DidI.progress(did)
