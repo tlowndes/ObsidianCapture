@@ -49,8 +49,17 @@ object TicketRail {
     /** The line's `🆔`, if it has one. */
     fun idOf(line: String): String? = ID.find(line)?.groupValues?.get(1)
 
-    /** The id when it's one Ticket Rail made, else null. */
-    fun railId(line: String): String? = idOf(line)?.lowercase()?.takeIf { OURS.matches(it) }
+    /** Ids that start with this mark a task Tom skipped: no ticket for it, and it stays out of the Print bar. */
+    const val SKIP = "skp"
+
+    /** The id when it's one Ticket Rail made for a ticket, else null (a skipped task's id isn't a ticket). */
+    fun railId(line: String): String? = idOf(line)?.lowercase()?.takeIf { OURS.matches(it) && !it.startsWith(SKIP) }
+
+    /** True when the line carries a skip id (`🆔 skp001`): the task is left off the Print bar and the morning run. */
+    fun isSkipped(line: String): Boolean = idOf(line)?.lowercase()?.let { OURS.matches(it) && it.startsWith(SKIP) } == true
+
+    /** The id this app gave the line, ticket or skip, else null. */
+    private fun ourId(line: String): String? = idOf(line)?.lowercase()?.takeIf { OURS.matches(it) }
 
     /** [line] with `🆔 id` on the end (a `\r` stays last). An id already there is left alone. */
     fun withId(line: String, id: String): String {
@@ -66,7 +75,7 @@ object TicketRail {
     fun prefix(text: String): String {
         val tag = Tags.inText(text).firstOrNull { it != "#task" }?.removePrefix("#")?.substringBefore('/') ?: return "tsk"
         val letters = tag.filter { it in 'a'..'z' }
-        return if (letters.length >= 3) letters.take(3) else (letters + "tsk").take(3)
+        return (if (letters.length >= 3) letters.take(3) else (letters + "tsk").take(3)).takeIf { it != SKIP } ?: "tsk"
     }
 
     /** The next free id for [prefix], counting every id already in the vault (open or ticked): 1..999, then round. */
@@ -131,7 +140,7 @@ object TicketRail {
 
     /** Every id in use, so a new one never repeats an old ticket. */
     fun taken(open: List<TaskItem>, done: List<TickedTask>): Set<String> =
-        (open.mapNotNull { railId(it.raw) } + done.mapNotNull { railId(it.raw) }).toSet()
+        (open.mapNotNull { ourId(it.raw) } + done.mapNotNull { ourId(it.raw) }).toSet()
 
     /** The open task with this id, wherever it lives. */
     fun find(open: List<TaskItem>, id: String): TaskItem? = open.firstOrNull { railId(it.raw) == id.lowercase() }
@@ -145,7 +154,7 @@ object TicketRail {
      */
     fun morningRun(open: List<TaskItem>, today: LocalDate, max: Int = MORNING_MAX): List<TaskItem> =
         open.distinctBy { it.raw }
-            .filter { railId(it.raw) == null && it.due != null && !it.due.isAfter(today) }
+            .filter { railId(it.raw) == null && !isSkipped(it.raw) && it.due != null && !it.due.isAfter(today) }
             .sortedBy { it.due }
             .take(max)
 
@@ -156,7 +165,7 @@ object TicketRail {
     fun comingUp(open: List<TaskItem>, today: LocalDate, days: Int = 7): List<TaskItem> {
         val last = today.plusDays(days.toLong())
         return open.distinctBy { it.raw }
-            .filter { railId(it.raw) == null && it.due != null && it.due.isAfter(today) && !it.due.isAfter(last) }
+            .filter { railId(it.raw) == null && !isSkipped(it.raw) && it.due != null && it.due.isAfter(today) && !it.due.isAfter(last) }
             .sortedBy { it.due }
     }
 
