@@ -338,6 +338,14 @@ class VaultWriter(
         return updated
     }
 
+    /** Takes a skip id (`🆔 skp001`) off [t] so it can be printed or marked normally; returns the task as it reads now. */
+    fun clearSkip(t: TaskItem): TaskItem {
+        if (!TicketRail.isSkipped(t.raw)) return t
+        val updated = TicketRail.withoutId(t.raw)
+        edit(noteOf(t)) { TaskNote.replace(it, t.raw, updated) }
+        return t.copy(raw = updated)
+    }
+
     /** Removes the task. Returns where it was, for [restoreTask]. In Quick Task its subtasks stay, moved up a level. */
     fun deleteTask(t: TaskItem): Removed {
         var out = Removed(-1)

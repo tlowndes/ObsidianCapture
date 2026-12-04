@@ -2,6 +2,7 @@ package uk.tomlowndes.capture
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,6 +49,8 @@ internal fun EditTaskSheet(
     onBreakDown: (() -> Unit)? = null,
     /** Ticket Rail: prints this task as a ticket for the rail (only when Ticket Rail is in Hangar). */
     onPrintTicket: (() -> Unit)? = null,
+    onMarkPrinted: (() -> Unit)? = null,
+    onSkipTicket: (() -> Unit)? = null,
     /** Sub-tasks list (four-fixes-v1): edits write straight to the note. */
     steps: StepOps? = null,
     onSnack: (String) -> Unit = {},
@@ -118,6 +121,14 @@ internal fun EditTaskSheet(
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).background(Paper)
                     .clickable(onClick = onPrintTicket).padding(vertical = 10.dp)
             )
+            // Mark printed / Skip (rail-skip-mark): for a task that needs no ticket, or already has one on paper.
+            if (TicketRail.railId(t.raw) == null && (onMarkPrinted != null || onSkipTicket != null)) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val skipped = TicketRail.isSkipped(t.raw)
+                if (onMarkPrinted != null) Text("▤✓ Mark printed", color = Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Paper.copy(alpha = 0.6f), CircleShape).clickable(onClick = onMarkPrinted).padding(vertical = 9.dp))
+                if (onSkipTicket != null) Text(if (skipped) "⊘ Skipped · put back" else "⊘ Skip", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onSkipTicket).padding(vertical = 9.dp))
+            }
             Text(
                 "Remove task", color = Warn, fontSize = 14.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).clickable(onClick = onRemove).padding(vertical = 8.dp)

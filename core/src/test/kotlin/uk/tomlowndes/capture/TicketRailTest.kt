@@ -211,4 +211,23 @@ class TicketRailTest {
         )
         assertEquals(listOf("per014", "hom041", "wrk012", "tsk009"), TicketRail.deckOrder(open).map { TicketRail.railId(it.raw) })
     }
+
+    @Test fun `a skipped task is left off the Print bar and isn't on the rail`() {
+        val skipped = task("- [ ] #task Renew passport 📅 2026-11-20 🆔 skp001")
+        val plain = task("- [ ] #task Ring the dentist #home 📅 2026-11-20")
+        val later = task("- [ ] #task Book MOT 📅 2026-11-23 🆔 skp002")
+        assertTrue(TicketRail.isSkipped(skipped.raw))
+        assertNull(TicketRail.railId(skipped.raw))
+        assertEquals(listOf(plain), TicketRail.morningRun(listOf(skipped, plain), today))
+        assertTrue(TicketRail.comingUp(listOf(later), today).isEmpty())
+        assertTrue(TicketRail.onRail(listOf(skipped, plain)).isEmpty())
+    }
+
+    @Test fun `skip ids count as taken so a new one never repeats`() {
+        val open = listOf(task("- [ ] #task A 📅 2026-11-20 🆔 skp001"), task("- [ ] #task B 📅 2026-11-20 🆔 hom003"))
+        val taken = TicketRail.taken(open, emptyList())
+        assertEquals(setOf("skp001", "hom003"), taken)
+        assertEquals("skp002", TicketRail.nextId(TicketRail.SKIP, taken))
+        assertEquals("tsk", TicketRail.prefix("Passport #skp"))
+    }
 }

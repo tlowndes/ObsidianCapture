@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +105,7 @@ fun TasksScreen(
     var tag by remember { mutableStateOf(prefs.tasksTag) }
     var filtering by remember { mutableStateOf(false) }
     var openSteps by remember { mutableStateOf(setOf<String>()) }
+    var printMenu by remember { mutableStateOf<List<TaskItem>?>(null) }
     var stepsOf by remember { mutableStateOf<TaskItem?>(null) }
     // Quick Task guard (quick-task-guard-v1): what looks off, and the Show me sheet.
     var quickAlert by remember { mutableStateOf<QuickGuard.Alert?>(null) }
@@ -370,6 +372,29 @@ fun TasksScreen(
         }
     }
 
+    /** Mark as printed or Skip for [items] without printing (rail-skip-mark); lists reload so the tags and the Print bar update. */
+    fun markTickets(items: List<TaskItem>, skip: Boolean) {
+        val uri = vault ?: return
+        if (items.isEmpty()) return
+        scope.launch {
+            val r = runCatching { TicketPrint.mark(ctx, uri, items, skip) }
+            reload()
+            snack.showSnackbar(r.fold({ n ->
+                if (n == 0) "Nothing to change" else if (skip) (if (n == 1) "Skipped. It's off the Print bar" else "$n skipped. They're off the Print bar")
+                else if (n == 1) "Marked as printed" else "$n marked as printed"
+            }, { "Couldn't change that: ${it.message}" }))
+        }
+    }
+    /** Puts a skipped task back (its skip id comes off). */
+    fun unskip(t: TaskItem) {
+        val uri = vault ?: return
+        scope.launch {
+            val r = runCatching { withContext(Dispatchers.IO) { VaultWriter(ctx, uri).clearSkip(t) } }
+            reload()
+            snack.showSnackbar(r.fold({ "Back on the Print bar" }, { "Couldn't change that: ${it.message}" }))
+        }
+    }
+
     /** What a swipe does, as set in Settings › Swipes. */
     fun swiped(t: TaskItem, c: SwipeChoice) {
         when (c) {
@@ -380,6 +405,8 @@ fun TasksScreen(
             SwipeChoice.PRIORITY -> flagging = listOf(t)
             SwipeChoice.FOCUS -> onStartFocus(t, Deck.minutes(t) ?: TaskViews.SHORT_MIN)
             SwipeChoice.PRINT -> printTickets(listOf(t))
+            SwipeChoice.MARK_PRINTED -> markTickets(listOf(t), false)
+            SwipeChoice.SKIP_TICKET -> markTickets(listOf(t), true)
             SwipeChoice.REMOVE -> remove(t)
             SwipeChoice.NOTHING -> {}
         }
@@ -456,6 +483,7 @@ fun TasksScreen(
                 Text("▤", color = Paper, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
                 Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text("Print ›", color = Paper, fontSize = 13.sp)
+                Text("⋯", color = Paper, fontSize = 20.sp, modifier = Modifier.clip(CircleShape).clickable { printMenu = unprinted }.padding(start = 12.dp, end = 4.dp))
             }
         }
         ServerCopyBanner(onClick = onOpenSettings)
@@ -618,7 +646,7 @@ fun TasksScreen(
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
                                         if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
-                                            if (TicketRail.railId(t.raw) == null) {
+                                            if (TicketRail.railId(t.raw) == null && !TicketRail.isSkipped(t.raw)) {
                                                 Text("▤", fontSize = 16.sp, color = Muted,
                                                     modifier = Modifier.clip(CircleShape).clickable { printTickets(listOf(t)) }.padding(horizontal = 10.dp, vertical = 8.dp))
                                             }
@@ -679,7 +707,7 @@ fun TasksScreen(
                 BulkAction.DATE -> bulkDate = picked
                 BulkAction.FLAG -> flagging = picked
                 BulkAction.TAG -> tagging = picked
-                BulkAction.PRINT -> { selected.clear(); printTickets(picked) }
+                BulkAction.PRINT -> { selected.clear(); printMenu = picked }
                 BulkAction.DONE -> bulkDone(picked)
                 BulkAction.REMOVE -> removingAll = picked
             }
@@ -761,6 +789,8 @@ fun TasksScreen(
             onBreakDown = { editing = null; breaking = t },
             steps = vault?.let { StepOps(ctx, it, t) },
             onSnack = { m -> scope.launch { snack.showSnackbar(m) } },
+            onMarkPrinted = { editing = null; markTickets(listOf(t), false) },
+            onSkipTicket = { editing = null; if (TicketRail.isSkipped(t.raw)) unskip(t) else markTickets(listOf(t), true) },
             onPrintTicket = ({
                 editing = null
                 val uri = vault
@@ -771,6 +801,26 @@ fun TasksScreen(
                 }
             }),
         )
+    }
+    printMenu?.let { items ->
+        val n = items.size
+        val what = if (n == 1) "this task" else "these $n tasks"
+        ModalBottomSheet(onDismissRequest = { printMenu = null }, containerColor = Bg) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
+                Text("Ticket for $what", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+                listOf(
+                    Triple("▤", "Print ticket${if (n == 1) "" else "s"}", "Comes out of the printer, hangs on the rail") to { printTickets(items) },
+                    Triple("▤✓", "Mark as printed", "Counts as on the rail, nothing prints") to { markTickets(items, false) },
+                    Triple("⊘", "Skip", "No ticket. Off the Print bar and the morning run") to { markTickets(items, true) },
+                ).forEach { (row, go) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { printMenu = null; go() }.padding(vertical = 12.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(row.first, fontSize = 16.sp, color = Paper, modifier = Modifier.width(30.dp))
+                        Column { Text(row.second, fontSize = 15.sp); Text(row.third, fontSize = 12.sp, color = Muted) }
+                    }
+                }
+            }
+        }
     }
     breaking?.let { t -> BreakdownSheet(t, vault, prefs, snack, onDone = { breaking = null; reload() }) }
     val qa = quickAlert

@@ -98,7 +98,9 @@ object TicketPrint {
             val lists = writer.listTaskLists()
             openLines = lists.open
             val taken = TicketRail.taken(lists.open, lists.done).toMutableSet()
-            tasks.distinctBy { it.raw }.map { t ->
+            tasks.distinctBy { it.raw }.map { t0 ->
+                // A skipped task loses its skip id first, so the ticket's own id can go on.
+                val t = writer.clearSkip(t0)
                 // A task printed before whose 🆔 didn't stick keeps its old code (printed-marks-v1).
                 t to (TicketRail.railId(t.raw) ?: writer.printedId(t, lists.open) ?: TicketRail.nextId(TicketRail.prefix(t.text), taken).also { taken += it })
             }
@@ -124,6 +126,27 @@ object TicketPrint {
         }
         TicketMarks.printed(unsaved)
         return ids.size
+    }
+
+    /**
+     * Mark printed / Skip: gives each of [tasks] without a ticket an id on its line, without printing. A ticket id
+     * ("hom042") counts it as already on the rail (and logs it as printed now); a skip id ("skp001") keeps it off the
+     * Print bar and the morning run. Returns how many tasks changed.
+     */
+    suspend fun mark(ctx: Context, vault: Uri, tasks: List<TaskItem>, skip: Boolean): Int = withContext(Dispatchers.IO) {
+        val writer = VaultWriter(ctx, vault)
+        val lists = writer.listTaskLists()
+        val taken = TicketRail.taken(lists.open, lists.done).toMutableSet()
+        val at = java.time.LocalDateTime.now()
+        var n = 0
+        tasks.distinctBy { it.raw }.filter { TicketRail.railId(it.raw) == null }.forEach { t0 ->
+            val t = writer.clearSkip(t0)
+            val id = TicketRail.nextId(if (skip) TicketRail.SKIP else TicketRail.prefix(t.text), taken).also { taken += it }
+            if (!skip) writer.recordPrinted(listOf(PrintLog.of(t, id, at)))
+            writer.giveTicketId(t, id)
+            n++
+        }
+        n
     }
 
     /**
