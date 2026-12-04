@@ -193,7 +193,7 @@ private fun WaitCard(label: String, title: String, sub: String, enabled: Boolean
             .clickable(enabled = enabled, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(label, color = Sand, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Sand, fontSize = 12.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold)
         Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (enabled) TextMain else Muted, maxLines = 2)
         Text(sub, fontSize = 12.sp, color = Muted, maxLines = 2)
     }

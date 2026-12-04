@@ -287,7 +287,7 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
 
 @Composable
 private fun PickLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
 
 @Composable
 private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -567,7 +567,7 @@ fun MealsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Saved in ${vault?.let { "Recipes/Week ${MealPlan.week(week)}.md" }}", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(vertical = 14.dp))
+        Text("Saved in ${vault?.let { "Recipes/Week ${MealPlan.week(week)}.md" }}", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 14.dp))
     }
     picking?.let { date ->
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)

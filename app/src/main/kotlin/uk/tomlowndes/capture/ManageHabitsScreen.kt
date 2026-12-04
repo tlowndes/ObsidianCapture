@@ -146,7 +146,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                     HabitIcon(h.emoji)
                     Column(Modifier.weight(1f)) {
                         Text(h.name, fontSize = 14.5.sp, maxLines = 1)
-                        Text(Habits.summary(h), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
+                        Text(Habits.summary(h), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
                     }
                     Text("›", color = Muted, fontSize = 16.sp)
                 }
@@ -171,7 +171,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                         HabitIcon(h.emoji, dim = true)
                         Column(Modifier.weight(1f)) {
                             Text(h.name, fontSize = 14.5.sp, color = Muted, maxLines = 1)
-                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                         Text("Resume", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { save(all.map { if (it.name == h.name) Habits.resume(it, today) else it }) })
@@ -368,7 +368,7 @@ private fun HabitSheet(
 
 @Composable
 private fun SheetLabel(text: String) {
-    Text(text.uppercase(), fontSize = 10.5.sp, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
+    Text(text.uppercase(), fontSize = 12.sp, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
         modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
 }
 

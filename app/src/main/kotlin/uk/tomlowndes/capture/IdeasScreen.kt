@@ -248,7 +248,7 @@ private fun ProjectRow(idea: IdeaSummary, onStatus: () -> Unit, onClick: () -> U
             }
             Text(
                 if (today) "Today" else modified.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)),
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (today) TextMain else Muted,
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (today) TextMain else Muted,
                 modifier = Modifier.padding(start = 8.dp, top = 3.dp)
             )
         }
@@ -263,7 +263,7 @@ private fun AreaDot(area: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun MonoLabel(text: String, color: Color = Muted) {
-    Text(text.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.2.sp, color = color, fontFamily = FontFamily.Monospace)
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, color = color, fontFamily = FontFamily.Monospace)
 }
 
 @Composable
@@ -427,7 +427,7 @@ private fun IdeaDetail(
             Text(
                 listOfNotNull(d?.area, d?.type, d?.entries?.firstOrNull()?.let { "last log " + entryLabel(it.heading).substringBefore(" · ").let { day -> if (day in setOf("Today", "Yesterday")) day.lowercase() else day } })
                     .joinToString(" · "),
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
                 modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 16.dp).clickable(enabled = d != null) { sheet = true }
             )
 
@@ -587,11 +587,11 @@ private fun GitHubLine(a: GitHubRepo.Activity, onRepo: () -> Unit) {
                     append("$k ")
                     pushStyle(androidx.compose.ui.text.SpanStyle(color = TextMain)); append(v); pop()
                 },
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted
             )
         }
         Box(Modifier.weight(1f))
-        Text("Repo ↗", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
+        Text("Repo ↗", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
     }
     HorizontalDivider(color = Outline, modifier = Modifier.padding(bottom = 8.dp))
 }
@@ -620,7 +620,7 @@ private fun RoundIconButton(icon: String, onClick: () -> Unit) {
 private fun EntryRow(e: IdeaEntry, images: Map<String, Uri>, onEdit: () -> Unit, onImage: (Uri) -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
         Column(Modifier.padding(vertical = 10.dp)) {
-            Text(entryLabel(e.heading), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(entryLabel(e.heading), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             if (e.text.isNotBlank()) Text(e.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp))
             if (e.images.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

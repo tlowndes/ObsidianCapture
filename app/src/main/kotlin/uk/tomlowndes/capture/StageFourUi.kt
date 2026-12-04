@@ -95,7 +95,7 @@ private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
 @Composable
 private fun KindPill(k: MailKind, text: String = k.label) = Text(
-    text, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = kindColour(k),
+    text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = kindColour(k),
     modifier = Modifier.border(1.dp, kindColour(k).copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
 )
 
@@ -114,7 +114,7 @@ private fun MailRow(m: Mail, count: Int = 1, important: Boolean = false, expande
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(InboxSort.name(m.from), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (count > 1) Text(" $count ", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                if (count > 1) Text(" $count ", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
                     modifier = Modifier.padding(start = 6.dp).border(1.dp, Outline, RoundedCornerShape(99.dp)).padding(horizontal = 3.dp))
             }
             val extra = if (m.kind == MailKind.BILL) MailDigest.billDraft(m).amount?.let { TaskViews.money(it) + " · " }.orEmpty() else ""
@@ -254,11 +254,11 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                 Box(Modifier.weight(1f).clip(shape).border(1.dp, if (hideOpen) Primary else Outline, shape).clickable { hideOpen = !hideOpen }.padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center) { Text("Not important", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
             }
-            Text("Long-press ★ to always pin $sender", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
+            Text("Long-press ★ to always pin $sender", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
             if (hideOpen) {
                 ListCard(Modifier.padding(top = 8.dp)) {
                     Column {
-                        Text("NOT IMPORTANT: HIDE…", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
+                        Text("NOT IMPORTANT: HIDE…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
                         Opt(if (n > 1) "Just these $n emails" else "Just this email", "Goes to Handled. New ones from $sender still show.") { mark("dismissed", "Hidden") }
                         Opt("Everything from $sender", "Hidden now and from now on. The box skips them too.") {
                             settings?.let { s -> putSettings(InboxSort.hide(s, m.from, false, today), "Hidden everything from $sender", undo = s) }
@@ -277,7 +277,7 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                         label = { Text("Amount £") }, placeholder = { Text("Add amount") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).border(1.dp, Outline, RoundedCornerShape(6.dp)).clickable { pickDue = true }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text("DUE", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("DUE", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         Text(draft.due?.format(dayFmt) ?: "Add date", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (draft.due == null) Muted else TextMain)
                     }
                 }
@@ -307,7 +307,7 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                             Row(Modifier.fillMaxWidth().clickable(onClick = flip).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                                 TickBox(done = on, onClick = flip)
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.first.uppercase(), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                                    Text(t.first.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                                     Text(t.second, fontSize = 14.sp)
                                     t.third?.let { Text(it, fontSize = 12.sp, color = Muted) }
                                 }
@@ -479,7 +479,7 @@ internal fun InboxSettings(vault: Uri?) {
             }
             d?.costMonth?.let {
                 HorizontalDivider(color = Outline)
-                Text("This month: Claude Fast on the box £${"%.2f".format(it)} · newsletters and promos always skipped", fontSize = 11.5.sp, color = Muted,
+                Text("This month: Claude Fast on the box £${"%.2f".format(it)} · newsletters and promos always skipped", fontSize = 12.sp, color = Muted,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             }
         }
@@ -545,7 +545,7 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
                 cats.forEach { (c, v) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(catColour(c)))
-                        Text(" ${c.label} ${TaskViews.money(v.setScale(0, java.math.RoundingMode.HALF_UP))}", fontSize = 11.sp, color = Muted)
+                        Text(" ${c.label} ${TaskViews.money(v.setScale(0, java.math.RoundingMode.HALF_UP))}", fontSize = 12.sp, color = Muted)
                     }
                 }
             }
@@ -555,12 +555,12 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
                 Row(Modifier.fillMaxWidth().clickable { onPick(r) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(r.shop, fontSize = 14.sp)
-                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label}", fontSize = 11.5.sp, color = Muted)
+                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label}", fontSize = 12.sp, color = Muted)
                     }
                     Text(TaskViews.money(r.amount), fontSize = 14.sp, fontFamily = FontFamily.Monospace)
                 }
             }
-            Text("Tap one to change the category", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            Text("Tap one to change the category", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

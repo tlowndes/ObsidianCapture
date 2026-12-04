@@ -163,7 +163,7 @@ internal fun PlaceSearchScreen(near: Pair<Double, Double>?, onPick: (PlaceHit) -
             GroupLabel("Or")
             Text("🗺️  Pick on map instead", color = Primary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onMap).padding(vertical = 12.dp))
         }
-        Text(PlaceSearch.ATTRIBUTION, fontSize = 10.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
+        Text(PlaceSearch.ATTRIBUTION, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
     }
 }
 
@@ -256,7 +256,7 @@ internal fun PlaceEditorScreen(
                 .clip(RoundedCornerShape(14.dp)).background(Surface2).border(1.dp, Outline, RoundedCornerShape(14.dp))
                 .clickable { scope.launch { locate()?.let { (la, lo) -> map.controller.animateTo(GeoPoint(la, lo)) } } }
                 .padding(top = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text("© OpenStreetMap contributors", fontSize = 10.sp, color = Muted, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+            Text("© OpenStreetMap contributors", fontSize = 12.sp, color = Muted, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         }
         Column(Modifier.fillMaxWidth().background(Surface2).padding(horizontal = 18.dp, vertical = 14.dp)) {
             OutlinedTextField(name, { name = it; if (!tagTouched) tag = PlaceSearch.tagFor(it) }, singleLine = true, colors = fieldColors(),
@@ -270,7 +270,7 @@ internal fun PlaceEditorScreen(
                     Text(listOfNotNull(if (clash) "replaces your saved $clean" else null, if (n > 0) "$n task${if (n == 1) "" else "s"} use this" else null, if (shop) "shopping list goes here" else null)
                         .joinToString(" · ").ifEmpty { "Add $clean to any task to do it here" }, fontSize = 12.sp, color = Muted)
                 }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            Text("HOW CLOSE COUNTS", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+            Text("HOW CLOSE COUNTS", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))) {
                 PlaceSearch.RADII.forEach { r ->
                     Text("$r m", fontSize = 13.sp, color = if (r == radius) Primary else Muted, fontWeight = if (r == radius) FontWeight.Bold else FontWeight.Normal,

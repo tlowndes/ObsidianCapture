@@ -186,7 +186,7 @@ private fun NightPass(t: Trip) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("TOMORROW", color = Violet, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(NightLine))
         if (t.title == null) {
@@ -202,7 +202,7 @@ private fun NightPass(t: Trip) {
 
 @Composable
 private fun Cell(label: String, value: String, modifier: Modifier) = Column(modifier) {
-    Text(label.uppercase(Locale.UK), color = Muted, fontSize = 10.sp, letterSpacing = 0.6.sp)
+    Text(label.uppercase(Locale.UK), color = Muted, fontSize = 12.sp, letterSpacing = 0.6.sp)
     Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
@@ -213,7 +213,7 @@ private fun NightRow(i: NightItem, done: Boolean, onTick: () -> Unit) =
         Box(Modifier.padding(end = 10.dp).clip(RoundedCornerShape(5.dp)).background(if (done) Green else Color.Transparent)
             .border(1.5.dp, if (done) Green else Muted, RoundedCornerShape(5.dp)).padding(8.dp))
         Text("${i.item.emoji}  ${i.item.name}", fontSize = 15.sp, color = if (done) Muted else TextMain, modifier = Modifier.weight(1f))
-        (i.item.reason ?: i.kit)?.let { Text(it, color = if (i.item.reason != null) Amber else Violet, fontSize = 11.sp) }
+        (i.item.reason ?: i.kit)?.let { Text(it, color = if (i.item.reason != null) Amber else Violet, fontSize = 12.sp) }
     }
 
 @Composable
@@ -224,7 +224,7 @@ private fun ReadyPass(t: Trip, items: List<NightItem>) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("READY FOR TOMORROW", color = NightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
         listOf(KitGroup.CHARGE to "CHARGING", KitGroup.BAG to "BAG", KitGroup.WEAR to "WEAR").forEach { (g, label) ->
@@ -237,8 +237,8 @@ private fun ReadyPass(t: Trip, items: List<NightItem>) {
         if (t.title != null) {
             Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
             Row(Modifier.fillMaxWidth()) {
-                Text("GATE: ${t.title}", color = NightInk, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(1f))
-                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
+                Text("GATE: ${t.title}", color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(1f))
+                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
             }
         }
     }
@@ -250,7 +250,7 @@ private fun WakeCard(wake: LocalDateTime, ready: Int, onChange: () -> Unit, onSe
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("WAKE UP", fontSize = 11.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+        Text("WAKE UP", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
         Text("Alarm ${wake.format(HM)} gives you ${if (ready % 60 == 0) "${ready / 60} hour${if (ready > 60) "s" else ""}" else "$ready min"}",
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

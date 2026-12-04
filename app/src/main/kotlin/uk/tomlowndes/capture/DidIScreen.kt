@@ -196,7 +196,7 @@ private fun Pass(today: LocalDate, status: List<DidStatus>, live: Map<String, Ha
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(if (cleared) "CLEARED TO LEAVE" else "DID I?", color = PassInk, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), color = PassInk, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), color = PassInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
         Rule()
         if (status.isEmpty()) Text("No checks yet. Add one below.", color = PassInk, fontSize = 13.sp)
@@ -215,12 +215,12 @@ private fun Pass(today: LocalDate, status: List<DidStatus>, live: Map<String, Ha
                 }
                 // The house's live answer under a linked check: "🏠 Locked", "🏠 1400 W · not done".
                 if (link != null) Text("🏠 " + (if (live == null) "asking the house…" else HomeDidI.words(st) + if (house == false) " · not done" else ""),
-                    color = if (house == false) Color(0xFFB3261E) else PassInk.copy(alpha = 0.6f), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    color = if (house == false) Color(0xFFB3261E) else PassInk.copy(alpha = 0.6f), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(start = 26.dp))
             }
         }
         Rule()
-        Text(DidI.progress(status).uppercase(Locale.UK), color = PassInk, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        Text(DidI.progress(status).uppercase(Locale.UK), color = PassInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
     }
 }
 
@@ -347,7 +347,7 @@ private fun LinkDialog(checks: List<DidCheck>, prefs: AppPrefs, onDismiss: () ->
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Surface2)
                                 .clickable { entity = e; HomeDidI.suggest(e).let { s -> op = s.op; value = s.value } }.padding(10.dp)) {
                                 Text(e.name ?: e.entity, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("${e.entity} · ${HomeDidI.words(e)}", color = Muted, fontSize = 11.sp, maxLines = 1)
+                                Text("${e.entity} · ${HomeDidI.words(e)}", color = Muted, fontSize = 12.sp, maxLines = 1)
                             }
                         }
                     }

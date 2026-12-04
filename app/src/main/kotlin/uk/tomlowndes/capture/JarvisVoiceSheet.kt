@@ -158,7 +158,7 @@ internal fun JarvisVoiceSheet(prefs: AppPrefs, onPick: (String, String) -> Unit,
                     if (v.sampleUrl != null) Box(
                         Modifier.size(30.dp).clip(CircleShape).background(PrimaryTint).clickable { sample(v) },
                         contentAlignment = Alignment.Center
-                    ) { Text(if (sampling == v.id) "…" else "▶", fontSize = 11.sp, color = Primary) }
+                    ) { Text(if (sampling == v.id) "…" else "▶", fontSize = 12.sp, color = Primary) }
                 }
             }
             failed?.let { Text(it, fontSize = 12.5.sp, color = Warn, modifier = Modifier.padding(top = 6.dp)) }

@@ -275,7 +275,7 @@ private fun ShopContent(ctx: Context, d: WidgetShop?) {
                         CheckBox(checked = false, onCheckedChange = actionRunCallback<ShopTickAction>(actionParametersOf(ItemKey to raw)),
                             colors = CheckboxDefaults.colors(checkedColor = cp(Primary), uncheckedColor = cp(Muted)))
                         Text(i.text, maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = 14.sp), modifier = GlanceModifier.defaultWeight())
-                        if (i.partner) Text("partner", style = TextStyle(color = cp(Muted), fontSize = 11.sp))
+                        if (i.partner) Text("partner", style = TextStyle(color = cp(Muted), fontSize = 12.sp))
                     }
                 }
             }

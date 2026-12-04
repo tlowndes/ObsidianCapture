@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.border
@@ -98,7 +99,7 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
     fun fail(e: Throwable) = onSnack(e.message ?: "Couldn't save that")
 
     val list = rows
-    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = 11.sp, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = 12.sp, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
     if (list == null) { Text("Loading…", color = Muted, fontSize = 13.sp); return }
 
     list.forEach { row -> androidx.compose.runtime.key(row.id) {
@@ -126,7 +127,7 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
             )
             if (!row.done) {
-                Text("✕", color = Muted, fontSize = 16.sp, modifier = Modifier.clip(CircleShape).clickable {
+                Text("✕", color = Muted, fontSize = 16.sp, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable {
                     scope.launch { runCatching { ops.remove(c) }.onSuccess { rows = rows?.filter { it.id != row.id } }.onFailure(::fail) }
                 }.padding(8.dp))
                 Text("≡", color = Muted, fontSize = 20.sp, modifier = Modifier.padding(start = 2.dp).pointerInput(row.id, list.size) {

@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -204,9 +205,9 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
                                     e.due?.takeIf { e.kind.isTask }?.let { dueLabel(it) },
                                     e.minutes?.let { TaskRules.minutesLabel(it) },
                                 ).joinToString(" · ")
-                                Text(sub, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                                Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
                             }
-                            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable { entries.removeAt(i) }.padding(4.dp))
+                            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clickable { entries.removeAt(i) }.padding(4.dp))
                         }
                     }
                 }

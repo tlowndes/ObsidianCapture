@@ -173,14 +173,14 @@ private fun PadFrame(
             .border(1.dp, edge, shape).clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 11.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = colour, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(label, color = colour, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
             Text("Open ›", color = colour, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
         }
         Text(headline, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(meta, color = Color(0xFFC6CCD9), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             chips.take(2).forEach { c ->
-                Text(c, color = colour, fontSize = 11.5.sp, maxLines = 1,
+                Text(c, color = colour, fontSize = 12.sp, maxLines = 1,
                     modifier = Modifier.border(1.dp, edge, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
             }
         }
@@ -216,7 +216,7 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
             .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("CALENDAR", color = Primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
+            Text("CALENDAR", color = Primary, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
             Text("Calendar ›", color = Primary, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
         }
         events.forEachIndexed { i, e ->
@@ -229,14 +229,14 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
             ) {
                 Column(Modifier.width(58.dp)) {
                     Text(a, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
-                    Text(b, fontSize = 10.5.sp, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    Text(b, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
                 }
                 Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(colour).clearAndSetSemantics { })
                 Column(Modifier.weight(1f)) {
                     Text(e.title.ifBlank { "(no title)" }, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    e.location?.let { Text("📍 $it", fontSize = 11.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    e.location?.let { Text("📍 $it", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
+                if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
             }
         }
     }
@@ -357,7 +357,7 @@ internal fun HangarKitTiles(chips: List<KitChip>, onOpen: (String?) -> Unit) {
                             Text(c?.emoji ?: "＋", fontSize = 20.sp, color = if (c == null) Primary else TextMain, modifier = Modifier.clearAndSetSemantics { })
                             Text(c?.name ?: "New kit", fontSize = 13.sp, color = if (c == null) Primary else TextMain, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                            Text(c?.note ?: " ", fontSize = 11.sp, color = Muted, maxLines = 1)
+                            Text(c?.note ?: " ", fontSize = 12.sp, color = Muted, maxLines = 1)
                         }
                         if (c?.note != null) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(Green))
                     }

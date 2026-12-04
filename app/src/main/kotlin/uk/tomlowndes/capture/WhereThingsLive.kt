@@ -298,7 +298,7 @@ fun BillsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
             BillRows(bm.byDay, paying, ::pay)
         }
         Text("Tick = paid, and a repeating bill writes its next line. Bills are kept in ⚡ Quick Task, as before.",
-            fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace, lineHeight = 15.sp, modifier = Modifier.padding(top = 14.dp, bottom = 28.dp))
+            fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace, lineHeight = 15.sp, modifier = Modifier.padding(top = 14.dp, bottom = 28.dp))
     }
     if (adding) AddBillSheet(Bills.suggestions(lists?.open.orEmpty(), lists?.done.orEmpty()), onAdd = { text, due ->
         adding = false
@@ -315,8 +315,8 @@ fun BillsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
 private fun BillCard(title: String, right: String, big: String, sub: String, line: String? = null) {
     Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp)) {
         Row {
-            Text(title.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.1.sp, color = Muted, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(right, fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+            Text(title.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Text(right, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
             Text(big, fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -330,8 +330,8 @@ private fun BillCard(title: String, right: String, big: String, sub: String, lin
 private fun BillRows(days: List<Pair<LocalDate, List<BillRow>>>, paying: Set<String>, onPay: (BillRow) -> Unit) {
     days.forEach { (d, rows) ->
         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp)) {
-            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 11.sp, color = Amber, fontFamily = FontFamily.Monospace)
+            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 12.sp, color = Amber, fontFamily = FontFamily.Monospace)
         }
         rows.forEach { r ->
             val paid = r.paid || r.bill.task.raw in paying
@@ -345,7 +345,7 @@ private fun BillRows(days: List<Pair<LocalDate, List<BillRow>>>, paying: Set<Str
                     Text(r.bill.name, fontSize = 15.sp, color = if (paid || r.projected) Muted else TextMain,
                         textDecoration = if (paid) TextDecoration.LineThrough else null)
                     Text(listOfNotNull(if (r.projected) "coming" else null, if (paid) "paid" else null,
-                        BillPage.repeatWords(r.bill.task.raw)).joinToString(" · "), fontSize = 11.5.sp, color = Muted)
+                        BillPage.repeatWords(r.bill.task.raw)).joinToString(" · "), fontSize = 12.sp, color = Muted)
                 }
                 Text(r.bill.amount?.let { TaskViews.money(it) } ?: "", fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = if (paid) Muted else TextMain)
             }

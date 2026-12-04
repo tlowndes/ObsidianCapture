@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -178,7 +179,7 @@ internal fun HelpsCard(p: MonthPatterns, onAll: () -> Unit, onClose: () -> Unit)
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("What helped in ${Patterns.monthName(p.month)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("✕", color = Muted, modifier = Modifier.clip(CircleShape).clickable(onClick = onClose).padding(6.dp))
+                Text("✕", color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClick = onClose).padding(6.dp))
             }
             p.patterns.take(3).forEach { pt -> PatternRow(pt) }
             Text("See all ${p.patterns.size} ›", color = Primary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).clickable(onClick = onAll))
@@ -207,7 +208,7 @@ internal fun HelpsSheet(p: MonthPatterns, onDone: () -> Unit) {
             if (p.summary.isNotEmpty()) Text(p.summary, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             if (p.helps.isNotEmpty()) { GroupLabel("Helps"); p.helps.forEach { PatternRow(it) } }
             if (p.drags.isNotEmpty()) { Box(Modifier.height(10.dp)); GroupLabel("Drags"); p.drags.forEach { PatternRow(it) } }
-            Text("Saved in ${Patterns.path(p.month)}", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))
+            Text("Saved in ${Patterns.path(p.month)}", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))
         }
     }
 }
@@ -263,7 +264,7 @@ fun LearnScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
                     .clickable { flipped = !flipped }.padding(20.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("FROM: ${VaultTasks.noteName(c.path).uppercase()}", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text("FROM: ${VaultTasks.noteName(c.path).uppercase()}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 Text(if (flipped) c.a else c.q, fontSize = 19.sp, fontWeight = if (flipped) FontWeight.Normal else FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
                 if (!flipped) Text("Tap to flip", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))
             }

@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -187,7 +188,7 @@ private fun CheckAndSave(result: SortResult, vault: Uri?, onBack: () -> Unit, on
                 ListCard(Modifier.padding(top = 6.dp)) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(note, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-                        Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable { r = r.copy(note = null) }.padding(start = 10.dp))
+                        Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clickable { r = r.copy(note = null) }.padding(start = 10.dp))
                     }
                 }
             }
@@ -305,12 +306,12 @@ private fun AddToCard(r: SortResult, target: NoteTarget, note: String, vault: Ur
             Text(if (target.path != null) target.title else if (target.title.isBlank()) "Pick a note" else "No note called “${target.title}”",
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (target.path != null) TextMain else Amber, modifier = Modifier.weight(1f))
             Text("Change", fontSize = 12.5.sp, color = Primary, modifier = Modifier.clickable { picking = true }.padding(start = 10.dp))
-            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onRemove).padding(start = 12.dp))
+            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onRemove).padding(start = 12.dp))
         }
-        target.path?.let { Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)) }
+        target.path?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)) }
         val hs = heads
         if (target.path != null && hs != null) {
-            Text("UNDER", fontSize = 10.5.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+            Text("UNDER", fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 hs.forEach { h ->
                     val name = h.trimStart('#').trim()
@@ -320,7 +321,7 @@ private fun AddToCard(r: SortResult, target: NoteTarget, note: String, vault: Ur
                 HeadChip("End of note", target.heading == null) { onChange(r.copy(addTo = target.copy(heading = null))) }
             }
         }
-        Text("PREVIEW", fontSize = 10.5.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+        Text("PREVIEW", fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Bg).padding(12.dp)) {
             target.heading?.let { Text("## $it", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
             NoteAppend.entry(note, LocalDate.now()).forEach { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Green) }
@@ -360,7 +361,7 @@ internal fun PickNoteDialog(all: List<NoteInfo>, onDismiss: () -> Unit, onPick: 
                     shown.forEach { n ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(n) }.padding(vertical = 8.dp)) {
                             Text(n.title, fontSize = 14.sp)
-                            Text(n.folder, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text(n.folder, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                     }
                 }
@@ -383,7 +384,7 @@ private fun NoteCard(title: String, markdown: String, onEdit: () -> Unit, onRemo
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onRemove).padding(start = 10.dp))
+            Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onRemove).padding(start = 10.dp))
         }
         (if (long && !all) lines.take(12) else lines).forEach { l ->
             val t = l.trimEnd()
@@ -398,12 +399,12 @@ private fun NoteCard(title: String, markdown: String, onEdit: () -> Unit, onRemo
         if (long) Text(if (all) "Show less" else "Show all", fontSize = 12.5.sp, color = Primary,
             modifier = Modifier.clickable { all = !all }.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("→ ${VaultWriter.INBOX}/$title.md", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary,
+            Text("→ ${VaultWriter.INBOX}/$title.md", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("Edit ✎", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                 modifier = Modifier.clickable(onClick = onEdit).padding(start = 10.dp))
         }
-        Text("Your own words are kept, folded at the bottom of the note.", fontSize = 11.5.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text("Your own words are kept, folded at the bottom of the note.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -447,7 +448,7 @@ private fun SortedRow(work: Boolean, text: String, tag: String?, trailing: Strin
             Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
                 modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp))
         }
-        Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onRemove).padding(start = 10.dp))
+        Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onRemove).padding(start = 10.dp))
     }
 }
 
@@ -667,7 +668,7 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                 entry.due?.takeIf { due == null }?.let { dueChip(it) },
                 entry.minutes?.takeIf { minutes == null }?.let { TaskRules.minutesLabel(it) },
             )
-            Text("→ " + bits.joinToString(" · "), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Green,
+            Text("→ " + bits.joinToString(" · "), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Green,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp))
         }
         val shownDue = due ?: entry?.due
@@ -695,7 +696,7 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Add to Proton Calendar", fontSize = 14.sp)
-                        Text("Sends you an invite. Tap Yes in Proton Mail.", fontSize = 11.5.sp, color = Muted)
+                        Text("Sends you an invite. Tap Yes in Proton Mail.", fontSize = 12.sp, color = Muted)
                     }
                     AppSwitch(evProton) { evProton = it; prefs.eventsToProton = it }
                 }
@@ -740,7 +741,7 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("▤ Print now", fontSize = 14.sp)
-                        Text("A ticket for this task comes out of the printer", fontSize = 11.5.sp, color = Muted)
+                        Text("A ticket for this task comes out of the printer", fontSize = 12.sp, color = Muted)
                     }
                     AppSwitch(printNow) { printNow = it; prefs.capturePrintNow = it }
                 }
@@ -830,7 +831,7 @@ private fun QuickAdd(vault: Uri?, prefs: AppPrefs, link: Boolean, snack: Snackba
         // Folded by default on the task page so the form fits without scrolling (capture-compact-v3).
         var open by remember { mutableStateOf(link) }
         Box(Modifier.height(14.dp))
-        Text("JUST ADDED · ${history.size} " + if (open) "▴" else "▾", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp,
+        Text("JUST ADDED · ${history.size} " + if (open) "▴" else "▾", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp,
             color = Muted, modifier = Modifier.clickable { open = !open }.padding(vertical = 4.dp))
         if (open) Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp))) {
             history.take(5).forEachIndexed { i, e ->
@@ -865,7 +866,7 @@ private fun KindChips(kind: LogKind, onPick: (LogKind) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(k.mark, fontSize = 17.sp, color = if (on) Primary else when (k) { LogKind.PRIORITY -> Amber; LogKind.EVENT -> Teal; else -> TextMain })
-                Text(k.label, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(k.label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
         }
     }

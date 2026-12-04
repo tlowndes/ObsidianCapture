@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -169,9 +170,9 @@ fun UpdateBanner() {
                     AppUpdate.Phase.READY -> "tap Install to finish"
                     else -> "you have ${AppUpdate.installed(ctx)}" + (rel.asset(".apk")?.let { " · ${Updater.size(it.size)}" } ?: "")
                 }
-                Text(sub, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
             }
-            if (phase == AppUpdate.Phase.AVAILABLE) Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.clip(CircleShape).clickable { later() }.padding(4.dp))
+            if (phase == AppUpdate.Phase.AVAILABLE) Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { later() }.padding(4.dp))
         }
         Column(Modifier.padding(start = 40.dp)) {
             when (phase) {
@@ -192,8 +193,8 @@ fun UpdateBanner() {
                         Box(Modifier.fillMaxWidth(f).height(6.dp).clip(CircleShape).background(Primary))
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                        Text("${(f * 100).toInt()}%", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${(f * 100).toInt()}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
                 else -> Row(Modifier.padding(top = 10.dp)) { Pill("Install", filled = true) { AppUpdate.install(ctx) } }

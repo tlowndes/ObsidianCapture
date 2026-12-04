@@ -162,7 +162,7 @@ private fun RecipeView(r: RecipeNote, onBack: () -> Unit, onCook: () -> Unit, on
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TickBox(ing.have, onClick = { onTick(ing.text, !ing.have) })
                     Text(ing.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    if (ing.have) Text("have", fontSize = 11.sp, color = Muted)
+                    if (ing.have) Text("have", fontSize = 12.sp, color = Muted)
                 }
             }
         }

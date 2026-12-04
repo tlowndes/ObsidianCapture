@@ -156,7 +156,7 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("☀️ Daily Brief", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                d?.let { Text("${it.writer} · ${it.made ?: ""}".trimEnd(' ', '·'), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                d?.let { Text("${it.writer} · ${it.made ?: ""}".trimEnd(' ', '·'), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                     modifier = Modifier.clip(CircleShape).background(PrimaryTint).padding(horizontal = 9.dp, vertical = 3.dp)) }
             }
             when (s) {
@@ -195,8 +195,8 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
 @Composable
 private fun BriefLabel(text: String, chapter: Int?, start: String?, now: Boolean) {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.4.sp, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
-        if (chapter != null) Text(if (now) "▶ playing" else "▶ ${start.orEmpty()}".trim(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        Text(text.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.4.sp, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
+        if (chapter != null) Text(if (now) "▶ playing" else "▶ ${start.orEmpty()}".trim(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
             modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable { BriefPlayer.playChapter(chapter) }.padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
@@ -355,7 +355,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).background(bg)) {
                 Box(Modifier.width(3.dp).fillMaxHeight().background(c))
                 Column(Modifier.weight(1f).padding(start = 12.dp, top = 11.dp, bottom = 11.dp)) {
-                    Text("${t.area} · 🔋 ${t.energy}".uppercase(), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = c)
+                    Text("${t.area} · 🔋 ${t.energy}".uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = c)
                     Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 2.dp),
                         color = if (done) Muted else TextMain, textDecoration = if (done) TextDecoration.LineThrough else null)
                     if (t.why.isNotBlank()) Text(t.why, fontSize = 12.5.sp, color = Muted, lineHeight = 17.sp)
@@ -383,7 +383,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(r.title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     val warm = r.tag == "follow up" || r.tag == "interview"
-                    Text(r.tag, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = if (warm) Amber else Primary,
+                    Text(r.tag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (warm) Amber else Primary,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (warm) AmberTint else PrimaryTint).padding(horizontal = 7.dp, vertical = 2.dp))
                 }
                 if (r.detail.isNotBlank()) Text(r.detail, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
@@ -397,7 +397,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
     if (d.news.isNotEmpty()) Hl("news") {
         Label("📰 The TL;DR", "news")
         d.news.groupBy { it.cat }.forEach { (cat, items) ->
-            Text(cat.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, fontWeight = FontWeight.Bold, color = newsColour(cat), modifier = Modifier.padding(top = 10.dp, bottom = 5.dp))
+            Text(cat.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, fontWeight = FontWeight.Bold, color = newsColour(cat), modifier = Modifier.padding(top = 10.dp, bottom = 5.dp))
             items.forEach { n ->
                 Text(buildAnnotatedString {
                     withStyle(SpanStyle(color = TextMain, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)) { append(n.title) }
@@ -432,7 +432,7 @@ private fun MiniPlayer(onOpen: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(BriefPlayer.chapterTitle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text("${mmss(BriefPlayer.elapsed)} / ${mmss(BriefPlayer.total)} · ${if (BriefPlayer.full) "Full" else "Short"} · ${BriefPlayer.speedLabel(BriefPlayer.speed)}",
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             Progress(Modifier.padding(top = 6.dp))
         }
         Text("⏭", fontSize = 16.sp, color = Muted, modifier = Modifier.clip(CircleShape).clickable { BriefPlayer.next() }.padding(6.dp))
@@ -500,7 +500,7 @@ internal fun PlayerSheet() {
             val done = BriefPlayer.full && BriefPlayer.index >= 0 && i < BriefPlayer.chapter
             if (i > 0) HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().clickable { BriefPlayer.playChapter(i) }.padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(22.dp))
+                Text("${i + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(22.dp))
                 Text((if (on) "▸ " else if (done) "✓ " else "") + c.title, fontSize = 14.sp, modifier = Modifier.weight(1f),
                     color = if (on) Primary else if (done) Muted else TextMain, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 Text(mmss((starts[i] / BriefPlayer.speed).toInt()), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)

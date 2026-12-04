@@ -109,7 +109,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
         }
         val done = tasks.count { it.raw in chosen }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text("$done of ${tasks.size} sorted", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
+            Text("$done of ${tasks.size} sorted", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Surface2)) {
             Box(Modifier.fillMaxWidth(done / tasks.size.toFloat()).height(5.dp).clip(CircleShape).background(Primary))
@@ -131,7 +131,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                                 MigrateChoice.DROP -> "dropped"
                                 null -> "since " + t.due!!.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
                             },
-                            fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
+                            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                     MigrateButton(">", c == MigrateChoice.CARRY, Primary, enabled = c == null) { choose(t, MigrateChoice.CARRY) }

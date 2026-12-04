@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -466,7 +467,7 @@ fun TasksScreen(
                 Text("Bills live in Hangar now.", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
                 Text("Open Bills ›", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true; onOpenBills() }.padding(horizontal = 6.dp, vertical = 4.dp))
-                Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
+                Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }
         // Triage (build-queue O1) now lives in the Overdue header.
@@ -488,7 +489,7 @@ fun TasksScreen(
             ) {
                 Text("Filter", fontSize = 13.sp, color = if (active != null) TextMain else Muted)
                 if (active != null) Text(
-                    active, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
+                    active, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
                     modifier = Modifier.widthIn(max = 90.dp).clip(CircleShape).background(PrimaryTint).padding(horizontal = 6.dp)
                 )
             }
@@ -527,12 +528,12 @@ fun TasksScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PriorityFlag(Priority.MEDIUM)
                             Text("High+")
-                            Text("$urgent", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("$urgent", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                     })
                 }
                 // Sort (priority-flags-v1), remembered like the filter.
-                Text("SORT", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                Text("SORT", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppChip(sort == TaskSort.DUE, { pickSort(TaskSort.DUE); filtering = false }, { Text("📅 Due date") })
                     AppChip(sort == TaskSort.PRIORITY, { pickSort(TaskSort.PRIORITY); filtering = false }, { Text("! Priority") })
@@ -795,13 +796,13 @@ fun TasksScreen(
                 Text(TaskViews.plainText(p), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     listOfNotNull(TaskViews.tags(p).firstOrNull(), "${steps.size} step${if (steps.size == 1) "" else "s"} left").joinToString(" · "),
-                    fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                 )
                 if (steps.isNotEmpty()) ListCard {
                     steps.forEachIndexed { i, c ->
                         if (i > 0) HorizontalDivider(color = Outline)
                         TaskRow(c, ticked = c in ticking || c in leaving, onTick = { tick(c) }, onOpen = { stepsOf = null; editing = c }) {
-                            Deck.minutes(c)?.let { m -> Text(TaskRules.minutesLabel(m), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                            Deck.minutes(c)?.let { m -> Text(TaskRules.minutesLabel(m), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                         }
                     }
                 }
@@ -830,7 +831,7 @@ private fun GroupHead(
         flag?.let { PriorityFlag(it) }
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = when { red -> Warn; muted -> Muted; else -> TextMain })
         Text(
-            count, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (red) Warn else Muted,
+            count, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (red) Warn else Muted,
             modifier = Modifier.clip(CircleShape).background(if (red) OverdueTint else Surface2).padding(horizontal = 8.dp, vertical = 1.dp)
         )
         HorizontalDivider(Modifier.weight(1f), color = Outline)

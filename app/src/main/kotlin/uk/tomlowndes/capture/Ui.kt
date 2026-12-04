@@ -22,6 +22,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +48,7 @@ internal val Outline = Color(0xFF2A3245)
 internal val Primary = Color(0xFF7AA2FF)
 internal val OnPrimary = Color(0xFF0D1630)
 internal val TextMain = Color(0xFFE8ECF5)
-internal val Muted = Color(0xFF8A93A8)
+internal val Muted = Color(0xFFA3ABBF)
 internal val Green = Color(0xFF5FD39A)
 internal val Amber = Color(0xFFF5C06A)
 internal val Warn = Color(0xFFFF8A80)
@@ -84,6 +87,13 @@ internal val WeatherSlotWet = Color(0xFF2F4F7A)
 
 @Composable
 fun CaptureTheme(content: @Composable () -> Unit) {
+    // Display text size (bigger-taps-text-v1): Settings › Display scales every sp by 1.0, 1.15 or 1.3.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    remember(ctx) { DisplayText.load(ctx) }
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * DisplayText.scale)
+    ) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Primary, onPrimary = OnPrimary,
@@ -96,6 +106,17 @@ fun CaptureTheme(content: @Composable () -> Unit) {
         ),
         content = content
     )
+    }
+}
+
+/** The text size choice, kept on the phone and read once when the theme starts. */
+internal object DisplayText {
+    val CHOICES = listOf("Normal" to 1f, "Large" to 1.15f, "Larger" to 1.3f)
+    var scale by androidx.compose.runtime.mutableFloatStateOf(1f)
+        private set
+    private fun p(ctx: android.content.Context) = ctx.applicationContext.getSharedPreferences("display", android.content.Context.MODE_PRIVATE)
+    fun load(ctx: android.content.Context) { scale = p(ctx).getFloat("text_scale", 1f) }
+    fun save(ctx: android.content.Context, v: Float) { p(ctx).edit().putFloat("text_scale", v).apply(); scale = v }
 }
 
 /** A core [ColourRole] as this theme's colour (the rules for which thing gets which tone live in core). */

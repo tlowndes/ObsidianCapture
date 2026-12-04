@@ -199,6 +199,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
     var status by remember { mutableStateOf<String?>(null) }
     var cleared by remember { mutableStateOf<ClearResult.Cleared?>(null) }
     var withSlip by remember { mutableStateOf(prefs.ticketsWithSlip) }
+    var withSteps by remember { mutableStateOf(prefs.ticketSteps) }
     var picked by remember { mutableStateOf(setOf<String>()) }
     var upDays by remember { mutableIntStateOf(7) }
     var rangeOpen by remember { mutableStateOf(false) }
@@ -388,6 +389,14 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
                 Text("Up to ${TicketRail.MORNING_MAX} tickets under the slip each morning", color = Muted, fontSize = 12.sp)
             }
             Switch(withSlip, { withSlip = it; prefs.ticketsWithSlip = it },
+                colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Print steps on the ticket", fontSize = 14.sp)
+                Text("Sub-tasks as tick boxes", color = Muted, fontSize = 12.sp)
+            }
+            Switch(withSteps, { withSteps = it; prefs.ticketSteps = it },
                 colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
         }
         status?.takeIf { it != TicketMarks.warning }?.let { Text(it, color = if (it.endsWith("marked in the vault.")) Green else Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }

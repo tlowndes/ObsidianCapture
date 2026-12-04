@@ -153,10 +153,10 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
                                 .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Text(p.name.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)
+                            Text(p.name.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)
                             Text(p.icon, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
                             Text("${p.temp}°", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("${p.rain}%", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
+                            Text("${p.rain}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -249,7 +249,7 @@ internal fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Uni
                     Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Surface2)) {
                         Box(Modifier.fillMaxWidth((v.toFloat() / h.goal.coerceAtLeast(1)).coerceIn(0f, 1f)).height(6.dp).background(if (over) Amber else Primary))
                     }
-                    Text(Habits.short(h, v), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
+                    Text(Habits.short(h, v), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
                     Text(
                         Habits.press(h), color = Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint)
@@ -265,7 +265,7 @@ internal fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Uni
                 ) {
                     TickBox(done = on, onClick = { onChange { it.toggle(h) } })
                     Text(h.label, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-                    if (streak > 0) Text("🔥 $streak", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    if (streak > 0) Text("🔥 $streak", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
         }

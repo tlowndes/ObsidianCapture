@@ -91,7 +91,7 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
             }
         }
         if (items.size > 1) Text(
-            "+${items.size - 1}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            "+${items.size - 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
@@ -117,14 +117,14 @@ internal fun NextStepHero(
             .background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
             .border(1.dp, NextBorder, RoundedCornerShape(22.dp)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
-        Text("NEXT STEP", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
+        Text("NEXT STEP", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
         if (t == null) {
             Text("✓ All clear", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
             DeckButton("Stuck? Pick one.", primary = true, modifier = Modifier.fillMaxWidth(), onClick = onStuck)
             return@Column
         }
         Text(TaskViews.plainText(t), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-        if (meta.isNotEmpty()) Text(meta, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             HeroButton("▶ Start ${mins}m", primary = true) { onStart(t, mins) }
@@ -164,7 +164,7 @@ private fun RowScope.Stat(value: String, label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Text(value, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(label, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 
@@ -172,7 +172,7 @@ private fun RowScope.Stat(value: String, label: String, onClick: () -> Unit) {
 @Composable
 internal fun SectionLabel(text: String, link: String? = null, onLink: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f))
+        Text(text.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f))
         if (link != null) Text(link, fontSize = 12.sp, color = Primary, modifier = if (onLink != null) Modifier.clickable(onClick = onLink) else Modifier)
     }
 }
@@ -195,7 +195,7 @@ internal fun QuietRow(
             text, fontSize = 14.sp, color = textColour, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = if (strike) TextDecoration.LineThrough else null
         )
-        if (right != null) Text(right, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = rightColour, maxLines = 1)
+        if (right != null) Text(right, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = rightColour, maxLines = 1)
         trailing?.invoke()
     }
 }
@@ -262,7 +262,7 @@ private val PastFaint = Color(0xFF5C6478)
 @Composable
 private fun NowBadge() {
     Text(
-        "now", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        "now", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.border(1.dp, Color(0xFF2F3D63), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
     )
 }
@@ -284,12 +284,12 @@ internal fun RowScope.Tile(icon: String, title: String, sub: String?, dot: Boole
                 }
                 Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (dot && sub != null) Text(sub, color = Muted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (dot && sub != null) Text(sub, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             } else {
                 Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
                 Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-                Text(sub ?: " ", color = Muted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+                Text(sub ?: " ", color = Muted, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center)
             }
         }
         if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp).clip(CircleShape).background(Green))

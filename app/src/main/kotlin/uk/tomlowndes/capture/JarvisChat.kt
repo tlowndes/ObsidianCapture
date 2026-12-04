@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -128,7 +129,7 @@ internal fun MineBubble(text: String, caption: String) {
             horizontalAlignment = Alignment.End
         ) {
             Text(text, fontSize = 14.5.sp, lineHeight = 21.sp, color = OnPrimary)
-            Text(caption, fontSize = 10.5.sp, color = OnPrimary.copy(alpha = 0.7f), modifier = Modifier.padding(top = 2.dp))
+            Text(caption, fontSize = 12.sp, color = OnPrimary.copy(alpha = 0.7f), modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -137,7 +138,7 @@ internal fun MineBubble(text: String, caption: String) {
 @Composable
 internal fun JarvisRouteLine(text: String) {
     Text(
-        text, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 17.sp,
+        text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 17.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2)
             .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp)
     )
@@ -171,7 +172,7 @@ internal fun JarvisAnswer(
     ) {
         val nano = m.via == NanoRoute.VIA
         Text(
-            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = 10.sp, letterSpacing = 1.sp,
+            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.sp,
             fontFamily = FontFamily.Monospace, color = if (m.via != null && !nano) Amber else Primary
         )
         Text(remember(m.text) { chatMarkdown(m.text) }, fontSize = 14.5.sp, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
@@ -183,7 +184,7 @@ internal fun JarvisAnswer(
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
         if (nano) {
-            Text("on phone · free", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            Text("on phone · free", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
             Text(
                 "Try the server", fontSize = 12.sp, color = if (idle) Primary else Muted,
                 modifier = Modifier.padding(top = 8.dp).clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
@@ -195,8 +196,8 @@ internal fun JarvisAnswer(
                 Box(
                     Modifier.size(28.dp).clip(CircleShape).background(PrimaryTint).clickable(onClick = onReadOut),
                     contentAlignment = Alignment.Center
-                ) { Text(if (reading) "■" else "▶", fontSize = 11.sp, color = Primary) }
-                Text(if (reading) "Reading out…" else "Read out · ${Jarvis.speedLabel(speed)}", fontSize = 11.5.sp, color = Muted)
+                ) { Text(if (reading) "■" else "▶", fontSize = 12.sp, color = Primary) }
+                Text(if (reading) "Reading out…" else "Read out · ${Jarvis.speedLabel(speed)}", fontSize = 12.sp, color = Muted)
             }
         }
         if (m.audio != null && audio != null) {
@@ -207,18 +208,18 @@ internal fun JarvisAnswer(
                 Box(
                     Modifier.size(28.dp).clip(CircleShape).background(PrimaryTint).clickable(onClick = onPlay),
                     contentAlignment = Alignment.Center
-                ) { Text(if (audio.here && audio.playing) "❚❚" else "▶", fontSize = 11.sp, color = Primary) }
+                ) { Text(if (audio.here && audio.playing) "❚❚" else "▶", fontSize = 12.sp, color = Primary) }
                 if (audio.here) {
                     Box(Modifier.width(90.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Surface2)) {
                         Box(Modifier.fillMaxWidth(audio.pos.coerceIn(0f, 1f)).height(4.dp).background(Primary))
                     }
-                    Text("${msClock((audio.durMs * audio.pos).toLong())} / ${msClock(audio.durMs)}", fontSize = 11.5.sp, color = Muted)
+                    Text("${msClock((audio.durMs * audio.pos).toLong())} / ${msClock(audio.durMs)}", fontSize = 12.sp, color = Muted)
                     Text(
-                        Jarvis.speedLabel(speed), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                        Jarvis.speedLabel(speed), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onSpeed)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                } else Text("Play · ${Jarvis.speedLabel(speed)}", fontSize = 11.5.sp, color = Muted)
+                } else Text("Play · ${Jarvis.speedLabel(speed)}", fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -231,9 +232,9 @@ internal fun JarvisStreaming(text: String, nano: Boolean, who: String) {
         Modifier.padding(end = 36.dp).clip(AnswerShape).background(Surface1)
             .border(1.dp, Outline, AnswerShape).padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
-        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = 10.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Primary)
+        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Primary)
         Text(remember(text) { chatMarkdown("$text ▍") }, fontSize = 14.5.sp, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
-        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -292,10 +293,10 @@ internal fun JarvisDone(d: Jarvis.Done, onOpen: () -> Unit, onClose: () -> Unit)
         }
         Column(Modifier.weight(1f)) {
             Text(d.title, fontSize = 13.sp)
-            if (d.detail.isNotBlank()) Text(d.detail, fontSize = 11.5.sp, color = Muted, maxLines = 1)
+            if (d.detail.isNotBlank()) Text(d.detail, fontSize = 12.sp, color = Muted, maxLines = 1)
         }
         Text("Open", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Green, modifier = Modifier.clickable(onClick = onOpen))
-        Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.clickable(onClick = onClose).padding(start = 4.dp))
+        Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onClose).padding(start = 4.dp))
     }
 }
 
