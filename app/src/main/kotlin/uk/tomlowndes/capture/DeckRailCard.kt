@@ -40,7 +40,7 @@ internal data class DeckRail(val tickets: List<TaskItem>, val toPrint: List<Task
         fun load(ctx: Context, vault: Uri, today: LocalDate = LocalDate.now()): DeckRail {
             val l = VaultWriter(ctx, vault).listTaskLists()
             val open = Places.forBills(l.open, runCatching { PhonePlaces.load(ctx, vault, AppPrefs(ctx)) }.getOrNull())
-            return DeckRail(TicketRail.deckOrder(open), TicketRail.morningRun(open, today))
+            return DeckRail(TicketRail.deckOrder(open), TicketRail.morningRun(PhoneSkips.without(ctx, open), today))
         }
     }
 }

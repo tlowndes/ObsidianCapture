@@ -370,6 +370,26 @@ fun TasksScreen(
         }
     }
 
+    /** Mark printed (rail-skip-printed-v1): onto the rail with a ticket id, nothing printed. */
+    fun markTickets(items: List<TaskItem>) {
+        val uri = vault ?: return
+        if (items.isEmpty()) return
+        scope.launch {
+            val r = runCatching { TicketPrint.mark(ctx, uri, items) }
+            reload()
+            snack.showSnackbar(r.fold({ TicketMarks.warning ?: if (it == 1) "Marked printed. It's on the rail" else "$it marked printed. They're on the rail" }, { "Couldn't mark it: ${it.message}" }))
+        }
+    }
+
+    /** Skip (rail-skip-printed-v1): out of today's morning run and the Print bar, with Undo. */
+    fun skipTicket(t: TaskItem) {
+        PhoneSkips.skip(ctx, listOf(t))
+        scope.launch {
+            if (snack.showSnackbar("Skipped “${Tags.strip(t.text)}” for today", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed)
+                PhoneSkips.unskip(ctx, listOf(t))
+        }
+    }
+
     /** What a swipe does, as set in Settings › Swipes. */
     fun swiped(t: TaskItem, c: SwipeChoice) {
         when (c) {
@@ -446,7 +466,7 @@ fun TasksScreen(
                 Text("$doneToday of $planned done today", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
             // Print N not on the rail: today's and late tasks that have no ticket yet.
-            val unprinted = TicketRail.morningRun(Places.forBills(tasks.toList(), places), today)
+            val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, Places.forBills(tasks.toList(), places)), today)
             if (unprinted.isNotEmpty()) Row(
                 Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
                     .border(1.dp, Paper.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable { printTickets(unprinted) }
@@ -680,6 +700,7 @@ fun TasksScreen(
                 BulkAction.FLAG -> flagging = picked
                 BulkAction.TAG -> tagging = picked
                 BulkAction.PRINT -> { selected.clear(); printTickets(picked) }
+                BulkAction.MARK -> { selected.clear(); markTickets(picked) }
                 BulkAction.DONE -> bulkDone(picked)
                 BulkAction.REMOVE -> removingAll = picked
             }
@@ -770,6 +791,8 @@ fun TasksScreen(
                     snack.showSnackbar(r.fold({ TicketMarks.warning ?: "Ticket printed. It's on the rail" }, { "Couldn't print: ${it.message}" }))
                 }
             }),
+            onMarkPrinted = { editing = null; markTickets(listOf(t)) },
+            onSkip = { editing = null; skipTicket(t) },
         )
     }
     breaking?.let { t -> BreakdownSheet(t, vault, prefs, snack, onDone = { breaking = null; reload() }) }

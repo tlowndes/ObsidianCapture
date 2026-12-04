@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +78,33 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
 /** A ticket scanned with the phone's own camera, waiting for Ticket Rail to open and clear it. */
 object TicketInbox {
     var pending by mutableStateOf<String?>(null)
+}
+
+/**
+ * Skip on Ticket Rail (rail-skip-printed-v1): this phone's tasks skipped today. [keys] is state, so the rail, the
+ * Today Print bar and the Deck all drop a task as soon as it's skipped.
+ */
+object PhoneSkips {
+    private var day by mutableStateOf<LocalDate?>(null)
+    private var saved by mutableStateOf<Set<String>>(emptySet())
+
+    fun keys(ctx: Context, today: LocalDate = LocalDate.now()): Set<String> {
+        if (day != today) { saved = RailSkips.parse(AppPrefs(ctx).railSkips, today); day = today }
+        return saved
+    }
+
+    /** [open] without today's skips. */
+    fun without(ctx: Context, open: List<TaskItem>): List<TaskItem> = RailSkips.without(open, keys(ctx))
+
+    fun skip(ctx: Context, tasks: List<TaskItem>) = save(ctx, keys(ctx) + tasks.map { RailSkips.key(it) })
+    fun unskip(ctx: Context, tasks: List<TaskItem>) = save(ctx, keys(ctx) - tasks.map { RailSkips.key(it) }.toSet())
+
+    private fun save(ctx: Context, k: Set<String>) {
+        val today = LocalDate.now()
+        AppPrefs(ctx).railSkips = RailSkips.format(k, today)
+        saved = k
+        day = today
+    }
 }
 
 /** Printing tickets: picks ids, prints, then writes the ids to the tasks' lines so the QR finds them. */
@@ -127,6 +155,30 @@ object TicketPrint {
     }
 
     /**
+     * Mark printed (rail-skip-printed-v1): puts each of [tasks] on the rail with a ticket id, as if printed, but sends
+     * nothing to the printer. For a ticket written by hand or printed somewhere else. Returns how many were marked.
+     */
+    suspend fun mark(ctx: Context, vault: Uri, tasks: List<TaskItem>): Int {
+        val writer = VaultWriter(ctx, vault)
+        val ids = withContext(Dispatchers.IO) {
+            val lists = writer.listTaskLists()
+            val taken = TicketRail.taken(lists.open, lists.done).toMutableSet()
+            tasks.distinctBy { it.raw }.filter { TicketRail.railId(it.raw) == null }.map { t ->
+                t to (writer.printedId(t, lists.open) ?: TicketRail.nextId(TicketRail.prefix(t.text), taken).also { taken += it })
+            }
+        }
+        if (ids.isEmpty()) return 0
+        val unsaved = withContext(Dispatchers.IO) {
+            val at = java.time.LocalDateTime.now()
+            writer.recordPrinted(ids.map { (t, id) -> PrintLog.of(t, id, at, marked = true) })
+            ids.filter { (t, id) -> runCatching { writer.giveTicketId(t, id) }.isFailure }.map { it.first }
+        }
+        TicketMarks.printed(unsaved)
+        PhoneSkips.unskip(ctx, ids.map { it.first })
+        return ids.size
+    }
+
+    /**
      * New ticket for later (ticket-rail-future-v1): adds the job to Quick Task with its 📅 and tag, then prints it
      * when [print]. Returns how many tickets printed (0 for Save only).
      */
@@ -146,7 +198,7 @@ object TicketPrint {
     suspend fun morning(ctx: Context, vault: Uri, today: LocalDate = LocalDate.now()): List<TaskItem> =
         withContext(Dispatchers.IO) {
             val places = runCatching { PhonePlaces.load(ctx, vault, AppPrefs(ctx)) }.getOrNull()
-            TicketRail.morningRun(Places.forBills(VaultWriter(ctx, vault).listTasks(), places), today)
+            TicketRail.morningRun(PhoneSkips.without(ctx, Places.forBills(VaultWriter(ctx, vault).listTasks(), places)), today)
         }
 }
 
@@ -204,6 +256,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
     var upDays by remember { mutableIntStateOf(7) }
     var rangeOpen by remember { mutableStateOf(false) }
     var newOpen by remember { mutableStateOf(false) }
+    var showSkipped by remember { mutableStateOf(false) }
     val today = LocalDate.now()
 
     LaunchedEffect(vault, reload) {
@@ -256,6 +309,29 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         }
     }
 
+    /** Mark printed (rail-skip-printed-v1): onto the rail with no print. */
+    fun mark(tasks: List<TaskItem>) {
+        val uri = vault ?: return
+        if (busy || tasks.isEmpty()) return
+        busy = true
+        scope.launch {
+            val r = runCatching { TicketPrint.mark(ctx, uri, tasks) }
+            busy = false
+            reload++
+            r.onSuccess { n -> snack.showSnackbar(TicketMarks.warning ?: if (n == 1) "Marked printed. It's on the rail" else "$n marked printed. They're on the rail") }
+                .onFailure { snack.showSnackbar("Couldn't mark it: ${it.message}") }
+        }
+    }
+
+    /** Skip (rail-skip-printed-v1): out of today's run, with Undo. */
+    fun skip(t: TaskItem) {
+        PhoneSkips.skip(ctx, listOf(t))
+        scope.launch {
+            if (snack.showSnackbar("Skipped “${Tags.strip(t.text)}” for today", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed)
+                PhoneSkips.unskip(ctx, listOf(t))
+        }
+    }
+
     fun addJob(text: String, tag: String?, day: LocalDate, print: Boolean) {
         val uri = vault ?: return
         if (busy) return
@@ -288,11 +364,16 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         val open = Places.forBills(l.open, places)
         val rail = TicketRail.onRail(open)
         // When each ticket printed, from this phone's own list (printed-marks-v1).
-        fun stampOf(id: String): String? = PrintLog.at(TicketMarks.log, id)?.let { PrintLog.stamp(it, today) }
+        fun stampOf(id: String): String? = PrintLog.at(TicketMarks.log, id)?.let {
+            if (PrintLog.isMarked(TicketMarks.log, id)) PrintLog.markedStamp(it, today) else PrintLog.stamp(it, today)
+        }
+        fun noPrint(id: String): Boolean = PrintLog.isMarked(TicketMarks.log, id)
         val later = rail.filter { TicketRail.isLater(it, today) }
         val railNow = rail - later.toSet()
         val clearedToday = TicketRail.clearedOn(l.done, today)
-        val run = TicketRail.morningRun(open, today)
+        val skips = PhoneSkips.keys(ctx, today)
+        val run = TicketRail.morningRun(RailSkips.without(open, skips), today)
+        val skipped = TicketRail.morningRun(RailSkips.skipped(open, skips), today)
         val up = TicketRail.comingUp(open, today, upDays)
         // Paper each print will take (ticket-adaptive-v1): tickets are as long as their job now.
         fun paper(ts: List<TaskItem>): String {
@@ -310,7 +391,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             railNow.forEach { t ->
                 val id = TicketRail.railId(t.raw)!!
                 RailRow(TicketRail.code(id), Tags.strip(t.text), (TicketRail.slot(t.due, today).let { (a, b) -> listOf(a, b) } + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
-                    onReprint = { print(listOf(t)) }, onClear = { clear(id) })
+                    noPrint = noPrint(id), onReprint = { print(listOf(t)) }, onClear = { clear(id) })
             }
             if (later.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -321,7 +402,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
                     val id = TicketRail.railId(t.raw)!!
                     val (slot, note) = TicketRail.slot(t.due, today)
                     RailRow(TicketRail.code(id), Tags.strip(t.text), (listOf(slot, note) + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
-                        dayTag = TicketRail.dayTag(t.due!!, today), onReprint = { print(listOf(t)) }, onClear = { clear(id) })
+                        dayTag = TicketRail.dayTag(t.due!!, today), noPrint = noPrint(id), onReprint = { print(listOf(t)) }, onClear = { clear(id) })
                 }
             }
         }
@@ -330,9 +411,28 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (run.isEmpty()) Text("Nothing due today that isn't already on the rail.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
             run.forEach { t ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(Tags.strip(t.text), fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 2)
-                    Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                // Skip and ✓ Printed on every row (rail-skip-printed-v1).
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(Tags.strip(t.text), fontSize = 14.sp, maxLines = 2)
+                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    }
+                    RunPill("Skip", Muted, Outline, enabled = !busy) { skip(t) }
+                    RunPill("✓ Printed", Paper, Color(0xFF5C5238), enabled = !busy) { mark(listOf(t)) }
+                }
+            }
+            if (skipped.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))
+                    .clickable { showSkipped = !showSkipped }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("⤼", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
+                    Text("${skipped.size} skipped today", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(if (showSkipped) "Hide" else "Show", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (showSkipped) skipped.forEach { t ->
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(Tags.strip(t.text), color = Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        RunPill("Unskip", Primary, Outline) { PhoneSkips.unskip(ctx, listOf(t)) }
+                    }
                 }
             }
             if (run.isNotEmpty()) Text(
@@ -420,8 +520,17 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
     }
 }
 
+/** A small pill button on a Morning run row (rail-skip-printed-v1), with a full-size tap area. */
 @Composable
-private fun RailRow(code: String, text: String, slot: String, dayTag: String? = null, onReprint: () -> Unit, onClear: () -> Unit) {
+private fun RunPill(label: String, colour: Color, edge: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = colour, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 3.dp).border(1.dp, edge, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
+    }
+}
+
+@Composable
+private fun RailRow(code: String, text: String, slot: String, dayTag: String? = null, noPrint: Boolean = false, onReprint: () -> Unit, onClear: () -> Unit) {
     // A ticket printed ahead of its day (dayTag set) sits on darker paper with a dashed edge and its day as a black tag.
     val later = dayTag != null
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (later) Color(0xFFEFE6D0) else Color(0xFFFBFAF6))
@@ -438,9 +547,14 @@ private fun RailRow(code: String, text: String, slot: String, dayTag: String? = 
                 if (dayTag != null) Text(dayTag, color = Paper, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp,
                     modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(PaperInk).padding(horizontal = 6.dp, vertical = 1.dp))
             }
-            Text(slot, color = Color(0xFF4A5368), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(slot, color = Color(0xFF4A5368), fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false))
+                // Marked printed, not printed (rail-skip-printed-v1).
+                if (noPrint) Text("NO PRINT", color = Color(0xFF6B5F45), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                    modifier = Modifier.padding(start = 6.dp).border(1.dp, Color(0xFF6B5F45), CircleShape).padding(horizontal = 6.dp, vertical = 1.dp))
+            }
         }
-        Text("Reprint", color = Color(0xFF4A5368), fontSize = 12.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onReprint).padding(8.dp))
+        Text(if (noPrint) "Print" else "Reprint", color = Color(0xFF4A5368), fontSize = 12.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onReprint).padding(8.dp))
         Text("Clear", color = PaperInk, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable(onClick = onClear).padding(8.dp))
     }
 }
