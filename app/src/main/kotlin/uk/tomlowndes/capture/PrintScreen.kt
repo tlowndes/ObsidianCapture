@@ -322,8 +322,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         scope.launch {
             // Ticket Rail (ticket-rail-v1): today's Daily Slip brings the morning's task tickets with it.
             val app = AppPrefs(ctx)
-            val withTickets = mode == SlipMode.DAILY && day == today && vault != null && app.ticketsWithSlip &&
-                Hangar.parse(app.hangarTools)?.contains(HangarTool.TICKET_RAIL) == true
+            val withTickets = mode == SlipMode.DAILY && day == today && vault != null && app.ticketsWithSlip
             var tickets = 0
             val r = runCatching {
                 if (mode == SlipMode.TICKETS) {

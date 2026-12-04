@@ -60,8 +60,8 @@ enum class Element(
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
     REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
     WAITING("waiting", "Waiting Mode", "⧗", "Tools", HangarTool.WAITING),
-    TICKET_RAIL("rail", "Ticket Rail", "▤", "Tools", HangarTool.TICKET_RAIL),
-    SENSORY("sensory", "Sensory Dial", "◐", "Tools", HangarTool.SENSORY);
+    SENSORY("sensory", "Sensory Dial", "◐", "Tools", HangarTool.SENSORY),
+    INVENTORY("inventory", "Inventory", "▦", "Tools", HangarTool.INVENTORY);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */
     val hangarOk get() = tool != null
@@ -191,11 +191,40 @@ object Places {
         return out.copy(hangar = listOf(HangarTool.BILLS) + (out.hangar - HangarTool.BILLS))
     }
 
+    /** The five tools Hangar keeps after the cut (declutter-v1), in this order. */
+    val KEPT = listOf(HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.PLAN, HangarTool.DID_I, HangarTool.ERRANDS)
+
+    /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's in the app. */
+    val CUT = listOf(
+        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.INVENTORY, HangarTool.POCKET_PASS, HangarTool.NIGHT_PAD,
+        HangarTool.LAST_SEEN, HangarTool.RETURN_RADAR, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.WAITING,
+        HangarTool.SENSORY, HangarTool.HABITS,
+    )
+
+    /**
+     * Tools that leave Hangar but keep their place in the main app, because that is where they now live: Home chores
+     * (Tasks › Chores), Projects and Jobs (Vault). They are not set Off.
+     */
+    val MOVED_OUT = listOf(HangarTool.HOME, HangarTool.PROJECTS, HangarTool.JOBS)
+
+    /**
+     * The one-off Hangar cut (declutter-v1): Hangar is down to [KEPT]; the [CUT] tools are Off and the [MOVED_OUT] ones
+     * only leave Hangar. Nothing is deleted, and each can be put back in Settings › What's in the app. More stops
+     * repeating Hangar. Ticket Rail has left Hangar for its Deck card and the Rail view in Tasks.
+     */
+    fun decluttered(s: PlaceState): PlaceState {
+        var out = s
+        CUT.forEach { t -> Element.forTool(t)?.let { e -> out = out.with(e, Lives.OFF) } }
+        val gone = CUT + MOVED_OUT + KEPT + HangarTool.TICKET_RAIL
+        return out.copy(hangar = KEPT, tiles = out.tiles.filter { it !in gone })
+    }
+
     // ---- capture-config.json ----
 
     private const val TILES = "deckTiles"
     private const val VIEWS_OFF = "viewsOff"
     private const val MOVED = "placesMoved"
+    private const val CUT_DONE = "hangarCut"
     private const val HANGAR_AT = "hangarAt"
 
     private fun parse(json: String?): JSONObject =
@@ -210,6 +239,9 @@ object Places {
 
     fun moved(json: String?): Boolean = parse(json).optBoolean(MOVED, false)
 
+    /** True once the Hangar cut (see [decluttered]) has been made for this vault. */
+    fun cut(json: String?): Boolean = parse(json).optBoolean(CUT_DONE, false)
+
     /** When the Hangar list was last changed (epoch millis) by whichever device saved it; 0 when never stamped. */
     fun hangarAt(json: String?): Long = parse(json).optLong(HANGAR_AT, 0L)
 
@@ -222,13 +254,14 @@ object Places {
     )
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
         o.put(TILES, Hangar.format(s.tiles))
         o.put(VIEWS_OFF, JSONArray(s.viewsOff.sorted()))
         if (moved) o.put(MOVED, true)
+        if (cut) o.put(CUT_DONE, true)
         return o.toString(2)
     }
 
@@ -242,13 +275,13 @@ object Places {
     fun forBills(tasks: List<TaskItem>, s: PlaceState?): List<TaskItem> =
         if (s == null || s.on(Element.BILLS)) tasks else tasks.filterNot { Deck.isBill(it) }
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis()) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut))
     }
 
     /**

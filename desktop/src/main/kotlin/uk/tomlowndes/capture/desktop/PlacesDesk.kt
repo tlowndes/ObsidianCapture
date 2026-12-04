@@ -58,6 +58,13 @@ internal object DeskPlaces {
         Places.save(v, Places.migrated(Places.state(json)))
     }
 
+    /** The Hangar cut (declutter-v1), if the phone hasn't made it yet. Waits for the one-off move first. */
+    fun cutOnce(v: Vault) {
+        val json = v.read(uk.tomlowndes.capture.DeckConfig.PATH)
+        if (Places.cut(json) || !Places.moved(json)) return
+        Places.save(v, Places.decluttered(Places.state(json)), cut = true)
+    }
+
     /** True when bills belong in Tasks and on the Deck (Bills set to Both). */
     fun billsInTasks(v: Vault): Boolean = Places.load(v).main(Element.BILLS)
 }

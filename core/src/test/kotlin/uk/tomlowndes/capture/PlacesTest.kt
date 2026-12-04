@@ -15,13 +15,13 @@ class PlacesTest {
     private val start = PlaceState(
         layout = DeckLayout(defaultCardOrder(), setOf(HomeCard.SPEND, HomeCard.MOOD)),
         hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.INBOX),
-        tiles = listOf(HangarTool.TICKET_RAIL),
+        tiles = listOf(HangarTool.SENSORY),
     )
 
     @Test fun `places come from the cards, Hangar and More tiles`() {
         assertEquals(Lives.BOTH, start.place(Element.CHORES)) // card on and Home in Hangar
         assertEquals(Lives.HANGAR, start.place(Element.DID_I)) // in Hangar, not a More tile
-        assertEquals(Lives.BOTH, start.place(Element.TICKET_RAIL)) // a More tile, not in Hangar until the move
+        assertEquals(Lives.BOTH, start.place(Element.SENSORY)) // a More tile, not in Hangar until the move
         assertEquals(Lives.OFF, start.place(Element.REFILL))
         assertEquals(Lives.MAIN, start.place(Element.NEXT_STEP))
         assertEquals(Lives.OFF, start.place(Element.MOOD))
@@ -128,5 +128,37 @@ class PlacesTest {
         assertEquals("On", Element.WEATHER.pill(Lives.MAIN))
         assertEquals("Always on", Element.NEXT_STEP.pill(Lives.MAIN))
         assertEquals("Off", Element.BILLS.pill(Lives.OFF))
+    }
+
+    @Test fun `the Hangar cut leaves five tools and sets the cut ones Off`() {
+        val before = PlaceState(
+            layout = DeckLayout(defaultCardOrder(), emptySet()),
+            hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.BRIEF, HangarTool.NIGHT_PAD, HangarTool.REFILL, HangarTool.JOBS, HangarTool.ERRANDS),
+            tiles = listOf(HangarTool.TICKET_RAIL, HangarTool.LAUNCH_PAD, HangarTool.LAST_SEEN, HangarTool.LEARN),
+        )
+        val s = Places.decluttered(before)
+        assertEquals(Places.KEPT, s.hangar)
+        assertEquals(Lives.OFF, s.place(Element.BRIEF))
+        assertEquals(Lives.OFF, s.place(Element.NIGHT_PAD))
+        assertEquals(Lives.OFF, s.place(Element.REFILL))
+        assertEquals(Lives.OFF, s.place(Element.INVENTORY))
+        assertTrue(HomeCard.BRIEF in s.layout.hidden)
+        // More stops repeating Hangar; a tool that isn't in Hangar or cut stays a tile.
+        assertEquals(listOf(HangarTool.LEARN), s.tiles)
+    }
+
+    @Test fun `Home, Projects and Jobs leave Hangar but keep their place in the app`() {
+        val s = Places.decluttered(PlaceState(layout = DeckLayout(defaultCardOrder(), emptySet()), hangar = listOf(HangarTool.HOME, HangarTool.PROJECTS, HangarTool.JOBS)))
+        assertFalse(HangarTool.HOME in s.hangar || HangarTool.PROJECTS in s.hangar || HangarTool.JOBS in s.hangar)
+        assertTrue(s.main(Element.CHORES))
+        assertTrue(s.on(Element.JOBS))
+        assertTrue(s.on(Element.PROJECTS))
+    }
+
+    @Test fun `the cut flag is saved and kept`() {
+        val json = Places.withState(null, PlaceState(), 1L, cut = true)
+        assertTrue(Places.cut(json))
+        assertTrue(Places.cut(Places.withState(json, PlaceState(), 2L)))
+        assertFalse(Places.cut(Places.withState(null, PlaceState(), 1L)))
     }
 }
