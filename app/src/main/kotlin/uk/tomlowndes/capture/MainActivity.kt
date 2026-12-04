@@ -478,10 +478,13 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             // One bar (bottom-dock-v1 A): Deck, Capture, Tasks, Vault and Hangar, with a badge for what needs you.
+            androidx.compose.foundation.layout.Column {
+            if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { hangarOpen = false; settings = false; search = false; sub = Sub.FOCUS })
             if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.JOBS || sub == Sub.RECIPES) Tab.VAULT else if (settings || search || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
                 hangarOpen = hangarOpen, needs = dockDots.size, onHangar = { hangarOpen = true }, onPeek = { peek = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
                 tab = it; settings = false; cards = false; search = false; sub = null
+            }
             }
         }
     ) { pad ->
@@ -518,7 +521,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.MEALS -> MealsScreen(vault, snack) { sub = null }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { sub = null }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.PLAN -> PlanScreen(vault, prefs, snack, onOpenBrief = { sub = Sub.BRIEF }) { sub = null }
+                sub == Sub.PLAN -> PlanScreen(vault, prefs, snack, onOpenBrief = { sub = Sub.BRIEF }, onOpenWeekly = { sub = Sub.WEEKLY }) { sub = null }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { sub = null }
                 sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.INVENTORY -> InventoryView(vault, snack, onBack = { sub = Sub.HANGAR })
@@ -526,7 +529,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = { sub = Sub.PLAN }) { sub = null }
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { sub = null }) { i -> startFocus(i.name, null, null, i.minutes) }
                 cards -> CardsScreen(vault, snack) { cards = false }
-                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { settings = false; sub = Sub.PLACES }, onOpenHabits = { settings = false; sub = Sub.HABITS }, onOpenWeekly = { settings = false; sub = Sub.WEEKLY }, onOpenPrint = { settings = false; sub = Sub.PRINT })
+                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { settings = false; sub = Sub.PLACES }, onOpenHabits = { settings = false; sub = Sub.HABITS }, onOpenPrint = { settings = false; sub = Sub.PRINT })
                 search -> SearchScreen(vault, snack) { search = false }
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onAddTile = { addTiles = true }, onOpenTool = { openTool(it) }, onOpenTab = { tab = it }, onOpenSub = { sub = it },

@@ -85,7 +85,7 @@ internal fun PathField(label: String, value: String, onChange: (String) -> Unit)
 }
 
 @Composable
-fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenHabits: () -> Unit, onOpenWeekly: () -> Unit, onOpenPrint: () -> Unit = {}) {
+fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenHabits: () -> Unit, onOpenPrint: () -> Unit = {}) {
     val ctx = LocalContext.current
     var notesOpen by remember { mutableStateOf(false) }
     var cardsOn by remember { mutableStateOf<DeckLayout?>(null) }
@@ -229,7 +229,6 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
             { QuietRow("⌂", "What's in the app", "›", onClick = onOpenPlaces) },
             { QuietRow("✅", "Habits", "›", onClick = onOpenHabits) },
-            { QuietRow("🗓", "Weekly review", "›", onClick = onOpenWeekly) },
         ))
         // Optional systems only while their cards are on (care-welcome-v1).
         cardsOn?.let { l ->

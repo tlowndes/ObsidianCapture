@@ -56,7 +56,7 @@ import java.util.Locale
  * slipped before, goes to Tomorrow, gets a date, or is dropped; then the check-in, then Night Pad if it's in Hangar.
  */
 @Composable
-fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBrief: () -> Unit = {}, onBack: () -> Unit) {
+fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBrief: () -> Unit = {}, onOpenWeekly: () -> Unit = {}, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val now = remember { LocalDateTime.now() }
@@ -126,9 +126,11 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
     }
 
     fun finish() { prefs.shutDownOn = today.toString(); markDone { DeckConfig.markShutDown(it, today) } }
-    val steps = listOfNotNull(1, if (journalDone) null else 2, if (nightPad) 3 else null)
+    // Sunday adds a "This week" step (one-home-v1): the weekly review, between the check-in and Night Pad.
+    val sunday = today.dayOfWeek == java.time.DayOfWeek.SUNDAY
+    val steps = listOfNotNull(1, if (journalDone) null else 2, if (sunday) 3 else null, if (nightPad) 4 else null)
     fun next() { steps.firstOrNull { it > step }?.let { step = it } ?: finish() }
-    fun nextLabel() = when (steps.firstOrNull { it > step }) { 2 -> "Next · check in"; 3 -> "Next · tomorrow"; else -> "Done for today" }
+    fun nextLabel() = when (steps.firstOrNull { it > step }) { 2 -> "Next · check in"; 3 -> "Next · this week"; 4 -> "Next · tomorrow"; else -> "Done for today" }
 
     if (evening && step > 1) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -139,6 +141,15 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
                     JournalSheet(vault, on, snack) { journalDone = true; next() }
                 }
                 Text("Skip check-in", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable { next() }.padding(vertical = 14.dp))
+            } else if (step == 3) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Text("It's Sunday. A quick look back at the week: what got done, what slipped, and what to carry on.", fontSize = 14.sp, color = Muted,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+                    Text("🗓 Open the weekly review ›", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Primary).clickable(onClick = onOpenWeekly).padding(vertical = 13.dp))
+                }
+                Text(nextLabel(), color = Primary, fontSize = 14.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable { next() }.padding(vertical = 14.dp))
             } else {
                 Box(Modifier.weight(1f)) { NightPadScreen(vault, prefs, snack) { finish() } }
