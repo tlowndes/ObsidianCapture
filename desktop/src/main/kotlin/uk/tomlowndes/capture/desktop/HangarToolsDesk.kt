@@ -35,9 +35,6 @@ import uk.tomlowndes.capture.DidStatus
 import uk.tomlowndes.capture.HangarTool
 import uk.tomlowndes.capture.Med
 import uk.tomlowndes.capture.Refill
-import uk.tomlowndes.capture.Return
-import uk.tomlowndes.capture.ReturnStep
-import uk.tomlowndes.capture.Returns
 import uk.tomlowndes.capture.Vault
 import uk.tomlowndes.capture.money
 import java.time.LocalDate
@@ -46,15 +43,14 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /*
- * Hangar tools on Windows, batch 1 (hangar-windows-v1 stage 2): Did I?, Refill, Cool-off and Return
- * Radar. Same notes as the phone, so either device sees the other's changes.
+ * Hangar tools on Windows, batch 1 (hangar-windows-v1 stage 2): Did I?, Refill and Cool-off. Same notes as the phone, so either device sees the other's changes.
  */
 
 /** The Hangar tools that have a Windows page so far. */
 internal val DESK_TOOLS = setOf(
-    HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.RETURN_RADAR,
-    HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.LAST_SEEN, HangarTool.TICKET_RAIL, HangarTool.SENSORY,
-    HangarTool.WAITING, HangarTool.BRIEF, HangarTool.BILLS, HangarTool.INVENTORY,
+    HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF,
+    HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.TICKET_RAIL, HangarTool.SENSORY,
+    HangarTool.BRIEF, HangarTool.BILLS,
 )
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -76,15 +72,11 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.DID_I -> DidIDesk(state, v)
                 HangarTool.REFILL -> RefillDesk(state, v)
                 HangarTool.COOL_OFF -> CoolOffDesk(state, v)
-                HangarTool.RETURN_RADAR -> ReturnsDesk(state, v)
                 HangarTool.LAUNCH_PAD -> LaunchPadDesk(state, v)
                 HangarTool.NIGHT_PAD -> NightPadDesk(state, v)
-                HangarTool.LAST_SEEN -> LastSeenDesk(state, v)
                 HangarTool.TICKET_RAIL -> TicketRailDesk(state, v)
                 HangarTool.SENSORY -> SensoryDesk(state, v)
-                HangarTool.WAITING -> WaitingDesk(state, v)
                 HangarTool.BILLS -> BillsDesk(state, v)
-                HangarTool.INVENTORY -> InventoryDesk(state, v)
                 else -> Sub("${t.title} is on your phone for now.")
             }
         }
@@ -232,36 +224,3 @@ private fun CoolOffDesk(state: AppState, v: Vault) {
         }
     }
 }
-
-// ---- Return Radar ----
-
-@Composable
-private fun ReturnsDesk(state: AppState, v: Vault) {
-    val today = LocalDate.now()
-    val all = loaded(state, "Couldn't read Return Radar") { Returns.load(v) } ?: return
-    val list = Returns.ordered(all, today)
-    if (list.isEmpty()) Sub("Nothing to send back.")
-    list.forEach { r: Return ->
-        val next = ReturnStep.values().getOrNull(r.step.ordinal + 1)
-        val late = Returns.open(r) && Returns.daysLeft(r, today) <= 2
-        ToolRow("${r.item} · ${r.shop}", "${r.step.label} · ${Returns.countdown(r, today)}", if (late) Amber else TextMain) {
-            next?.let { s -> TextAction(s.label) { write(state, "Couldn't save") { Returns.update(v, r, r.copy(step = s)) } } }
-            TextAction("Remove", Muted) { write(state, "Couldn't remove") { Returns.remove(v, r) } }
-        }
-    }
-    var item by remember { mutableStateOf("") }
-    var shop by remember { mutableStateOf("") }
-    var days by remember { mutableStateOf(Returns.WINDOWS.first()) }
-    GroupLabel("Add a return")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Field(item, { item = it }, Modifier.weight(1f), placeholder = "Item")
-        Field(shop, { shop = it }, Modifier.weight(1f), placeholder = "Shop")
-        Returns.WINDOWS.forEach { d -> Chip("${d}d", selected = d == days, small = true) { days = d } }
-        PrimaryButton("Add", enabled = item.isNotBlank()) {
-            val r = Return(item.trim(), shop.trim().ifBlank { "Shop" }, Returns.byFor(today, days))
-            item = ""; shop = ""
-            write(state, "Couldn't add the return") { Returns.add(v, r) }
-        }
-    }
-}
-

@@ -347,81 +347,28 @@ object Refill {
     fun remove(v: Vault, m: Med) = rewriteNote(v, NOTE, load(v).filter { it != m }.map(::format))
 }
 
-// ---- Waiting Mode ----
-
-/**
- * Waiting Mode (hangar-phase3): stuck in a queue, three things instead of scrolling: a task of 5 minutes or less
- * (`⏱ 5m` or `#quick`), an unread article under 5 minutes, or a minute of slow breathing.
- */
-object WaitingMode {
-    const val QUICK_MINUTES = 5
-    const val READ_MINUTES = 5
-    const val BREATHE_IN = 4
-    const val BREATHE_OUT = 6
-    const val BREATHE_SECONDS = 60
-    private const val WORDS_A_MINUTE = 220
-    private val QUICK = Regex("""(^|\s)#quick(\s|$)""")
-
-    fun quickTasks(tasks: List<TaskItem>): List<TaskItem> =
-        tasks.filter { t -> QUICK.containsMatchIn(t.raw) || (TaskRules.minutes(t.raw)?.let { it in 1..QUICK_MINUTES } == true) }
-
-    fun readMinutes(words: Int) = maxOf(1, (words + WORDS_A_MINUTE / 2) / WORDS_A_MINUTE)
-
-    fun shortReads(articles: List<SavedArticle>): List<SavedArticle> =
-        articles.filter { !it.read && !it.ref.archived && it.words > 0 && readMinutes(it.words) <= READ_MINUTES }
-
-    /** The [turn]th pick from [xs], wrapping round, so Shuffle walks through them all. */
-    fun <T> pick(xs: List<T>, turn: Int): T? = if (xs.isEmpty()) null else xs[Math.floorMod(turn, xs.size)]
-
-    /** "6 min" for how long you've been waiting. */
-    fun waitedWords(from: LocalDateTime, now: LocalDateTime) = "${maxOf(0, ChronoUnit.MINUTES.between(from, now))} min"
-}
-
 // ---- Errand Run ----
 
-/** One thing to do at a stop: a task to tick, a shopping item, or a parcel to send back. */
-data class RunItem(val text: String, val task: TaskItem? = null, val ret: Return? = null)
+/** One thing to do at a stop: a task to tick, or a shopping item. */
+data class RunItem(val text: String, val task: TaskItem? = null)
 
 /** One stop on an Errand Run: a place from the Places note (or none yet), with what to do there. */
 data class RunStop(val tag: String, val title: String, val place: Place?, val items: List<RunItem>, val metres: Double? = null)
 
 /**
- * Errand Run (hangar-phase3): every place with an errand waiting, as one run, nearest first. Packed Return Radar parcels
- * add a Post Office stop. The route itself is handed to the maps app.
+ * Errand Run (hangar-phase3): every place with an errand waiting, as one run, nearest first. The route itself is
+ * handed to the maps app.
  */
 object ErrandRun {
-    val POST_TAGS = listOf("@postoffice", "@post", "@po", "@postbox")
-    const val POST_TAG = "@postoffice"
-
-    private fun postPlace(places: List<Place>) =
-        places.firstOrNull { it.tag in POST_TAGS } ?: places.firstOrNull { it.label.contains("post office", ignoreCase = true) }
-
-    /** Returns waiting at the post office: packed (or still to do) but not dropped off yet. */
-    fun parcels(returns: List<Return>) = returns.filter(Returns::open).sortedBy { it.by }
-
-    fun returnWords(r: Return, today: LocalDate): String {
-        val d = Returns.daysLeft(r, today)
-        val due = when { d < 0 -> "overdue"; d == 0L -> "due today"; d == 1L -> "due tomorrow"; else -> "due in $d days" }
-        return "↩ Return ${r.item.replaceFirstChar { it.lowercase(Locale.UK) }}" + (if (r.shop.isNotBlank()) " (${r.shop})" else "") + " · $due"
-    }
-
     /**
-     * The run: one stop per errand place plus the post office, in nearest-next order from [here] (or the Errands order
+     * The run: one stop per errand place in nearest-next order from [here] (or the Errands order
      * when there's no fix). Stops without a place on the map go last.
      */
-    fun stops(errands: List<Errand>, returns: List<Return>, places: List<Place>, here: Pair<Double, Double>?, today: LocalDate): List<RunStop> {
-        val post = postPlace(places)
-        val postTag = post?.tag ?: POST_TAG
+    fun stops(errands: List<Errand>, here: Pair<Double, Double>?, today: LocalDate): List<RunStop> {
         val out = errands.map { e ->
             val items = e.items.mapIndexed { i, text -> RunItem(text, e.tasks.getOrNull(i)) }
             RunStop(e.tag, e.place?.label ?: e.tag.removePrefix("@").replaceFirstChar { it.uppercase(Locale.UK) }, e.place, items)
         }.toMutableList()
-        val parcels = parcels(returns).map { RunItem(returnWords(it, today), ret = it) }
-        if (parcels.isNotEmpty()) {
-            val i = out.indexOfFirst { it.tag == postTag || it.tag in POST_TAGS }
-            if (i >= 0) out[i] = out[i].copy(items = parcels + out[i].items)
-            else out += RunStop(postTag, post?.label ?: "Post Office", post, parcels)
-        }
         val placed = out.filter { it.place != null }.toMutableList()
         val loose = out.filter { it.place == null }
         if (here == null) return placed + loose

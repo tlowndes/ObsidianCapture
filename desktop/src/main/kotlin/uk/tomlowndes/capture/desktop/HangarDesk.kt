@@ -54,7 +54,6 @@ import uk.tomlowndes.capture.DidStatus
 import uk.tomlowndes.capture.Hangar
 import uk.tomlowndes.capture.HangarTool
 import uk.tomlowndes.capture.Refill
-import uk.tomlowndes.capture.Returns
 import uk.tomlowndes.capture.TicketRail
 import uk.tomlowndes.capture.Vault
 import java.time.LocalDate
@@ -69,11 +68,10 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP, HangarTool.INBOX -> Primary
     HangarTool.NIGHT_PAD -> Color(0xFFB9A2FF)
-    HangarTool.LAST_SEEN, HangarTool.HOME -> Color(0xFFFF9E7A)
-    HangarTool.RETURN_RADAR -> Color(0xFFFF8AC0)
+    HangarTool.HOME -> Color(0xFFFF9E7A)
     HangarTool.COOL_OFF -> Color(0xFF7AD3FF)
     HangarTool.REFILL, HangarTool.PROJECTS -> Color(0xFFC6E06A)
-    HangarTool.WAITING, HangarTool.MEALS -> Color(0xFFE0C49A)
+    HangarTool.MEALS -> Color(0xFFE0C49A)
     HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
     HangarTool.TICKET_RAIL -> Color(0xFFE9D9B4)
     HangarTool.SENSORY -> Color(0xFFE8963A)
@@ -83,7 +81,6 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.LEARN -> Color(0xFFB9A2FF)
     HangarTool.JOBS -> Color(0xFF5FC8D3)
     HangarTool.PLAN -> Primary
-    HangarTool.INVENTORY -> Color(0xFF5FC8D3)
 }
 
 /** What the Hangar page and sidebar show on Windows: the shared order, what needs you, and each tile's line. */
@@ -149,11 +146,6 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
     }
     look(HangarTool.PROJECTS) {
         lines[HangarTool.PROJECTS] = state.ideaStore()?.list()?.firstOrNull { it.status.lowercase() == "active" }?.title ?: "No active project"
-    }
-    look(HangarTool.RETURN_RADAR) {
-        val open = Returns.load(v).filter(Returns::open)
-        lines[HangarTool.RETURN_RADAR] = if (open.isEmpty()) "Nothing to send" else "${open.size} open"
-        if (open.any { Returns.daysLeft(it, today) <= 2 }) needs += HangarTool.RETURN_RADAR
     }
     look(HangarTool.COOL_OFF) {
         val cs = CoolOff.load(v)

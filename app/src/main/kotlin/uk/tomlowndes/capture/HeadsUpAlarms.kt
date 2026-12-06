@@ -62,8 +62,8 @@ object HeadsAlarms {
         val prefs = AppPrefs(app)
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         repeat(MAX) { i -> pending(app, i, null)?.let { am.cancel(it) } }
-        // Return Radar, Cool-off and Refill buzzes don't need Heads Up in Hangar.
-        val returns = (returnBuzzes(app, prefs) + coolBuzzes(app, prefs) + refillBuzzes(app, prefs)).sortedBy { it.at }
+        // Cool-off and Refill buzzes don't need Heads Up in Hangar.
+        val returns = (coolBuzzes(app, prefs) + refillBuzzes(app, prefs)).sortedBy { it.at }
         if (!prefs.headsOn) {
             prefs.headsNext = 0
             schedule(app, am, returns.take(MAX))
@@ -83,17 +83,6 @@ object HeadsAlarms {
             val at = a.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val pi = pending(app, i, a) ?: return@forEachIndexed
             if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
-    }
-
-    /** Return Radar's buzzes (hangar-phase2): 09:00 three days before a return-by date, and 09:00 on the day. */
-    private fun returnBuzzes(ctx: Context, prefs: AppPrefs, now: LocalDateTime = LocalDateTime.now()): List<HeadsAlert> {
-        if (Hangar.parse(prefs.hangarTools)?.contains(HangarTool.RETURN_RADAR) != true) return emptyList()
-        val uri = prefs.vault ?: return emptyList()
-        val rs = runCatching { Returns.load(appVault(ctx, uri)) }.getOrNull() ?: return emptyList()
-        return Returns.buzzes(rs, now).map { (at, r) ->
-            val due = r.by.atTime(9, 0)
-            HeadsAlert(at, if (at.isBefore(due)) 10 else 5, HeadsTarget(HeadsTarget.Kind.RETURN, r.item, due))
         }
     }
 
@@ -155,7 +144,7 @@ object HeadsAlarms {
                 enableVibration(true); vibrationPattern = pattern; setSound(null, null)
             })
         }
-        val tab = when (kind) { HeadsTarget.Kind.LEAVE -> "LAUNCH_PAD"; HeadsTarget.Kind.FOCUS -> "HEADS_SWITCH"; HeadsTarget.Kind.EVENT -> "DECK"; HeadsTarget.Kind.NIGHT -> "NIGHT_PAD"; HeadsTarget.Kind.RETURN -> "RETURN_RADAR"
+        val tab = when (kind) { HeadsTarget.Kind.LEAVE -> "LAUNCH_PAD"; HeadsTarget.Kind.FOCUS -> "HEADS_SWITCH"; HeadsTarget.Kind.EVENT -> "DECK"; HeadsTarget.Kind.NIGHT -> "NIGHT_PAD";
             HeadsTarget.Kind.COOL, HeadsTarget.Kind.PRICE -> "COOL_OFF"; HeadsTarget.Kind.REFILL -> "REFILL"; HeadsTarget.Kind.HOME -> "DID_I" }
         val open = Intent(ctx, MainActivity::class.java).putExtra("tab", tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

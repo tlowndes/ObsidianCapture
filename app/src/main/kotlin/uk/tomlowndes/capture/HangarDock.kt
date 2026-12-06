@@ -42,9 +42,6 @@ internal const val DOCK_SLOTS = 5
 internal fun HangarTool.dockLabel(): String = when (this) {
     HangarTool.LAUNCH_PAD -> "Launch"
     HangarTool.NIGHT_PAD -> "Night"
-    HangarTool.LAST_SEEN -> "Seen"
-    HangarTool.RETURN_RADAR -> "Returns"
-    HangarTool.WAITING -> "Waiting"
     HangarTool.ERRAND_RUN -> "Errands"
     HangarTool.TICKET_RAIL -> "Rail"
     HangarTool.SENSORY -> "Sensory"
@@ -54,8 +51,7 @@ internal fun HangarTool.dockLabel(): String = when (this) {
 }
 
 /**
- * Which Hangar tools have something waiting (hangar-dock-v1, v2): a Did I? check not done today, a return due
- * within 2 days, a Cool-off wait that's up, a med to reorder, email that needs you, or chores due. Off the main thread.
+ * Which Hangar tools have something waiting (hangar-dock-v1, v2): a Did I? check not done today, a Cool-off wait that's up, a med to reorder, email that needs you, or chores due. Off the main thread.
  */
 internal fun dockNeeds(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<HangarTool>): Set<HangarTool> {
     val v = appVault(ctx, uri)
@@ -63,7 +59,6 @@ internal fun dockNeeds(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<Hang
     val out = mutableSetOf<HangarTool>()
     fun check(t: HangarTool, test: () -> Boolean) { if (t in tools && runCatching(test).getOrDefault(false)) out += t }
     check(HangarTool.DID_I) { DidI.nextOpen(DidI.today(v)) != null }
-    check(HangarTool.RETURN_RADAR) { Returns.load(v).any { Returns.open(it) && Returns.daysLeft(it, today) <= 2 } }
     check(HangarTool.COOL_OFF) { CoolOff.due(CoolOff.load(v), LocalDateTime.now()).isNotEmpty() }
     check(HangarTool.REFILL) {
         val meds = Refill.load(v)

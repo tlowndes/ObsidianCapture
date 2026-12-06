@@ -124,36 +124,21 @@ class DayToDayTest {
         assertEquals(8, Refill.left(m, Refill.stamps(v, listOf(m), today)))
     }
 
-    @Test fun `waiting mode picks short tasks and reads`() {
-        val tasks = listOf(TaskItem("- [ ] Reply to Sam ⏱ 5m", "Reply to Sam", null), TaskItem("- [ ] Tidy #quick", "Tidy", null),
-            TaskItem("- [ ] Write report ⏱ 60m", "Write report", null))
-        assertEquals(listOf("Reply to Sam", "Tidy"), WaitingMode.quickTasks(tasks).map { it.text })
-        val reads = listOf(SavedArticle(ReadRef("a.md", false), "Short", null, "", false, 0, 800),
-            SavedArticle(ReadRef("b.md", false), "Long", null, "", false, 0, 5000),
-            SavedArticle(ReadRef("c.md", false), "Done", null, "", true, 0, 500))
-        assertEquals(listOf("Short"), WaitingMode.shortReads(reads).map { it.title })
-        assertEquals("Tidy", WaitingMode.pick(WaitingMode.quickTasks(tasks), 3)?.text)
-        assertNull(WaitingMode.pick(emptyList<String>(), 0))
-    }
-
-    @Test fun `errand run orders stops nearest first and adds the post office`() {
+    @Test fun `errand run orders stops nearest first`() {
         val tesco = Place("@tesco", "Tesco", 51.500, -0.100, 200)
         val bq = Place("@b&q", "B&Q", 51.530, -0.100, 200)
-        val po = Place("@postoffice", "Post Office", 51.510, -0.100, 200)
         val t1 = TaskItem("- [ ] Wall plugs @b&q", "Wall plugs @b&q", null)
         val errands = listOf(Errand(bq, "@b&q", listOf("Wall plugs"), listOf(t1)), Errand(tesco, "@tesco", listOf("Milk"), emptyList()),
             Errand(null, "@chemist", listOf("Plasters"), emptyList()))
-        val ret = Return("Boots", "ASOS", today.plusDays(1), ReturnStep.PACKED)
-        val stops = ErrandRun.stops(errands, listOf(ret, Return("Coat", "Zara", today, ReturnStep.DROPPED)), listOf(tesco, bq, po), 51.4995 to -0.100, today)
-        assertEquals(listOf("Tesco", "Post Office", "B&Q", "Chemist"), stops.map { it.title })
-        assertEquals("↩ Return boots (ASOS) · due tomorrow", stops[1].items.single().text)
-        assertEquals(t1, stops[2].items.single().task)
+        val stops = ErrandRun.stops(errands, 51.4995 to -0.100, today)
+        assertEquals(listOf("Tesco", "B&Q", "Chemist"), stops.map { it.title })
+        assertEquals(t1, stops[1].items.single().task)
         assertEquals("Here", ErrandRun.distance(stops[0].metres!!))
         assertEquals("2.1 mi", ErrandRun.distance(3400.0))
         val url = ErrandRun.mapsUrl(stops)!!
         assertTrue(url.contains("destination=51.53000,-0.10000"))
-        assertTrue(url.contains("waypoints=51.50000,-0.10000%7C51.51000,-0.10000"))
-        assertEquals("4 stops" to "Tesco, Post Office, B&Q", ErrandRun.summary(stops))
-        assertEquals(listOf("B&Q", "Tesco", "Chemist"), ErrandRun.stops(errands, emptyList(), listOf(tesco, bq), null, today).map { it.title })
+        assertTrue(url.contains("waypoints=51.50000,-0.10000"))
+        assertEquals("3 stops" to "Tesco, B&Q, Chemist", ErrandRun.summary(stops))
+        assertEquals(listOf("B&Q", "Tesco", "Chemist"), ErrandRun.stops(errands, null, today).map { it.title })
     }
 }

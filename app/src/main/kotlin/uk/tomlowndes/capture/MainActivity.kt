@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, LAST_SEEN, RETURN_RADAR, COOL_OFF, REFILL, WAITING, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES, INVENTORY }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -100,8 +100,6 @@ class MainActivity : ComponentActivity() {
             // An image goes to Snap anything (snap-anything-v1).
         } else if (intent?.action == Intent.ACTION_SEND && sharedCool(intent)) {
             // A shop page shared to "Cool-off" goes to Cool-off's add sheet (hangar-phase3).
-        } else if (intent?.action == Intent.ACTION_SEND && sharedOrder(intent)) {
-            // An order or delivery email goes to Return Radar's add sheet (hangar-phase2).
         } else if (intent?.action == Intent.ACTION_SEND && sharedJob(intent)) {
             // A job ad goes to the Job co-pilot (job-copilot-v1).
         } else if (intent?.action == Intent.ACTION_SEND) {
@@ -131,7 +129,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_SEND && sharedImage(intent)) return
         if (intent.action == Intent.ACTION_SEND && sharedCool(intent)) return
-        if (intent.action == Intent.ACTION_SEND && sharedOrder(intent)) return
         if (intent.action == Intent.ACTION_SEND && sharedJob(intent)) return
         if (intent.action == Intent.ACTION_SEND) toCapture(intent) else readOpenRequest(intent)
     }
@@ -141,15 +138,6 @@ class MainActivity : ComponentActivity() {
         if (i.component?.className?.endsWith(".CoolOffShare") != true) return false
         CoolInbox.pending = CoolOff.fromShare(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty(), i.getStringExtra(Intent.EXTRA_SUBJECT), java.time.LocalDateTime.now())
         openRequest = Tab.DECK to "cool"
-        return true
-    }
-
-    /** A shared order or delivery email opens Return Radar with it filled in, when Return Radar is in Hangar. */
-    private fun sharedOrder(i: Intent): Boolean {
-        val text = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-        if (Hangar.parse(prefs.hangarTools)?.contains(HangarTool.RETURN_RADAR) != true || !ReturnMail.looksLikeOrder(text)) return false
-        ReturnInbox.pending = ReturnMail.guess(text, i.getStringExtra(Intent.EXTRA_SUBJECT))
-        openRequest = Tab.DECK to "returns"
         return true
     }
 
@@ -200,12 +188,9 @@ class MainActivity : ComponentActivity() {
         if (i?.getStringExtra("tab") == "LAUNCH_PAD") { openRequest = Tab.DECK to "launch"; return }
         if (i?.getStringExtra("tab") == "HEADS_UP") { openRequest = Tab.DECK to "heads"; return }
         if (i?.getStringExtra("tab") == "NIGHT_PAD") { openRequest = Tab.DECK to "night"; return }
-        if (i?.getStringExtra("tab") == "LAST_SEEN") { openRequest = Tab.DECK to "seen"; return }
-        if (i?.getStringExtra("tab") == "RETURN_RADAR") { openRequest = Tab.DECK to "returns"; return }
-        // Day to day (hangar-phase3): Cool-off and Refill buzzes, the Waiting Mode tile and pinned shortcuts.
+        // Day to day (hangar-phase3): Cool-off and Refill buzzes, and pinned shortcuts.
         if (i?.getStringExtra("tab") == "COOL_OFF") { openRequest = Tab.DECK to "cool"; return }
         if (i?.getStringExtra("tab") == "REFILL") { openRequest = Tab.DECK to "refill"; return }
-        if (i?.getStringExtra("tab") == "WAITING") { openRequest = Tab.DECK to "waiting"; return }
         if (i?.getStringExtra("tab") == "ERRAND_RUN") { openRequest = Tab.DECK to "run"; return }
         if (i?.getStringExtra("tab") == "SENSORY") { openRequest = Tab.DECK to "sensory"; return }
         if (i?.getStringExtra("tab") == "HEADS_SWITCH") { openRequest = Tab.DECK to "heads_switch"; return }
@@ -217,7 +202,7 @@ class MainActivity : ComponentActivity() {
                 "rail" -> openRequest = Tab.DECK to "rail"
                 "launch" -> openRequest = Tab.DECK to "launch"
                 "night" -> openRequest = Tab.DECK to "night"
-                "seen", "returns", "cool", "refill", "waiting", "run", "sensory" -> openRequest = Tab.DECK to i.data?.host
+                "cool", "refill", "run", "sensory" -> openRequest = Tab.DECK to i.data?.host
                 "did" -> openRequest = Tab.DECK to "didi"
                 "hangar" -> openRequest = Tab.DECK to "hangar"
                 "heads" -> openRequest = Tab.DECK to "heads"
@@ -278,11 +263,8 @@ private fun subFor(slot: String?) = when (slot) {
     "heads", "heads_switch" -> Sub.HEADS_UP
     "rail" -> Sub.TICKET_RAIL
     "night" -> Sub.NIGHT_PAD
-    "seen" -> Sub.LAST_SEEN
-    "returns" -> Sub.RETURN_RADAR
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
-    "waiting" -> Sub.WAITING
     "run" -> Sub.ERRAND_RUN
     "sensory" -> Sub.SENSORY
     "brief" -> Sub.BRIEF
@@ -389,11 +371,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.HEADS_UP -> { headsSwitch = false; sub = Sub.HEADS_UP }
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; sub = null; tab = Tab.TASKS }
             HangarTool.NIGHT_PAD -> sub = Sub.NIGHT_PAD
-            HangarTool.LAST_SEEN -> sub = Sub.LAST_SEEN
-            HangarTool.RETURN_RADAR -> sub = Sub.RETURN_RADAR
             HangarTool.COOL_OFF -> sub = Sub.COOL_OFF
             HangarTool.REFILL -> sub = Sub.REFILL
-            HangarTool.WAITING -> sub = Sub.WAITING
             HangarTool.ERRAND_RUN -> sub = Sub.ERRANDS
             HangarTool.SENSORY -> sub = Sub.SENSORY
             HangarTool.INBOX -> sub = Sub.INBOX
@@ -408,7 +387,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.LEARN -> sub = Sub.LEARN
             HangarTool.JOBS -> sub = Sub.JOBS
             HangarTool.PLAN -> sub = Sub.PLAN
-            HangarTool.INVENTORY -> sub = Sub.INVENTORY
         }
     }
 
@@ -492,11 +470,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; sub = Sub.HANGAR }
                 sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.LAST_SEEN -> LastSeenScreen(vault, snack) { sub = Sub.HANGAR }
-                sub == Sub.RETURN_RADAR -> ReturnRadarScreen(vault, snack) { sub = Sub.HANGAR }
                 sub == Sub.COOL_OFF -> CoolOffScreen(vault, snack) { sub = Sub.HANGAR }
                 sub == Sub.REFILL -> RefillScreen(vault, snack) { sub = Sub.HANGAR }
-                sub == Sub.WAITING -> WaitingScreen(vault, snack, onOpenArticle = { openArticle = it; sub = null; tab = Tab.READ }) { sub = Sub.HANGAR }
                 sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { sub = Sub.ERRANDS }) { sub = Sub.ERRANDS }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; sub = Sub.HANGAR }
                 sub == Sub.SENSORY -> SensoryScreen(vault, prefs, snack) { sub = Sub.HANGAR }
@@ -520,7 +495,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.PLAN -> PlanScreen(vault, prefs, snack, onOpenBrief = { sub = Sub.BRIEF }, onOpenWeekly = { sub = Sub.WEEKLY }) { sub = null }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { sub = null }
                 sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.INVENTORY -> InventoryView(vault, snack, onBack = { sub = Sub.HANGAR })
                 sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { sub = null; settings = true; deckRev++ }
                 sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = { sub = Sub.PLAN }) { sub = null }
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { sub = null }) { i -> startFocus(i.name, null, null, i.minutes) }

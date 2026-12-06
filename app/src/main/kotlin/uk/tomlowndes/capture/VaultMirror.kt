@@ -50,7 +50,7 @@ internal object VaultMirror {
                 fun <T> run(f: (Vault) -> T) { runCatching { f(v) } }
                 run { Kits.loadAll(it) }; run { PackLists.loadAll(it) }; run { DidI.today(it) }; run { Chores.load(it) }
                 run { Habits.load(it) }; run { DeckConfig.load(it) }; run { FlightNotes.loadToday(it) }; run { FlightNotes.loadStuck(it) }
-                run { Sensory.load(it) }; run { InventoryStore.loadAll(it) }; run { Jobs.list(it) }; run { Recipes.list(it) }
+                run { Sensory.load(it) }; run { Jobs.list(it) }; run { Recipes.list(it) }
                 run { People.list(it) }; run { InboxNotes.list(it) }; run { CalendarConfig.load(it) }; run { InboxSort.calendar(it) }
                 if (wroteAt <= started) syncedAt = System.currentTimeMillis()
             } finally { warming = false }

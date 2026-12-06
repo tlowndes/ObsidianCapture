@@ -14,7 +14,7 @@ class PrivateNotesTest {
     private fun put(path: String) = File(tmp.root, path).apply { parentFile.mkdirs(); writeText("# x\n") }
 
     @Test fun `private notes and Did I logs never reach search`() {
-        listOf(NoteIndex.POCKET_PASS_NOTE, Refill.NOTE, LastSeen.NOTE, "${DidI.LOG_DIR}/2026-11-21.md", DidI.CHECKS, "03 - Projects/Refit.md").forEach(::put)
+        listOf(NoteIndex.POCKET_PASS_NOTE, Refill.NOTE, NoteIndex.LAST_SEEN_NOTE, "${DidI.LOG_DIR}/2026-11-21.md", DidI.CHECKS, "03 - Projects/Refit.md").forEach(::put)
         val found = NoteIndex.paths(FileVault(tmp.root)).map { it.path }.toSet()
         assertEquals(setOf(DidI.CHECKS, "03 - Projects/Refit.md"), found)
     }
