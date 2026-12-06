@@ -77,7 +77,6 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.REFILL -> Lime
     HangarTool.ERRAND_RUN -> Orange
     HangarTool.TICKET_RAIL -> Paper
-    HangarTool.SENSORY -> Ember
     HangarTool.INBOX -> Primary
     HangarTool.HOME -> Coral
     HangarTool.PROJECTS -> Lime
@@ -151,7 +150,6 @@ fun HangarScreen(
     var did by remember { mutableStateOf<List<DidStatus>?>(null) }
     var trip by remember { mutableStateOf<Trip?>(null) }
     var rail by remember { mutableStateOf<RailStatus?>(null) }
-    var sensory by remember { mutableStateOf<List<SensoryChange>?>(null) }
     /** Tomorrow's trip and tonight's Night Pad list, when Night Pad is added. */
     var night by remember { mutableStateOf<Pair<Trip, List<NightItem>>?>(null) }
     var day by remember { mutableStateOf<DayStatus?>(null) }
@@ -203,8 +201,6 @@ fun HangarScreen(
             around = withContext(Dispatchers.IO) { runCatching { loadAround(ctx, uri, prefs, tools.orEmpty()) }.getOrNull() }
         if (tools?.contains(HangarTool.TICKET_RAIL) == true)
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
-        if (tools?.contains(HangarTool.SENSORY) == true)
-            sensory = runCatching { VaultMirror.load(ctx, uri, { sensory = it }) { v -> Sensory.load(v) } }.getOrNull()
     }
 
     // In the pull-up sheet (hangar-menu-v1) the sheet scrolls and closes itself, so there's no back arrow.
@@ -266,7 +262,7 @@ fun HangarScreen(
                     HangarKitTiles(kitChips, onOpenKit)
                     if (kitChips.isNotEmpty()) Box(Modifier.padding(top = 16.dp, start = 2.dp)) { GroupLabel("Tools") }
                     Box(Modifier.padding(top = if (kitChips.isNotEmpty()) 7.dp else 12.dp, bottom = 24.dp)) {
-                        HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, sensory, around) },
+                        HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around) },
                             spare = { _, mod -> SpareTile("✎", "Edit", mod) { editing = true } }, spareCount = 1,
                             onMoved = { from, to ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -285,7 +281,7 @@ fun HangarScreen(
                     if (rows.isNotEmpty()) {
                         Box(Modifier.padding(top = if (gi == 0) 0.dp else 16.dp)) { GroupLabel(g) }
                         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rows.forEach { t -> ToolTile(t, statusOf(t, did, trip, prefs, rail, night, day, sensory, around)) { if (t.ready) onOpen(t) } }
+                            rows.forEach { t -> ToolTile(t, statusOf(t, did, trip, prefs, rail, night, day, around)) { if (t.ready) onOpen(t) } }
                         }
                     }
                 }
@@ -299,14 +295,13 @@ fun HangarScreen(
 /**
  * What changes when the Hangar list does: Heads Up only buzzes while it's in Hangar, Cool-off checks prices in the
  * background (its and Refill's buzzes are planned with Heads Up's), Home Did I? asks the house every 15 minutes while
- * Did I? is in Hangar, and Sensory Dial keeps in step with Home Assistant.
+ * Did I? is in Hangar.
  */
 internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
     val heads = HangarTool.HEADS_UP in t
     if (heads != prefs.headsOn) { prefs.headsOn = heads; HeadsAlarms.keepPlanning(ctx, heads); HeadsAlarms.changed(ctx) }
     CoolPrices.keep(ctx, HangarTool.COOL_OFF in t)
     HomeHouse.keep(ctx, HangarTool.DID_I in t)
-    SensorySync.keep(ctx, HangarTool.SENSORY in t && SensoryHa.setup(ctx) != null)
     HeadsAlarms.changed(ctx)
 }
 
@@ -314,7 +309,7 @@ internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
 private fun statusOf(
     t: HangarTool, did: List<DidStatus>?, trip: Trip?, prefs: AppPrefs, rail: RailStatus? = null,
     night: Pair<Trip, List<NightItem>>? = null, day: DayStatus? = null,
-    sensory: List<SensoryChange>? = null, around: AroundStatus? = null,
+    around: AroundStatus? = null,
 ): Pair<String, String> = when {
     !t.ready -> "Coming in the next update" to "soon"
     t == HangarTool.BRIEF -> "Read or listen to today's" to ""
@@ -326,8 +321,6 @@ private fun statusOf(
     t == HangarTool.PROJECTS -> (around!!.project ?: "No active project") to ""
     t == HangarTool.ERRANDS -> (if (around!!.errands > 0) "${around.errands} to do" else "None") to ""
     t == HangarTool.MEALS -> "${around!!.planned} of 7 planned" to ""
-    t == HangarTool.SENSORY && sensory == null -> "Loading…" to ""
-    t == HangarTool.SENSORY -> sensoryLine(sensory!!)
     t.group == "Day to day" && day == null -> "Loading…" to ""
     t == HangarTool.COOL_OFF -> day!!.cools.let { cs ->
         val now = java.time.LocalDateTime.now()
@@ -562,7 +555,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.SENSORY -> "SENSORY"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

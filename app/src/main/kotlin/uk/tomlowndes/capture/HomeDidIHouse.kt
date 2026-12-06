@@ -12,7 +12,7 @@ import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
- * Home Did I? (hangar-phase4): asks Home Assistant (through Sensory Dial's connection) about every Did I? check that's
+ * Home Did I? (hangar-phase4): asks Home Assistant (through its Home Assistant connection) about every Did I? check that's
  * linked to the house, logs the ones that came true today as auto stamps, and buzzes once if one is still not done
  * after you've left home. Runs when Did I? opens and every 15 minutes in the background.
  */
@@ -25,8 +25,8 @@ internal object HomeHouse {
     fun check(ctx: Context, v: Vault, alert: Boolean): Live? {
         val checks = DidI.loadChecks(v)
         if (checks.none { it.link != null }) return null
-        val s = SensoryHa.setup(ctx) ?: return null
-        val states = SensoryHa.states(s)
+        val s = HaApi.setup(ctx) ?: return null
+        val states = HaApi.states(s)
         val today = LocalDate.now()
         val added = HomeDidI.autoStamps(checks, states, DidI.loadStamps(v, today), today)
         added.forEach { DidI.stampAt(v, today, it) }

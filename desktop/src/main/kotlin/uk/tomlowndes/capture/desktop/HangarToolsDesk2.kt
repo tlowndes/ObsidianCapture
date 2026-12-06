@@ -28,8 +28,6 @@ import uk.tomlowndes.capture.KitItem
 import uk.tomlowndes.capture.Kits
 import uk.tomlowndes.capture.LaunchPad
 import uk.tomlowndes.capture.NightPad
-import uk.tomlowndes.capture.Sensory
-import uk.tomlowndes.capture.SensoryLevel
 import uk.tomlowndes.capture.TaskItem
 import uk.tomlowndes.capture.TicketRail
 import uk.tomlowndes.capture.Trip
@@ -42,8 +40,8 @@ import java.util.Locale
 import uk.tomlowndes.capture.dayChip
 
 /*
- * Hangar tools on Windows, batch 2 (hangar-windows-v1 stage 2): Launch Pad, Night Pad, Last Seen, Ticket Rail and
- * Sensory Dial. Same notes as the phone. Things that need the phone (Bluetooth printing, the camera, Home Assistant)
+ * Hangar tools on Windows, batch 2 (hangar-windows-v1 stage 2): Launch Pad, Night Pad and Ticket Rail.
+ * Same notes as the phone. Things that need the phone (Bluetooth printing, the camera, Home Assistant)
  * stay there, and each page says so.
  */
 
@@ -353,26 +351,4 @@ private fun ComingUpCard(state: AppState, open: List<TaskItem>, today: LocalDate
             }
         }
     }
-}
-
-// ---- Sensory Dial ----
-
-@Composable
-internal fun SensoryDesk(state: AppState, v: Vault) {
-    val changes = loaded(state, "Couldn't read the Sensory log") { Sensory.load(v) } ?: return
-    val now = LocalDateTime.now()
-    val level = Sensory.current(changes)
-    Card {
-        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Text(level.option, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (level.down) Purple else TaskGreen)
-            Text(listOfNotNull(level.words, Sensory.sinceWords(changes, now)).joinToString(" · "), fontSize = 13.sp, color = Muted)
-        }
-    }
-    GroupLabel("This week · time turned down")
-    Sensory.week(changes, now).forEach { (day, mins) ->
-        ToolRow(day.format(DAY2), if (mins > 0) minsWords(mins.toLong()) else "—",
-            if (day == now.toLocalDate()) Primary else TextMain)
-    }
-    Sub("Turn the dial or use your phone to change it. Windows reads the log. Levels: " +
-        SensoryLevel.values().joinToString(", ") { it.option } + ".")
 }

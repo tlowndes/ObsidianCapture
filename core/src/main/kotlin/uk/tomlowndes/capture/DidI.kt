@@ -194,8 +194,6 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     ERRAND_RUN("run", "Errand Run", "⇢", "Every errand stop in one run, nearest first", true),
     /** At the desk, not getting out: Hangar lists it in its own group (ticket-rail-v1). */
     TICKET_RAIL("rail", "Ticket Rail", "▤", "Print tasks as tickets for a rail by your desk", true),
-    /** At the desk too: turns the room down through Home Assistant (sensory-dial-v1). */
-    SENSORY("sensory", "Sensory Dial", "◐", "Turn the room down in one move: lights, noise and calls", true),
     /** Moved off the Deck into Hangar (hangar-dock-v2). They open the app's own screens. */
     INBOX("inbox", "Inbox", "✉", "Email that needs you, from the box", true),
     HOME("home", "Home", "🏠", "Chores by room, when they need doing", true),
@@ -214,7 +212,7 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
 
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
-        TICKET_RAIL, SENSORY -> "At the desk"
+        TICKET_RAIL -> "At the desk"
         COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
         BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN -> "Your day"

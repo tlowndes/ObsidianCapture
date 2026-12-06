@@ -365,7 +365,7 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getStringSet("home_alerted", null).orEmpty()
         set(v) { p.edit().putStringSet("home_alerted", v.toList().takeLast(30).toSet()).apply() }
 
-    /** Home Assistant for Sensory Dial: `homeassistant.local:8123` or an https address. The token is in [SecretStore]. */
+    /** Home Assistant for Home Did I?: `homeassistant.local:8123` or an https address. The token is in [SecretStore]. */
     var haAddress: String
         get() = p.getString("ha_address", "").orEmpty()
         set(v) { p.edit().putString("ha_address", v.trim()).apply() }

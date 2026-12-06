@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, BILLS, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -96,6 +96,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Door Ink is gone: stop its 15-minute job on phones that had it on (a no-op everywhere else).
         runCatching { androidx.work.WorkManager.getInstance(this).cancelUniqueWork("door_ink") }
+        // Sensory Dial is gone too: stop its 6-hourly sync.
+        runCatching { androidx.work.WorkManager.getInstance(this).cancelUniqueWork("sensory_sync") }
         if (intent?.action == Intent.ACTION_SEND && sharedImage(intent)) {
             // An image goes to Snap anything (snap-anything-v1).
         } else if (intent?.action == Intent.ACTION_SEND && sharedCool(intent)) {
@@ -192,7 +194,6 @@ class MainActivity : ComponentActivity() {
         if (i?.getStringExtra("tab") == "COOL_OFF") { openRequest = Tab.DECK to "cool"; return }
         if (i?.getStringExtra("tab") == "REFILL") { openRequest = Tab.DECK to "refill"; return }
         if (i?.getStringExtra("tab") == "ERRAND_RUN") { openRequest = Tab.DECK to "run"; return }
-        if (i?.getStringExtra("tab") == "SENSORY") { openRequest = Tab.DECK to "sensory"; return }
         if (i?.getStringExtra("tab") == "HEADS_SWITCH") { openRequest = Tab.DECK to "heads_switch"; return }
         // flightdeck://launch, flightdeck://did and flightdeck://hangar, from an NFC tag by the door or a link.
         // flightdeck://clear/<id>: a Ticket Rail ticket read by the phone's own camera (ticket-rail-v1).
@@ -202,7 +203,7 @@ class MainActivity : ComponentActivity() {
                 "rail" -> openRequest = Tab.DECK to "rail"
                 "launch" -> openRequest = Tab.DECK to "launch"
                 "night" -> openRequest = Tab.DECK to "night"
-                "cool", "refill", "run", "sensory" -> openRequest = Tab.DECK to i.data?.host
+                "cool", "refill", "run" -> openRequest = Tab.DECK to i.data?.host
                 "did" -> openRequest = Tab.DECK to "didi"
                 "hangar" -> openRequest = Tab.DECK to "hangar"
                 "heads" -> openRequest = Tab.DECK to "heads"
@@ -266,7 +267,6 @@ private fun subFor(slot: String?) = when (slot) {
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
     "run" -> Sub.ERRAND_RUN
-    "sensory" -> Sub.SENSORY
     "brief" -> Sub.BRIEF
     "bills" -> Sub.BILLS
     else -> null
@@ -374,7 +374,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.COOL_OFF -> sub = Sub.COOL_OFF
             HangarTool.REFILL -> sub = Sub.REFILL
             HangarTool.ERRAND_RUN -> sub = Sub.ERRANDS
-            HangarTool.SENSORY -> sub = Sub.SENSORY
             HangarTool.INBOX -> sub = Sub.INBOX
             HangarTool.HOME -> sub = Sub.CHORES
             HangarTool.ERRANDS -> sub = Sub.ERRANDS
@@ -474,7 +473,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.REFILL -> RefillScreen(vault, snack) { sub = Sub.HANGAR }
                 sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { sub = Sub.ERRANDS }) { sub = Sub.ERRANDS }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; sub = Sub.HANGAR }
-                sub == Sub.SENSORY -> SensoryScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { sub = Sub.HANGAR }
                 sub == Sub.FOCUS -> FocusScreen(vault, prefs, snack) { sub = null }
                 sub == Sub.HABITS -> HabitsScreen(vault, snack) { sub = null }
