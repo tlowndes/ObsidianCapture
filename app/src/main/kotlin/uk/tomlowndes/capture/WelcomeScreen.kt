@@ -100,7 +100,7 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
                     if (!c.hasQuickTask) { HorizontalDivider(color = Outline); Line(false, "No Quick Task note yet. One will be made.") }
                 }
                 Text("KEPT PRIVATE", fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
-                Text("🔒 Refill, Did I? logs and Last Seen never reach Claude or search.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
+                Text("🔒 Refill and Did I? logs never reach Claude or search.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp))
             }
         }

@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 import uk.tomlowndes.capture.KitGroup
 import uk.tomlowndes.capture.KitItem
 import uk.tomlowndes.capture.Kits
-import uk.tomlowndes.capture.LastSeen
 import uk.tomlowndes.capture.LaunchPad
 import uk.tomlowndes.capture.NightPad
 import uk.tomlowndes.capture.Seen
@@ -36,7 +35,6 @@ import uk.tomlowndes.capture.TaskItem
 import uk.tomlowndes.capture.TicketRail
 import uk.tomlowndes.capture.Trip
 import uk.tomlowndes.capture.Vault
-import uk.tomlowndes.capture.WaitingMode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -158,46 +156,6 @@ internal fun NightPadDesk(state: AppState, v: Vault) {
     if (editing) KitsDialog(state) { editing = false }
     TextAction("Edit kits", Primary, Modifier.padding(top = 6.dp)) { editing = true }
     Sub("Ticks here stay on this computer. Alarms are set from your phone.")
-}
-
-// ---- Last Seen ----
-
-@Composable
-internal fun LastSeenDesk(state: AppState, v: Vault) {
-    val all = loaded(state, "Couldn't read Last Seen") { LastSeen.load(v) } ?: return
-    var q by remember { mutableStateOf("") }
-    val now = LocalDateTime.now()
-    Field(q, { q = it }, Modifier.width(420.dp), placeholder = "Where's my…")
-    val shown = LastSeen.ordered(if (q.isBlank()) all else LastSeen.search(all, q), now.toLocalDate())
-    if (shown.isEmpty()) Sub(if (q.isBlank()) "Nothing logged yet." else "Nothing matches \"$q\".")
-    shown.forEach { s: Seen ->
-        val found = s.found
-        ToolRow("${s.emoji} ${s.what}",
-            listOfNotNull(s.note.ifBlank { null }, s.place?.let { "📍 $it" }, LastSeen.ago(s.at, now),
-                found?.let { "found ${it.format(DAY2)}" }).joinToString(" · "),
-            if (found != null) Muted else TextMain) {
-            s.photo?.let { p -> TextAction("Photo", Muted) { state.openInObsidian("${LastSeen.PHOTOS}/$p") } }
-            if (found == null) PrimaryButton("Found it") { write(state, "Couldn't save") { LastSeen.markFound(v, s, LocalDate.now()) } }
-            else TextAction("Not found", Muted) { write(state, "Couldn't save") { LastSeen.unfound(v, s) } }
-        }
-    }
-    var kind by remember { mutableStateOf(LastSeen.KINDS.first()) }
-    var what by remember { mutableStateOf("") }
-    var where by remember { mutableStateOf("") }
-    GroupLabel("Log where something is")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        LastSeen.KINDS.forEach { k -> Chip("${k.first} ${k.second}", selected = k == kind, small = true) { kind = k; what = "" } }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Field(what, { what = it }, Modifier.width(200.dp), placeholder = kind.second)
-        Field(where, { where = it }, Modifier.weight(1f), placeholder = "Where: bay 41, hall drawer…")
-        PrimaryButton("Log it", enabled = where.isNotBlank()) {
-            val s = Seen(LocalDateTime.now().withSecond(0).withNano(0), kind.first, what.trim().ifEmpty { kind.second }, where.trim())
-            write(state, "Couldn't save", "Logged") { LastSeen.add(v, s) }
-            what = ""; where = ""
-        }
-    }
-    Sub("Photos and map pins are added from your phone.")
 }
 
 // ---- Ticket Rail ----
@@ -418,34 +376,4 @@ internal fun SensoryDesk(state: AppState, v: Vault) {
     }
     Sub("Turn the dial or use your phone to change it. Windows reads the log. Levels: " +
         SensoryLevel.values().joinToString(", ") { it.option } + ".")
-}
-
-// ---- Waiting Mode ----
-
-@Composable
-internal fun WaitingDesk(state: AppState, v: Vault) {
-    val data = loaded(state, "Couldn't read your tasks") {
-        WaitingMode.quickTasks(state.writer()!!.listTasks()) to
-            runCatching { WaitingMode.shortReads(state.readStore()!!.inbox()) }.getOrDefault(emptyList())
-    } ?: return
-    val (quick, reads) = data
-    if (quick.isEmpty() && reads.isEmpty()) Sub("Nothing quick waiting. Enjoy the break.")
-    if (quick.isNotEmpty()) GroupLabel("Quick tasks")
-    quick.forEach { t ->
-        ToolRow(t.text, t.due?.format(DAY2)) {
-            PrimaryButton("Done") {
-                state.scope.launch {
-                    val c = state.io("Couldn't tick it") { state.writer()!!.completeTask(t, state.prefs.recurring) } ?: return@launch
-                    state.changed()
-                    state.offerUndo("Task completed") { state.io { state.writer()!!.restoreTask(t, c) }; state.changed() }
-                }
-            }
-        }
-    }
-    if (reads.isNotEmpty()) GroupLabel("Short reads")
-    reads.forEach { a ->
-        ToolRow(a.title, "${WaitingMode.readMinutes(a.words)} min read") {
-            PrimaryButton("Read") { state.openArticle(a.ref) }
-        }
-    }
 }

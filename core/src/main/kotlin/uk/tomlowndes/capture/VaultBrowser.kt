@@ -24,13 +24,13 @@ object NoteIndex {
     /** Enough of each note to search; very long notes are only searched this far. */
     const val MAX_TEXT = 40_000
 
-    /**
-     * The Pocket Pass note is no longer used by the app, but one may still be in the vault holding codes, so it stays private.
-     */
+    /** Last Seen was removed (release-e); an old note may still be in the vault, so it stays private. */
+    const val LAST_SEEN_NOTE = "${FlightNotes.DIR}/Last Seen.md"
+    /** Pocket Pass was removed (release-e); one may still hold codes, so it stays private. */
     const val POCKET_PASS_NOTE = "${FlightNotes.DIR}/Pocket Pass.md"
 
     /** Notes that never turn up in search or reach Claude: old Pocket Pass codes, meds (Refill), Did I? logs and Last Seen (care-welcome-v1). */
-    val PRIVATE = listOf(POCKET_PASS_NOTE, Refill.NOTE, LastSeen.NOTE)
+    val PRIVATE = listOf(POCKET_PASS_NOTE, Refill.NOTE, LAST_SEEN_NOTE)
 
     /** Dot folders (.obsidian, .trash, .git), hidden files, and the [PRIVATE] notes and the Did I? log folder. */
     fun skip(path: String) = nameOf(path).startsWith(".") || path in PRIVATE || path == DidI.LOG_DIR || path.startsWith(DidI.LOG_DIR + "/")

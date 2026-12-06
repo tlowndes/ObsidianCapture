@@ -134,14 +134,14 @@ class PlacesTest {
         val before = PlaceState(
             layout = DeckLayout(defaultCardOrder(), emptySet()),
             hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.BRIEF, HangarTool.NIGHT_PAD, HangarTool.REFILL, HangarTool.JOBS, HangarTool.ERRANDS),
-            tiles = listOf(HangarTool.TICKET_RAIL, HangarTool.LAUNCH_PAD, HangarTool.LAST_SEEN, HangarTool.LEARN),
+            tiles = listOf(HangarTool.TICKET_RAIL, HangarTool.LAUNCH_PAD, HangarTool.COOL_OFF, HangarTool.LEARN),
         )
         val s = Places.decluttered(before)
         assertEquals(Places.KEPT, s.hangar)
         assertEquals(Lives.OFF, s.place(Element.BRIEF))
         assertEquals(Lives.OFF, s.place(Element.NIGHT_PAD))
         assertEquals(Lives.OFF, s.place(Element.REFILL))
-        assertEquals(Lives.OFF, s.place(Element.INVENTORY))
+        assertEquals(Lives.OFF, s.place(Element.COOL_OFF))
         assertTrue(HomeCard.BRIEF in s.layout.hidden)
         // More stops repeating Hangar; a tool that isn't in Hangar or cut stays a tile.
         assertEquals(listOf(HangarTool.LEARN), s.tiles)

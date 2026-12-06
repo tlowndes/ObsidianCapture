@@ -188,13 +188,9 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     HEADS_UP("heads", "Heads Up", "◔", "Buzzes before you need to switch", true),
     /** The evening version of Launch Pad (hangar-phase2). */
     NIGHT_PAD("night", "Night Pad", "☾", "Get tomorrow's bag ready tonight", true),
-    /** Finding things (hangar-phase2). */
-    LAST_SEEN("seen", "Last Seen", "⌖", "Snap where you put something, find it later", true),
-    RETURN_RADAR("returns", "Return Radar", "↩", "Return-by dates for parcels, with buzzes", true),
     /** Day to day (hangar-phase3). */
     COOL_OFF("cool", "Cool-off", "❄", "Wait 48 hours before you buy, and watch the price", true),
     REFILL("refill", "Refill", "✚", "Reorder meds a week before they run out", true),
-    WAITING("waiting", "Waiting Mode", "⧗", "Something better than scrolling in a queue", true),
     ERRAND_RUN("run", "Errand Run", "⇢", "Every errand stop in one run, nearest first", true),
     /** At the desk, not getting out: Hangar lists it in its own group (ticket-rail-v1). */
     TICKET_RAIL("rail", "Ticket Rail", "▤", "Print tasks as tickets for a rail by your desk", true),
@@ -214,15 +210,12 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     PEOPLE("people", "People", "👥", "Birthdays and who to say hi to", true),
     LEARN("learn", "Learn", "🧠", "Flashcards that are due", true),
     JOBS("jobs", "Jobs", "💼", "Roles you're applying for", true),
-    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true),
-    /** Tag things you own with a number and find them later (inventory-adder-2026-11-30). */
-    INVENTORY("inventory", "Inventory", "▦", "Tag things with a number, find them by number or name", true);
+    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true);
 
-    /** Hangar's group for the tool: Getting out, Finding things, Day to day, or At the desk. */
+    /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
         TICKET_RAIL, SENSORY -> "At the desk"
-        LAST_SEEN, RETURN_RADAR, INVENTORY -> "Finding things"
-        COOL_OFF, REFILL, WAITING, ERRAND_RUN -> "Day to day"
+        COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
         BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN -> "Your day"
         else -> "Getting out"

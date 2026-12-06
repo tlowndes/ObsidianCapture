@@ -73,11 +73,8 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP -> Primary
     HangarTool.NIGHT_PAD -> Violet
-    HangarTool.LAST_SEEN -> Coral
-    HangarTool.RETURN_RADAR -> Pink
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
-    HangarTool.WAITING -> Sand
     HangarTool.ERRAND_RUN -> Orange
     HangarTool.TICKET_RAIL -> Paper
     HangarTool.SENSORY -> Ember
@@ -93,17 +90,14 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.LEARN -> Violet
     HangarTool.JOBS -> Teal
     HangarTool.PLAN -> Primary
-    HangarTool.INVENTORY -> Teal
 }
 
 internal val GreenTint = Color(0xFF0D2A1D)
 
-/** What the Finding things tiles show (hangar-phase2). */
-private class FindStatus(val seen: List<Seen>, val returns: List<Return>)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** What the Day to day tiles show (hangar-phase3): meds come with how many are left. */
-private class DayStatus(val cools: List<CoolItem>, val meds: List<Pair<Med, Int>>, val quick: Int, val reads: Int, val stops: List<RunStop>)
+private class DayStatus(val cools: List<CoolItem>, val meds: List<Pair<Med, Int>>, val stops: List<RunStop>)
 
 /** What the Around home tiles show (hangar-dock-v2): the Deck's old Inbox card and tiles. */
 internal class AroundStatus(val mail: Int, val chores: Int, val project: String?, val errands: Int, val planned: Int, val bills: String? = null, val billsDue: Boolean = false)
@@ -160,7 +154,6 @@ fun HangarScreen(
     var sensory by remember { mutableStateOf<List<SensoryChange>?>(null) }
     /** Tomorrow's trip and tonight's Night Pad list, when Night Pad is added. */
     var night by remember { mutableStateOf<Pair<Trip, List<NightItem>>?>(null) }
-    var finding by remember { mutableStateOf<FindStatus?>(null) }
     var day by remember { mutableStateOf<DayStatus?>(null) }
     var around by remember { mutableStateOf<AroundStatus?>(null) }
     /** The order before the last drag, for Undo (hangar-dock-v2). */
@@ -187,17 +180,6 @@ fun HangarScreen(
             night = withContext(Dispatchers.IO) {
                 runCatching { val v = appVault(ctx, uri); NightLoader.load(ctx, v).let { t -> t to NightPad.items(Kits.loadAll(v), t) } }.getOrNull()
             }
-        if (tools?.any { it.group == "Finding things" } == true)
-            finding = withContext(Dispatchers.IO) {
-                runCatching {
-                    val v = appVault(ctx, uri)
-                    val t = tools.orEmpty()
-                    FindStatus(
-                        if (HangarTool.LAST_SEEN in t) LastSeen.load(v) else emptyList(),
-                        if (HangarTool.RETURN_RADAR in t) Returns.load(v) else emptyList(),
-                    )
-                }.getOrNull()
-            }
         if (tools?.any { it.group == "Day to day" } == true)
             day = withContext(Dispatchers.IO) {
                 runCatching {
@@ -205,17 +187,14 @@ fun HangarScreen(
                     val t = tools.orEmpty()
                     val today = LocalDate.now()
                     val meds = if (HangarTool.REFILL in t) Refill.load(v).let { ms -> val st = Refill.stamps(v, ms, today); ms.map { it to Refill.left(it, st) } } else emptyList()
-                    val tasks = if (HangarTool.WAITING in t || HangarTool.ERRAND_RUN in t) VaultWriter(ctx, uri).listTasks() else emptyList()
+                    val tasks = if (HangarTool.ERRAND_RUN in t) VaultWriter(ctx, uri).listTasks() else emptyList()
                     val stops = if (HangarTool.ERRAND_RUN in t) {
                         val places = Errands.places(v)
                         val shopping = Recipes.shopping(v)?.let { Recipes.shoppingOpen(it) }.orEmpty()
-                        ErrandRun.stops(Errands.errands(tasks, shopping, places, ErrandNudges.shopTag(ctx)),
-                            if (v.entry(Returns.NOTE) != null) Returns.load(v) else emptyList(), places, null, today)
+                        ErrandRun.stops(Errands.errands(tasks, shopping, places, ErrandNudges.shopTag(ctx)), null, today)
                     } else emptyList()
                     DayStatus(
                         if (HangarTool.COOL_OFF in t) CoolOff.load(v) else emptyList(), meds,
-                        if (HangarTool.WAITING in t) WaitingMode.quickTasks(tasks).size else 0,
-                        if (HangarTool.WAITING in t) runCatching { WaitingMode.shortReads(ReadStore(ctx, uri).inbox()).size }.getOrDefault(0) else 0,
                         stops,
                     )
                 }.getOrNull()
@@ -248,12 +227,9 @@ fun HangarScreen(
                 val ticks = prefs.nightTicks
                 val tonight = night?.takeIf { HangarTool.NIGHT_PAD in list && leave == null && NightPad.nudge(java.time.LocalDateTime.now()) }
                     ?.let { (t, items) -> t to items.count { it.item.name !in ticks } }?.takeIf { it.second > 0 }
-                // A return due within 2 days, still to send back (hangar-phase2).
-                val due = finding?.returns?.takeIf { HangarTool.RETURN_RADAR in list && leave == null }
-                    ?.filter { Returns.open(it) && Returns.daysLeft(it, LocalDate.now()) <= 2 }?.minByOrNull { it.by }
                 // A med to reorder or a Cool-off wait that's up (hangar-phase3).
-                val nudge = dayNudge(day, list).takeIf { leave == null && due == null }
-                Text(if (next != null || leave != null || tonight != null || due != null || nudge != null) "1 thing needs you" else "All clear", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                val nudge = dayNudge(day, list).takeIf { leave == null }
+                Text(if (next != null || leave != null || tonight != null || nudge != null) "1 thing needs you" else "All clear", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
                 RightNow(next, onYes = { s ->
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     scope.launch {
@@ -271,8 +247,7 @@ fun HangarScreen(
                     }
                 }, onOpen = { onOpen(HangarTool.DID_I) }, hasDid = HangarTool.DID_I in list,
                     leave = leave, onLaunch = { onOpen(HangarTool.LAUNCH_PAD) },
-                    night = tonight?.takeIf { due == null && nudge == null }, onNight = { onOpen(HangarTool.NIGHT_PAD) },
-                    ret = due, onReturn = { onOpen(HangarTool.RETURN_RADAR) },
+                    night = tonight?.takeIf { nudge == null }, onNight = { onOpen(HangarTool.NIGHT_PAD) },
                     day = nudge, onDay = { onOpen(it) })
                 // In the sheet: tiles in your order, then Edit. Long-press a tile and drag it to rearrange.
                 if (inSheet) {
@@ -291,7 +266,7 @@ fun HangarScreen(
                     HangarKitTiles(kitChips, onOpenKit)
                     if (kitChips.isNotEmpty()) Box(Modifier.padding(top = 16.dp, start = 2.dp)) { GroupLabel("Tools") }
                     Box(Modifier.padding(top = if (kitChips.isNotEmpty()) 7.dp else 12.dp, bottom = 24.dp)) {
-                        HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, finding, day, sensory, around) },
+                        HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, sensory, around) },
                             spare = { _, mod -> SpareTile("✎", "Edit", mod) { editing = true } }, spareCount = 1,
                             onMoved = { from, to ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -310,7 +285,7 @@ fun HangarScreen(
                     if (rows.isNotEmpty()) {
                         Box(Modifier.padding(top = if (gi == 0) 0.dp else 16.dp)) { GroupLabel(g) }
                         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rows.forEach { t -> ToolTile(t, statusOf(t, did, trip, prefs, rail, night, finding, day, sensory, around)) { if (t.ready) onOpen(t) } }
+                            rows.forEach { t -> ToolTile(t, statusOf(t, did, trip, prefs, rail, night, day, sensory, around)) { if (t.ready) onOpen(t) } }
                         }
                     }
                 }
@@ -338,7 +313,7 @@ internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
 /** Status line and the right-hand label for a tool's tile. */
 private fun statusOf(
     t: HangarTool, did: List<DidStatus>?, trip: Trip?, prefs: AppPrefs, rail: RailStatus? = null,
-    night: Pair<Trip, List<NightItem>>? = null, finding: FindStatus? = null, day: DayStatus? = null,
+    night: Pair<Trip, List<NightItem>>? = null, day: DayStatus? = null,
     sensory: List<SensoryChange>? = null, around: AroundStatus? = null,
 ): Pair<String, String> = when {
     !t.ready -> "Coming in the next update" to "soon"
@@ -367,23 +342,8 @@ private fun statusOf(
         (low?.let { (m, left) -> m.name + if (Refill.needsOrder(m, left, today)) " · reorder today" else " · ${Refill.runsOutWords(m, left, today)}" } ?: "Add a med to count down") to
             (low?.let { "${it.second} left" } ?: "")
     }
-    t == HangarTool.WAITING -> day!!.let { d ->
-        "${d.quick} quick task${if (d.quick == 1) "" else "s"} · ${d.reads} short read${if (d.reads == 1) "" else "s"}" to "tile"
-    }
     t == HangarTool.ERRAND_RUN -> day!!.stops.let { st ->
         if (st.isEmpty()) "No errands waiting" to "" else ErrandRun.summary(st).let { (n, names) -> names to n }
-    }
-    t.group == "Finding things" && finding == null -> "Loading…" to ""
-    t == HangarTool.LAST_SEEN -> finding!!.seen.filter { it.found == null }.sortedByDescending { it.at }.let { out ->
-        (out.firstOrNull()?.let { s -> listOfNotNull(s.what, s.place, LastSeen.ago(s.at, java.time.LocalDateTime.now())).joinToString(" · ") }
-            ?: "Nothing out · snap where you put things") to (if (out.isEmpty()) "" else "${out.size} out")
-    }
-    t == HangarTool.RETURN_RADAR -> finding!!.returns.filter(Returns::open).sortedBy { it.by }.let { open ->
-        val today = LocalDate.now()
-        (if (open.isEmpty()) "Nothing to send back" else open.take(2).joinToString(" · ") { r ->
-            val d = Returns.daysLeft(r, today)
-            r.item + when { d < 0 -> " is late"; d == 0L -> " due today"; d == 1L -> " due tomorrow"; else -> " in $d days" }
-        }) to (if (open.isEmpty()) "" else "${open.size} open")
     }
     t == HangarTool.NIGHT_PAD && night == null -> "Loading…" to ""
     t == HangarTool.NIGHT_PAD -> {
@@ -418,28 +378,9 @@ private fun RightNow(
     next: DidStatus?, hasDid: Boolean, onYes: (DidStatus) -> Unit, onOpen: () -> Unit,
     leave: Pair<Trip, java.time.LocalDateTime>? = null, onLaunch: () -> Unit = {},
     night: Pair<Trip, Int>? = null, onNight: () -> Unit = {},
-    ret: Return? = null, onReturn: () -> Unit = {},
     day: DayNudge? = null, onDay: (HangarTool) -> Unit = {},
 ) {
-    // A return due within 2 days comes after leaving soon, and before Night Pad and Did I?.
-    if (ret != null && leave == null) {
-        val d = Returns.daysLeft(ret, LocalDate.now())
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(18.dp)).background(PinkTint)
-                .border(1.dp, Pink.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
-            Text("Return the ${ret.item.lowercase(java.util.Locale.UK)} " + when { d < 0 -> "(it's late)"; d == 0L -> "today"; d == 1L -> "by tomorrow"; else -> "in $d days" },
-                fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Pink)
-            Text(listOfNotNull(ret.shop.ifBlank { null }, ret.step.takeIf { it == ReturnStep.PACKED }?.let { "packed" } ?: "not packed yet").joinToString(" · "),
-                color = Muted, fontSize = 13.sp)
-            Text("Open Return Radar", color = Color(0xFF2A1622), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                .clip(CircleShape).background(Pink).clickable(onClick = onReturn).padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        return
-    }
-    // Then a med to reorder or a Cool-off wait that's up (hangar-phase3).
+    // A med to reorder or a Cool-off wait that's up (hangar-phase3).
     if (day != null && leave == null) {
         val c = day.tool.colour()
         Column(
@@ -621,7 +562,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.LAST_SEEN -> "LAST_SEEN"; HangarTool.RETURN_RADAR -> "RETURN_RADAR"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.WAITING -> "WAITING"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.SENSORY -> "SENSORY"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.SENSORY -> "SENSORY"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

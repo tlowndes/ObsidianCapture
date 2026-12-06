@@ -54,13 +54,9 @@ enum class Element(
     LAUNCH_PAD("launch", "Launch Pad", "↗", "Tools", HangarTool.LAUNCH_PAD),
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
     HEADS_UP("heads", "Heads Up", "◔", "Tools", HangarTool.HEADS_UP),
-    LAST_SEEN("seen", "Last Seen", "⌖", "Tools", HangarTool.LAST_SEEN),
-    RETURN_RADAR("returns", "Return Radar", "↩", "Tools", HangarTool.RETURN_RADAR),
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
     REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
-    WAITING("waiting", "Waiting Mode", "⧗", "Tools", HangarTool.WAITING),
-    SENSORY("sensory", "Sensory Dial", "◐", "Tools", HangarTool.SENSORY),
-    INVENTORY("inventory", "Inventory", "▦", "Tools", HangarTool.INVENTORY);
+    SENSORY("sensory", "Sensory Dial", "◐", "Tools", HangarTool.SENSORY);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */
     val hangarOk get() = tool != null
@@ -195,8 +191,8 @@ object Places {
 
     /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's in the app. */
     val CUT = listOf(
-        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.INVENTORY, HangarTool.NIGHT_PAD,
-        HangarTool.LAST_SEEN, HangarTool.RETURN_RADAR, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.WAITING,
+        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.NIGHT_PAD,
+        HangarTool.COOL_OFF, HangarTool.REFILL,
         HangarTool.SENSORY, HangarTool.HABITS,
     )
 
