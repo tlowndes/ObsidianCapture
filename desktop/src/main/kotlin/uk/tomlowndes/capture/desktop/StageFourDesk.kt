@@ -117,7 +117,7 @@ private fun protonMailApp(): java.io.File? {
 
 @Composable
 private fun KindTag(k: MailKind, text: String = k.label) = Text(
-    text, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = mailColour(k),
+    text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = mailColour(k),
     modifier = Modifier.border(1.dp, mailColour(k).copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
 )
 
@@ -161,7 +161,7 @@ internal fun InboxDeckCard(state: AppState, inbox: DeskInbox, onOpen: (List<Mail
     Column(Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Inbox", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            Text("  " + MailDigest.heading(d, InboxSort.needsCount(sec), LocalDateTime.now()), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
+            Text("  " + MailDigest.heading(d, InboxSort.needsCount(sec), LocalDateTime.now()), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
             TextAction("All ${d.items.size} ›", Muted) { state.tab = Tab.INBOX }
         }
         if (groups.isEmpty() && bills.isEmpty() && deliveries.isEmpty()) Text("Nothing needs you. ✓", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 18.dp, bottom = 14.dp))
@@ -231,7 +231,7 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
             }
             KindTag(m.kind)
         }
-        Text("CLAUDE SUMMARY", fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = Purple, modifier = Modifier.padding(top = 14.dp))
+        Text("CLAUDE SUMMARY", fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = Purple, modifier = Modifier.padding(top = 14.dp))
         Text(m.summary.ifEmpty { m.gist }, fontSize = 14.sp, color = TextMain, modifier = Modifier.padding(top = 4.dp))
         group.drop(1).forEach { o ->
             Text("· " + (o.date?.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK))?.plus(" · ") ?: "") + o.gist.ifEmpty { o.subject },
@@ -264,11 +264,11 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
         if (m.kind == MailKind.BILL) {
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("AMOUNT £", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("AMOUNT £", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     Field(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' }.take(9) }, Modifier.fillMaxWidth(), placeholder = "Add amount")
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("DUE", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("DUE", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     Chip(draft.due?.format(day) ?: "Add date", selected = false) { pickDue = true }
                 }
             }
@@ -324,7 +324,7 @@ private fun HideOpt(title: String, sub: String, onClick: () -> Unit) = Column(
     Modifier.fillMaxWidth().hand().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
 ) {
     Text(title, fontSize = 13.5.sp, color = TextMain)
-    Text(sub, fontSize = 11.5.sp, color = Muted)
+    Text(sub, fontSize = 12.sp, color = Muted)
 }
 
 @Composable
@@ -407,7 +407,7 @@ fun InboxPane(state: AppState) {
                 }
                 Box(Modifier.height(12.dp))
                 settings?.let { s ->
-                    Text("Pick out", fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+                    Text("Pick out", fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
                     listOf(
                         "↩ Replies" to s.replies, "£ Bills" to s.bills, "💼 Jobs" to s.jobs, "📦 Deliveries" to s.deliveries,
                     ).forEachIndexed { i, (label, on) ->
@@ -415,35 +415,35 @@ fun InboxPane(state: AppState) {
                             putSettings(when (i) { 0 -> s.copy(replies = !on); 1 -> s.copy(bills = !on); 2 -> s.copy(jobs = !on); else -> s.copy(deliveries = !on) }, null)
                         }.padding(vertical = 2.dp))
                     }
-                    inbox?.digest?.costMonth?.let { Text("Claude on the box £${"%.2f".format(it)} this month", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(top = 8.dp)) }
+                    inbox?.digest?.costMonth?.let { Text("Claude on the box £${"%.2f".format(it)} this month", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
             val shape = RoundedCornerShape(16.dp)
             val list = lists[filter].orEmpty()
             if (showList) Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState())) {
                 if (filter == InboxFilter.HIDDEN && settings != null && (settings.hide.isNotEmpty() || settings.important.isNotEmpty())) {
-                    Text("HIDDEN SENDERS · the box skips these, nothing is deleted in Proton", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                    Text("HIDDEN SENDERS · the box skips these, nothing is deleted in Proton", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                     settings.hide.forEach { r ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(r.sender, fontSize = 14.sp, color = TextMain)
-                                Text((if (r.alertsOnly) "Alerts only" else "Everything") + (r.since?.let { " · hidden ${it.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}" } ?: ""), fontSize = 11.5.sp, color = Muted)
+                                Text((if (r.alertsOnly) "Alerts only" else "Everything") + (r.since?.let { " · hidden ${it.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}" } ?: ""), fontSize = 12.sp, color = Muted)
                             }
                             TextAction("Show again") { putSettings(InboxSort.unhide(settings, r.sender), "Showing ${r.sender} again") }
                         }
                     }
                     settings.important.forEach { who ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text("★ $who", fontSize = 14.sp, color = Star); Text("Always important", fontSize = 11.5.sp, color = Muted) }
+                            Column(Modifier.weight(1f)) { Text("★ $who", fontSize = 14.sp, color = Star); Text("Always important", fontSize = 12.sp, color = Muted) }
                             TextAction("Remove") { putSettings(InboxSort.setAlwaysImportant(settings, who, false), null) }
                         }
                     }
-                    if (list.isNotEmpty()) Text("EMAILS FROM HIDDEN SENDERS", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+                    if (list.isNotEmpty()) Text("EMAILS FROM HIDDEN SENDERS", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                 }
                 if (list.isEmpty() && filter != InboxFilter.HIDDEN) Text(if (filter == InboxFilter.NEEDS) "Nothing needs you. ✓" else "None.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(18.dp))
                 if (filter == InboxFilter.BILLS) InboxSort.billsTotal(list)?.let {
-                    Text("TOTAL ${TaskViews.money(it)}", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Amber, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
+                    Text("TOTAL ${TaskViews.money(it)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Amber, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
                 }
                 // Bills and deliveries stay one row per email; the rest fold by sender.
                 val groups = if (filter == InboxFilter.BILLS || filter == InboxFilter.DELIVERIES) list.map { SenderGroup(InboxSort.name(it.from), listOf(it)) } else InboxSort.groups(list)
@@ -479,7 +479,7 @@ fun InboxPane(state: AppState) {
                             modifier = Modifier.fillMaxWidth().background(Color(0xFF121725)).hand().clickable { picked = listOf(one) }.padding(start = 44.dp, end = 16.dp, top = 6.dp, bottom = 6.dp))
                     }
                 }
-                Text("Right-click any row for Important, Not important, Snooze or Open in Proton Mail.", fontSize = 11.5.sp, color = Faint, modifier = Modifier.padding(16.dp))
+                Text("Right-click any row for Important, Not important, Snooze or Open in Proton Mail.", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(16.dp))
             }
             if (!narrow || picked != null) Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(Surface1).border(1.dp, Outline, shape).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 if (narrow) TextAction("‹ Inbox", Muted) { picked = null }
@@ -519,7 +519,7 @@ internal fun SpendDeckCard(state: AppState, now: MonthSpend, last: MonthSpend, o
         Text("Spent in ${now.month.month.getDisplayName(TextStyle.FULL, Locale.UK)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextMain)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
             Text(TaskViews.money(now.total.setScale(0, RoundingMode.HALF_UP)), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(99.dp))) {
             now.categories.forEach { (c, v) -> Box(Modifier.weight(v.toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(spendColour(c)).hand().clickable { only = if (only == c) null else c }) }
@@ -528,24 +528,24 @@ internal fun SpendDeckCard(state: AppState, now: MonthSpend, last: MonthSpend, o
             now.categories.forEach { (c, v) ->
                 Row(Modifier.hand().clickable { only = if (only == c) null else c }, verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(spendColour(c)))
-                    Text(" ${c.label} ${TaskViews.money(v.setScale(0, RoundingMode.HALF_UP))}", fontSize = 11.5.sp, color = if (only == c) TextMain else Muted,
+                    Text(" ${c.label} ${TaskViews.money(v.setScale(0, RoundingMode.HALF_UP))}", fontSize = 12.sp, color = if (only == c) TextMain else Muted,
                         fontWeight = if (only == c) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
         }
         Spend.compare(now, last, today)?.let { Text(it, fontSize = 12.5.sp, color = Amber, modifier = Modifier.padding(top = 8.dp)) }
-        Text(only?.let { "${it.label.uppercase()} · click again for all" } ?: "LATEST", fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+        Text(only?.let { "${it.label.uppercase()} · click again for all" } ?: "LATEST", fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
         now.latest.filter { only == null || it.category == only }.take(if (only == null) 3 else 12).forEach { r ->
             ContextMenuArea(items = { SpendCategory.values().filter { it != r.category }.map { c -> ContextMenuItem("Move to ${c.label}") { recat(r, c) } } }) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(r.shop, fontSize = 13.5.sp, color = TextMain)
-                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label} · ${r.date.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}", fontSize = 11.5.sp, color = Muted)
+                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label} · ${r.date.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}", fontSize = 12.sp, color = Muted)
                     }
                     Text(TaskViews.money(r.amount), fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, color = TextMain)
                 }
             }
         }
-        Text("Right-click a receipt to change its category", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(top = 4.dp))
+        Text("Right-click a receipt to change its category", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(top = 4.dp))
     }
 }

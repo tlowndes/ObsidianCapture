@@ -112,7 +112,7 @@ fun HomePane(state: AppState) {
         val due = Chores.due(all, today).size
         Row(Modifier.fillMaxWidth().widthIn(max = 720.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                H1("Home")
+                H1(if (state.tab == Tab.CHORES) "Chores" else "Home")
                 Sub("Bars fill up as chores get older · ${Chores.PATH.removeSuffix(".md")}")
             }
             if (due > 0) Count(due, text = "$due need doing")
@@ -324,13 +324,13 @@ internal fun SnapPanel(state: AppState, result: SnapResult?, failed: String?, on
                 ) {
                     Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(if (item.keep) Primary else Color.Transparent)
                         .border(2.dp, if (item.keep) Primary else Muted, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-                        if (item.keep) Text("✓", fontSize = 11.sp, color = OnPrimary, fontWeight = FontWeight.Bold)
+                        if (item.keep) Text("✓", fontSize = 12.sp, color = OnPrimary, fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(item.text, fontSize = 14.sp, color = if (item.keep) TextMain else Muted)
                         Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = Muted) }
                     }
-                    Text(item.kind.label, fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+                    Text(item.kind.label, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
                 }
             }
             if (result.items.isEmpty()) Sub("Nothing worth saving in that one.")

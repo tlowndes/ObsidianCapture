@@ -144,7 +144,7 @@ fun UpcomingWeek(
                 ) {
                     Box(Modifier.size(9.dp).clip(CircleShape).background(colours[e.calendarId] ?: EventTeal))
                     Text(Upcoming.countdown(e, now).let { c -> if (c == "now") "Now: ${e.title}" else "Next up: ${e.title} in $c" }, fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(e.start.format(TIME) + (e.location?.let { " · $it" } ?: ""), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
+                    Text(e.start.format(TIME) + (e.location?.let { " · $it" } ?: ""), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
                 }
             }
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,7 +162,7 @@ fun UpcomingWeek(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             Text(if (isToday) "Today" else day.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
-                            Text(day.dayOfMonth.toString(), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text(day.dayOfMonth.toString(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                         events.filter { it.allDay && it.on(day) }.forEach { e -> EventChip(e, colours[e.calendarId] ?: EventTeal, allDay = true) }
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -207,7 +207,7 @@ private fun EventChip(e: CalEvent, colour: Color, allDay: Boolean = false) {
         Box(Modifier.width(3.dp).heightIn(min = 34.dp).background(colour))
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             Text(e.title, fontSize = 12.sp, color = TextMain, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (allDay) "all day" else "${e.start.format(TIME)} – ${e.end.format(TIME)}", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(if (allDay) "all day" else "${e.start.format(TIME)} – ${e.end.format(TIME)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         }
     }
 }
@@ -238,7 +238,7 @@ private fun WeekTask(
             }
             if (time != null || late) Text(
                 if (late) "late · ${t.due?.let(::dayChip) ?: ""}" else time!!,
-                fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted
             )
         }
     }
@@ -254,7 +254,7 @@ private fun GapChip(g: Slot.Gap, over: Boolean, dragging: Boolean, modifier: Mod
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("${g.start.format(TIME)} – ${g.end.format(TIME)} · ${Upcoming.gapLabel(g.minutes).removeSuffix(" free")}",
-            fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = if (over) TextMain else Muted, modifier = Modifier.weight(1f))
-        Text(if (dragging) "drop" else "＋ Fit", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Primary, fontWeight = FontWeight.SemiBold)
+            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (over) TextMain else Muted, modifier = Modifier.weight(1f))
+        Text(if (dragging) "drop" else "＋ Fit", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary, fontWeight = FontWeight.SemiBold)
     }
 }

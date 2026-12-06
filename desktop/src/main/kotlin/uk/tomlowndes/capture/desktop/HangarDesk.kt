@@ -169,6 +169,8 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
 internal fun openDeskTool(state: AppState, t: HangarTool) {
     when (t) {
         HangarTool.INBOX -> state.tab = Tab.INBOX
+        // Ticket Rail is a view in Tasks now (rail-in-tasks-v2), the same as the phone.
+        HangarTool.TICKET_RAIL -> { state.taskNote = null; state.tab = Tab.RAIL }
         HangarTool.HOME, HangarTool.ERRANDS, HangarTool.MEALS -> state.tab = Tab.HOME
         HangarTool.PROJECTS -> state.openProjects(null)
         HangarTool.PEOPLE -> state.tab = Tab.PEOPLE
@@ -190,7 +192,7 @@ internal fun SidebarHangar(state: AppState) {
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 14.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("⌂ HANGAR", fontSize = 10.5.sp, letterSpacing = 1.1.sp, color = if (state.tab == Tab.HANGAR) Primary else Muted,
+        Text("⌂ HANGAR", fontSize = 12.sp, letterSpacing = 1.1.sp, color = if (state.tab == Tab.HANGAR) Primary else Muted,
             fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Text("All ${h.tools.size}", fontSize = 12.sp, color = Primary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).hand().clickable { state.hangarTool = null; state.tab = Tab.HANGAR }.padding(horizontal = 6.dp, vertical = 2.dp))
@@ -240,7 +242,7 @@ private fun RightNowDesk(state: AppState, s: DidStatus) {
             .border(1.dp, Color(0xFF23573B), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("RIGHT NOW", fontSize = 10.5.sp, letterSpacing = 1.1.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+        Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, fontWeight = FontWeight.SemiBold)
         Text("${s.check.emoji} ${s.check.question}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TaskGreen, modifier = Modifier.weight(1f))
         Text("Yes, done", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnPrimary,
             modifier = Modifier.clip(CircleShape).background(TaskGreen).hand().clickable {
@@ -311,7 +313,7 @@ private fun HangarGridDesk(state: AppState, h: DeskHangar) {
                             Text(t.icon, fontSize = 20.sp, color = t.deskColour())
                             Text(t.title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = t.deskColour(), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                            Text(h.lines[t] ?: "On your phone", fontSize = 11.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(h.lines[t] ?: "On your phone", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (t in h.needs) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(CircleShape).background(TaskGreen))
                         // The grip only shows on hover; only it drags, so a click still opens the tool.

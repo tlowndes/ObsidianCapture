@@ -1,7 +1,15 @@
 package uk.tomlowndes.capture.desktop
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,7 +167,7 @@ internal fun NightPadDesk(state: AppState, v: Vault) {
 // ---- Ticket Rail ----
 
 /** Prints [tasks] as tickets on the PC's printer (the Daily Slip one), then gives each its rail id, like the phone. */
-private fun printTickets(state: AppState, tasks: List<TaskItem>) = state.scope.launch {
+internal fun printTickets(state: AppState, tasks: List<TaskItem>) = state.scope.launch {
     val port = state.prefs.printerAddress
     if (port == null) { state.say("Pick your printer in Daily Slip first"); return@launch }
     val n = state.io("Couldn't reach the printer. Is it on?") {
@@ -187,7 +196,7 @@ private fun printTickets(state: AppState, tasks: List<TaskItem>) = state.scope.l
 }
 
 /** The paper [tasks] will take as tickets (ticket-adaptive-v1): "about 17 cm". */
-private fun paperFor(tasks: List<TaskItem>): String {
+internal fun paperFor(tasks: List<TaskItem>): String {
     val today = LocalDate.now()
     val now = LocalTime.now()
     return TicketRail.paperLabel(tasks.sumOf { DesktopTicket.heightOf(TicketRail.ticket(it, "tsk000", today, now)) })
@@ -208,6 +217,39 @@ private fun addJob(state: AppState, text: String, tag: String?, day: LocalDate, 
         !print -> state.say("Saved. It's in Coming up.")
         t == null -> state.say("Saved, but couldn't find it to print. Print it from Coming up")
         else -> printTickets(state, listOf(t))
+    }
+}
+
+/** Tasks › Rail (rail-in-tasks-v2): the rail as a view in Tasks, not a Hangar page. */
+@Composable
+internal fun RailPane(state: AppState) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 22.dp)) {
+        H1("Ticket Rail")
+        val v = state.vault ?: return@Column
+        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { TicketRailDesk(state, v) }
+    }
+}
+
+internal val TicketPaper = Color(0xFFEFE3C2)
+internal val TicketPaperLater = Color(0xFFCFC3A2)
+internal val Ink = Color(0xFF2A2418)
+internal val InkMuted = Color(0xFF6B5F45)
+
+/** One ticket hanging on the rail, in the paper look the phone uses: code, job, when, then Reprint and Clear. */
+@Composable
+internal fun PaperTicket(code: String, title: String, meta: String, later: Boolean, late: Boolean, onReprint: (() -> Unit)? = null, onClear: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (later) TicketPaperLater else TicketPaper).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(code, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Ink)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (meta.isNotBlank()) Text(meta.uppercase(Locale.UK), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (late) Color(0xFFB3261E) else InkMuted, maxLines = 1)
+        }
+        onReprint?.let { TextAction("Reprint", InkMuted, onClick = it) }
+        Text("Clear", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Ink,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).hand().clickable(onClick = onClear).padding(horizontal = 10.dp, vertical = 8.dp))
     }
 }
 
@@ -242,22 +284,17 @@ internal fun TicketRailDesk(state: AppState, v: Vault) {
             railNow.forEach { t ->
                 val id = TicketRail.railId(t.raw) ?: return@forEach
                 val (slot, note) = TicketRail.slot(t.due, today)
-                ToolRow("${TicketRail.code(id)} · ${t.text}", (listOf(slot, note) + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
-                    if (slot.startsWith("LATE")) Warn else TextMain) {
-                    TextAction("Reprint", Muted) { printTickets(state, listOf(t)) }
-                    PrimaryButton("Clear") { clear(t) }
-                }
+                PaperTicket(TicketRail.code(id), t.text, (listOf(slot, note) + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
+                    later = false, late = slot.startsWith("LATE"), onReprint = { printTickets(state, listOf(t)) }) { clear(t) }
             }
             if (later.isNotEmpty()) {
                 Sub("Hanging for later", Modifier.padding(top = 6.dp))
                 later.forEach { t ->
                     val id = TicketRail.railId(t.raw) ?: return@forEach
                     val (slot, note) = TicketRail.slot(t.due, today)
-                    ToolRow("${TicketRail.code(id)} · ${t.text} · ${TicketRail.dayTag(t.due!!, today)}",
-                        (listOf(slot, note) + listOf(stampOf(id) ?: "printed early")).filter { it.isNotBlank() }.joinToString(" · "), Muted) {
-                        TextAction("Reprint", Muted) { printTickets(state, listOf(t)) }
-                        PrimaryButton("Clear") { clear(t) }
-                    }
+                    PaperTicket(TicketRail.code(id), "${t.text} · ${TicketRail.dayTag(t.due!!, today)}",
+                        (listOf(slot, note) + listOf(stampOf(id) ?: "printed early")).filter { it.isNotBlank() }.joinToString(" · "),
+                        later = true, late = false, onReprint = { printTickets(state, listOf(t)) }) { clear(t) }
                 }
             }
             var code by remember { mutableStateOf("") }

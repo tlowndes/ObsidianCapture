@@ -152,10 +152,8 @@ fun DeckPane(state: AppState) {
     var helps by remember { mutableStateOf<uk.tomlowndes.capture.MonthPatterns?>(null) }
     var helpsOpen by remember { mutableStateOf(false) }
     var learnOpen by remember { mutableStateOf(false) }
-    var cardsDue by remember { mutableStateOf<Int?>(null) }
     // Stage 4: the email digest from the box, and spend from receipts.
     var inbox by remember { mutableStateOf<DeskInbox?>(null) }
-    val railOn = state.hangar?.rail
     var mailOpen by remember { mutableStateOf<List<uk.tomlowndes.capture.Mail>?>(null) }
     var spend by remember { mutableStateOf<Pair<uk.tomlowndes.capture.MonthSpend, uk.tomlowndes.capture.MonthSpend>?>(null) }
     var stageFour by remember { mutableStateOf(0) }
@@ -166,7 +164,6 @@ fun DeckPane(state: AppState) {
     }
     LaunchedEffect(state.vault, learnOpen) {
         if (learnOpen) return@LaunchedEffect
-        cardsDue = withContext(Dispatchers.IO) { dueCardCount(state) }
         val day = LocalDate.now()
         if (helps == null && uk.tomlowndes.capture.Patterns.showCard(day) && state.prefs.helpsClosed != uk.tomlowndes.capture.Patterns.lastMonth(day).toString())
             helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(state, day) }.getOrNull() }
@@ -306,7 +303,7 @@ fun DeckPane(state: AppState) {
             HomeCard.READ_LATER -> RowCard("Read it later", "${data.unread} ›") { state.tab = Tab.READ }
             HomeCard.JOBS -> if (data.jobs > 0) RowCard("💼 Jobs", "${data.jobs} open ›") { state.tab = Tab.JOBS }
             HomeCard.CHORES -> uk.tomlowndes.capture.Chores.due(data.chores, today).takeIf { it.isNotEmpty() }?.let { due ->
-                ChoresCard(due.take(3), today, due.size, onDone = { c -> choreDone(state, c) { reload() } }) { state.tab = Tab.HOME }
+                ChoresCard(due.take(3), today, due.size, onDone = { c -> choreDone(state, c) { reload() } }) { state.tab = Tab.CHORES }
             }
             HomeCard.READING -> data.passages.getOrNull(passageIdx)?.let { p ->
                 ReadingCard(p, onOpen = { state.openArticle(p.ref) }, onKeep = { passageSeen(p, true) }, onNext = { passageSeen(p, false) })
@@ -324,7 +321,8 @@ fun DeckPane(state: AppState) {
         HomeCard.BILLS -> TaskViews.billsDue(data.tasks, today).isNotEmpty()
         HomeCard.TOP_TASKS -> top.isNotEmpty()
         HomeCard.HABITS -> data.habits != null
-        HomeCard.WEATHER -> weather != null || state.prefs.weatherLatLon == null
+        // Weather sits full width above the columns now.
+        HomeCard.WEATHER -> false
         // Inbox and Projects moved into Hangar (hangar-dock-v2, hangar-windows-v1).
         HomeCard.PROJECTS -> false
         HomeCard.JOBS -> data.jobs > 0
@@ -381,6 +379,7 @@ fun DeckPane(state: AppState) {
             onDrop = { t -> write { cancelTask(t, today) } },
             onShutDown = { planning = null; state.prefs.shutDownOn = today.toString(); markDone { DeckConfig.markShutDown(it, today) } },
             onDismiss = { planning = null },
+            onWeekly = { planning = null; state.tab = Tab.WEEKLY },
         )
     }
     splitting?.let { t ->
@@ -392,8 +391,8 @@ fun DeckPane(state: AppState) {
             val left = DayPlan.leftToday(data.tasks, today).size
             if (DayPlan.isMorning(nowDt) && state.prefs.plannedOn != today.toString() && !data.dayDone.planned(today))
                 add(NowItem.Line("☀ Plan today · pick your top ${DayPlan.PICK_MAX}", "Plan ›") { planning = false })
-            else if (DayPlan.isEvening(nowDt) && state.prefs.shutDownOn != today.toString() && !data.dayDone.shutDown(today) && left > 0)
-                add(NowItem.Line("🌙 Shut down · $left still open", "Start ›") { planning = true })
+            else if (DayPlan.isEvening(nowDt) && state.prefs.shutDownOn != today.toString() && !data.dayDone.shutDown(today) && (left > 0 || today.dayOfWeek == java.time.DayOfWeek.SUNDAY))
+                add(NowItem.Line(if (left > 0) "🌙 Shut down · $left still open" else "🌙 Shut down · weekly review", "Start ›") { planning = true })
         }
         if (HomeCard.MOOD !in data.layout.hidden && data.habits?.let { Mood.ask(it, today, nowDt.hour) } == true)
             add(NowItem.Mood { n -> changeHabits { Mood.set(it, n) } })
@@ -436,29 +435,21 @@ fun DeckPane(state: AppState) {
                 state.hangarTool = uk.tomlowndes.capture.HangarTool.LAUNCH_PAD; state.tab = Tab.HANGAR
             }
             CalendarRow(data.events) { state.tab = Tab.UPCOMING }
-            RowCard("Kits", "Open ›") { state.kitsOpen = true }
         }
-        Row(Modifier.padding(bottom = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DeckPill("Tasks due ${Deck.dueCount(data.tasks, today)}", Amber) { state.tab = Tab.TASKS }
-            DeckPill("Focus today ${data.focusMin}m", TaskGreen) { state.openInObsidian(FlightNotes.FOCUS_LOG) }
-            if (today.dayOfWeek.value >= 5) DeckPill("Weekly review", Primary) { state.tab = Tab.WEEKLY }
-            DeckPill(data.habits?.progress(today)?.let { (done, total) -> "Habits $done/$total" } ?: "Habits", Purple) {
-                state.openInObsidian(Habits.PATH)
-            }
-            // Sleep and steps come from the phone (Health Connect) through the Habits note.
-            data.habits?.let { h ->
-                uk.tomlowndes.capture.Body.sleepLine(h, today)?.let { DeckPill(it, if (uk.tomlowndes.capture.Body.shortNight(h, today)) Amber else Purple) { state.openInObsidian(Habits.PATH) } }
-                uk.tomlowndes.capture.Body.stepsLine(h, today, state.prefs.stepGoal)?.let { DeckPill(it, TaskGreen) { state.openInObsidian(Habits.PATH) } }
-            }
-            cardsDue?.let { n -> DeckPill(if (n > 0) "🧠 Learn $n" else "🧠 Learn ✓", Primary) { learnOpen = true } }
+        // The forecast first, full width (deck-ticket-rail-hero-v1). The due / focus / habits pills and the Kits row left
+        // the Deck (declutter-v1): Tasks › Today has the progress line, kits live in Launch Pad.
+        if (HomeCard.WEATHER !in data.layout.hidden) Box(Modifier.padding(bottom = 14.dp)) {
+            val w = weather
+            if (w != null) WeatherCard(w, showStrip) { showStrip = !showStrip; state.prefs.weatherStrip = showStrip }
+            else if (state.prefs.weatherLatLon == null) RowCard("📍 Weather", "Set your town ›") { state.tab = Tab.SETTINGS }
         }
+        // Ticket Rail is the Deck's main card now, not a Hangar row (windows-catchup-v2).
+        if (dataLoaded) DeskRailCard(state, data.tasks)
         val pickUp = { runCatching { keys.requestFocus() }; Unit }
         val leftColumn: @Composable (Modifier) -> Unit = { m -> DeckDragColumn(m, leftCards, true, drag, pickUp, ::drop) { Show(it) } }
         val rightColumn: @Composable (Modifier) -> Unit = { m ->
             Column(m.onGloballyPositioned { drag.split = it.positionInRoot().x }) {
                 DeckDragColumn(Modifier.fillMaxWidth(), rightCards, false, drag, pickUp, ::drop) { Show(it) }
-                // Ticket Rail on the Deck too (hangar-dock-v2), when it's in Hangar.
-                railOn?.let { n -> RowCard("▤ Ticket Rail", "$n on the rail ›") { state.hangarTool = uk.tomlowndes.capture.HangarTool.TICKET_RAIL; state.tab = Tab.HANGAR } }
             }
         }
         // Narrow mode (windows-narrow-v1): one column, your left cards then your right ones.
@@ -470,7 +461,6 @@ fun DeckPane(state: AppState) {
     }
     drag.card?.let { c -> LiftedCard(drag, origin) { Show(c) } }
     }
-    if (state.kitsOpen) KitsDialog(state) { state.kitsOpen = false }
 }
 
 /** Launch Pad on the Deck only in the same short window as the phone and Hangar: 30 minutes before leave-by, 15 after. */
@@ -499,17 +489,6 @@ private fun CalendarRow(events: List<uk.tomlowndes.capture.CalEvent>, onOpen: ()
 }
 
 @Composable
-private fun DeckPill(text: String, dot: Color, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).hand().clickable(onClick = onClick).padding(horizontal = 11.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-        Text(text, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = TextMain)
-    }
-}
-
-@Composable
 private fun DeckCard(
     border: Color = Outline, bg: Color = Surface1, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit
 ) {
@@ -529,7 +508,7 @@ private fun CardHead(title: String, trailing: String? = null, onTrailing: (() ->
     ) {
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextMain)
         if (trailing != null) Text(
-            trailing, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            trailing, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = if (onTrailing != null) Modifier.hand().clickable(onClick = onTrailing) else Modifier
         )
     }
@@ -540,7 +519,7 @@ private fun Line() = Box(Modifier.fillMaxWidth().height(1.dp).background(Outline
 
 @Composable
 private fun MonoLabel(text: String, color: Color = Primary) =
-    Text(text.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = color)
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = color)
 
 @Composable
 private fun TickBox(done: Boolean, onClick: () -> Unit) {
@@ -549,14 +528,14 @@ private fun TickBox(done: Boolean, onClick: () -> Unit) {
         Modifier.size(17.dp).clip(shape).background(if (done) Purple else Color.Transparent)
             .border(1.5.dp, if (done) Purple else Muted, shape).hand().clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { if (done) Text("✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A1530)) }
+    ) { if (done) Text("✓", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A1530)) }
 }
 
 @Composable
 private fun DuePill(d: LocalDate) {
     val overdue = d.isBefore(LocalDate.now())
     Text(
-        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace,
+        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
         color = if (overdue) Warn else Muted,
         modifier = Modifier.clip(CircleShape).border(1.dp, if (overdue) OverdueLine else Outline, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp)
     )
@@ -626,7 +605,7 @@ private fun NextStepCard(
             }
             val mins = Deck.minutes(t)
             val meta = listOfNotNull(TaskViews.tags(t).firstOrNull()?.let { "#$it" }, t.due?.let { duePhrase(it) }, mins?.let { "about $it min" }).joinToString(" · ")
-            Text(meta, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+            Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DeckButton("Start ${mins ?: SHORT_MIN} min", primary = true) { onStart(t, mins ?: SHORT_MIN) }
                 DeckButton("🌶 Split", primary = false) { onSplit(t) }
@@ -649,7 +628,7 @@ private fun TopTasksCard(tasks: List<TaskItem>, onTick: (TaskItem) -> Unit, onAl
             ) {
                 TickBox(false) { onTick(t) }
                 Text(TaskViews.plainText(t), fontSize = 13.5.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                TaskViews.tags(t).firstOrNull()?.let { Text("#$it", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Purple) }
+                TaskViews.tags(t).firstOrNull()?.let { Text("#$it", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Purple) }
                 Box(Modifier.weight(1f))
                 t.due?.let { DuePill(it) }
             }
@@ -678,7 +657,7 @@ private fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Unit
                     Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Surface2)) {
                         Box(Modifier.fillMaxWidth((v.toFloat() / h.goal.coerceAtLeast(1)).coerceIn(0f, 1f)).height(6.dp).background(if (over) Amber else Primary))
                     }
-                    Text(Habits.short(h, v), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
+                    Text(Habits.short(h, v), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
                     Text(
                         Habits.press(h), color = Primary, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                         modifier = Modifier.clip(CircleShape).border(1.dp, Primary, CircleShape).hand()
@@ -694,7 +673,7 @@ private fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Unit
                 ) {
                     TickBox(on) { onChange { it.toggle(h) } }
                     Text(h.label, fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f))
-                    if (streak > 0) Text("🔥 $streak", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    if (streak > 0) Text("🔥 $streak", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
         }
@@ -721,10 +700,10 @@ private fun WeatherCard(w: WeatherSummary, showStrip: Boolean, onToggle: () -> U
                                 .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, shape)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Text(p.name.uppercase(Locale.UK), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted)
+                            Text(p.name.uppercase(Locale.UK), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted)
                             Text(p.icon, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
                             Text("${p.temp}°", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                            Text("${p.rain}%", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel)
+                            Text("${p.rain}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel)
                         }
                     }
                 }
@@ -749,7 +728,7 @@ private fun ProjectCard(p: IdeaSummary, onOpen: () -> Unit) {
                 .background(if (p.area == "work") WorkEdge else PersonalEdge))
             Column(Modifier.padding(start = 14.dp, top = 11.dp, bottom = 11.dp)) {
                 Text(p.title, fontSize = 13.5.sp, color = TextMain)
-                p.next?.let { Text("Next: $it", fontSize = 11.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
+                p.next?.let { Text("Next: $it", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
             }
         }
     }
@@ -860,7 +839,7 @@ private fun JournalCard(state: AppState, events: Int, written: Boolean, onSaved:
                 val a = answers[p.key]
                 Row(mod.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val n = keyed.indexOf(p)
-                    if (n >= 0) Text(if (n == 9) "0" else "${n + 1}", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Faint)
+                    if (n >= 0) Text(if (n == 9) "0" else "${n + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Faint)
                     Text("${p.emoji} ${p.short}", fontSize = 13.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (p.kind == JournalKind.TICK) {
                         val on = a == "y"
@@ -870,12 +849,12 @@ private fun JournalCard(state: AppState, events: Int, written: Boolean, onSaved:
                                 .border(1.5.dp, if (on) TaskGreen else Muted, shape).hand()
                                 .clickable { answers = if (on) answers - p.key else answers + (p.key to "y") },
                             contentAlignment = Alignment.Center
-                        ) { if (on) Text("✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1F17)) }
+                        ) { if (on) Text("✓", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1F17)) }
                     } else p.options.forEachIndexed { n, o ->
                         val value = if (p.kind == JournalKind.MOOD) (n + 1).toString() else o
                         val on = a == value
                         Text(
-                            o, fontSize = 11.5.sp, color = if (on) Primary else Muted,
+                            o, fontSize = 12.sp, color = if (on) Primary else Muted,
                             modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent)
                                 .border(1.dp, if (on) Primary else Outline, CircleShape).hand()
                                 .clickable { answers = if (on) answers - p.key else answers + (p.key to value) }
@@ -906,7 +885,7 @@ private fun JournalCard(state: AppState, events: Int, written: Boolean, onSaved:
                 placeholder = "Anything else about today", singleLine = false, minLines = 3, fontSize = 13)
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 facts.parts().takeIf { it.isNotEmpty() }?.let {
-                    Text(it.joinToString(" · "), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                    Text(it.joinToString(" · "), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
                         modifier = Modifier.clip(CircleShape).background(Surface2).padding(horizontal = 9.dp, vertical = 3.dp))
                 }
                 DeckButton(if (dictation.listening) "■ Stop" else "🎤", primary = false) { toggleMic() }
@@ -944,7 +923,7 @@ private fun ChoresCard(due: List<uk.tomlowndes.capture.Chore>, today: LocalDate,
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(c.label, fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f))
-                            Text(c.ageLabel(today), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = choreColour(c.fill(today)))
+                            Text(c.ageLabel(today), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = choreColour(c.fill(today)))
                         }
                         ChoreBar(c.fill(today), Modifier.padding(top = 5.dp))
                     }

@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +59,7 @@ val Outline = Color(0xFF2A3245)
 val Primary = Color(0xFF7AA2FF)
 val OnPrimary = Color(0xFF0D1630)
 val TextMain = Color(0xFFE8ECF5)
-val Muted = Color(0xFF8A93A8)
+val Muted = Color(0xFFA3ABBF)
 val Faint = Color(0xFF5C6478)
 val Warn = Color(0xFFFF8A80)
 val WarnTint = Color(0xFF3A1D22)
@@ -87,8 +88,21 @@ val SnackBg = Color(0xFFE3EAFB)
 val SnackText = Color(0xFF0D1630)
 val SnackAction = Color(0xFF3A5BC4)
 
+/** Display text size (bigger-taps-text-v1): Settings › Display scales every sp by 1.0, 1.15 or 1.3. This PC only. */
+object DisplayText {
+    val CHOICES = listOf("Normal" to 1f, "Large" to 1.15f, "Extra large" to 1.3f)
+    private val node = java.util.prefs.Preferences.userRoot().node("uk/tomlowndes/capture")
+    var scale by androidx.compose.runtime.mutableFloatStateOf(node.getFloat("text_scale", 1f))
+        private set
+    fun save(v: Float) { node.putFloat("text_scale", v); node.flush(); scale = v }
+}
+
 @Composable
 fun CaptureTheme(content: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * DisplayText.scale)
+    ) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Primary, onPrimary = OnPrimary,
@@ -102,6 +116,7 @@ fun CaptureTheme(content: @Composable () -> Unit) {
         ),
         content = content
     )
+    }
 }
 
 /** A core [ColourRole] as this theme's colour (the rules for which thing gets which tone live in core). */
@@ -132,7 +147,7 @@ fun GroupLabel(text: String, color: Color = Muted) =
 /** Little count badge next to a group heading or sidebar item. */
 @Composable
 fun Count(n: Int, warn: Boolean = false, text: String = "$n") = Text(
-    text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (warn) Warn else Primary,
+    text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (warn) Warn else Primary,
     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (warn) WarnTint else PrimaryTint)
         .padding(horizontal = 7.dp, vertical = 1.dp)
 )
@@ -176,7 +191,7 @@ fun TextAction(text: String, color: Color = Primary, modifier: Modifier = Modifi
 /** A keyboard key, like the ones in the mockups. */
 @Composable
 fun Kbd(text: String) = Text(
-    text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = TextMain,
+    text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextMain,
     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(6.dp))
         .padding(horizontal = 5.dp, vertical = 1.dp)
 )
@@ -230,13 +245,6 @@ fun Field(
         }
     )
 }
-
-@Composable
-fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = Surface1, unfocusedContainerColor = Surface1,
-    focusedBorderColor = Primary, unfocusedBorderColor = Outline,
-    focusedLabelColor = Primary, unfocusedLabelColor = Muted, cursorColor = Primary
-)
 
 /** Row that shows [hover] content only while the mouse is over it. */
 @Composable

@@ -106,7 +106,7 @@ internal fun HelpsDialog(state: AppState, p: MonthPatterns, onDone: () -> Unit) 
         if (p.helps.isNotEmpty()) { MonoHead("Helps"); p.helps.forEach { PatternLine(it) } }
         if (p.drags.isNotEmpty()) { Box(Modifier.height(12.dp)); MonoHead("Drags", Amber); p.drags.forEach { PatternLine(it) } }
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Saved in ${Patterns.path(p.month)}", fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+            Text("Saved in ${Patterns.path(p.month)}", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
             TextAction("Open in Obsidian") { state.openInObsidian(Patterns.path(p.month)) }
         }
     }
@@ -114,7 +114,7 @@ internal fun HelpsDialog(state: AppState, p: MonthPatterns, onDone: () -> Unit) 
 
 @Composable
 private fun MonoHead(text: String, colour: androidx.compose.ui.graphics.Color = Primary) =
-    Text(text.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = colour, modifier = Modifier.padding(top = 4.dp))
+    Text(text.uppercase(), fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = colour, modifier = Modifier.padding(top = 4.dp))
 
 // ---- Flashcards (growth-v1) ----
 
@@ -176,7 +176,7 @@ internal fun LearnDialog(state: AppState, onDone: () -> Unit) {
                         .hand().clickable { flipped = !flipped }.padding(22.dp),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("FROM: ${VaultTasks.noteName(c.path).uppercase()}", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("FROM: ${VaultTasks.noteName(c.path).uppercase()}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     Text(if (flipped) c.a else c.q, fontSize = 20.sp, color = TextMain, textAlign = TextAlign.Center,
                         fontWeight = if (flipped) FontWeight.Normal else FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
                     if (!flipped) Text("Space to flip", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))

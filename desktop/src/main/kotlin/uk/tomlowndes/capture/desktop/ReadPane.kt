@@ -223,7 +223,7 @@ private fun TypingField(value: String, onChange: (String) -> Unit, modifier: Mod
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, fontSize = 11.5.sp, color = Muted)
+private fun Hint(text: String) = Text(text, fontSize = 12.sp, color = Muted)
 
 @Composable
 private fun ArticleCard(a: SavedArticle, selected: Boolean, pos: Float, onClick: () -> Unit) {
@@ -238,7 +238,7 @@ private fun ArticleCard(a: SavedArticle, selected: Boolean, pos: Float, onClick:
             Text(a.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         }
         Text(listOfNotNull(ReadStore.host(a.url), minutes(a.words), pos.takeIf { it > 0.02f }?.let { "${(it * 100).toInt()}% read" }).joinToString(" · "),
-            fontSize = 11.5.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

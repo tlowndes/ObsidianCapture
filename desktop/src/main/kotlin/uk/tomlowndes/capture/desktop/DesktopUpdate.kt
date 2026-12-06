@@ -204,7 +204,7 @@ fun UpdateBanner(state: AppState) {
                     if (rel.notes.isNotEmpty()) add(rel.notes.joinToString(", ").lowercase())
                 }.joinToString(" · ")
             }
-            Text(sub, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp), maxLines = 2)
+            Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp), maxLines = 2)
             DesktopUpdate.error?.let { Text(it, fontSize = 12.sp, color = UpAmber, modifier = Modifier.padding(top = 4.dp)) }
         }
         when (phase) {
@@ -214,8 +214,8 @@ fun UpdateBanner(state: AppState) {
                     Box(Modifier.fillMaxWidth(f).height(6.dp).clip(CircleShape).background(Primary))
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${Updater.size(DesktopUpdate.done)} of ${Updater.size(DesktopUpdate.total)}", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                    Text("${(f * 100).toInt()}%", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${Updater.size(DesktopUpdate.done)} of ${Updater.size(DesktopUpdate.total)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${(f * 100).toInt()}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
             DesktopUpdate.Phase.READY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

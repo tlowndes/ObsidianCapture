@@ -162,13 +162,12 @@ fun VaultPane(state: AppState) {
             Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("💼 Jobs", small = true) { state.tab = Tab.JOBS }
                 Chip("🔁 Routines", small = true) { state.tab = Tab.ROUTINES }
-                Chip("🗓 Weekly review", small = true) { state.tab = Tab.WEEKLY }
             }
             if (notes == null) Sub("Reading the vault…")
             val searching = query.isNotBlank() || tag != null
             if (searching) {
                 val hits = remember(all, query, tag) { VaultSearch.search(all, query, listOfNotNull(tag)) }
-                Text("${hits.size} notes" + (tag?.let { " · $it" } ?: ""), fontSize = 11.sp, color = Faint, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+                Text("${hits.size} notes" + (tag?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Faint, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
                 LazyColumn(Modifier.weight(1f)) {
                     items(hits, key = { it.note.path }) { h ->
                         val on = state.vaultNote == h.note.path
@@ -178,7 +177,7 @@ fun VaultPane(state: AppState) {
                         ) {
                             Text(h.note.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (h.snippet.isNotBlank()) Text(marked(h.snippet, h.marks), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(h.note.folder.ifEmpty { "Vault" }, fontSize = 10.5.sp, color = Faint, fontFamily = FontFamily.Monospace, maxLines = 1)
+                            Text(h.note.folder.ifEmpty { "Vault" }, fontSize = 12.sp, color = Faint, fontFamily = FontFamily.Monospace, maxLines = 1)
                         }
                     }
                 }
@@ -202,11 +201,11 @@ fun VaultPane(state: AppState) {
                                 .padding(start = (8 + r.depth * 16).dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (r.isFolder) Text(if (r.path in expanded) "▾" else "▸", fontSize = 11.sp, color = Muted, modifier = Modifier.width(10.dp))
+                            if (r.isFolder) Text(if (r.path in expanded) "▾" else "▸", fontSize = 12.sp, color = Muted, modifier = Modifier.width(10.dp))
                             Text(if (r.isFolder) nameOf(r.path) else nameOf(r.path).removeSuffix(".md"), fontSize = 13.sp,
                                 color = if (on) Primary else if (r.isFolder) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f))
-                            if (r.isFolder) Text("${r.count}", fontSize = 10.5.sp, color = Faint, fontFamily = FontFamily.Monospace)
+                            if (r.isFolder) Text("${r.count}", fontSize = 12.sp, color = Faint, fontFamily = FontFamily.Monospace)
                         }
                     }
                     item {
@@ -395,7 +394,7 @@ private fun NoteView(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("✓ $openTasks open task${if (openTasks == 1) "" else "s"}", color = Primary, fontSize = 13.5.sp)
-                    Text("Show in Tasks", color = Muted, fontSize = 11.5.sp)
+                    Text("Show in Tasks", color = Muted, fontSize = 12.sp)
                 }
                 Text("›", color = Primary, fontWeight = FontWeight.Bold)
             }
@@ -424,8 +423,8 @@ private fun Editor(value: String, known: List<Pair<String, Int>>, onChange: (Str
     val suggestions = typing?.let { (_, q) -> Tags.suggest(q, known, 5) }.orEmpty()
     Column(Modifier.padding(vertical = 6.dp)) {
         Row {
-            Text("EDITING · MARKDOWN", fontSize = 10.5.sp, letterSpacing = 1.sp, color = Primary, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text("Ctrl Enter save · Esc cancel", fontSize = 10.5.sp, color = Primary, fontFamily = FontFamily.Monospace)
+            Text("EDITING · MARKDOWN", fontSize = 12.sp, letterSpacing = 1.sp, color = Primary, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Text("Ctrl Enter save · Esc cancel", fontSize = 12.sp, color = Primary, fontFamily = FontFamily.Monospace)
         }
         BasicTextField(
             field, { field = it; onChange(it.text) },
@@ -455,7 +454,7 @@ private fun Editor(value: String, known: List<Pair<String, Int>>, onChange: (Str
                     field = androidx.compose.ui.text.input.TextFieldValue(t, androidx.compose.ui.text.TextRange(cur)); onChange(t)
                 }
             }
-            Text("Tab", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(top = 6.dp))
+            Text("Tab", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(top = 6.dp))
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryButton("Save", hint = "Ctrl Enter", onClick = onSave)
@@ -489,7 +488,7 @@ private fun TagEditor(current: List<String>, known: List<Pair<String, Int>>, onC
         matches.forEach { (tag, n) ->
             Row(Modifier.fillMaxWidth().hand().clickable { add(tag) }.padding(vertical = 7.dp, horizontal = 4.dp)) {
                 Text(tag, fontSize = 13.sp, color = TextMain, modifier = Modifier.weight(1f))
-                Text(if (n == 1) "1 note" else "$n notes", fontSize = 11.sp, color = Muted, fontFamily = FontFamily.Monospace)
+                Text(if (n == 1) "1 note" else "$n notes", fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
             }
         }
         if (typed != null && typed !in chosen && matches.none { it.first == typed }) TextAction("＋ Create “$typed”") { add(typed) }
@@ -497,7 +496,7 @@ private fun TagEditor(current: List<String>, known: List<Pair<String, Int>>, onC
             Column(Modifier.weight(1f)) {
                 Text("Note tags (properties)", fontSize = 13.sp, color = TextMain)
                 Text(if (toProps) "New tags go in tags: at the top. Inline #tags stay where they are." else "New tags go on a line at the end of the note.",
-                    fontSize = 11.5.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
             Toggle(toProps) { toProps = it }
         }
@@ -550,7 +549,7 @@ private fun Chunk(c: NoteChunk, lines: List<String>, body: TextStyle, onEdit: ()
                                 Box(Modifier.padding(top = 3.dp, end = 10.dp).size(18.dp).clip(RoundedCornerShape(6.dp))
                                     .then(if (ticked) Modifier.background(TaskGreen) else Modifier.border(1.5.dp, Muted, RoundedCornerShape(6.dp)))
                                     .hand().clickable { onTick(line) }, contentAlignment = Alignment.Center) {
-                                    if (ticked) Text("✓", fontSize = 11.sp, color = Color(0xFF0D2A1D), fontWeight = FontWeight.ExtraBold)
+                                    if (ticked) Text("✓", fontSize = 12.sp, color = Color(0xFF0D2A1D), fontWeight = FontWeight.ExtraBold)
                                 }
                                 Rich(b.text.substring(check.range.last + 1),
                                     if (ticked) body.copy(color = Muted, textDecoration = TextDecoration.LineThrough) else body,
@@ -598,7 +597,7 @@ private fun QueryCard(
     val shape = RoundedCornerShape(14.dp)
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(v?.kind ?: q.first.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = Primary,
+            Text(v?.kind ?: q.first.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Primary,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(PrimaryTint).padding(horizontal = 6.dp, vertical = 1.dp))
             Text(v?.title ?: "", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp).weight(1f))
@@ -609,7 +608,7 @@ private fun QueryCard(
                 is QueryView.Unsupported -> if (v.script) "" else if (showCode) "query ▴" else "query ▾"
                 null -> ""
             }
-            Text(count, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Faint,
+            Text(count, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Faint,
                 modifier = if (v is QueryView.Unsupported) Modifier.hand().clickable { showCode = !showCode } else Modifier)
             Text("✎", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 10.dp).hand().clickable(onClick = onEdit))
         }
@@ -632,7 +631,7 @@ private fun QueryCard(
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     v.headers.forEachIndexed { ci, h ->
                         Column(Modifier.width(IntrinsicSize.Max).then(if (ci == 0) Modifier.widthIn(min = firstMin) else Modifier)) {
-                            Text(h.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = Muted, maxLines = 1,
+                            Text(h.uppercase(), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Muted, maxLines = 1,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp))
                             v.rows.forEach { row ->
                                 Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
@@ -649,7 +648,7 @@ private fun QueryCard(
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("•", color = Faint, modifier = Modifier.padding(end = 8.dp))
                         QueryCellText(main, today, onOpen, Modifier.weight(1f))
-                        if (extra != null) Text(extra.text, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, maxLines = 1,
+                        if (extra != null) Text(extra.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, maxLines = 1,
                             color = if (extra.date != null && extra.date!! < today) Warn else Faint, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
@@ -694,7 +693,7 @@ private fun QueryTaskRow(qt: QueryTask, today: LocalDate, onTick: () -> Unit, on
                 .then(if (qt.done) Modifier.background(TaskGreen) else Modifier.border(1.5.dp, Muted, RoundedCornerShape(6.dp)))
                 .hand().clickable(onClick = onTick),
             contentAlignment = Alignment.Center
-        ) { if (qt.done) Text("✓", fontSize = 11.sp, color = Color(0xFF0D2A1D), fontWeight = FontWeight.ExtraBold) }
+        ) { if (qt.done) Text("✓", fontSize = 12.sp, color = Color(0xFF0D2A1D), fontWeight = FontWeight.ExtraBold) }
         Column(Modifier.weight(1f).hand().clickable(onClick = onOpen)) {
             val s = remember(qt.text) { inlineText(qt.text, tags = true, tapWiki = true) }
             Text(s, fontSize = 14.sp, lineHeight = 20.sp, color = if (qt.done) Muted else TextMain,
@@ -708,8 +707,8 @@ private fun QueryTaskRow(qt: QueryTask, today: LocalDate, onTick: () -> Unit, on
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val mark = qt.priorityMark
                 val meta = listOf(mark, label).filter { it.isNotEmpty() }.joinToString(" ")
-                if (meta.isNotEmpty()) Text(meta, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = if (late) Warn else Muted)
-                Text((if (meta.isNotEmpty()) " · " else "") + qt.note, fontSize = 11.5.sp, color = Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (meta.isNotEmpty()) Text(meta, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = if (late) Warn else Muted)
+                Text((if (meta.isNotEmpty()) " · " else "") + qt.note, fontSize = 12.sp, color = Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

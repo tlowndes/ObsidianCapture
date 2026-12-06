@@ -103,11 +103,11 @@ internal fun MealBoard(state: AppState) {
                 )
             }) {
                 Box16(Modifier.fillMaxWidth().heightIn(min = 96.dp).hand().clickable { picking = d.date }) {
-                    Text(d.date.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    Text(d.date.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                         color = if (d.date == today) Primary else Muted)
                     Text(if (d.empty) "＋" else d.label, fontSize = 13.sp, color = if (d.empty) Faint else TextMain, maxLines = 3, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 6.dp))
-                    d.recipe?.let { r -> recipes.firstOrNull { it.title.equals(r, true) }?.minutes?.let { Text(TaskRules.minutesLabel(it), fontSize = 11.sp, color = Muted) } }
+                    d.recipe?.let { r -> recipes.firstOrNull { it.title.equals(r, true) }?.minutes?.let { Text(TaskRules.minutesLabel(it), fontSize = 12.sp, color = Muted) } }
                 }
             } }
         }
@@ -245,7 +245,7 @@ private fun PlacesDesk(state: AppState, es: List<Errand>) {
                 }
             }
         }
-        Text(PlaceSearch.ATTRIBUTION + ". Pick on a map on the phone.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
+        Text(PlaceSearch.ATTRIBUTION + ". Pick on a map on the phone.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
     }
 }
 
@@ -407,7 +407,7 @@ private fun BirthdayDialog(p: Person, onDone: (String?) -> Unit) {
 
 @Composable
 private fun PickLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
 
 @Composable
 private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {

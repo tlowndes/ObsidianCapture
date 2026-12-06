@@ -55,7 +55,7 @@ fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
     if (p == Priority.NONE) return
     val (fg, tint) = priorityColours(p)
     Text(
-        p.flag, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
+        p.flag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape(5.dp)).background(tint).padding(horizontal = 5.dp)
     )
 }
@@ -96,19 +96,19 @@ class TaskActions(
 fun TaskMenu(t: TaskItem, open: Boolean, onClose: () -> Unit, a: TaskActions) {
     val today = LocalDate.now()
     DropdownMenu(open, onClose, Modifier.background(Menu)) {
-        Text("RESCHEDULE", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 2.dp))
+        Text("RESCHEDULE", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 2.dp))
         Upcoming.presets(today).forEach { (label, d) ->
             DropdownMenuItem({
                 Row(Modifier.fillMaxWidth()) {
                     Text(label, modifier = Modifier.weight(1f))
-                    Text(dayChip(d), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Faint, modifier = Modifier.padding(start = 16.dp))
+                    Text(dayChip(d), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Faint, modifier = Modifier.padding(start = 16.dp))
                 }
             }, { onClose(); a.move(t, d) })
         }
         DropdownMenuItem({ Text("Pick date…") }, { onClose(); a.pickDate(t) })
         if (t.due != null) DropdownMenuItem({ Text("Clear due date") }, { onClose(); a.move(t, null) })
         HorizontalDivider(color = Outline, modifier = Modifier.padding(vertical = 4.dp))
-        Text("PRIORITY", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 4.dp))
+        Text("PRIORITY", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 4.dp))
         val cur = Priority.of(t)
         Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Priority.CHOICES.forEach { p ->
@@ -118,7 +118,7 @@ fun TaskMenu(t: TaskItem, open: Boolean, onClose: () -> Unit, a: TaskActions) {
                         .border(1.dp, if (on) Primary else Outline, RoundedCornerShape(8.dp)).hand()
                         .clickable { onClose(); a.priority(t, p) }.padding(horizontal = 7.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center
-                ) { if (p == Priority.NONE) Text("–", fontSize = 11.sp, color = Muted) else PriorityFlag(p) }
+                ) { if (p == Priority.NONE) Text("–", fontSize = 12.sp, color = Muted) else PriorityFlag(p) }
             }
         }
         HorizontalDivider(color = Outline, modifier = Modifier.padding(vertical = 4.dp))
@@ -163,7 +163,7 @@ fun FitDialog(tasks: List<TaskItem>, date: LocalDate, start: LocalTime, minutes:
                 ) {
                     PriorityFlag(Priority.of(t))
                     Text(TaskViews.plainText(t), fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f))
-                    Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                    Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                 }
             }
         }
@@ -196,7 +196,7 @@ fun TriageDialog(
             Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
                 .border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(18.dp)
         ) {
-            Text(Triage.label(t, today), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (t.due != null) Warn else Muted)
+            Text(Triage.label(t, today), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (t.due != null) Warn else Muted)
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PriorityFlag(Priority.of(t), Modifier.padding(end = 8.dp))
                 Text(TaskViews.plainText(t), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextMain)

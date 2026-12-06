@@ -67,7 +67,7 @@ fun QuickGuardBanner(a: QuickGuard.Alert, onFix: () -> Unit, onShow: () -> Unit,
 
 @Composable
 private fun Mono(text: String, color: Color) =
-    Text(text, color = color, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+    Text(text, color = color, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
 
 @Composable
 private fun GuardBox(title: String, content: @Composable () -> Unit) {
@@ -149,7 +149,7 @@ fun QuickBackupsSettings(state: AppState) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(copyTime(c.at), color = TextMain, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
                     Text("${open.size - steps} open" + if (steps > 0) " · $steps steps" else "", color = Muted, fontSize = 12.sp)
-                    Text(tag, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = if (c.good) Muted else Amber,
+                    Text(tag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (c.good) Muted else Amber,
                         modifier = Modifier.clip(CircleShape).background(if (c.good) Surface2 else AmberTint).padding(horizontal = 7.dp, vertical = 1.dp))
                     TextAction("View") { viewing = c }
                     TextAction("Restore") { restoring = c }
@@ -161,7 +161,7 @@ fun QuickBackupsSettings(state: AppState) {
     viewing?.let { c ->
         DialogCard(copyTime(c.at), { viewing = null }) {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
-                Text(runCatching { c.text() }.getOrDefault(""), color = TextMain, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
+                Text(runCatching { c.text() }.getOrDefault(""), color = TextMain, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             }
             DialogButtons({ viewing = null }) { PrimaryButton("Restore this") { viewing = null; restoring = c } }
         }

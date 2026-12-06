@@ -203,7 +203,7 @@ private fun MenuRow(
 private fun KeyChip(text: String, hovered: Boolean) {
     val shape = RoundedCornerShape(5.dp)
     Text(
-        text, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace,
+        text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace,
         color = if (hovered) Primary else Muted,
         modifier = Modifier.clip(shape)
             .background(if (hovered) Primary.copy(alpha = 0.08f) else Surface2)

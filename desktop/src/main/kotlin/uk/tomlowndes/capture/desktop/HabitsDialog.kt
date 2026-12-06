@@ -141,7 +141,7 @@ private fun HabitList(all: List<Habit>, onReorder: (List<Habit>) -> Unit, onDrop
     var latest by remember { mutableStateOf(all) }
     latest = all
 
-    Text("Order here = order on Deck", color = Muted, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 8.dp))
+    Text("Order here = order on Deck", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 8.dp))
     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
         GroupLabel("Active · ${active.size}")
         Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))) {
@@ -184,7 +184,7 @@ private fun HabitList(all: List<Habit>, onReorder: (List<Habit>) -> Unit, onDrop
                     HabitIcon(h.emoji)
                     Column(Modifier.weight(1f)) {
                         Text(h.name, fontSize = 14.sp, color = TextMain, maxLines = 1)
-                        Text(Habits.summary(h), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
+                        Text(Habits.summary(h), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
                     }
                     Text("›", color = Muted)
                 }
@@ -203,7 +203,7 @@ private fun HabitList(all: List<Habit>, onReorder: (List<Habit>) -> Unit, onDrop
                         Column(Modifier.weight(1f)) {
                             Text(h.name, fontSize = 14.sp, color = Muted, maxLines = 1)
                             Text("Paused ${h.pausedOn?.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))} · streak kept",
-                                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                         TextAction("Resume") { onResume(h) }
                     }
@@ -326,6 +326,6 @@ private fun HabitForm(
 
 @Composable
 private fun FormLabel(text: String) = Text(
-    text.uppercase(Locale.UK), fontSize = 10.5.sp, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
+    text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
     modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)
 )

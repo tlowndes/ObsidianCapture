@@ -81,7 +81,7 @@ fun NowBar(items: List<NowItem>, index: Int, onNext: () -> Unit) {
             }
         }
         if (items.size > 1) Text(
-            "+${items.size - 1}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            "+${items.size - 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = Modifier.clip(CircleShape).background(Surface2).hand().clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
@@ -95,7 +95,7 @@ fun NowBar(items: List<NowItem>, index: Int, onNext: () -> Unit) {
 fun PlanDialog(
     all: List<TaskItem>, events: List<CalEvent>, evening: Boolean,
     onPlan: (List<TaskItem>) -> Unit, onMove: (TaskItem, LocalDate) -> Unit, onDrop: (TaskItem) -> Unit,
-    onShutDown: () -> Unit, onDismiss: () -> Unit,
+    onShutDown: () -> Unit, onDismiss: () -> Unit, onWeekly: () -> Unit = {},
 ) {
     val today = LocalDate.now()
     val now = LocalDateTime.now()
@@ -117,12 +117,12 @@ fun PlanDialog(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(Modifier.size(17.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Primary else Color.Transparent).border(1.5.dp, if (on) Primary else Muted, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                            if (on) Text("✓", fontSize = 11.sp, color = OnPrimary, fontWeight = FontWeight.Bold)
+                            if (on) Text("✓", fontSize = 12.sp, color = OnPrimary, fontWeight = FontWeight.Bold)
                         }
                         PriorityFlag(Priority.of(t))
                         Text(TaskViews.plainText(t), fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        t.due?.let { Text(dayChip(it), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (it.isBefore(today)) Warn else Muted) }
-                        Text(TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        t.due?.let { Text(dayChip(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (it.isBefore(today)) Warn else Muted) }
+                        Text(TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
             }
@@ -147,6 +147,18 @@ fun PlanDialog(
                         }
                     }
                 }
+            }
+            // Sunday adds the weekly review as a step (one-home-v1), the same as the phone. It has no tab of its own now.
+            if (today.dayOfWeek == java.time.DayOfWeek.SUNDAY) Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("🗓 Weekly review", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
+                    Text("It's Sunday. What got done, what slipped, what to carry on.", fontSize = 12.sp, color = Muted)
+                }
+                PrimaryButton("Start review") { onWeekly() }
             }
             Box(Modifier.height(12.dp))
             DialogButtons(onDismiss) { PrimaryButton("Done for today") { onShutDown() } }
@@ -178,7 +190,7 @@ fun TodayRows(events: List<CalEvent>, bills: List<Bill>, earlierOpen: Boolean = 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(TodayEvents.earlierLabel(r), fontSize = 12.5.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text(if (r.open) "▴" else "show ▾", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(if (r.open) "▴" else "show ▾", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
             is TodayRow.Event -> {
                 val e = r.event
@@ -190,11 +202,11 @@ fun TodayRows(events: List<CalEvent>, bills: List<Bill>, earlierOpen: Boolean = 
                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (r.past) Faint else LinkBlue))
                     Text(e.title, fontSize = 13.5.sp, color = if (r.past) Faint else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (live) Text(
-                        "now", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                        "now", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
                         modifier = Modifier.border(1.dp, NextBorder, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp)
                     )
                     Text(
-                        if (e.allDay) "all day" else "${e.start.format(time)} – ${e.end.format(time)}", fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                        if (e.allDay) "all day" else "${e.start.format(time)} – ${e.end.format(time)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                         color = if (r.past) Faint else if (live) Primary else Muted
                     )
                 }
@@ -206,7 +218,7 @@ fun TodayRows(events: List<CalEvent>, bills: List<Bill>, earlierOpen: Boolean = 
         Row(Modifier.fillMaxWidth().hand().clickable(onClick = onBills).padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("💷", fontSize = 13.sp)
             Text(b.name + (b.amount?.let { " " + TaskViews.money(it) } ?: ""), fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(if (b.task.due == today) "due today" else "overdue", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (b.task.due == today) Muted else Warn)
+            Text(if (b.task.due == today) "due today" else "overdue", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (b.task.due == today) Muted else Warn)
         }
     }
 }

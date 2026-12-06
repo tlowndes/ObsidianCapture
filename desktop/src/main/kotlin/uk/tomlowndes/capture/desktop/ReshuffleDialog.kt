@@ -55,7 +55,7 @@ fun ReshuffleDialog(tasks: List<TaskItem>, usual: Int, onMove: (List<Reshuffle.M
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(l.label, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color(0xFF1B1305) else TextMain)
-                    Text(l.fits(usual).toString(), fontSize = 10.5.sp, color = if (on) Color(0xFF4A3912) else Muted)
+                    Text(l.fits(usual).toString(), fontSize = 12.sp, color = if (on) Color(0xFF4A3912) else Muted)
                 }
             }
         }
@@ -68,9 +68,9 @@ fun ReshuffleDialog(tasks: List<TaskItem>, usual: Int, onMove: (List<Reshuffle.M
                         .border(1.dp, if (d == today) Amber else Outline, RoundedCornerShape(10.dp)).padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(d.format(day), fontSize = 11.sp, color = Muted)
+                    Text(d.format(day), fontSize = 12.sp, color = Muted)
                     Text("${plan.load.getValue(d)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                    Text(if (diff == 0) " " else if (diff > 0) "+$diff" else "−${-diff}", fontSize = 10.5.sp, color = if (d == today) Amber else TaskGreen)
+                    Text(if (diff == 0) " " else if (diff > 0) "+$diff" else "−${-diff}", fontSize = 12.sp, color = if (d == today) Amber else TaskGreen)
                 }
             }
         }
@@ -102,7 +102,7 @@ private fun MoveLine(text: String, to: String, on: Boolean, onClick: () -> Unit)
             Modifier.size(16.dp).clip(RoundedCornerShape(4.dp)).background(if (on) Primary else Color.Transparent)
                 .border(2.dp, if (on) Primary else Muted, RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
-        ) { if (on) Text("✓", fontSize = 11.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
+        ) { if (on) Text("✓", fontSize = 12.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
         Text(text, fontSize = 13.5.sp, color = if (on) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
         Text(to, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (on) Primary else Muted)
