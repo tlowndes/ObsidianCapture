@@ -109,7 +109,7 @@ internal data class DeckData(
 fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onAddTile: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
-    onOpenSearch: () -> Unit, onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
+    onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -125,6 +125,13 @@ fun DeckScreen(
     var vaultOk by remember { mutableStateOf(true) }
     LaunchedEffect(vault, refresh) {
         vaultOk = vault != null && withContext(Dispatchers.IO) { runCatching { appVault(ctx, vault).list("") }.isSuccess }
+    }
+    // Amber dot on the ☀️ header icon: today's brief is written but not yet opened or heard (deck-brief-icon-v1).
+    var briefNew by remember { mutableStateOf(false) }
+    LaunchedEffect(vault, refresh) {
+        briefNew = vault != null && withContext(Dispatchers.IO) {
+            runCatching { DailyBrief.load(appVault(ctx, vault), LocalDate.now())?.let { !it.opened && !it.heard } == true }.getOrDefault(false)
+        }
     }
     var cal by remember { mutableStateOf(CalendarSync.cached(ctx)) }
     var weather by remember { mutableStateOf<WeatherSummary?>(null) }
@@ -521,7 +528,7 @@ fun DeckScreen(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); viewport = it.boundsInRoot() }
             .verticalScroll(scroll).padding(horizontal = 18.dp)
     ) {
-        DeckHeader(onOpenSearch = onOpenSearch, onOpenSettings = onOpenSettings,
+        DeckHeader(onOpenBrief = { onOpenSub(Sub.BRIEF) }, briefNew = briefNew, onOpenSettings = onOpenSettings,
             // The Daily Slip button only once a printer is paired (care-welcome-v1); Settings › Printer pairs one.
             onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null)
         SubLine("${today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${greeting()}, $OWNER") {
