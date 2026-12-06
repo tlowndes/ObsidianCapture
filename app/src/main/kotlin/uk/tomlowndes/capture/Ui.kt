@@ -66,7 +66,7 @@ internal val AmberTint = Color(0xFF3A2F17)
 /** Night Pad (hangar-phase2): violet, so night and morning passes look different at a glance. */
 internal val Violet = Color(0xFFB9A2FF)
 internal val VioletTint = Color(0xFF1A1838)
-/** Finding things (hangar-phase2): Pocket Pass is Teal, Last Seen coral and Return Radar pink. */
+/** Finding things (hangar-phase2): Last Seen is coral and Return Radar pink. */
 internal val Coral = Color(0xFFFF9E7A)
 internal val Pink = Color(0xFFFF8AC0)
 internal val PinkTint = Color(0xFF2A1622)

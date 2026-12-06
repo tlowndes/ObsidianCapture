@@ -69,7 +69,6 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP, HangarTool.INBOX -> Primary
     HangarTool.NIGHT_PAD -> Color(0xFFB9A2FF)
-    HangarTool.POCKET_PASS -> Color(0xFF5FC8D3)
     HangarTool.LAST_SEEN, HangarTool.HOME -> Color(0xFFFF9E7A)
     HangarTool.RETURN_RADAR -> Color(0xFFFF8AC0)
     HangarTool.COOL_OFF -> Color(0xFF7AD3FF)

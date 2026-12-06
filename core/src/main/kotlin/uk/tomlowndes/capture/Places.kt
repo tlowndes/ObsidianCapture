@@ -54,7 +54,6 @@ enum class Element(
     LAUNCH_PAD("launch", "Launch Pad", "↗", "Tools", HangarTool.LAUNCH_PAD),
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
     HEADS_UP("heads", "Heads Up", "◔", "Tools", HangarTool.HEADS_UP),
-    POCKET_PASS("pass", "Pocket Pass", "⌗", "Tools", HangarTool.POCKET_PASS),
     LAST_SEEN("seen", "Last Seen", "⌖", "Tools", HangarTool.LAST_SEEN),
     RETURN_RADAR("returns", "Return Radar", "↩", "Tools", HangarTool.RETURN_RADAR),
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
@@ -196,7 +195,7 @@ object Places {
 
     /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's in the app. */
     val CUT = listOf(
-        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.INVENTORY, HangarTool.POCKET_PASS, HangarTool.NIGHT_PAD,
+        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.INVENTORY, HangarTool.NIGHT_PAD,
         HangarTool.LAST_SEEN, HangarTool.RETURN_RADAR, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.WAITING,
         HangarTool.SENSORY, HangarTool.HABITS,
     )
