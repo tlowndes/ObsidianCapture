@@ -230,8 +230,8 @@ internal fun RailPane(state: AppState) {
     }
 }
 
-internal val TicketPaper = Color(0xFFEFE3C2)
-internal val TicketPaperLater = Color(0xFFCFC3A2)
+internal val RailPaper = Color(0xFFEFE3C2)
+internal val RailPaperLater = Color(0xFFCFC3A2)
 internal val Ink = Color(0xFF2A2418)
 internal val InkMuted = Color(0xFF6B5F45)
 
@@ -239,7 +239,7 @@ internal val InkMuted = Color(0xFF6B5F45)
 @Composable
 internal fun PaperTicket(code: String, title: String, meta: String, later: Boolean, late: Boolean, onReprint: (() -> Unit)? = null, onClear: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (later) TicketPaperLater else TicketPaper).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (later) RailPaperLater else RailPaper).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(code, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Ink)

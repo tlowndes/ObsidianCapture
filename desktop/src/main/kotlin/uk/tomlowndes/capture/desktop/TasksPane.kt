@@ -273,7 +273,7 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
             }
             val unprinted = uk.tomlowndes.capture.TicketRail.morningRun(open, today)
             if (unprinted.isNotEmpty()) Row(
-                Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(TicketPaper).hand()
+                Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(RailPaper).hand()
                     .clickable { printTickets(state, unprinted) }.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

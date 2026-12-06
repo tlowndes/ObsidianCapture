@@ -58,7 +58,7 @@ internal fun DeskRailCard(state: AppState, open: List<TaskItem>) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 if (rail.isEmpty()) "TICKET RAIL · NOTHING ON THE RAIL" else "TICKET RAIL · ${rail.size}",
-                fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = TicketPaper, modifier = Modifier.weight(1f)
+                fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace, color = RailPaper, modifier = Modifier.weight(1f)
             )
             if (printer && toPrint.isNotEmpty()) RailChip("🖨 Print ${toPrint.size}", filled = true) { printTickets(state, toPrint) }
             if (printer) RailChip("＋ New") { openRail() }
@@ -69,7 +69,7 @@ internal fun DeskRailCard(state: AppState, open: List<TaskItem>) {
             val (slot, _) = TicketRail.slot(t.due, today)
             PaperTicket(TicketRail.code(id), t.text, slot, later = TicketRail.isLater(t, today), late = slot.startsWith("LATE")) { clear(t) }
         }
-        if (rail.size > 3) Text("+${rail.size - 3} more", fontSize = 12.sp, color = TicketPaper,
+        if (rail.size > 3) Text("+${rail.size - 3} more", fontSize = 12.sp, color = RailPaper,
             modifier = Modifier.clip(CircleShape).hand().clickable { openRail() }.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
@@ -77,8 +77,8 @@ internal fun DeskRailCard(state: AppState, open: List<TaskItem>) {
 @Composable
 private fun RailChip(text: String, filled: Boolean = false, onClick: () -> Unit) {
     Text(
-        text, fontSize = 13.sp, fontWeight = if (filled) FontWeight.Bold else FontWeight.Normal, color = if (filled) Ink else TicketPaper,
-        modifier = Modifier.clip(CircleShape).then(if (filled) Modifier.background(TicketPaper) else Modifier.border(1.dp, Color(0xFF5A5038), CircleShape))
+        text, fontSize = 13.sp, fontWeight = if (filled) FontWeight.Bold else FontWeight.Normal, color = if (filled) Ink else RailPaper,
+        modifier = Modifier.clip(CircleShape).then(if (filled) Modifier.background(RailPaper) else Modifier.border(1.dp, Color(0xFF5A5038), CircleShape))
             .hand().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
