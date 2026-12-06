@@ -68,9 +68,9 @@ internal object PhonePlaces {
         Places.load(appVault(ctx, uri), Hangar.parse(prefs.hangarTools), deckTiles(prefs))
 
     /** Saves [s] to the vault and the phone, then starts or stops what depends on the Hangar list. */
-    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false) {
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false) {
         val at = System.currentTimeMillis()
-        Places.save(appVault(ctx, uri), s, at, cut)
+        Places.save(appVault(ctx, uri), s, at, cut, notebook)
         prefs.hangarTools = Hangar.format(s.hangar)
         prefs.deckTiles = Hangar.format(s.tiles)
         prefs.hangarAt = at
@@ -96,6 +96,13 @@ internal object PhonePlaces {
         val json = v.read(DeckConfig.PATH)
         if (Places.cut(json) || !Places.moved(json)) return
         save(ctx, uri, prefs, Places.decluttered(load(ctx, uri, prefs)), cut = true)
+    }
+
+    /** Once per vault, after the cut: Notebook joins the end of Hangar (paper-planner-v1, see [Places.withNotebook]). */
+    fun notebookOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val json = appVault(ctx, uri).read(DeckConfig.PATH)
+        if (Places.notebookAdded(json) || !Places.cut(json)) return
+        save(ctx, uri, prefs, Places.withNotebook(load(ctx, uri, prefs)), notebook = true)
     }
 
     /** True when bills belong in Tasks and on the Deck (Bills set to Both). */

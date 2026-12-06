@@ -208,14 +208,16 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     PEOPLE("people", "People", "👥", "Birthdays and who to say hi to", true),
     LEARN("learn", "Learn", "🧠", "Flashcards that are due", true),
     JOBS("jobs", "Jobs", "💼", "Roles you're applying for", true),
-    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true);
+    PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true),
+    /** How to draw the paper day page so a scan can read it (paper-planner-v1). */
+    NOTEBOOK("notebook", "Notebook", "📓", "How to set up your paper day page", true);
 
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
         TICKET_RAIL -> "At the desk"
         COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
-        BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN -> "Your day"
+        BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK -> "Your day"
         else -> "Getting out"
     }
 

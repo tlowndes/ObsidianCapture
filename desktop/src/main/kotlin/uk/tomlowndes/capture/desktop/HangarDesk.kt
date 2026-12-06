@@ -80,6 +80,7 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.LEARN -> Color(0xFFB9A2FF)
     HangarTool.JOBS -> Color(0xFF5FC8D3)
     HangarTool.PLAN -> Primary
+    HangarTool.NOTEBOOK -> Color(0xFFE9D9B4)
 }
 
 /** What the Hangar page and sidebar show on Windows: the shared order, what needs you, and each tile's line. */
