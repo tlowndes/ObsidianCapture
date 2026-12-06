@@ -189,7 +189,6 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** The evening version of Launch Pad (hangar-phase2). */
     NIGHT_PAD("night", "Night Pad", "☾", "Get tomorrow's bag ready tonight", true),
     /** Finding things (hangar-phase2). */
-    POCKET_PASS("pass", "Pocket Pass", "⌗", "The codes you always hunt for, one tap to copy", true),
     LAST_SEEN("seen", "Last Seen", "⌖", "Snap where you put something, find it later", true),
     RETURN_RADAR("returns", "Return Radar", "↩", "Return-by dates for parcels, with buzzes", true),
     /** Day to day (hangar-phase3). */
@@ -222,7 +221,7 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** Hangar's group for the tool: Getting out, Finding things, Day to day, or At the desk. */
     val group get() = when (this) {
         TICKET_RAIL, SENSORY -> "At the desk"
-        POCKET_PASS, LAST_SEEN, RETURN_RADAR, INVENTORY -> "Finding things"
+        LAST_SEEN, RETURN_RADAR, INVENTORY -> "Finding things"
         COOL_OFF, REFILL, WAITING, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
         BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN -> "Your day"

@@ -73,7 +73,6 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP -> Primary
     HangarTool.NIGHT_PAD -> Violet
-    HangarTool.POCKET_PASS -> Teal
     HangarTool.LAST_SEEN -> Coral
     HangarTool.RETURN_RADAR -> Pink
     HangarTool.COOL_OFF -> Ice
@@ -100,7 +99,7 @@ internal fun HangarTool.colour(): Color = when (this) {
 internal val GreenTint = Color(0xFF0D2A1D)
 
 /** What the Finding things tiles show (hangar-phase2). */
-private class FindStatus(val codes: List<PassCode>, val seen: List<Seen>, val returns: List<Return>)
+private class FindStatus(val seen: List<Seen>, val returns: List<Return>)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** What the Day to day tiles show (hangar-phase3): meds come with how many are left. */
@@ -194,7 +193,6 @@ fun HangarScreen(
                     val v = appVault(ctx, uri)
                     val t = tools.orEmpty()
                     FindStatus(
-                        if (HangarTool.POCKET_PASS in t) PocketPass.visible(PocketPass.load(v), LocalDate.now()) else emptyList(),
                         if (HangarTool.LAST_SEEN in t) LastSeen.load(v) else emptyList(),
                         if (HangarTool.RETURN_RADAR in t) Returns.load(v) else emptyList(),
                     )
@@ -376,10 +374,6 @@ private fun statusOf(
         if (st.isEmpty()) "No errands waiting" to "" else ErrandRun.summary(st).let { (n, names) -> names to n }
     }
     t.group == "Finding things" && finding == null -> "Loading…" to ""
-    t == HangarTool.POCKET_PASS -> finding!!.codes.let { c ->
-        (if (c.isEmpty()) "Add your NHS number, car reg, Wi-Fi…" else c.take(3).joinToString(", ") { it.name } + if (c.size > 3) "…" else "") to
-            (if (c.isEmpty()) "" else "${c.size} code${if (c.size == 1) "" else "s"}")
-    }
     t == HangarTool.LAST_SEEN -> finding!!.seen.filter { it.found == null }.sortedByDescending { it.at }.let { out ->
         (out.firstOrNull()?.let { s -> listOfNotNull(s.what, s.place, LastSeen.ago(s.at, java.time.LocalDateTime.now())).joinToString(" · ") }
             ?: "Nothing out · snap where you put things") to (if (out.isEmpty()) "" else "${out.size} out")
@@ -627,7 +621,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.POCKET_PASS -> "POCKET_PASS"; HangarTool.LAST_SEEN -> "LAST_SEEN"; HangarTool.RETURN_RADAR -> "RETURN_RADAR"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.WAITING -> "WAITING"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.SENSORY -> "SENSORY"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.LAST_SEEN -> "LAST_SEEN"; HangarTool.RETURN_RADAR -> "RETURN_RADAR"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.WAITING -> "WAITING"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.SENSORY -> "SENSORY"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

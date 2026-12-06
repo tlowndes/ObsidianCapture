@@ -14,32 +14,6 @@ class FindingTest {
     private val today = LocalDate.of(2026, 11, 20)
     private val now = LocalDateTime.of(2026, 11, 20, 12, 15)
 
-    @Test fun `pocket pass reads codes, hides and drops old bookings`() {
-        val text = "# Pocket Pass\n\nsome words · here\n- Me · 🔒 NHS number · 485 777 4821\n- Home · Wi-Fi Lowndes-5G · pa;ss\n" +
-            "- Bookings · Train · TRL-8KQ2M · 📅 2026-11-21\n- Bookings · Old train · X1 · 📅 2026-11-19\n- broken line\n"
-        val codes = PocketPass.parse(text)
-        assertEquals(4, codes.size)
-        assertTrue(codes[0].hidden)
-        assertEquals("NHS number", codes[0].name)
-        assertEquals(listOf("NHS number", "Wi-Fi Lowndes-5G", "Train"), PocketPass.visible(codes, today).map { it.name })
-        assertEquals("••• ••• 4821", PocketPass.masked("485 777 4821"))
-        assertEquals("Lowndes-5G", codes[1].ssid)
-        assertEquals("WIFI:T:WPA;S:Lowndes-5G;P:pa\\;ss;;", PocketPass.wifiText(codes[1].ssid, codes[1].value))
-        codes.forEach { assertEquals(it, PocketPass.line(PocketPass.format(it))) }
-        assertTrue(PocketPass.qr("hello").isNotEmpty())
-    }
-
-    @Test fun `pocket pass adds and removes in the note`() {
-        val v = FileVault(tmp.root)
-        assertEquals(0, PocketPass.load(v).size)
-        val c = PassCode("Home", "Gym door", "4719#")
-        PocketPass.add(v, c)
-        assertEquals(listOf(c), PocketPass.load(v))
-        PocketPass.remove(v, c)
-        assertEquals(0, PocketPass.load(v).size)
-        assertTrue(v.read(PocketPass.NOTE)!!.startsWith("# Pocket Pass"))
-    }
-
     @Test fun `last seen round-trips, orders and searches`() {
         val car = Seen(now.minusHours(2), "🚗", "Car", "Bay 41", "NCP Broad St, Level 2", 52.48, -1.9, "20261120-101500.jpg")
         val keys = Seen(now.minusDays(5), "🔑", "Spare keys", place = "Kitchen drawer", found = today.minusDays(2))

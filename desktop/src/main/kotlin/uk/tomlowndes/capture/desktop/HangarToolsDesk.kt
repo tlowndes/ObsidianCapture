@@ -34,8 +34,6 @@ import uk.tomlowndes.capture.DidStamp
 import uk.tomlowndes.capture.DidStatus
 import uk.tomlowndes.capture.HangarTool
 import uk.tomlowndes.capture.Med
-import uk.tomlowndes.capture.PassCode
-import uk.tomlowndes.capture.PocketPass
 import uk.tomlowndes.capture.Refill
 import uk.tomlowndes.capture.Return
 import uk.tomlowndes.capture.ReturnStep
@@ -48,13 +46,13 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /*
- * Hangar tools on Windows, batch 1 (hangar-windows-v1 stage 2): Did I?, Refill, Cool-off, Return Radar and
- * Pocket Pass. Same notes as the phone, so either device sees the other's changes.
+ * Hangar tools on Windows, batch 1 (hangar-windows-v1 stage 2): Did I?, Refill, Cool-off and Return
+ * Radar. Same notes as the phone, so either device sees the other's changes.
  */
 
 /** The Hangar tools that have a Windows page so far. */
 internal val DESK_TOOLS = setOf(
-    HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.RETURN_RADAR, HangarTool.POCKET_PASS,
+    HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.RETURN_RADAR,
     HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.LAST_SEEN, HangarTool.TICKET_RAIL, HangarTool.SENSORY,
     HangarTool.WAITING, HangarTool.BRIEF, HangarTool.BILLS, HangarTool.INVENTORY,
 )
@@ -79,7 +77,6 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.REFILL -> RefillDesk(state, v)
                 HangarTool.COOL_OFF -> CoolOffDesk(state, v)
                 HangarTool.RETURN_RADAR -> ReturnsDesk(state, v)
-                HangarTool.POCKET_PASS -> PocketPassDesk(state, v)
                 HangarTool.LAUNCH_PAD -> LaunchPadDesk(state, v)
                 HangarTool.NIGHT_PAD -> NightPadDesk(state, v)
                 HangarTool.LAST_SEEN -> LastSeenDesk(state, v)
@@ -268,39 +265,3 @@ private fun ReturnsDesk(state: AppState, v: Vault) {
     }
 }
 
-// ---- Pocket Pass ----
-
-@Composable
-private fun PocketPassDesk(state: AppState, v: Vault) {
-    val today = LocalDate.now()
-    val codes = loaded(state, "Couldn't read Pocket Pass") { PocketPass.visible(PocketPass.load(v), today) } ?: return
-    var shown by remember { mutableStateOf(emptySet<PassCode>()) }
-    if (codes.isEmpty()) Sub("Add the codes you always hunt for: NHS number, car reg, Wi-Fi…")
-    codes.groupBy { it.group }.forEach { (group, rows) ->
-        GroupLabel(group)
-        rows.forEach { c: PassCode ->
-            val open = !c.hidden || c in shown
-            ToolRow(c.name, if (open) c.value else PocketPass.masked(c.value)) {
-                if (c.hidden) TextAction(if (open) "Hide" else "Show", Muted) { shown = if (open) shown - c else shown + c }
-                TextAction("Copy") { copyToClipboard(c.value); state.say("${c.name} copied") }
-                TextAction("Remove", Muted) { write(state, "Couldn't remove") { PocketPass.remove(v, c) } }
-            }
-        }
-    }
-    var group by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var value by remember { mutableStateOf("") }
-    var hidden by remember { mutableStateOf(false) }
-    GroupLabel("Add a code")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Field(group, { group = it }, Modifier.width(130.dp), placeholder = "Group")
-        Field(name, { name = it }, Modifier.weight(1f), placeholder = "Name")
-        Field(value, { value = it }, Modifier.weight(1f), placeholder = "Code")
-        Chip("🔒", selected = hidden, small = true) { hidden = !hidden }
-        PrimaryButton("Add", enabled = name.isNotBlank() && value.isNotBlank()) {
-            val c = PassCode(group.trim().ifBlank { "Other" }, name.trim(), value.trim(), hidden)
-            group = ""; name = ""; value = ""; hidden = false
-            write(state, "Couldn't add the code") { PocketPass.add(v, c) }
-        }
-    }
-}

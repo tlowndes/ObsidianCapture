@@ -42,7 +42,6 @@ internal const val DOCK_SLOTS = 5
 internal fun HangarTool.dockLabel(): String = when (this) {
     HangarTool.LAUNCH_PAD -> "Launch"
     HangarTool.NIGHT_PAD -> "Night"
-    HangarTool.POCKET_PASS -> "Pass"
     HangarTool.LAST_SEEN -> "Seen"
     HangarTool.RETURN_RADAR -> "Returns"
     HangarTool.WAITING -> "Waiting"

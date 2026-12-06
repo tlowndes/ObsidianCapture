@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, POCKET_PASS, LAST_SEEN, RETURN_RADAR, COOL_OFF, REFILL, WAITING, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES, INVENTORY }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, LAST_SEEN, RETURN_RADAR, COOL_OFF, REFILL, WAITING, ERRAND_RUN, SENSORY, BRIEF, BILLS, PLACES, INVENTORY }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -200,7 +200,6 @@ class MainActivity : ComponentActivity() {
         if (i?.getStringExtra("tab") == "LAUNCH_PAD") { openRequest = Tab.DECK to "launch"; return }
         if (i?.getStringExtra("tab") == "HEADS_UP") { openRequest = Tab.DECK to "heads"; return }
         if (i?.getStringExtra("tab") == "NIGHT_PAD") { openRequest = Tab.DECK to "night"; return }
-        if (i?.getStringExtra("tab") == "POCKET_PASS") { openRequest = Tab.DECK to "pass"; return }
         if (i?.getStringExtra("tab") == "LAST_SEEN") { openRequest = Tab.DECK to "seen"; return }
         if (i?.getStringExtra("tab") == "RETURN_RADAR") { openRequest = Tab.DECK to "returns"; return }
         // Day to day (hangar-phase3): Cool-off and Refill buzzes, the Waiting Mode tile and pinned shortcuts.
@@ -218,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 "rail" -> openRequest = Tab.DECK to "rail"
                 "launch" -> openRequest = Tab.DECK to "launch"
                 "night" -> openRequest = Tab.DECK to "night"
-                "pass", "seen", "returns", "cool", "refill", "waiting", "run", "sensory" -> openRequest = Tab.DECK to i.data?.host
+                "seen", "returns", "cool", "refill", "waiting", "run", "sensory" -> openRequest = Tab.DECK to i.data?.host
                 "did" -> openRequest = Tab.DECK to "didi"
                 "hangar" -> openRequest = Tab.DECK to "hangar"
                 "heads" -> openRequest = Tab.DECK to "heads"
@@ -279,7 +278,6 @@ private fun subFor(slot: String?) = when (slot) {
     "heads", "heads_switch" -> Sub.HEADS_UP
     "rail" -> Sub.TICKET_RAIL
     "night" -> Sub.NIGHT_PAD
-    "pass" -> Sub.POCKET_PASS
     "seen" -> Sub.LAST_SEEN
     "returns" -> Sub.RETURN_RADAR
     "cool" -> Sub.COOL_OFF
@@ -391,7 +389,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.HEADS_UP -> { headsSwitch = false; sub = Sub.HEADS_UP }
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; sub = null; tab = Tab.TASKS }
             HangarTool.NIGHT_PAD -> sub = Sub.NIGHT_PAD
-            HangarTool.POCKET_PASS -> sub = Sub.POCKET_PASS
             HangarTool.LAST_SEEN -> sub = Sub.LAST_SEEN
             HangarTool.RETURN_RADAR -> sub = Sub.RETURN_RADAR
             HangarTool.COOL_OFF -> sub = Sub.COOL_OFF
@@ -495,7 +492,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; sub = Sub.HANGAR }
                 sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.POCKET_PASS -> PocketPassScreen(vault, prefs, snack) { sub = Sub.HANGAR }
                 sub == Sub.LAST_SEEN -> LastSeenScreen(vault, snack) { sub = Sub.HANGAR }
                 sub == Sub.RETURN_RADAR -> ReturnRadarScreen(vault, snack) { sub = Sub.HANGAR }
                 sub == Sub.COOL_OFF -> CoolOffScreen(vault, snack) { sub = Sub.HANGAR }

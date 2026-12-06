@@ -24,8 +24,13 @@ object NoteIndex {
     /** Enough of each note to search; very long notes are only searched this far. */
     const val MAX_TEXT = 40_000
 
-    /** Notes that never turn up in search or reach Claude: Pocket Pass codes, meds (Refill), Did I? logs and Last Seen (care-welcome-v1). */
-    val PRIVATE = listOf(PocketPass.NOTE, Refill.NOTE, LastSeen.NOTE)
+    /**
+     * The Pocket Pass note is no longer used by the app, but one may still be in the vault holding codes, so it stays private.
+     */
+    const val POCKET_PASS_NOTE = "${FlightNotes.DIR}/Pocket Pass.md"
+
+    /** Notes that never turn up in search or reach Claude: old Pocket Pass codes, meds (Refill), Did I? logs and Last Seen (care-welcome-v1). */
+    val PRIVATE = listOf(POCKET_PASS_NOTE, Refill.NOTE, LastSeen.NOTE)
 
     /** Dot folders (.obsidian, .trash, .git), hidden files, and the [PRIVATE] notes and the Did I? log folder. */
     fun skip(path: String) = nameOf(path).startsWith(".") || path in PRIVATE || path == DidI.LOG_DIR || path.startsWith(DidI.LOG_DIR + "/")
@@ -34,7 +39,7 @@ object NoteIndex {
     fun privateHint(query: String): String? {
         val q = query.trim().lowercase()
         if (q.length < 3) return null
-        val hit = listOf("Pocket Pass", "Refill", "Last Seen", "Did I").firstOrNull { it.lowercase().startsWith(q) || q.startsWith(it.lowercase()) }
+        val hit = listOf("Refill", "Last Seen", "Did I").firstOrNull { it.lowercase().startsWith(q) || q.startsWith(it.lowercase()) }
         return hit?.let { "🔒 $it isn't in search. Open it from Hangar." }
     }
 
