@@ -28,7 +28,6 @@ import uk.tomlowndes.capture.KitItem
 import uk.tomlowndes.capture.Kits
 import uk.tomlowndes.capture.LaunchPad
 import uk.tomlowndes.capture.NightPad
-import uk.tomlowndes.capture.Seen
 import uk.tomlowndes.capture.Sensory
 import uk.tomlowndes.capture.SensoryLevel
 import uk.tomlowndes.capture.TaskItem

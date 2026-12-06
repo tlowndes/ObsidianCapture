@@ -129,7 +129,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_SEND && sharedImage(intent)) return
         if (intent.action == Intent.ACTION_SEND && sharedCool(intent)) return
-        if (intent.action == Intent.ACTION_SEND && sharedOrder(intent)) return
         if (intent.action == Intent.ACTION_SEND && sharedJob(intent)) return
         if (intent.action == Intent.ACTION_SEND) toCapture(intent) else readOpenRequest(intent)
     }
