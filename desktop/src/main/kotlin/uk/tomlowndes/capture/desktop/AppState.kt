@@ -28,7 +28,7 @@ fun obsidianOpenUrl(vaultName: String, path: String): String {
     return "obsidian://open?vault=${enc(vaultName)}&file=${enc(path.removeSuffix(".md"))}"
 }
 
-enum class Tab { DECK, TASKS, UPCOMING, PROJECTS, VAULT, READ, FIND, SETTINGS, WEEKLY, ROUTINES, JOBS, JARVIS, HOME, INBOX, PEOPLE, HANGAR }
+enum class Tab { DECK, TASKS, UPCOMING, PROJECTS, VAULT, READ, FIND, SETTINGS, WEEKLY, ROUTINES, JOBS, JARVIS, HOME, INBOX, PEOPLE, HANGAR, RAIL, CHORES }
 
 /** Everything the windows share: the vault, settings, and a nudge to reload when the vault changed elsewhere. */
 class AppState(val prefs: DesktopPrefs) {
@@ -54,8 +54,6 @@ class AppState(val prefs: DesktopPrefs) {
     var quickVisible by mutableStateOf(false)
     /** The next quick-capture window opens on a link. Cleared when that window closes. */
     var quickAsLink by mutableStateOf(false)
-    /** Kits dialog opened from the Deck row. */
-    var kitsOpen by mutableStateOf(false)
     /** Bumped when notes may have changed outside the open tab (window refocused, quick capture saved). */
     var changes by mutableIntStateOf(0)
         private set

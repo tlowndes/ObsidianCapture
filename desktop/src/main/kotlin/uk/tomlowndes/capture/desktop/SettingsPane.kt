@@ -47,7 +47,7 @@ import uk.tomlowndes.capture.ReminderSettings
 
 /** Settings pages down the left (windows-settings-v1), like the phone's tidied Settings. */
 enum class SettingsPage(val label: String) {
-    GENERAL("General"), VAULT("Vault & folders"), DECK("Deck & weather"), CALENDARS("Calendars"),
+    GENERAL("General"), DISPLAY("Display"), VAULT("Vault & folders"), DECK("Deck & weather"), CALENDARS("Calendars"),
     REMINDERS("Reminders"), JARVIS("Assistant"), PRINTER("Printer"), UPDATES("Updates")
 }
 
@@ -87,6 +87,7 @@ private fun SettingsBody(state: AppState) {
     Column(Modifier.widthIn(max = 760.dp).padding(top = 10.dp)) {
         when (state.settingsPage) {
             SettingsPage.GENERAL -> GeneralPage(state)
+            SettingsPage.DISPLAY -> DisplayPage()
             SettingsPage.VAULT -> VaultPage(state)
             SettingsPage.DECK -> DeckPage(state)
             SettingsPage.CALENDARS -> CalendarsPage(state)
@@ -94,6 +95,22 @@ private fun SettingsBody(state: AppState) {
             SettingsPage.JARVIS -> JarvisSettingsPage(state)
             SettingsPage.PRINTER -> PrinterSettingsPage(state)
             SettingsPage.UPDATES -> UpdatesPage(state)
+        }
+    }
+}
+
+/** Display (bigger-taps-text-v1): text size for the whole app, with a sample that follows the choice. */
+@Composable
+private fun DisplayPage() {
+    Setting("Text size", "Applies straight away. Saved on this PC only.") {
+        Pill(DisplayText.CHOICES.map { it.first }, DisplayText.CHOICES.indexOfFirst { it.second == DisplayText.scale }.coerceAtLeast(0), Modifier.width(330.dp)) {
+            DisplayText.save(DisplayText.CHOICES[it].second)
+        }
+    }
+    Card {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text("Send portfolio link", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
+            Text("#jobs · 15 min · today", fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = Muted)
         }
     }
 }

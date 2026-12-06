@@ -85,7 +85,7 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
 private fun PanelHead(title: String, trailing: String) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
-        Text(trailing, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(trailing, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 
@@ -158,7 +158,7 @@ fun WeeklyPane(state: AppState) {
                     Line {
                         Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(TaskTint))
                         Text(d.text, fontSize = 13.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
-                        Text(d.done.format(DAY), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Faint)
+                        Text(d.done.format(DAY), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Faint)
                     }
                 }
                 if (r.done.size > 12) Text("+ ${r.done.size - 12} more", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
@@ -173,7 +173,7 @@ fun WeeklyPane(state: AppState) {
                         Text(TaskViews.plainText(t), fontSize = 13.sp, color = if (t.raw in moved) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 10.dp))
                         val m = moved[t.raw]
-                        if (m != null) Text("→ ${m.format(DAY)}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = TaskGreen)
+                        if (m != null) Text("→ ${m.format(DAY)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = TaskGreen)
                         else Box {
                             TextAction("Move ▾") { menu = true }
                             DropdownMenu(menu, { menu = false }) {
@@ -199,7 +199,7 @@ fun WeeklyPane(state: AppState) {
                 }
                 val left = r.carried.filter { it.raw !in moved }
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (r.drop != null) "One to drop · overdue over a week" else "Move each to a day", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text(if (r.drop != null) "One to drop · overdue over a week" else "Move each to a day", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                     if (left.size > 1) TextAction("Move all to Monday") { left.forEach { move(it, mon) } }
                 }
             }
@@ -215,7 +215,7 @@ fun WeeklyPane(state: AppState) {
                                 .border(1.5.dp, Primary, RoundedCornerShape(6.dp)).hand()
                                 .clickable { picks = if (i >= 0) picks - text else if (picks.size < 3) picks + text else picks },
                             contentAlignment = Alignment.Center
-                        ) { if (i >= 0) Text("${i + 1}", fontSize = 10.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
+                        ) { if (i >= 0) Text("${i + 1}", fontSize = 12.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
                         Text(text, fontSize = 13.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
@@ -297,7 +297,7 @@ fun RoutinesPane(state: AppState) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                 Text(r.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
                 Text("Started ${run.startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · ${run.step} of ${r.steps.size} · done by ${Routines.doneBy(r, run.step, LocalTime.now()).format(DateTimeFormatter.ofPattern("HH:mm"))}",
-                    fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 r.steps.forEachIndexed { i, s ->
@@ -388,7 +388,7 @@ fun JobsPane(state: AppState) {
         Panel(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                 listOf("COMPANY" to 1.2f, "ROLE" to 2f, "FIT" to 0.5f, "STATUS" to 1.1f, "NEXT" to 1.1f, "APPLIED" to 0.7f, "" to 0.4f).forEach { (h, w) ->
-                    Text(h, fontSize = 10.5.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(w))
+                    Text(h, fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(w))
                 }
             }
             if (shown.isEmpty()) Sub("No applications here yet.", Modifier.padding(vertical = 8.dp))
@@ -424,7 +424,7 @@ private fun JobRow(state: AppState, j: Job, today: LocalDate, onStatus: (String)
             Text(j.role, fontSize = 13.5.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(2f))
             Text(j.fit?.toString() ?: "–", fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = j.fit?.let { fitColour(it) } ?: Muted, modifier = Modifier.weight(0.5f))
             Box(Modifier.weight(1.1f)) {
-                Text("${j.status} ▾", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = fg,
+                Text("${j.status} ▾", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = fg,
                     modifier = Modifier.clip(CircleShape).background(bg).hand().clickable { menu = true }.padding(horizontal = 9.dp, vertical = 2.dp))
                 DropdownMenu(menu, { menu = false }) {
                     Jobs.STATUSES.forEach { s -> DropdownMenuItem({ Text(s) }, { menu = false; onStatus(s) }) }
@@ -432,7 +432,7 @@ private fun JobRow(state: AppState, j: Job, today: LocalDate, onStatus: (String)
             }
             Text(j.next?.format(DAY) ?: "–", fontSize = 13.sp, color = j.next.let { n -> if (n != null && !n.isAfter(today)) Amber else if (n == null) Muted else TextMain },
                 modifier = Modifier.weight(1.1f).hand().clickable(onClick = onNext))
-            Text(j.applied?.format(SHORT) ?: "–", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(0.7f))
+            Text(j.applied?.format(SHORT) ?: "–", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(0.7f))
             Box(Modifier.weight(0.4f)) { if (onLetter != null) Text("✉", fontSize = 14.sp, color = Primary, modifier = Modifier.hand().clickable(onClick = onLetter).padding(4.dp)) }
         }
     }

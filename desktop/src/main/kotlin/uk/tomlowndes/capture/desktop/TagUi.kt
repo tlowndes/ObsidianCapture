@@ -53,7 +53,7 @@ fun TagMini(tag: String) {
     val (fg, bg) = tagColour(tag)
     Text(
         if (Tags.kind(tag) == TagKind.OTHER) tag else tag.removePrefix("#"),
-        fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = fg, maxLines = 1,
+        fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = fg, maxLines = 1,
         modifier = Modifier.padding(start = 6.dp).clip(CircleShape).background(bg).padding(horizontal = 7.dp, vertical = 1.dp)
     )
 }

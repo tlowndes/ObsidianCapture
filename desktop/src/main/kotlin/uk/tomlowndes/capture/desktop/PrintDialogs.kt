@@ -184,7 +184,7 @@ private fun PrinterLine(state: AppState, progress: Float?, onChange: () -> Unit)
                     port == null -> "Pair it in Windows Bluetooth, then choose it here"
                     else -> "Bluetooth · $port"
                 },
-                fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = if (port == null) Warn else Muted
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (port == null) Warn else Muted
             )
         }
         TextAction(if (port == null) "Choose" else "Change", onClick = onChange)
@@ -219,7 +219,7 @@ fun PrinterChooser(state: AppState, onDone: () -> Unit) {
                     Text(if (bt) "🖨" else "🔌", fontSize = 16.sp)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(pt.name, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
-                        Text(pt.label, fontSize = 11.5.sp, color = Muted, maxLines = 1)
+                        Text(pt.label, fontSize = 12.sp, color = Muted, maxLines = 1)
                     }
                     Chip("Use", selected = state.prefs.printerAddress == pt.name, small = true) {
                         state.prefs.printerAddress = pt.name
@@ -245,7 +245,7 @@ private data class SlipSources(
 )
 
 /** Which printout the window is making (printables-v1). */
-private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), BILLS("Bills"), LIST("List") }
+private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), BILLS("Bills"), LIST("List"), KITS("Kits") }
 
 /** Text on the Windows clipboard, or "" when there's none. */
 private fun clipboardText(): String = runCatching {
@@ -272,7 +272,7 @@ private fun DayTile(top: String, num: String, on: Boolean, onClick: () -> Unit) 
             .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(top, fontSize = 11.sp, color = if (on) Primary else Muted)
+        Text(top, fontSize = 12.sp, color = if (on) Primary else Muted)
         if (num.isNotEmpty()) Text(num, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain)
     }
 }
@@ -318,6 +318,10 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
     var nextWeek by remember { mutableStateOf(WeekSlip.startsOnNext(today)) }
     var wopts by remember { mutableStateOf(WeekSettings.load(p)) }
     var weekImg by remember { mutableStateOf<BufferedImage?>(null) }
+    // Kits (windows-catchup-v2): any kit as a tick-off list, the same as 🧾 on Launch Pad's kit tab.
+    var kits by remember { mutableStateOf<List<uk.tomlowndes.capture.Kit>>(emptyList()) }
+    var kitName by remember { mutableStateOf<String?>(null) }
+    var kitImg by remember { mutableStateOf<BufferedImage?>(null) }
 
     LaunchedEffect(state.vault) {
         val v = state.vault ?: return@LaunchedEffect
@@ -390,6 +394,15 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
         }
         listImg = doc?.let { d -> withContext(Dispatchers.Default) { runCatching { DesktopSlip.drawList(d) }.getOrNull() } }
     }
+    LaunchedEffect(state.vault) {
+        val v = state.vault ?: return@LaunchedEffect
+        kits = withContext(Dispatchers.IO) { runCatching { uk.tomlowndes.capture.Kits.loadAll(v) }.getOrDefault(emptyList()) }
+        if (kitName == null) kitName = kits.firstOrNull()?.name
+    }
+    LaunchedEffect(kits, kitName, large) {
+        val k = kits.firstOrNull { it.name == kitName }
+        kitImg = k?.let { withContext(Dispatchers.Default) { runCatching { DesktopSlip.drawList(uk.tomlowndes.capture.Kits.printDoc(it, today)) }.getOrNull() } }
+    }
     LaunchedEffect(sources, wopts, nextWeek, large) {
         val src = sources ?: return@LaunchedEffect
         weekImg = withContext(Dispatchers.Default) {
@@ -399,7 +412,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
 
     fun set(o: SlipOptions) { opts = o; SlipSettings.save(p, o) }
     fun setWeek(o: WeekOptions) { wopts = o; WeekSettings.save(p, o) }
-    val shown = when (mode) { SlipMode.DAILY -> img; SlipMode.WEEK -> weekImg; SlipMode.BILLS -> billsImg; SlipMode.LIST -> listImg }
+    val shown = when (mode) { SlipMode.DAILY -> img; SlipMode.WEEK -> weekImg; SlipMode.BILLS -> billsImg; SlipMode.LIST -> listImg; SlipMode.KITS -> kitImg }
     fun print() {
         val i = shown ?: return
         if (progress != null) return
@@ -415,13 +428,14 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             // The switches keep their width; the preview gives way first if the window is small.
             Column(Modifier.width(440.dp)) {
-                Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.BILLS -> "Bills slip"; SlipMode.LIST -> "Print a list" }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.BILLS -> "Bills slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain)
                 val isToday = day == today
                 val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
                 Sub(when {
                     weekMode -> "The week ahead, one day under another."
                     mode == SlipMode.BILLS -> "The month's bills: left to pay, and paid."
                     mode == SlipMode.LIST -> "From a vault note, the clipboard, or type one now."
+                    mode == SlipMode.KITS -> "A kit as a tick-off list, to take with you."
                     isToday -> "Today's weather, calendar and to-dos on your pocket printer."
                     else -> "$dayName's weather, calendar and to-dos."
                 }, Modifier.padding(top = 2.dp, bottom = 8.dp))
@@ -429,8 +443,14 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                     SlipMode.values().forEach { m -> DayTile(m.label, "", mode == m) { mode = m } }
                 }
                 val monthName = { plus: Long -> today.withDayOfMonth(1).plusMonths(plus).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)) }
-                if (mode == SlipMode.BILLS) {
-                    Text("MONTH", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                if (mode == SlipMode.KITS) {
+                    Text("KIT", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                    if (kits.isEmpty()) Sub("No kits yet. Add one in Launch Pad.")
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        kits.forEach { k -> Chip(k.name, kitName == k.name) { kitName = k.name } }
+                    }
+                } else if (mode == SlipMode.BILLS) {
+                    Text("MONTH", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DayTile("This month", monthName(0), !billsNext) { billsNext = false }
                         DayTile("Next month", monthName(1), billsNext) { billsNext = true }
@@ -438,7 +458,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     SlipSwitch("Show paid bills", "Ticked, with a strike", showPaid) { showPaid = it }
                 } else if (mode == SlipMode.LIST) {
-                    Text("FROM", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                    Text("FROM", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         sources?.lists.orEmpty().forEach { path ->
                             Chip(path.substringAfterLast('/').removeSuffix(".md"), !useClip && listPath == path) { useClip = false; listPath = path }
@@ -461,7 +481,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                         }
                     }
                 } else if (weekMode) {
-                    Text("WEEK", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                    Text("WEEK", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val mon = WeekSlip.monday(today)
                         DayTile("This week", WeekSlip.pickLabel(mon), !nextWeek) { nextWeek = false }
@@ -474,7 +494,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                     SlipSwitch("Write-in line", "A blank line under each day", wopts.writeLine) { setWeek(wopts.copy(writeLine = it)) }
                     SlipSwitch("Past days", "Leave out days already gone", wopts.skipPast) { setWeek(wopts.copy(skipPast = it)) }
                 } else {
-                    Text("DAY", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                    Text("DAY", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Faint, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
                     DayStrip(day, today, onPick = { day = it }, onMore = { pickingDay = true })
                     Spacer(Modifier.height(8.dp))
                     val w = dayWeather?.takeIf { dayWeatherFor == day }
@@ -506,6 +526,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                         SlipMode.WEEK -> if (nextWeek) "Print next week" else "Print this week"
                         SlipMode.BILLS -> "Print ${monthName(if (billsNext) 1 else 0)}'s bills"
                         SlipMode.LIST -> "Print list"
+                        SlipMode.KITS -> "Print ${kitName ?: "kit"}"
                         SlipMode.DAILY -> Slip.printLabel(day, today)
                     },
                         enabled = shown != null && progress == null, hint = "Ctrl P") { print() }
@@ -515,7 +536,7 @@ fun DailySlipDialog(state: AppState, onClose: () -> Unit) {
                 }
             }
             Column(Modifier.weight(1f, fill = false).widthIn(max = 360.dp)) {
-                Text("PREVIEW", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Primary, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
+                Text("PREVIEW", fontSize = 12.sp, letterSpacing = 1.4.sp, color = Primary, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(bottom = 6.dp))
                 Paper(shown, if (state.vault == null) "Choose your vault first" else null, Modifier.fillMaxWidth().height(560.dp))
             }
         }

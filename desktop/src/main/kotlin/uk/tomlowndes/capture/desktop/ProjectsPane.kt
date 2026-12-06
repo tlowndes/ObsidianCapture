@@ -237,7 +237,7 @@ private fun HeaderIcon(icon: String, color: Color = Muted, onClick: () -> Unit) 
 
 @Composable
 private fun MonoLabel(text: String, color: Color = Muted) =
-    Text(text.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.4.sp, color = color, fontFamily = FontFamily.Monospace)
+    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.4.sp, color = color, fontFamily = FontFamily.Monospace)
 
 @Composable
 private fun Line(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Outline))
@@ -283,7 +283,7 @@ private fun ProjectRow(
                 )
             }
             val day = shortDay(p.modified)
-            Text(day, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (day == "Today") TextMain else Muted,
+            Text(day, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (day == "Today") TextMain else Muted,
                 modifier = Modifier.padding(start = 8.dp, top = 3.dp))
         }
         if (!selected) Line(Modifier.padding(horizontal = 10.dp))
@@ -579,7 +579,7 @@ private fun ProjectDetail(state: AppState, title: String, images: MutableMap<Str
                 pending.forEachIndexed { i, img ->
                     Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp))) {
                         androidx.compose.foundation.Image(Images.shrink(img, 160).toComposeImageBitmap(), null, Modifier.size(64.dp), contentScale = ContentScale.Crop)
-                        Text("✕", fontSize = 11.sp, color = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)
+                        Text("✕", fontSize = 12.sp, color = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)
                             .clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).hand().clickable { pending.removeAt(i) }.padding(horizontal = 4.dp))
                     }
                 }
@@ -650,7 +650,7 @@ private fun NotesText(body: String) {
 private fun EntryRow(e: IdeaEntry, images: Map<String, Any>, onEdit: () -> Unit, onImage: (Any) -> Unit) {
     Column(Modifier.fillMaxWidth().hand().clickable(onClick = onEdit)) {
         Column(Modifier.padding(vertical = 12.dp)) {
-            Text(entryLabel(e.heading), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(entryLabel(e.heading), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             if (e.text.isNotBlank()) Text(e.text, fontSize = 14.sp, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
             if (e.images.isNotEmpty()) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 e.images.forEach { name ->

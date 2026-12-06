@@ -77,7 +77,7 @@ fun FindPane(state: AppState) {
                         Text(n.path.substringAfterLast('/').removeSuffix(".md"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         NoteSearch.folder(n.path).takeIf { it.isNotEmpty() }?.let {
-                            Text(it, fontSize = 11.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(it, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

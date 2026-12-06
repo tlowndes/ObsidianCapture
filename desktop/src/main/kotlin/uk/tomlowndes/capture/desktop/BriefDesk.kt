@@ -267,7 +267,7 @@ private fun DeskStats(stats: List<BriefRow>) {
         stats.take(4).forEach { s ->
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Surface2).padding(horizontal = 12.dp, vertical = 9.dp)) {
                 Text(s.text, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = if (s.label.startsWith("waiting") && s.text != "0") Orange else TextMain)
-                Text(s.label.uppercase(), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.8.sp, color = Muted)
+                Text(s.label.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.8.sp, color = Muted)
             }
         }
     }
@@ -276,8 +276,8 @@ private fun DeskStats(stats: List<BriefRow>) {
 @Composable
 private fun DeskLabel(state: AppState, text: String, chapter: Int?, now: Boolean) {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.4.sp, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
-        if (chapter != null) Text(if (now) "▶ playing" else "▶", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        Text(text.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.4.sp, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
+        if (chapter != null) Text(if (now) "▶ playing" else "▶", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
             modifier = Modifier.clip(CircleShape).background(PrimaryTint).hand().clickable { DeskBriefPlayer.playChapter(state, chapter) }.padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
@@ -327,7 +327,7 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).background(c.copy(alpha = 0.09f))) {
                         Box(Modifier.width(3.dp).fillMaxHeight().background(c))
                         Column(Modifier.weight(1f).padding(start = 12.dp, top = 11.dp, bottom = 11.dp)) {
-                            Text("${t.area} · 🔋 ${t.energy}".uppercase(), fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = c)
+                            Text("${t.area} · 🔋 ${t.energy}".uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = c)
                             Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 2.dp),
                                 color = if (done) Muted else TextMain, textDecoration = if (done) TextDecoration.LineThrough else null)
                             if (t.why.isNotBlank()) Text(t.why, fontSize = 12.5.sp, color = Muted, lineHeight = 17.sp)
@@ -358,7 +358,7 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(r.title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.weight(1f))
                             val warm = r.tag == "follow up" || r.tag == "interview"
-                            Text(r.tag, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = if (warm) Amber else Primary,
+                            Text(r.tag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (warm) Amber else Primary,
                                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (warm) AmberTint else PrimaryTint).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         if (r.detail.isNotBlank()) Text(r.detail, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
@@ -373,7 +373,7 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                 Label("📰 The TL;DR", "news")
                 d.news.groupBy { it.cat }.forEach { (cat, items) ->
                     val c = when { cat.contains("design", true) -> Pink; cat.contains("ai", true) -> Purple; cat.contains("sec", true) -> Warn; else -> Teal }
-                    Text(cat.uppercase(), fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, fontWeight = FontWeight.Bold, color = c, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                    Text(cat.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, fontWeight = FontWeight.Bold, color = c, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     items.forEach { n ->
                         Text(buildAnnotatedString {
                             withStyle(SpanStyle(color = TextMain, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)) { append(n.title) }
@@ -441,7 +441,7 @@ private fun DeskPlayer(state: AppState, d: BriefDoc) {
         val done = p.full && p.index >= 0 && i < p.chapter
         if (i > 0) HorizontalDivider(color = Outline)
         Row(Modifier.fillMaxWidth().hand().clickable { p.playChapter(state, i) }.padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${i + 1}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(22.dp))
+            Text("${i + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(22.dp))
             Text((if (on) "▸ " else if (done) "✓ " else "") + c.title, fontSize = 14.sp, modifier = Modifier.weight(1f),
                 color = if (on) Primary else if (done) Muted else TextMain, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             Text(mmss((starts[i] / p.speed).toInt()), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)

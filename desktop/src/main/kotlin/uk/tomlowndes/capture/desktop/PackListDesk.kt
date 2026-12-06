@@ -93,14 +93,14 @@ internal fun PackListDesk(state: AppState, p: PackList, lists: List<PackList>, v
                         val done = PackLists.isDone(item, lists) && !item.skipped
                         val box = RoundedCornerShape(6.dp)
                         Box(Modifier.size(18.dp).clip(box).let { if (done) it.background(TaskGreen) else it.border(1.5.dp, Outline, box) }, contentAlignment = Alignment.Center) {
-                            if (done) Text("✓", color = Color(0xFF06210F), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            if (done) Text("✓", color = Color(0xFF06210F), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         Text((if (item.emoji == "•") "" else item.emoji + "  ") + item.label(p.nights), fontSize = 14.sp, modifier = Modifier.weight(1f),
                             color = if (done || item.skipped) Muted else TextMain,
                             fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
                             textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
-                        if (item.skipped) Text("skipped", color = Muted, fontSize = 11.sp)
-                        else if (item.perDay) Text("1/day", color = Amber, fontSize = 11.sp)
+                        if (item.skipped) Text("skipped", color = Muted, fontSize = 12.sp)
+                        else if (item.perDay) Text("1/day", color = Amber, fontSize = 12.sp)
                         child?.let { Text("${PackLists.count(it, lists)} ›", color = Muted, fontSize = 12.sp) }
                         TextAction(if (item.skipped) "↺" else "⤼", Muted) { save(listOf(PackLists.skip(p, si, ii))) }
                         TextAction("✎", Muted) { setView(PackView.Edit(si to ii, item, s.title)) }

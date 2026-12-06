@@ -272,15 +272,15 @@ private fun ReminderCard(state: AppState, r: Reminder, modifier: Modifier) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(13.dp).clip(RoundedCornerShape(4.dp)).background(Brush.linearGradient(listOf(Color(0xFF9BB8FF), Color(0xFF4A6FD6)))))
                 Spacer(Modifier.width(8.dp))
-                Text("Flight Deck · $head", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
+                Text("Flight Deck · $head", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
                 Text("✕", fontSize = 12.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(6.dp)).hand()
-                    .clickable { DesktopReminders.close(r) }.padding(horizontal = 8.dp, vertical = 4.dp))
+                    .clickable { DesktopReminders.close(r) }.padding(horizontal = 14.dp, vertical = 12.dp))
             }
             Row(Modifier.padding(top = 8.dp)) {
                 Box(Modifier.width(3.dp).height(44.dp).background(edge))
                 Column(Modifier.padding(start = 11.dp, end = 14.dp)) {
                     Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sub, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 3.dp))
                 }
             }
@@ -292,10 +292,10 @@ private fun ReminderCard(state: AppState, r: Reminder, modifier: Modifier) {
                         Box(Modifier.size(14.dp).clip(RoundedCornerShape(5.dp)).border(1.5.dp, c, RoundedCornerShape(5.dp)))
                         Text(TaskViews.plainText(t), fontSize = 13.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 8.dp))
-                        if (t.due?.isBefore(today) == true) Text("overdue", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Warn)
+                        if (t.due?.isBefore(today) == true) Text("overdue", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Warn)
                     }
                 }
-                if (rows.size > 5) Text("+ ${rows.size - 5} more", fontSize = 11.5.sp, color = Muted, modifier = Modifier.height(22.dp))
+                if (rows.size > 5) Text("+ ${rows.size - 5} more", fontSize = 12.sp, color = Muted, modifier = Modifier.height(22.dp))
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))

@@ -188,7 +188,7 @@ fun JarvisPane(state: AppState) {
     var chatsOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxSize()) {
         if (!narrow || chatsOpen) Column((if (narrow) Modifier.fillMaxSize() else Modifier.width(230.dp).fillMaxHeight()).padding(horizontal = 12.dp, vertical = 22.dp)) {
-            Text("CHATS", fontSize = 11.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace,
+            Text("CHATS", fontSize = 12.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace,
                 color = Primary, modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
             history.take(10).forEach { c ->
                 val on = c.id == s.chat.id
@@ -205,7 +205,7 @@ fun JarvisPane(state: AppState) {
                 Spacer(Modifier.weight(1f))
                 val ready = DesktopJarvis.ready(state.prefs)
                 Text(if (!ready) "not set up" else if (Jarvis.isDemo(state.prefs.jarvisAddress)) "demo" else "box",
-                    fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = if (ready) TaskGreen else Warn, modifier = Modifier.padding(end = 12.dp))
+                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (ready) TaskGreen else Warn, modifier = Modifier.padding(end = 12.dp))
                 if (narrow) Chip("☰ Chats", small = true, modifier = Modifier.padding(end = 8.dp)) { chatsOpen = true }
                 if (s.chat.messages.isNotEmpty()) Chip("🧾 Print", small = true, modifier = Modifier.padding(end = 8.dp)) {
                     val recent = s.chat.messages.takeLast(12)
@@ -227,7 +227,7 @@ fun JarvisPane(state: AppState) {
                 if (s.busy) item { Text("${state.prefs.assistantName} is thinking…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                 items(s.done, key = { "done" + it.id }) { d ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("✓ ${d.title}" + (d.detail.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 11.5.sp, fontFamily = FontFamily.Monospace,
+                        Text("✓ ${d.title}" + (d.detail.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
                             color = TaskGreen, modifier = Modifier.clip(CircleShape).background(TaskTint).padding(horizontal = 12.dp, vertical = 4.dp))
                     }
                 }
@@ -245,7 +245,7 @@ fun JarvisPane(state: AppState) {
                     Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Surface2)) {
                         Box(Modifier.fillMaxHeight().fillMaxWidth(s.mic.level.coerceIn(0.03f, 1f)).clip(CircleShape).background(Warn))
                     }
-                    Text("let go to send · Esc cancel", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("let go to send · Esc cancel", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 } else {
                     BasicTextField(
                         text, { text = it }, cursorBrush = SolidColor(Primary), maxLines = 6,
@@ -305,7 +305,7 @@ private fun Bubble(state: AppState, s: JarvisSession, m: Jarvis.ChatMsg) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Column(Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)).background(Primary).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(m.text, fontSize = 14.sp, color = OnPrimary, lineHeight = 20.sp)
-                Text(clock(m.at) + if (m.spoken) " · 🎙" else " · typed", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = OnPrimary.copy(alpha = .7f), modifier = Modifier.padding(top = 4.dp))
+                Text(clock(m.at) + if (m.spoken) " · 🎙" else " · typed", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = OnPrimary.copy(alpha = .7f), modifier = Modifier.padding(top = 4.dp))
             }
         }
         return
@@ -315,8 +315,8 @@ private fun Bubble(state: AppState, s: JarvisSession, m: Jarvis.ChatMsg) {
         val shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
         Column(Modifier.widthIn(max = 640.dp).clip(shape).background(Surface1).border(1.dp, if (m.via == "error") OverdueLine else Outline, shape).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${m.via ?: state.prefs.assistantName} · ${clock(m.at)}" + if (sorted != null) " · sorted" else "", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                if (m.via != "error") Text("▶", fontSize = 11.sp, color = Primary, modifier = Modifier.padding(start = 10.dp).clip(CircleShape).background(PrimaryTint)
+                Text("${m.via ?: state.prefs.assistantName} · ${clock(m.at)}" + if (sorted != null) " · sorted" else "", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                if (m.via != "error") Text("▶", fontSize = 12.sp, color = Primary, modifier = Modifier.padding(start = 10.dp).clip(CircleShape).background(PrimaryTint)
                     .hand().clickable { DesktopJarvis.speak(m.text, state.prefs.jarvisSpeed) }.padding(horizontal = 9.dp, vertical = 1.dp))
             }
             Text(m.text, fontSize = 14.sp, color = TextMain, lineHeight = 21.sp, modifier = Modifier.padding(top = 5.dp))
@@ -333,7 +333,7 @@ private fun SortedCard(r: SortResult, onSave: () -> Unit, onNoteOnly: () -> Unit
         @Composable
         fun Row1(kind: String, content: @Composable () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(kind, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(48.dp))
+                Text(kind, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(48.dp))
                 content()
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
@@ -342,8 +342,8 @@ private fun SortedCard(r: SortResult, onSave: () -> Unit, onNoteOnly: () -> Unit
             Row1("TASK") {
                 Box(Modifier.size(15.dp).clip(RoundedCornerShape(5.dp)).border(1.5.dp, if (t.tag == "#work") WorkEdge else PersonalEdge, RoundedCornerShape(5.dp)))
                 Text(t.text, fontSize = 13.sp, color = TextMain, modifier = Modifier.weight(1f).padding(start = 10.dp))
-                t.tag?.let { Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = if (it == "#work") WorkEdge else TaskGreen, modifier = Modifier.padding(start = 8.dp)) }
-                t.due?.let { Text(dueLabel(it), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 8.dp)) }
+                t.tag?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (it == "#work") WorkEdge else TaskGreen, modifier = Modifier.padding(start = 8.dp)) }
+                t.due?.let { Text(dueLabel(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 8.dp)) }
             }
         }
         r.ideas.forEach { i -> Row1("IDEA") { Text("💡 $i", fontSize = 13.sp, color = TextMain) } }
@@ -396,7 +396,7 @@ fun QuickJarvis(state: AppState) {
     if (s.busy) Text("${state.prefs.assistantName} is thinking…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 12.dp))
     reply?.let { m ->
         Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(14.dp)) {
-            Text("${m.via ?: state.prefs.assistantName} · ${clock(m.at)}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("${m.via ?: state.prefs.assistantName} · ${clock(m.at)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             Text(m.text, fontSize = 14.sp, color = TextMain, lineHeight = 20.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             if (s.sorted[m.at] != null) TextAction("Open the assistant to save what it sorted ›") { state.tab = Tab.JARVIS; state.windowVisible = true; state.quickVisible = false }
         }

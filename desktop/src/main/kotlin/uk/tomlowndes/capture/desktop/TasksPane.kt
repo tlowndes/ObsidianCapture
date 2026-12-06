@@ -258,6 +258,29 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
         }
         if (!upcoming) TagRow(state, all)
         if (!upcoming) AddTaskBox(state) { reload() }
+        // Today progress and Print N not on the rail (rail-in-tasks-v2), the same as the phone. They replace the Deck's pills.
+        if (!upcoming && tasks != null && tag == null && note == null) {
+            val open = all.filter { billsHere || !uk.tomlowndes.capture.Deck.isBill(it) }
+            val doneToday = done.count { it.done == today }
+            val planned = doneToday + open.count { it.due != null && !it.due!!.isAfter(today) }
+            val onRail = uk.tomlowndes.capture.TicketRail.onRail(open).size
+            if (planned > 0) Column(Modifier.padding(top = 12.dp)) {
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
+                    Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(TaskGreen))
+                }
+                Text("$doneToday of $planned done today" + (if (onRail > 0) " · ▤ $onRail on the rail" else ""),
+                    color = Muted, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 4.dp))
+            }
+            val unprinted = uk.tomlowndes.capture.TicketRail.morningRun(open, today)
+            if (unprinted.isNotEmpty()) Row(
+                Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(RailPaper).hand()
+                    .clickable { printTickets(state, unprinted) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("▤  Print ${unprinted.size} not on the rail", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("${paperFor(unprinted)} ›", color = InkMuted, fontSize = 13.sp)
+            }
+        }
 
         if (upcoming) {
             val bills = TaskViews.billsMonth(all, done, today)
@@ -412,12 +435,12 @@ private fun DoneRow(d: TickedTask, onUntick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.size(18.dp).clip(CircleShape).background(Color(0xFF2C5A47)).hand().clickable(onClick = onUntick), contentAlignment = Alignment.Center) {
-            Text("✓", fontSize = 10.sp, color = Color(0xFFBFEEDD), fontWeight = FontWeight.Bold)
+            Text("✓", fontSize = 12.sp, color = Color(0xFFBFEEDD), fontWeight = FontWeight.Bold)
         }
         Text(d.text, fontSize = 13.sp, color = Muted, textDecoration = TextDecoration.LineThrough, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         d.done?.let { day ->
             val today = LocalDate.now()
-            Text(when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> dayChip(day) }, fontSize = 11.sp, color = Faint)
+            Text(when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> dayChip(day) }, fontSize = 12.sp, color = Faint)
         }
     }
 }
@@ -463,7 +486,7 @@ private fun AddTaskBox(state: AppState, onAdded: () -> Unit) {
         Chip(repeatChipLabel(repeat), repeat != null, small = true) { repeatOpen = true }
         PrimaryButton("Add", enabled = body.isNotBlank(), hint = "↵") { add() }
     }
-    Text("Adds to ⚡ Quick Task · type a date like “fri” or “25 oct”", fontSize = 11.5.sp, color = Muted,
+    Text("Adds to ⚡ Quick Task · type a date like “fri” or “25 oct”", fontSize = 12.sp, color = Muted,
         modifier = Modifier.padding(start = 4.dp, top = 6.dp))
     if (picking) PickDateDialog(due, onPick = { picking = false; picked = it; noDate = it == null }, onDismiss = { picking = false })
     if (repeatOpen) RepeatDialog(repeat, onPick = { repeatOpen = false; repeat = it }, onDismiss = { repeatOpen = false })
@@ -512,18 +535,18 @@ private fun TaskRow(
                 TaskViews.tags(t).take(3).forEach { TagMini(it) }
                 // printed-marks-v1: a printed task carries its paper tag, with its code on hover.
                 if (uk.tomlowndes.capture.TicketRail.railId(t.raw) != null) Text(
-                    uk.tomlowndes.capture.PrintLog.tag(t, today), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = TicketInk, maxLines = 1,
+                    uk.tomlowndes.capture.PrintLog.tag(t, today), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TicketInk, maxLines = 1,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                     modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(TicketPaper).padding(horizontal = 7.dp, vertical = 2.dp)
                 )
-                Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = 11.5.sp, color = Muted, modifier = Modifier.padding(start = 8.dp)) }
+                Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = 12.sp, color = Muted, modifier = Modifier.padding(start = 8.dp)) }
                 if (steps > 0) Text(
-                    "$steps step${if (steps > 1) "s" else ""} ${if (stepsOpen) "▴" else "▾"}", fontSize = 11.sp, color = Primary, maxLines = 1,
+                    "$steps step${if (steps > 1) "s" else ""} ${if (stepsOpen) "▴" else "▾"}", fontSize = 12.sp, color = Primary, maxLines = 1,
                     modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(PrimaryTint).hand().clickable(onClick = onSteps)
                         .padding(horizontal = 8.dp, vertical = 1.dp)
                 )
-                t.recurrence?.let { Text("🔁 $it", fontSize = 11.5.sp, color = Muted, modifier = Modifier.padding(start = 8.dp), maxLines = 1) }
-                if (t.path != VaultTasks.QUICK_TASK && !sub) Text(VaultTasks.noteName(t.path), fontSize = 11.sp, color = LinkBlue,
+                t.recurrence?.let { Text("🔁 $it", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(start = 8.dp), maxLines = 1) }
+                if (t.path != VaultTasks.QUICK_TASK && !sub) Text(VaultTasks.noteName(t.path), fontSize = 12.sp, color = LinkBlue,
                     modifier = Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box {
@@ -535,7 +558,7 @@ private fun TaskRow(
                 TaskMenu(t, menu, { menu = false }, a)
             }
             t.due?.let {
-                Text(dayChip(it), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = if (overdue) Warn else TextMain,
+                Text(dayChip(it), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (overdue) Warn else TextMain,
                     modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(if (overdue) WarnTint else Surface2)
                         .padding(horizontal = 9.dp, vertical = 4.dp))
             }
@@ -582,7 +605,7 @@ private fun TagChip(label: String, dot: Color?, n: Int, on: Boolean, onClick: ()
     ) {
         if (dot != null) Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
         Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Primary else TextMain)
-        Text("$n", fontSize = 11.sp, color = Faint, fontWeight = FontWeight.SemiBold)
+        Text("$n", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -605,7 +628,7 @@ private fun StepsPanel(
                 Text("${steps.size} step${if (steps.size == 1) "" else "s"} left · " + parent.path.substringAfterLast('/').removeSuffix(".md"),
                     fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
             }
-            Text("✕", fontSize = 15.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable(onClick = onClose).padding(6.dp))
+            Text("✕", fontSize = 15.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable(onClick = onClose).padding(12.dp))
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             steps.forEach { row(it) }

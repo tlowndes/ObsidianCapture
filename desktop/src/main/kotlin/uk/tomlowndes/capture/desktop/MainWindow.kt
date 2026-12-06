@@ -65,12 +65,18 @@ fun MainWindow(state: AppState) {
             else when (state.tab) {
                 Tab.DECK -> DeckPane(state)
                 Tab.HANGAR -> HangarPane(state)
-                // Fold the extra doors (fold-doors-v1): Upcoming is a switch inside Tasks.
-                Tab.TASKS, Tab.UPCOMING -> Column(Modifier.fillMaxSize()) {
-                    Pill(listOf("Today", "Later"), if (state.tab == Tab.UPCOMING) 1 else 0, Modifier.padding(start = 28.dp, top = 14.dp).width(240.dp)) {
-                        state.tab = if (it == 1) Tab.UPCOMING else Tab.TASKS
+                // Tasks has the phone's four views (rail-in-tasks-v2): Today · Rail · Later · Chores.
+                in TASK_VIEWS -> Column(Modifier.fillMaxSize()) {
+                    Pill(listOf("Today", "Rail", "Later", "Chores"), TASK_VIEWS.indexOf(state.tab), Modifier.padding(start = 28.dp, top = 14.dp).width(420.dp)) {
+                        state.tab = TASK_VIEWS[it]
                     }
-                    Box(Modifier.weight(1f)) { TasksPane(state, upcoming = state.tab == Tab.UPCOMING) }
+                    Box(Modifier.weight(1f)) {
+                        when (state.tab) {
+                            Tab.RAIL -> RailPane(state)
+                            Tab.CHORES -> HomePane(state)
+                            else -> TasksPane(state, upcoming = state.tab == Tab.UPCOMING)
+                        }
+                    }
                 }
                 // Projects, Read later, Inbox, Home and People are chips along the top of Vault.
                 Tab.VAULT, Tab.PROJECTS, Tab.READ, Tab.INBOX, Tab.HOME, Tab.PEOPLE, Tab.FIND -> Column(Modifier.fillMaxSize()) {
@@ -93,6 +99,7 @@ fun MainWindow(state: AppState) {
                 Tab.JOBS -> JobsPane(state)
                 // Capture matches the phone: Add, Read later, or Tower. It opens on Add. Tower is one of the three, not the page underneath.
                 Tab.JARVIS -> CapturePage(state)
+                else -> Unit
             }
             SnackbarHost(state.snack, Modifier.align(Alignment.BottomEnd).padding(24.dp).widthIn(max = 460.dp)) { data ->
                 Snackbar(data, containerColor = SnackBg, contentColor = SnackText,
@@ -136,26 +143,26 @@ private fun Sidebar(state: AppState) {
     Column(Modifier.width(220.dp).fillMaxHeight().background(SideBg).padding(horizontal = 12.dp, vertical = 18.dp)) {
         Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp)) {
             Text("Flight Deck", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            Text(state.prefs.vault?.absolutePath ?: "No vault picked", fontSize = 11.sp, color = Muted,
+            Text(state.prefs.vault?.absolutePath ?: "No vault picked", fontSize = 12.sp, color = Muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             HeadlessSync.sidebarLine()?.let { (line, good) ->
-                Text(line, fontSize = 11.sp, color = if (good) TaskGreen else Amber, modifier = Modifier.padding(top = 3.dp),
+                Text(line, fontSize = 12.sp, color = if (good) TaskGreen else Amber, modifier = Modifier.padding(top = 3.dp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         // The phone's four destinations plus Settings (fold-doors-v1).
         NavItem(state, Tab.DECK, "◎", "Deck")
-        NavItem(state, Tab.JARVIS, "＋", "Capture") { Text("Ctrl N", fontSize = 11.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
-        NavItem(state, Tab.TASKS, "✓", "Tasks", also = setOf(Tab.UPCOMING)) { if (state.overdue > 0) Count(state.overdue, warn = true, text = "${state.overdue} overdue") }
+        NavItem(state, Tab.JARVIS, "＋", "Capture") { Text("Ctrl N", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
+        NavItem(state, Tab.TASKS, "✓", "Tasks", also = TASK_VIEWS.toSet()) { if (state.overdue > 0) Count(state.overdue, warn = true, text = "${state.overdue} overdue") }
         NavItem(state, Tab.VAULT, "🗂", "Vault", also = VAULT_ALSO)
         // Hangar under Vault, on every page: the PC's version of the phone's Hangar (hangar-windows-v1).
         SidebarHangar(state)
         state.routine?.let { r ->
-            NavItem(state, Tab.ROUTINES, "⏱", r.routine.name) { Text("${r.step + 1}/${r.routine.steps.size}", fontSize = 11.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
+            NavItem(state, Tab.ROUTINES, "⏱", r.routine.name) { Text("${r.step + 1}/${r.routine.steps.size}", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
         }
         Spacer(Modifier.weight(1f))
         NavItem(state, Tab.SETTINGS, "⚙", "Settings") { if (DesktopUpdate.waiting()) Box(Modifier.size(8.dp).clip(CircleShape).background(Primary)) }
-        Text("🔍 Ctrl K finds a note", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 4.dp)
+        Text("🔍 Ctrl K finds a note", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 4.dp)
             .clip(RoundedCornerShape(8.dp)).hand().clickable { state.tab = Tab.FIND })
         var showTip by remember { mutableStateOf(state.prefs.captureTip) }
         if (showTip || state.hotkeyFailed) Column(
@@ -164,16 +171,16 @@ private fun Sidebar(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Quick capture from any app:", fontSize = 11.5.sp, color = Muted, modifier = Modifier.weight(1f))
+                Text("Quick capture from any app:", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                 if (!state.hotkeyFailed) Text("×", fontSize = 14.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable {
                     showTip = false; state.prefs.captureTip = false
-                }.padding(horizontal = 6.dp, vertical = 2.dp))
+                }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { state.hotkeyLabel.split(" + ").forEach { Kbd(it) } }
             Text(
                 if (state.hotkeyFailed) "Another app is using this shortcut. Pick another in Settings."
                 else "Closing the window keeps it in the tray.",
-                fontSize = 11.5.sp, color = if (state.hotkeyFailed) Warn else Muted, lineHeight = 16.sp
+                fontSize = 12.sp, color = if (state.hotkeyFailed) Warn else Muted, lineHeight = 16.sp
             )
         }
     }
@@ -199,7 +206,7 @@ private fun Rail(state: AppState) {
         RailIcon("☰", state.railOpen) { state.railOpen = !state.railOpen }
         RailIcon("◎", state.tab == Tab.DECK) { state.tab = Tab.DECK }
         RailIcon("＋", state.tab == Tab.JARVIS) { state.tab = Tab.JARVIS }
-        RailIcon("✓", state.tab == Tab.TASKS || state.tab == Tab.UPCOMING, dot = state.overdue > 0) { state.taskNote = null; state.tab = Tab.TASKS }
+        RailIcon("✓", state.tab in TASK_VIEWS, dot = state.overdue > 0) { state.taskNote = null; state.tab = Tab.TASKS }
         RailIcon("🗂", state.tab in VAULT_ALSO) { state.tab = Tab.VAULT }
         state.hangar?.let { h ->
             Box(Modifier.width(28.dp).height(1.dp).background(Divider))
@@ -245,6 +252,9 @@ private fun CapturePage(state: AppState) {
         }
     }
 }
+
+/** The views along the top of Tasks, in order. */
+internal val TASK_VIEWS = listOf(Tab.TASKS, Tab.RAIL, Tab.UPCOMING, Tab.CHORES)
 
 /** Vault's chips. Inbox, Home and People open from Hangar, the same as on the phone, so they are not chips here. */
 private val VAULT_CHIPS = listOf(Tab.VAULT to "Notes", Tab.PROJECTS to "💡 Projects", Tab.READ to "📖 Read later")

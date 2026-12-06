@@ -93,7 +93,7 @@ internal fun PlacesSection(state: AppState) {
             Text(e.icon, fontSize = 15.sp, color = if (on) TextMain else Muted, modifier = Modifier.width(30.dp))
             Column(Modifier.weight(1f)) {
                 Text(e.label, fontSize = 14.sp, color = if (on) TextMain else Muted)
-                if (e.tool in PHONE_ONLY) Text("Phone only", fontSize = 11.5.sp, color = Muted)
+                if (e.tool in PHONE_ONLY) Text("Phone only", fontSize = 12.sp, color = Muted)
             }
             if (e == Element.NEXT_STEP) Sub("Always on")
             else e.choices.forEachIndexed { i, c ->
@@ -106,12 +106,12 @@ internal fun PlacesSection(state: AppState) {
     Element.GROUPS.forEach { g ->
         val rows = Element.values().filter { it.group == g && st.on(it) }
         if (rows.isEmpty()) return@forEach
-        Text(g.uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+        Text(g.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Faint, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
         rows.forEach { row(it) }
     }
     val off = Element.values().filter { !st.on(it) }
     if (off.isNotEmpty()) {
-        Text("OFF", fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+        Text("OFF", fontSize = 12.sp, letterSpacing = 1.1.sp, color = Faint, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
         Row(Modifier.fillMaxWidth().hand().clickable { showOff = !showOff }.padding(vertical = 6.dp)) {
             Sub("${off.size} switched off" + if (showOff) "" else " · " + off.take(3).joinToString(", ") { it.label } + if (off.size > 3) "…" else "", Modifier.weight(1f))
             Sub(if (showOff) "Hide" else "Show ›")
@@ -152,8 +152,8 @@ internal fun BillsDesk(state: AppState, v: Vault) {
     }
     days.forEach { (d, rows) ->
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 11.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 11.sp, color = Amber, fontFamily = FontFamily.Monospace)
+            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 12.sp, color = Amber, fontFamily = FontFamily.Monospace)
         }
         rows.forEach { r ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))

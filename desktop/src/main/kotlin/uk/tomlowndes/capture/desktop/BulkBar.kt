@@ -46,7 +46,7 @@ fun BulkBar(count: Int, onAction: (BulkAction) -> Unit, onAll: () -> Unit, onClo
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("✕", fontSize = 15.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).hand().clickable(onClick = onClose).padding(6.dp))
+        Text("✕", fontSize = 15.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).hand().clickable(onClick = onClose).padding(12.dp))
         Text("$count selected", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.padding(end = 8.dp))
         BulkAction.values().forEach { a ->
             Column(
@@ -54,7 +54,7 @@ fun BulkBar(count: Int, onAction: (BulkAction) -> Unit, onAll: () -> Unit, onClo
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(a.icon, fontSize = 16.sp, color = if (a == BulkAction.REMOVE) Warn else TextMain)
-                Text(a.label, fontSize = 11.sp, color = Muted, maxLines = 1)
+                Text(a.label, fontSize = 12.sp, color = Muted, maxLines = 1)
             }
         }
         Text("Select all", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
@@ -69,7 +69,7 @@ fun SelectMark(on: Boolean, size: Int = 20, onClick: () -> Unit) {
         Modifier.size(size.dp).clip(CircleShape).background(if (on) Primary else Color.Transparent)
             .border(2.dp, if (on) Primary else Muted, CircleShape).hand().clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { if (on) Text("✓", fontSize = 11.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
+    ) { if (on) Text("✓", fontSize = 12.sp, color = OnPrimary, fontWeight = FontWeight.Bold) }
 }
 
 /** Flag [count] tasks at once. */

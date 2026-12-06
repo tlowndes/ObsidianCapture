@@ -54,7 +54,7 @@ fun AddBillDialog(suggestions: List<BillSuggestion>, onAdd: (String, LocalDate) 
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BillRepeat.values().forEach { r -> Chip(r.label, repeat == r) { repeat = r } }
             }
-            Text("Saves to Quick Task:\n" + Bills.preview(name.ifBlank { "…" }, money, repeat, due), fontSize = 11.sp,
+            Text("Saves to Quick Task:\n" + Bills.preview(name.ifBlank { "…" }, money, repeat, due), fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 14.dp))
             DialogButtons(onDismiss) { PrimaryButton("Add bill", enabled = ok) { onAdd(Bills.text(name, money, repeat), due) } }
         }
