@@ -74,7 +74,6 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.MEALS -> Color(0xFFE0C49A)
     HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
     HangarTool.TICKET_RAIL -> Color(0xFFE9D9B4)
-    HangarTool.SENSORY -> Color(0xFFE8963A)
     HangarTool.BRIEF, HangarTool.BILLS -> Amber
     HangarTool.HABITS -> TaskGreen
     HangarTool.PEOPLE -> Color(0xFFFF8AC0)

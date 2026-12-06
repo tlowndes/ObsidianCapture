@@ -49,7 +49,7 @@ import java.time.format.DateTimeFormatter
 /** The Hangar tools that have a Windows page so far. */
 internal val DESK_TOOLS = setOf(
     HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF,
-    HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.TICKET_RAIL, HangarTool.SENSORY,
+    HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.TICKET_RAIL,
     HangarTool.BRIEF, HangarTool.BILLS,
 )
 
@@ -75,7 +75,6 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.LAUNCH_PAD -> LaunchPadDesk(state, v)
                 HangarTool.NIGHT_PAD -> NightPadDesk(state, v)
                 HangarTool.TICKET_RAIL -> TicketRailDesk(state, v)
-                HangarTool.SENSORY -> SensoryDesk(state, v)
                 HangarTool.BILLS -> BillsDesk(state, v)
                 else -> Sub("${t.title} is on your phone for now.")
             }

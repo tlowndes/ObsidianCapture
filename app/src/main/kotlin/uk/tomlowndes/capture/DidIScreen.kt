@@ -82,6 +82,7 @@ fun DidIScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
     /** Home Did I? (hangar-phase4): what the house says, when checks are linked to it. */
     var live by remember { mutableStateOf<Map<String, HaState>?>(null) }
     var linking by remember { mutableStateOf(false) }
+    var connecting by remember { mutableStateOf(false) }
     val today = LocalDate.now()
 
     LaunchedEffect(vault, reload) {
@@ -157,7 +158,7 @@ fun DidIScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
                     }
                 }
                 Text("🏠 Link to the house", color = Primary, fontSize = 14.sp, modifier = Modifier.clickable {
-                    if (SensoryHa.setup(ctx) == null) scope.launch { snack.showSnackbar("Connect Home Assistant in Sensory Dial first") } else linking = true
+                    if (HaApi.setup(ctx) == null) connecting = true else linking = true
                 }.padding(vertical = 8.dp))
                 Text("Checks live in ${DidI.CHECKS}, and each day's log in ${DidI.LOG_DIR}. Linked checks are answered by Home Assistant and logged as auto.",
                     color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
@@ -165,6 +166,11 @@ fun DidIScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
         }
     }
 
+    if (connecting) AlertDialog(
+        onDismissRequest = { connecting = false },
+        confirmButton = {},
+        text = { HaSetup(prefs, null, onSaved = { connecting = false; linking = true }, onCancel = { connecting = false }) },
+    )
     if (linking) LinkDialog(status.map { it.check }, prefs, onDismiss = { linking = false }) { name, link ->
         val uri = vault ?: return@LinkDialog
         scope.launch {
@@ -309,8 +315,8 @@ private fun LinkDialog(checks: List<DidCheck>, prefs: AppPrefs, onDismiss: () ->
     var value by remember { mutableStateOf("") }
     var person by remember { mutableStateOf(prefs.haPerson) }
     LaunchedEffect(Unit) {
-        val s = SensoryHa.setup(ctx) ?: run { error = "Connect Home Assistant in Sensory Dial first"; return@LaunchedEffect }
-        withContext(Dispatchers.IO) { runCatching { SensoryHa.states(s) } }.onSuccess { states = it }.onFailure { error = it.message ?: "Can't reach Home Assistant" }
+        val s = HaApi.setup(ctx) ?: run { error = "Connect Home Assistant first"; return@LaunchedEffect }
+        withContext(Dispatchers.IO) { runCatching { HaApi.states(s) } }.onSuccess { states = it }.onFailure { error = it.message ?: "Can't reach Home Assistant" }
     }
     fun pickCheck(c: DidCheck) {
         check = c; query = ""

@@ -38,7 +38,7 @@ class SecretStore(ctx: Context) {
             if (v.isNullOrBlank()) p.edit().remove(JARVIS_KEY).apply() else p.edit().putString(JARVIS_KEY, encrypt(v.trim())).apply()
         }
 
-    /** Home Assistant long-lived access token for Sensory Dial. Encrypted like the others. */
+    /** Home Assistant long-lived access token for Home Did I?. Encrypted like the others. */
     var haToken: String?
         get() = p.getString(HA_KEY, null)?.let { runCatching { decrypt(it) }.getOrNull() }
         set(v) {

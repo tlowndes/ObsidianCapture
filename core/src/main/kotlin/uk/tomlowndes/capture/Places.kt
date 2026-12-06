@@ -55,8 +55,7 @@ enum class Element(
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
     HEADS_UP("heads", "Heads Up", "◔", "Tools", HangarTool.HEADS_UP),
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
-    REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
-    SENSORY("sensory", "Sensory Dial", "◐", "Tools", HangarTool.SENSORY);
+    REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */
     val hangarOk get() = tool != null
@@ -193,7 +192,7 @@ object Places {
     val CUT = listOf(
         HangarTool.BRIEF, HangarTool.MEALS, HangarTool.NIGHT_PAD,
         HangarTool.COOL_OFF, HangarTool.REFILL,
-        HangarTool.SENSORY, HangarTool.HABITS,
+        HangarTool.HABITS,
     )
 
     /**

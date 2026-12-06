@@ -15,13 +15,13 @@ class PlacesTest {
     private val start = PlaceState(
         layout = DeckLayout(defaultCardOrder(), setOf(HomeCard.SPEND, HomeCard.MOOD)),
         hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.INBOX),
-        tiles = listOf(HangarTool.SENSORY),
+        tiles = listOf(HangarTool.COOL_OFF),
     )
 
     @Test fun `places come from the cards, Hangar and More tiles`() {
         assertEquals(Lives.BOTH, start.place(Element.CHORES)) // card on and Home in Hangar
         assertEquals(Lives.HANGAR, start.place(Element.DID_I)) // in Hangar, not a More tile
-        assertEquals(Lives.BOTH, start.place(Element.SENSORY)) // a More tile, not in Hangar until the move
+        assertEquals(Lives.BOTH, start.place(Element.COOL_OFF)) // a More tile, not in Hangar until the move
         assertEquals(Lives.OFF, start.place(Element.REFILL))
         assertEquals(Lives.MAIN, start.place(Element.NEXT_STEP))
         assertEquals(Lives.OFF, start.place(Element.MOOD))

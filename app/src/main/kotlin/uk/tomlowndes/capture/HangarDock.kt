@@ -44,7 +44,6 @@ internal fun HangarTool.dockLabel(): String = when (this) {
     HangarTool.NIGHT_PAD -> "Night"
     HangarTool.ERRAND_RUN -> "Errands"
     HangarTool.TICKET_RAIL -> "Rail"
-    HangarTool.SENSORY -> "Sensory"
     HangarTool.BRIEF -> "Brief"
     HangarTool.PLAN -> "Plan"
     else -> title
