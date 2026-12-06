@@ -50,7 +50,7 @@ import java.time.format.DateTimeFormatter
 internal val DESK_TOOLS = setOf(
     HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF,
     HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.TICKET_RAIL,
-    HangarTool.BRIEF, HangarTool.BILLS,
+    HangarTool.BRIEF, HangarTool.BILLS, HangarTool.NOTEBOOK,
 )
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -76,6 +76,7 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.NIGHT_PAD -> NightPadDesk(state, v)
                 HangarTool.TICKET_RAIL -> TicketRailDesk(state, v)
                 HangarTool.BILLS -> BillsDesk(state, v)
+                HangarTool.NOTEBOOK -> NotebookDesk()
                 else -> Sub("${t.title} is on your phone for now.")
             }
         }
@@ -222,4 +223,17 @@ private fun CoolOffDesk(state: AppState, v: Vault) {
             write(state, "Couldn't add it") { CoolOff.add(v, c) }
         }
     }
+}
+
+// ---- Notebook (paper-planner-v1) ----
+
+/** How to draw the paper day page, and the marks the phone's scan reads. Scanning itself is on the phone. */
+@Composable
+private fun NotebookDesk() {
+    Sub(uk.tomlowndes.capture.NotebookGuide.PAPER)
+    GroupLabel("Day page")
+    uk.tomlowndes.capture.NotebookGuide.DAY_STEPS.forEach { s -> ToolRow("${s.n} · ${s.area}", s.text) }
+    GroupLabel("Key")
+    uk.tomlowndes.capture.NotebookGuide.KEY.forEach { m -> ToolRow("${m.mark}  ${m.means}", null) }
+    Sub("Scan a page with 📓 Scan a page in Capture on your phone.")
 }

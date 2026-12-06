@@ -161,4 +161,21 @@ class PlacesTest {
         assertTrue(Places.cut(Places.withState(json, PlaceState(), 2L)))
         assertFalse(Places.cut(Places.withState(null, PlaceState(), 1L)))
     }
+
+    @Test fun `Notebook joins the end of Hangar once and the flag sticks`() {
+        val s = Places.withNotebook(PlaceState(hangar = Places.KEPT))
+        assertEquals(Places.KEPT + HangarTool.NOTEBOOK, s.hangar)
+        assertEquals(s.hangar, Places.withNotebook(s).hangar)
+        assertTrue(s.on(Element.NOTEBOOK))
+        val json = Places.withState(null, s, 1L, notebook = true)
+        assertTrue(Places.notebookAdded(json))
+        assertTrue(Places.notebookAdded(Places.withState(json, PlaceState(), 2L)))
+        assertFalse(Places.notebookAdded(Places.withState(null, PlaceState(), 1L)))
+    }
+
+    @Test fun `notebook guide has four steps and the five marks`() {
+        assertEquals(listOf(1, 2, 3, 4), NotebookGuide.DAY_STEPS.map { it.n })
+        assertEquals(listOf("•", "○", "–", "★", "×"), NotebookGuide.KEY.map { it.mark })
+        assertTrue(NotebookGuide.markdown().contains("## Key"))
+    }
 }

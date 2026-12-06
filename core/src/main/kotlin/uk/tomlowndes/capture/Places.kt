@@ -55,7 +55,8 @@ enum class Element(
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
     HEADS_UP("heads", "Heads Up", "◔", "Tools", HangarTool.HEADS_UP),
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
-    REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL);
+    REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
+    NOTEBOOK("notebook", "Notebook guide", "📓", "Tools", HangarTool.NOTEBOOK);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */
     val hangarOk get() = tool != null
@@ -220,6 +221,7 @@ object Places {
     private const val MOVED = "placesMoved"
     private const val CUT_DONE = "hangarCut"
     private const val HANGAR_AT = "hangarAt"
+    private const val NOTEBOOK_ADDED = "notebookAdded"
 
     private fun parse(json: String?): JSONObject =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
@@ -232,6 +234,12 @@ object Places {
     fun viewsOff(json: String?): Set<String> = parse(json).optJSONArray(VIEWS_OFF)?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }.toSet() } ?: emptySet()
 
     fun moved(json: String?): Boolean = parse(json).optBoolean(MOVED, false)
+
+    /** True once Notebook has been put in Hangar (see [withNotebook]) for this vault. */
+    fun notebookAdded(json: String?): Boolean = parse(json).optBoolean(NOTEBOOK_ADDED, false)
+
+    /** The paper planner arrives (paper-planner-v1): Notebook goes on the end of Hangar, once. Taking it out later sticks. */
+    fun withNotebook(s: PlaceState): PlaceState = s.copy(hangar = Hangar.add(s.hangar, HangarTool.NOTEBOOK))
 
     /** True once the Hangar cut (see [decluttered]) has been made for this vault. */
     fun cut(json: String?): Boolean = parse(json).optBoolean(CUT_DONE, false)
@@ -248,7 +256,7 @@ object Places {
     )
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
@@ -256,6 +264,7 @@ object Places {
         o.put(VIEWS_OFF, JSONArray(s.viewsOff.sorted()))
         if (moved) o.put(MOVED, true)
         if (cut) o.put(CUT_DONE, true)
+        if (notebook) o.put(NOTEBOOK_ADDED, true)
         return o.toString(2)
     }
 
@@ -269,13 +278,13 @@ object Places {
     fun forBills(tasks: List<TaskItem>, s: PlaceState?): List<TaskItem> =
         if (s == null || s.on(Element.BILLS)) tasks else tasks.filterNot { Deck.isBill(it) }
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook))
     }
 
     /**
