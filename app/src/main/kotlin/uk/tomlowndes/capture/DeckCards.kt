@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -95,7 +95,7 @@ internal fun DeckSheet(onDismiss: () -> Unit, full: Boolean = false, content: @C
 }
 
 @Composable
-internal fun DeckHeader(onOpenSearch: () -> Unit, onOpenSettings: () -> Unit, onPrint: (() -> Unit)?) {
+internal fun DeckHeader(onOpenBrief: () -> Unit, briefNew: Boolean, onOpenSettings: () -> Unit, onPrint: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
@@ -105,8 +105,15 @@ internal fun DeckHeader(onOpenSearch: () -> Unit, onOpenSettings: () -> Unit, on
             // Daily Slip: today's printout for the pocket thermal printer.
             // Hangar moved to the dock above the bottom bar (hangar-dock-v1).
             // Spoken labels for the emoji buttons (care-welcome-v1).
+            // Daily Brief beside Print, with an amber dot until today's brief is opened (deck-brief-icon-v1).
+            // Search left the Deck header; the Vault tab and Settings keep their own search.
+            IconButton(onClick = onOpenBrief, modifier = Modifier.semantics { contentDescription = if (briefNew) "Daily Brief, new" else "Daily Brief" }) {
+                Box(Modifier.clearAndSetSemantics { }) {
+                    Text("☀️", fontSize = 19.sp)
+                    if (briefNew) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-1).dp).size(9.dp).clip(CircleShape).background(Bg).padding(1.5.dp).clip(CircleShape).background(Amber))
+                }
+            }
             if (onPrint != null) IconButton(onClick = onPrint, modifier = Modifier.semantics { contentDescription = "Daily Slip" }) { Text("🧾", fontSize = 19.sp, modifier = Modifier.clearAndSetSemantics { }) }
-            IconButton(onClick = onOpenSearch) { Icon(Icons.Outlined.Search, "Search", tint = Muted) }
             IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings", tint = Muted) }
         }
     }
