@@ -9,7 +9,8 @@ Read-only everywhere except that one note: the vault is only read, and mail is r
 IMAP EXAMINE and BODY.PEEK, so nothing is marked read, moved or deleted. Standard library only.
 
 Settings come from ~/brief/.env (chmod 600): ANTHROPIC_API_KEY, VAULT, LAT, LON, and for the news BRIDGE_USER and
-BRIDGE_PASS (the Bridge password). Optional: BRIDGE_HOST, BRIDGE_PORT, NEWS_FOLDER (INBOX), NEWS_FROM
+BRIDGE_PASS (the Bridge password). Optional: BRIDGE_HOST, BRIDGE_PORT, NEWS_FOLDER (folders separated by ;, default INBOX and the TLDR folder,
+with All Mail as a last try), NEWS_FROM
 (tldrnewsletter.com), MODEL (claude-sonnet-5-5), NEWS_MODEL (claude-haiku-5-5), TZ_NAME (Europe/London).
 
     python3 brief.py            write today's brief unless one the box wrote, or one Tom has opened, is already there
@@ -48,6 +49,8 @@ DAY_START, DAY_END = dt.time(9, 0), dt.time(18, 0)
 APPS_WEEK = 3
 NEWS_CATS = ("Design", "AI", "Tech", "Security")
 NEWS_PER = 3
+# Where TLDR mail can be: the sorter files it under Newsletters & Offers (IMAP writes & as &-).
+NEWS_FOLDERS = "INBOX;Folders/Newsletters &- Offers/TLDR"
 ISSUE_CHARS = 14000
 CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Roles", "Bills & inbox", "The TL;DR", "Hard stop"]
 
@@ -378,12 +381,16 @@ def tldr_issues(today):
     imap.login(os.environ["BRIDGE_USER"], os.environ["BRIDGE_PASS"])
     since = (today - dt.timedelta(days=3)).strftime("%d-%b-%Y")
     issues = {}
-    try:
-        ok, _ = imap.select('"%s"' % os.environ.get("NEWS_FOLDER", "INBOX"), readonly=True)  # EXAMINE
+
+    def scan(folder):
+        """Newest issue per kind in one folder. Read-only (EXAMINE, BODY.PEEK). Returns how many TLDR emails it saw."""
+        ok, _ = imap.select('"%s"' % folder, readonly=True)  # EXAMINE
         if ok != "OK":
-            return {}, None
+            print("News: no folder", folder, file=sys.stderr)
+            return 0
         ok, data = imap.uid("SEARCH", None, "SINCE", since, "FROM", os.environ.get("NEWS_FROM", "tldrnewsletter.com"))
-        for uid in (data[0].split() if ok == "OK" and data and data[0] else []):
+        uids = data[0].split() if ok == "OK" and data and data[0] else []
+        for uid in uids:
             ok, parts = imap.uid("FETCH", uid, "(BODY.PEEK[])")
             raw = next((p[1] for p in parts if isinstance(p, tuple)), None) if ok == "OK" else None
             if not raw:
@@ -398,6 +405,15 @@ def tldr_issues(today):
             cat = category(sender, subject)
             if cat not in issues or when > issues[cat]["when"]:
                 issues[cat] = {"when": when, "subject": subject, "text": text_with_links(msg)}
+        print("News:", len(uids), "TLDR emails in", folder, file=sys.stderr)
+        return len(uids)
+
+    try:
+        # Every folder in NEWS_FOLDER (separated by ;), so the mail sorter can move TLDR without breaking the news.
+        # Nothing in any of them: try All Mail, which holds every message wherever it was filed.
+        seen = sum(scan(f.strip()) for f in os.environ.get("NEWS_FOLDER", NEWS_FOLDERS).split(";") if f.strip())
+        if not seen:
+            scan("All Mail")
     finally:
         try:
             imap.logout()

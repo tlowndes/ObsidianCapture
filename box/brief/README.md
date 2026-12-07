@@ -32,7 +32,7 @@ BRIDGE_USER=...            # same as ~/mailbox/.env
 BRIDGE_PASS=...            # the Bridge password, not the Proton one
 ```
 
-Optional: `BRIDGE_HOST` (127.0.0.1), `BRIDGE_PORT` (1143), `NEWS_FOLDER` (`INBOX`), `NEWS_FROM`
+Optional: `BRIDGE_HOST` (127.0.0.1), `BRIDGE_PORT` (1143), `NEWS_FOLDER` (folders split by `;`, default `INBOX;Folders/Newsletters &- Offers/TLDR`, then `All Mail` if both are empty), `NEWS_FROM`
 (`tldrnewsletter.com`), `MODEL` (`claude-sonnet-5-5`), `NEWS_MODEL` (`claude-haiku-5-5`), `TZ_NAME` (`Europe/London`).
 
 Try it: `python3 ~/brief/brief.py --dry-run` prints the note without saving. `--force` writes it again.
