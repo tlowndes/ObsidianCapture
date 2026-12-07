@@ -550,8 +550,8 @@ fun DeckScreen(
                 })
             }
         }
-        // The Daily Brief card left the Deck (declutter-v1): Plan today is the one morning start. The brief opens from
-        // Settings › What's in the app if you switch it back on.
+        // The Daily Brief card is back under the weather (deck-brief-card-v1), whether or not Brief is in Hangar.
+        DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
 
         // Launch Pad only near leave-by, the same window as Hangar. Night Pad is a step inside Shut down.
         DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })

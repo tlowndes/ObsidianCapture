@@ -150,8 +150,15 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
     val s = state
     if (s is BriefState.Loading || s is BriefState.NoClaude) return
     val d = (s as? BriefState.Ready)?.doc
-    // Once heard or read it leaves the Deck for the day (deck-ticket-rail-hero-v1); Hangar › Daily Brief opens it again.
-    if (d != null && (d.heard || d.opened) && !BriefPlayer.playing) return
+    // Once heard or read it shrinks to one line for the rest of the day (deck-brief-card-v1).
+    if (d != null && (d.heard || d.opened) && !BriefPlayer.playing) {
+        Box(Modifier.padding(top = 12.dp)) {
+            RowsCard(listOf {
+                QuietRow("☀️", "Brief · read ✓" + (if (d.news.isNotEmpty()) " · ${d.news.size} news" else ""), "Open ›", rightColour = Primary, onClick = onOpen)
+            })
+        }
+        return
+    }
     DeckCard(modifier = Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,6 +182,12 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
                 is BriefState.Ready -> {
                     if (s.doc.opening.isNotBlank()) Text(s.doc.opening, fontSize = 14.5.sp, lineHeight = 21.sp, color = Color(0xFFCFD6E6), modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                     StatStrip(s.doc.stats)
+                    // The news line (deck-brief-card-v1): a count with a dot per kind, or a warning when the box found none.
+                    if (s.doc.news.isNotEmpty()) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("📰 ${s.doc.news.size} news picks", fontSize = 13.sp, color = Muted)
+                        s.doc.news.map { it.cat }.distinct().forEach { Box(Modifier.size(8.dp).clip(CircleShape).background(newsColour(it))) }
+                    } else if (s.doc.writer == DailyBrief.WRITER_BOX) Text("📰 No news today: the box found no TLDR emails.", fontSize = 12.5.sp, color = Color(0xFFFFC2B8),
+                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A1A18)).padding(horizontal = 10.dp, vertical = 8.dp))
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val len = DailyBrief.length((if (prefs.briefFull) DailyBrief.fullQueue(s.doc).map { it.second } else s.doc.shortLines), prefs.briefSpeed)
                         Pill(if (BriefPlayer.playing) "❚❚ Pause" else "▶ Listen  $len", true, Modifier.weight(1f)) {
