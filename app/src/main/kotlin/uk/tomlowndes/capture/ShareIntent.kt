@@ -21,6 +21,9 @@ object ShareIntent {
         return URL.find(t)?.value ?: t
     }
 
+    /** The first link in shared text, or "" when there isn't one (Save to Inspiration). */
+    fun linkOf(text: String): String = URL.find(text.trim())?.value.orEmpty()
+
     /**
      * The note title: the share subject when the sender set one (even if it's blank), otherwise the
      * caption around the link, or null when there's nothing but the link.

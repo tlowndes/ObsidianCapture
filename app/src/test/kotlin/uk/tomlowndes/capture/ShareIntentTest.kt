@@ -36,4 +36,10 @@ class ShareIntentTest {
         assertEquals("shared note", ShareIntent.captureDraft("  ", " shared note "))
         assertEquals("already\nshared note", ShareIntent.captureDraft("already", "shared note"))
     }
+
+    @Test fun `Save to Inspiration takes the link out of shared text, or nothing`() {
+        assertEquals("https://dribbble.com/shots/1", ShareIntent.linkOf("Look at this https://dribbble.com/shots/1"))
+        assertEquals("", ShareIntent.linkOf("no link here"))
+        assertEquals("", ShareIntent.linkOf(""))
+    }
 }

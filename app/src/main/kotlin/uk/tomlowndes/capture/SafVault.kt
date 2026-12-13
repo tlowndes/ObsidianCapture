@@ -332,17 +332,40 @@ fun IdeaStore.imageUris(): Map<String, Uri> = imageIndex().mapValues { it.value 
 
 /** Shrinks the picked/captured image to at most 1600 px, saves it as JPEG in the images folder. */
 fun IdeaStore.saveImage(ctx: Context, src: Uri, baseName: String): Pair<String, Uri> {
+    val bytes = jpegOf(ctx, src)
+    val (name, handle) = saveImage(bytes, baseName)
+    return name to handle as Uri
+}
+
+/** The image at [src], turned upright, at most 1600 px on the long side, as JPEG. */
+fun jpegOf(ctx: Context, src: Uri): ByteArray {
     val cr = ctx.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     cr.openInputStream(src)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
-    var bmp = cr.openInputStream(src)?.use {
+    val bmp = cr.openInputStream(src)?.use {
         BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
     } ?: error("Cannot read image")
     val orientation = runCatching {
         cr.openInputStream(src)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }
     }.getOrNull() ?: 1
+    return jpegOf(bmp, orientation)
+}
+
+/** Downloaded image bytes (an og:image) as a JPEG at most 1600 px; null if they aren't an image. */
+fun jpegOf(bytes: ByteArray): ByteArray? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0) return null
+    var sample = 1
+    while (max(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
+    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    return jpegOf(bmp, 1)
+}
+
+private fun jpegOf(src: Bitmap, orientation: Int): ByteArray {
+    var bmp = src
     val m = Matrix()
     when (orientation) {
         ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
@@ -352,7 +375,5 @@ fun IdeaStore.saveImage(ctx: Context, src: Uri, baseName: String): Pair<String, 
     val scale = 1600f / max(bmp.width, bmp.height)
     if (scale < 1f) m.postScale(scale, scale)
     if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-    val bytes = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
-    val (name, handle) = saveImage(bytes, baseName)
-    return name to handle as Uri
+    return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
