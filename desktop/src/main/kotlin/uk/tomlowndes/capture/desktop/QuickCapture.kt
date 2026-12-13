@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.Article
 import uk.tomlowndes.capture.DateWords
+import uk.tomlowndes.capture.Inspiration
 import uk.tomlowndes.capture.ReadLater
 import uk.tomlowndes.capture.ReadStore
 import uk.tomlowndes.capture.Tags
@@ -118,6 +119,14 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
     val focus = remember { FocusRequester() }
     var link by remember { mutableStateOf(state.quickAsLink) }
     var jarvisMode by remember { mutableStateOf(false) }
+    // Save to Inspiration (inspiration-save-v1): a link and/or a pasted picture into 01 - Inbox/Inspiration.
+    var insp by remember { mutableStateOf(false) }
+    var inspImg by remember { mutableStateOf<BufferedImage?>(null) }
+    var inspMeta by remember { mutableStateOf<Inspiration.Meta?>(null) }
+    var inspMetaFor by remember { mutableStateOf("") }
+    var inspWords by remember { mutableStateOf("") }
+    var inspRules by remember { mutableStateOf(Inspiration.Rules.NONE) }
+    var inspDup by remember { mutableStateOf<Pair<String, String>?>(null) }
     var value by remember { mutableStateOf(TextFieldValue("")) }
     var preview by remember { mutableStateOf<Article?>(null) }
     var previewFor by remember { mutableStateOf("") }
@@ -137,9 +146,9 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
     val snapFocus = remember { FocusRequester() }
     val today = LocalDate.now()
     val text = value.text.trim()
-    val typedTags = if (link) emptyList() else Tags.inText(value.text)
+    val typedTags = if (link || insp) emptyList() else Tags.inText(value.text)
     val onTags = (chosenTags + typedTags).distinct()
-    val typing = if (link) null else Tags.typing(value.text, value.selection.end)
+    val typing = if (link || insp) null else Tags.typing(value.text, value.selection.end)
     val suggestions = typing?.let { (_, part) ->
         val pool = (known + (Tags.BUILT_IN + pinned).filter { p -> known.none { it.first == p } }.map { it to 0 })
         Tags.suggest(part, pool, 5).map { it.first }
@@ -147,8 +156,8 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
     val (body, typed) = DateWords.split(text, today)
     // A repeating task needs a first date for the series to count from.
     val due = picked ?: typed ?: if (repeat != null) today else null
-    LaunchedEffect(side, link, jarvisMode, snapImg) {
-        if (snapImg != null) resize(false, true) else resize(side != null && !link && !jarvisMode, !link && !jarvisMode)
+    LaunchedEffect(side, link, jarvisMode, snapImg, insp) {
+        if (snapImg != null || insp) resize(false, true) else resize(side != null && !link && !jarvisMode, !link && !jarvisMode)
     }
 
     fun startSnap(img: BufferedImage) {
@@ -203,8 +212,24 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
         if (clip != null && isBareUrl(clip)) { link = true; value = TextFieldValue(clip, TextRange(0, clip.length)) }
         delay(50); focus.requestFocus()
     }
-    // A pasted link switches to Link mode by itself.
-    LaunchedEffect(text) { if (isBareUrl(text)) link = true }
+    // A pasted link switches to Link mode by itself (Inspiration keeps it).
+    LaunchedEffect(text) { if (isBareUrl(text) && !insp) link = true }
+    // Inspiration: the tag rules once, then the page's title, picture and whether it's already saved.
+    LaunchedEffect(insp, state.vault) {
+        val v = state.vault ?: return@LaunchedEffect
+        if (insp) inspRules = withContext(Dispatchers.IO) { runCatching { Inspiration.loadRules(v) }.getOrDefault(Inspiration.Rules.NONE) }
+    }
+    LaunchedEffect(text, insp) {
+        if (!insp || !isBareUrl(text)) { inspDup = null; return@LaunchedEffect }
+        val v = state.vault ?: return@LaunchedEffect
+        inspDup = withContext(Dispatchers.IO) { runCatching { Inspiration.findDuplicate(v, text) }.getOrNull() }
+            ?.let { it to "${Inspiration.DIR}/$it.md" }
+        if (text == inspMetaFor) return@LaunchedEffect
+        inspMeta = null
+        delay(400)
+        inspMetaFor = text
+        inspMeta = withContext(Dispatchers.IO) { Inspiration.fetchMeta(text) }
+    }
     // Link preview, once typing stops.
     LaunchedEffect(text, link) {
         if (!link || !isBareUrl(text) || text == previewFor) return@LaunchedEffect
@@ -214,7 +239,35 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
         preview = withContext(Dispatchers.IO) { ReadLater.peek(text) }
     }
 
+    fun saveInspiration() {
+        val vault = state.vault ?: return
+        val url = if (isBareUrl(text)) text else ""
+        if (busy || inspDup != null || (url.isEmpty() && inspImg == null)) return
+        busy = true
+        val img = inspImg
+        val meta = inspMeta.takeIf { inspMetaFor == url && url.isNotEmpty() }
+        val words = inspWords.trim()
+        val at = java.time.LocalDateTime.now()
+        scope.launch {
+            close()
+            val r = state.io("Couldn't save it") {
+                var d = Inspiration.Draft(url, meta?.title, meta?.description, meta?.image, words, img?.let { Images.toJpeg(it) }, at)
+                if (url.isNotEmpty() && meta == null) Inspiration.fetchMeta(url)?.let { m ->
+                    d = d.copy(title = m.title, description = m.description, remoteImage = m.image)
+                }
+                Inspiration.save(vault, d) { b -> javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(b))?.let { Images.toJpeg(it) } }
+            }
+            when (r) {
+                is Inspiration.Result.Saved -> state.notify("Saved to Inspiration", r.name)
+                is Inspiration.Result.Duplicate -> state.notify("Already saved", r.name)
+                null -> Unit
+            }
+            state.changed()
+        }
+    }
+
     fun save() {
+        if (insp) { saveInspiration(); return }
         if (busy || text.isEmpty() || state.vault == null) return
         busy = true
         scope.launch {
@@ -246,6 +299,8 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
         Modifier.fillMaxSize().padding(16.dp).onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown || jarvisMode) return@onPreviewKeyEvent false
             when {
+                // In Inspiration, a pasted image is the note's picture rather than a Snap.
+                e.isCtrlPressed && e.key == Key.V && insp -> clipboardImage()?.let { inspImg = it; true } ?: false
                 e.isCtrlPressed && e.key == Key.V -> clipboardImage()?.let { startSnap(it); true } ?: false
                 snapImg != null && e.key == Key.Enter -> { saveSnapNow(); true }
                 else -> false
@@ -260,10 +315,19 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                 Text("Pick your vault in Flight Deck first.", color = Muted)
                 return@Column
             }
-            Pill(listOf("✓ Task", "🔗 Link", "🎙 ${state.prefs.assistantName}"), if (jarvisMode) 2 else if (link) 1 else 0, Modifier.width(330.dp).padding(bottom = 12.dp)) {
-                jarvisMode = it == 2; link = it == 1; if (!jarvisMode) focus.requestFocus()
+            Pill(listOf("✓ Task", "🔗 Link", "✦ Inspiration", "🎙 ${state.prefs.assistantName}"), if (jarvisMode) 3 else if (insp) 2 else if (link) 1 else 0, Modifier.width(470.dp).padding(bottom = 12.dp)) {
+                jarvisMode = it == 3; insp = it == 2; link = it == 1; if (!jarvisMode) focus.requestFocus()
             }
             if (jarvisMode) { QuickJarvis(state); return@Column }
+            if (insp) {
+                QuickInspiration(
+                    value = value, onValue = { value = it }, focus = focus, img = inspImg, onDropImg = { inspImg = null },
+                    meta = inspMeta.takeIf { inspMetaFor == text }, rules = inspRules, words = inspWords, onWords = { inspWords = it },
+                    dup = inspDup, onOpen = { p -> state.openInObsidian(p); close() }, busy = busy, onSave = ::save,
+                    onTab = { insp = false; link = false; focus.requestFocus() },
+                )
+                return@Column
+            }
             if (snapImg != null) {
                 SnapPanel(state, snap, snapFailed, onChange = { snap = it }, onSave = ::saveSnapNow) {
                     snapImg = null; snap = null; scope.launch { delay(50); focus.requestFocus() }
@@ -293,7 +357,8 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                         .onKeys(
                             enter = ::save,
                             // Tab finishes a #tag being typed; otherwise it switches Task and Link.
-                            tab = { if (suggestions.isNotEmpty()) completeTag(suggestions.first()) else link = !link }
+                            // Tab finishes a #tag; otherwise it moves Task → Link → Inspiration.
+                            tab = { if (suggestions.isNotEmpty()) completeTag(suggestions.first()) else if (link) { link = false; insp = true } else link = true }
                         ),
                     decorationBox = { inner ->
                         Box { if (value.text.isEmpty()) Text(if (link) "Paste a link…" else "Add a task… (end with a date like “fri”)", color = Muted, fontSize = 17.sp); inner() }

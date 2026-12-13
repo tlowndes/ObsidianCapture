@@ -114,6 +114,17 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- "Save to Inspiration" in the share sheet (inspiration-save-v1): a link or one image into 01 - Inbox/Inspiration. -->
+        <activity android:name=".InspirationShareActivity" android:exported="true" android:label="Save to Inspiration"
+            android:icon="@mipmap/ic_launcher" android:theme="@style/Theme.VaultCapture.Sheet"
+            android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter android:label="Save to Inspiration">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
         <!-- Add-task / save-link sheet opened from the capture widget -->
         <activity android:name=".QuickCaptureActivity" android:exported="false"
             android:theme="@style/Theme.VaultCapture.Sheet" android:taskAffinity="" android:excludeFromRecents="true"

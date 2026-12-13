@@ -50,6 +50,16 @@ object PhoneOutbox {
         store(ctx).enqueue(Outbox.JARVIS_VOICE, JSONObject().put("worker", worker).put("chat", chat).put("file", dest.absolutePath).toString(), id)
     }
 
+    /** Keeps an Inspiration save that couldn't be written; the picture goes in a file beside the queue. */
+    fun keepInspiration(ctx: Context, d: Inspiration.Draft) {
+        val file = d.picture?.let { bytes ->
+            File(ctx.filesDir, "outbox-inspiration/${Outbox.sha1(bytes)}.jpg").also { f ->
+                if (!f.exists()) { f.parentFile?.mkdirs(); f.writeBytes(bytes) }
+            }.absolutePath
+        }
+        store(ctx).enqueue(Outbox.SAVE_INSPIRATION, Inspiration.payload(d, file))
+    }
+
     /** Lets a Retry tap run now. */
     fun nudgeJarvis(ctx: Context, worker: String, text: String, chat: String, spoken: Boolean) {
         store(ctx).nudge(Outbox.id(Outbox.JARVIS, Outbox.jarvisPayload(worker, text, chat, spoken)))
@@ -80,6 +90,7 @@ object PhoneOutbox {
             Outbox.SAVE_LINK -> uri?.let { saveLink(ctx, it, job.payload) } ?: false
             Outbox.JARVIS -> deliverText(ctx, prefs, box, job.payload)
             Outbox.JARVIS_VOICE -> deliverVoice(ctx, prefs, job.payload)
+            Outbox.SAVE_INSPIRATION -> uri?.let { saveInspiration(ctx, it, job.payload) } ?: false
             else -> true
         }
     }
@@ -97,6 +108,14 @@ object PhoneOutbox {
         if (url.isEmpty() || Outbox.linkSaved(appVault(ctx, uri), url)) return true
         val tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
         ReadLater.save(ctx, uri, url, null, tags)
+        return true
+    }
+
+    private fun saveInspiration(ctx: Context, uri: Uri, payload: String): Boolean {
+        val file = Inspiration.fileOf(payload)?.let(::File)
+        val picture = file?.takeIf { it.isFile }?.readBytes()
+        Inspiration.retry(appVault(ctx, uri), payload, picture, ::jpegOf)
+        file?.delete()
         return true
     }
 

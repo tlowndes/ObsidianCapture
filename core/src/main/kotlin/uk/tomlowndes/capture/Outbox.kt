@@ -84,6 +84,7 @@ class Outbox(private val file: File, private val now: () -> Long = System::curre
         const val SAVE_LINK = "save-link"
         const val JARVIS = "jarvis-send"
         const val JARVIS_VOICE = "jarvis-voice"
+        const val SAVE_INSPIRATION = "save-inspiration"
         const val MAX_ATTEMPTS = 8
 
         private val running = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
