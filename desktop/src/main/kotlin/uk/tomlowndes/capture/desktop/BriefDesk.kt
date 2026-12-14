@@ -52,7 +52,6 @@ import uk.tomlowndes.capture.BriefThing
 import uk.tomlowndes.capture.DailyBrief
 import uk.tomlowndes.capture.DayPlan
 import uk.tomlowndes.capture.HangarTool
-import uk.tomlowndes.capture.Jobs
 import uk.tomlowndes.capture.TaskViews
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -170,7 +169,6 @@ private fun loadOrWriteDeskBrief(state: AppState, force: Boolean): BriefDoc? {
     val input = DailyBrief.Input(
         now, tasks, runCatching { DesktopCalendar.load(v).second }.getOrDefault(emptyList()),
         runCatching { DesktopWeather.today(state.prefs) }.getOrNull(),
-        runCatching { Jobs.list(v) }.getOrDefault(emptyList()),
         runCatching { loadDeskInbox(state)?.open(today) }.getOrNull().orEmpty(),
     )
     val base = DailyBrief.base(input)

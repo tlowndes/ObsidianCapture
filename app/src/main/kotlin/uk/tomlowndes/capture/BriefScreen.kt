@@ -94,7 +94,6 @@ internal fun loadOrWriteBrief(ctx: Context, prefs: AppPrefs, uri: Uri, weather: 
         val tasks = Places.forBills(VaultWriter(ctx, uri).listTasks(), runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull())
         val input = DailyBrief.Input(
             now, tasks, events, weather ?: runCatching { WeatherFetch.today(ctx) }.getOrNull(),
-            runCatching { Jobs.list(v) }.getOrDefault(emptyList()),
             runCatching { loadInbox(ctx, uri).open(today) }.getOrDefault(emptyList()),
         )
         val base = DailyBrief.base(input)
@@ -107,7 +106,7 @@ internal fun loadOrWriteBrief(ctx: Context, prefs: AppPrefs, uri: Uri, weather: 
 
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
-/** The four stats, as on the email: free time, roles, waiting on you, apps this week. */
+/** The stats, as on the email: free time, waiting on you. */
 @Composable
 private fun StatStrip(stats: List<BriefRow>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

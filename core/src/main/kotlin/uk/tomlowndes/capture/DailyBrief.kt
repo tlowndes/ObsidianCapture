@@ -1,6 +1,5 @@
 package uk.tomlowndes.capture
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -10,7 +9,7 @@ import java.util.Locale
 /** A label and its text: a stat ("free time" · "6h"), a Today row ("10:00–10:30" · "Interview prep"), a Coming up day. */
 data class BriefRow(val label: String, val text: String)
 
-/** One of the Three things: area ("Job hunt"), energy (low/medium/high), the task, and why plus the first step. */
+/** One of the Three things: area ("Portfolio"), energy (low/medium/high), the task, and why plus the first step. */
 data class BriefThing(val area: String, val energy: String, val title: String, val why: String)
 
 /** A TL;DR pick (box only): category (Design, AI, Tech, Security), title, link and one line. */
@@ -64,8 +63,6 @@ object DailyBrief {
     const val WRITER_APP = "app"
     /** The box writes at 06:15; the app writes its own from 06:45 if there's still none for today. */
     val APP_FROM: LocalTime = LocalTime.of(6, 45)
-    /** Applications a week the stats strip counts against. */
-    const val APPS_WEEK = 3
     /** About 150 spoken words a minute, at 1×. */
     const val WPM = 150
 
@@ -196,7 +193,7 @@ object DailyBrief {
     /** What the app knows at write time. [mail] is the inbox's open emails (needs you, bills, important). */
     data class Input(
         val now: LocalDateTime, val tasks: List<TaskItem>, val events: List<CalEvent>, val weather: WeatherSummary?,
-        val jobs: List<Job> = emptyList(), val mail: List<Mail> = emptyList(),
+        val mail: List<Mail> = emptyList(),
     )
 
     /** The parts that come straight from the vault, no Claude: stats, Today, weather, Coming up, bills. */
@@ -205,14 +202,9 @@ object DailyBrief {
         val on = i.events.filter { it.on(day) }
         val free = DayPlan.freeMinutes(on, day.atTime(Upcoming.DAY_START))
         val overdue = i.tasks.count { it.due != null && it.due.isBefore(day) && !Deck.isBill(it) }
-        val openJobs = i.jobs.filter { !it.closed }
-        val monday = day.with(DayOfWeek.MONDAY)
-        val applied = i.jobs.count { it.applied != null && !it.applied.isBefore(monday) && !it.applied.isAfter(day) }
         val stats = listOf(
             BriefRow("free time", hours(free)),
-            BriefRow("roles to apply", openJobs.count { it.status.equals("Shortlisted", true) }.toString()),
             BriefRow("waiting on you", (i.mail.size + overdue).toString()),
-            BriefRow("apps this wk", "$applied/$APPS_WEEK"),
         )
         val timed = on.filter { !it.allDay }.sortedBy { it.start }
         val today = on.filter { it.allDay }.map { BriefRow("All day", it.title) } +
@@ -251,7 +243,7 @@ One sentence on the shape of the day.
 
 ## Three things
 - Area | low or medium or high | Task title, short | Why today, then "First step: ..."
-(exactly three lines, picked from the candidate tasks; Area is a short word like Job hunt, Portfolio, Home, Admin)
+(exactly three lines, picked from the candidate tasks; Area is a short word like Portfolio, Home, Admin)
 
 ## Hard stop
 HH:MM | One sentence: when to stop work today and why (sunset, evening plans).

@@ -41,12 +41,10 @@ HOME = Path(os.environ.get("BRIEF_HOME", Path.home() / "brief"))
 NOTE = "99 - Meta/Daily Brief.md"
 QUICK_TASK = "01 - Inbox/⚡ Quick Task.md"
 SKIP = ("99 - Meta", "01 - Inbox/Read Later")
-JOBS = "02 - Area/Work/Job Hunt/Applications"
 CONFIG = "99 - Meta/capture-config.json"
 EVENTS = "99 - Meta/Events.md"
 EMAIL = "99 - Meta/Email.md"
 DAY_START, DAY_END = dt.time(9, 0), dt.time(18, 0)
-APPS_WEEK = 3
 NEWS_CATS = ("Design", "AI", "Tech", "Security")
 NEWS_PER = 3
 # Where TLDR mail can be: the sorter files it under Newsletters & Offers (IMAP writes & as &-).
@@ -148,24 +146,6 @@ def tasks(vault):
             seen.add(k)
             uniq.append(t)
     return uniq
-
-
-def jobs(vault):
-    out = []
-    folder = vault / JOBS
-    for p in (folder.glob("*.md") if folder.exists() else []):
-        fm = frontmatter(p.read_text(encoding="utf-8", errors="replace").replace("\r", ""))
-        if fm.get("type", "").lower() != "application":
-            continue
-        def date(k):
-            try:
-                return dt.date.fromisoformat(fm.get(k, "")[:10])
-            except ValueError:
-                return None
-        out.append({"company": fm.get("company", ""), "role": fm.get("role", ""), "status": fm.get("status") or "Shortlisted",
-                    "next": date("follow_up"), "applied": date("applied"), "fit": fm.get("fit"),
-                    "path": p.relative_to(vault).as_posix()})
-    return out
 
 
 def parse_ics_time(value, params, zone):
@@ -472,7 +452,7 @@ One sentence on the shape of the day.
 
 ## Three things
 - Area | low or medium or high | Task title, short | Why today, then "First step: ..."
-(exactly three lines, picked from the candidate tasks; Area is a short word like Job hunt, Portfolio, Home, Admin)
+(exactly three lines, picked from the candidate tasks; Area is a short word like Portfolio, Home, Admin)
 
 ## Hard stop
 HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
@@ -495,18 +475,13 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
 
 # ---- Building the note ----
 
-def base(now, all_tasks, evs, job_list, mail):
+def base(now, all_tasks, evs, mail):
     """The sections straight from the vault, as the app's DailyBrief.base does."""
     today = now.date()
     todays = [e for e in evs if on(e, today)]
     overdue = sum(1 for t in all_tasks if t["due"] and t["due"] < today and not t["bill"])
-    open_jobs = [j for j in job_list if j["status"].lower() not in ("rejected", "withdrawn")]
-    monday = today - dt.timedelta(days=today.weekday())
-    applied = sum(1 for j in job_list if j["applied"] and monday <= j["applied"] <= today)
     stats = [("free time", hours(free_minutes(todays, today))),
-             ("roles to apply", str(sum(1 for j in open_jobs if j["status"].lower() == "shortlisted"))),
-             ("waiting on you", str(len(mail) + overdue)),
-             ("apps this wk", f"{applied}/{APPS_WEEK}")]
+             ("waiting on you", str(len(mail) + overdue))]
     timed = sorted((e for e in todays if not e["all_day"]), key=lambda e: e["start"])
     rows = [("All day", e["title"]) for e in todays if e["all_day"]] + \
            [(f"{e['start']:%H:%M}–{e['end']:%H:%M}", e["title"] + (f" · {e['place']}" if e["place"] else "")) for e in timed]
@@ -611,7 +586,7 @@ def main():
         return
     all_tasks = tasks(vault)
     evs = events(vault, today, zone)
-    b = base(now, all_tasks, evs, jobs(vault), inbox(vault))
+    b = base(now, all_tasks, evs, inbox(vault))
     w = weather(today)
     try:
         issues, newest = tldr_issues(today)

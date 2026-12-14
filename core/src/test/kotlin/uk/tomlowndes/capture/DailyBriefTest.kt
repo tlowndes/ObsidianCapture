@@ -52,17 +52,12 @@ class DailyBriefTest {
             CalEvent("p", "Interview prep with Sam", day.atTime(10, 0), day.atTime(10, 30), false),
             CalEvent("p", "Inspection", day.plusDays(1).atTime(13, 0), day.plusDays(1).atTime(13, 30), false),
         )
-        val jobs = listOf(
-            Job("a.md", "B12", "Web Designer", "Shortlisted", null, null, 4),
-            Job("b.md", "Sphere", "Product Designer", "Applied", day, day.minusDays(1)),
-            Job("c.md", "Old", "Designer", "Rejected", null, null),
-        )
-        return DailyBrief.Input(now, tasks, events, WeatherSummary(9, 4, "Dry, then showers", "Showers from 15:00.", "Take a hood."), jobs)
+        return DailyBrief.Input(now, tasks, events, WeatherSummary(9, 4, "Dry, then showers", "Showers from 15:00.", "Take a hood."))
     }
 
     @Test fun `base sections come from the vault`() {
         val b = DailyBrief.base(input())
-        assertEquals(listOf("8h 30m", "1", "1", "1/3"), b.stats.map { it.text })
+        assertEquals(listOf("8h 30m", "1"), b.stats.map { it.text })
         assertEquals("10:00–10:30", b.today.single().label)
         assertEquals("9° / 4° · Dry, then showers", b.weather!!.label)
         assertEquals("Showers from 15:00. Take a hood.", b.weather!!.text)
@@ -152,7 +147,7 @@ class DailyBriefTest {
         val d = DailyBrief.parse(BOX_NOTE)!!
         assertEquals(DailyBrief.WRITER_BOX, d.writer)
         assertEquals("06:15", d.made)
-        assertEquals(4, d.stats.size)
+        assertEquals(2, d.stats.size)
         assertEquals("Interview prep with Sam · Zoom", d.today.single().text)
         assertEquals("9° / 4° · Dry, then showers", d.weather!!.label)
         assertEquals(3, d.things.size)
@@ -177,9 +172,7 @@ class DailyBriefTest {
 
             ## Stats
             - free time | 8h 30m
-            - roles to apply | 1
             - waiting on you | 1
-            - apps this wk | 0/3
 
             ## Today
             - 10:00–10:30 | Interview prep with Sam · Zoom
