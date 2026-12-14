@@ -6,7 +6,7 @@ Obsidian Sync carries it to the phone and PC.
 
 - **The news**: the newest TLDR Design, AI, Tech and InfoSec issues from the last 3 days (so weekends get Friday's),
   read through Proton Mail Bridge, read-only (`EXAMINE` and `BODY.PEEK`). Claude Haiku picks 3 stories from each.
-- **The rest** comes from the vault, read-only: tasks (Quick Task, and `#task` lines elsewhere), job applications,
+- **The rest** comes from the vault, read-only: tasks (Quick Task, and `#task` lines elsewhere),
   the Proton calendars listed in `99 - Meta/capture-config.json`, app events in `99 - Meta/Events.md`, the inbox
   digest in `99 - Meta/Email.md`, and the weather from Open-Meteo. Claude Sonnet writes the opening, Three things,
   hard stop and both spoken versions.

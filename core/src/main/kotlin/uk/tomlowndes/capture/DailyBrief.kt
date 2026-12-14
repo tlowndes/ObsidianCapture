@@ -13,9 +13,6 @@ data class BriefRow(val label: String, val text: String)
 /** One of the Three things: area ("Job hunt"), energy (low/medium/high), the task, and why plus the first step. */
 data class BriefThing(val area: String, val energy: String, val title: String, val why: String)
 
-/** A role from the job hunt: tag ("new", "follow up", "to apply"), "Web Designer · B12", the detail line, its note. */
-data class BriefRole(val tag: String, val title: String, val detail: String, val path: String? = null)
-
 /** A TL;DR pick (box only): category (Design, AI, Tech, Security), title, link and one line. */
 data class BriefNews(val cat: String, val title: String, val url: String, val line: String)
 
@@ -39,7 +36,6 @@ data class BriefDoc(
     val weather: BriefRow? = null,
     val things: List<BriefThing> = emptyList(),
     val comingUp: List<BriefRow> = emptyList(),
-    val roles: List<BriefRole> = emptyList(),
     val bills: List<String> = emptyList(),
     val news: List<BriefNews> = emptyList(),
     /** label "16:00", text the reason. */
@@ -76,7 +72,7 @@ object DailyBrief {
     /** Chapter keys and the names the player shows, in reading order. */
     val CHAPTERS = listOf(
         "opening" to "Opening & today", "weather" to "Weather & travel", "things" to "Three things",
-        "coming" to "Coming up", "roles" to "Roles", "bills" to "Bills & inbox", "news" to "The TL;DR", "stop" to "Hard stop",
+        "coming" to "Coming up", "bills" to "Bills & inbox", "news" to "The TL;DR", "stop" to "Hard stop",
     )
 
     fun chapterTitle(key: String) = CHAPTERS.firstOrNull { it.first == key }?.second ?: key
@@ -88,7 +84,6 @@ object DailyBrief {
             "weather" in t || "travel" in t -> "weather"
             "three" in t || "thing" in t -> "things"
             "coming" in t || "week" in t -> "coming"
-            "role" in t || "job" in t -> "roles"
             "bill" in t || "inbox" in t || "email" in t -> "bills"
             "tl;dr" in t || "tldr" in t || "news" in t -> "news"
             "stop" in t -> "stop"
@@ -129,9 +124,6 @@ object DailyBrief {
                 BriefThing(it[0], it[1].lowercase(), it[2], it.drop(3).joinToString(" | "))
             },
             comingUp = items("Coming up").map { row(it) },
-            roles = items("Roles").map { fields(it) }.filter { it.size >= 2 }.map {
-                BriefRole(it[0], it[1], it.getOrElse(2) { "" }, it.getOrNull(3)?.takeIf { p -> p.isNotBlank() })
-            },
             bills = items("Bills & inbox"),
             news = items("TL;DR").map { fields(it) }.filter { it.size >= 3 }.map {
                 BriefNews(it[0], it[1], it[2], it.drop(3).joinToString(" | "))
@@ -164,7 +156,6 @@ object DailyBrief {
         sec("Weather", listOfNotNull(d.weather?.let { "${it.label} | ${it.text}" }))
         sec("Three things", d.things.map { "- ${it.area} | ${it.energy} | ${it.title} | ${it.why}" })
         sec("Coming up", d.comingUp.map { "- ${it.label} | ${it.text}" })
-        sec("Roles", d.roles.map { "- ${it.tag} | ${it.title} | ${it.detail}" + (it.path?.let { p -> " | $p" } ?: "") })
         sec("Bills & inbox", d.bills.map { "- $it" })
         sec("TL;DR", d.news.map { "- ${it.cat} | ${it.title} | ${it.url} | ${it.line}" })
         sec("Hard stop", listOfNotNull(d.hardStop?.let { "${it.label} | ${it.text}" }))
@@ -208,7 +199,7 @@ object DailyBrief {
         val jobs: List<Job> = emptyList(), val mail: List<Mail> = emptyList(),
     )
 
-    /** The parts that come straight from the vault, no Claude: stats, Today, weather, Coming up, roles, bills. */
+    /** The parts that come straight from the vault, no Claude: stats, Today, weather, Coming up, bills. */
     fun base(i: Input): BriefDoc {
         val day = i.now.toLocalDate()
         val on = i.events.filter { it.on(day) }
@@ -237,26 +228,11 @@ object DailyBrief {
             val ts = i.tasks.filter { it.due == d && !Deck.isBill(it) }.map { TaskViews.plainText(it) }
             (ev + ts).take(3).takeIf { it.isNotEmpty() }?.let { BriefRow(d.format(DAY), it.joinToString(" · ")) }
         }
-        val roles = openJobs.sortedBy { it.next ?: LocalDate.MAX }.take(4).map { j ->
-            val tag = when {
-                j.next != null && !j.next.isAfter(day) -> "follow up"
-                j.status.equals("Interview", true) -> "interview"
-                j.status.equals("Shortlisted", true) -> "to apply"
-                else -> j.status.lowercase()
-            }
-            val detail = listOfNotNull(
-                j.status.takeIf { tag != it.lowercase() },
-                j.applied?.let { "applied ${it.format(DAY)}" },
-                j.next?.let { if (!it.isAfter(day)) "chase today" else "next ${it.format(DAY)}" },
-                j.fit?.let { "fit $it/5" },
-            ).joinToString(" · ")
-            BriefRole(tag, listOf(j.role, j.company).filter { it.isNotBlank() }.joinToString(" · "), detail, j.path)
-        }
         val bills = TaskViews.billsDue(i.tasks, day).take(4).map { b ->
             listOfNotNull(b.name, b.amount?.let { TaskViews.money(it) }, b.task.due?.let { if (it.isBefore(day)) "late" else it.format(DAY) }).joinToString(" · ")
         } + i.mail.take(3).map { m -> "✉ ${m.subject.ifBlank { m.summary }.take(70)} · ${m.from}" }
         return BriefDoc(date = day, writer = WRITER_APP, made = i.now.format(HM), stats = stats, today = today, weather = weather,
-            comingUp = coming, roles = roles, bills = bills)
+            comingUp = coming, bills = bills)
     }
 
     /** "6h", "6h 30m", "45m". */
@@ -285,7 +261,6 @@ HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
 ### Weather & travel
 ### Three things
 ### Coming up
-### Roles
 ### Bills & inbox
 ### Hard stop
 (under each heading, 2 to 5 spoken lines, one or two sentences each; leave out a heading with nothing to say; about 650 words in all.
@@ -302,7 +277,6 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
         i.weather?.let { append(Briefing.weatherFacts(it)).append('\n') }
         append("Today's calendar:\n"); base.today.forEach { append("- ${it.label} ${it.text}\n") }
         if (base.comingUp.isNotEmpty()) { append("Coming up:\n"); base.comingUp.forEach { append("- ${it.label}: ${it.text}\n") } }
-        if (base.roles.isNotEmpty()) { append("Job applications:\n"); base.roles.forEach { append("- ${it.title} (${it.tag}) ${it.detail}\n") } }
         if (base.bills.isNotEmpty()) { append("Bills and email:\n"); base.bills.forEach { append("- $it\n") } }
         append("Candidate tasks (due or late first):\n")
         candidates.forEach { t ->

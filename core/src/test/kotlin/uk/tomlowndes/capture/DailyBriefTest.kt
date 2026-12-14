@@ -69,9 +69,6 @@ class DailyBriefTest {
         assertEquals("Thu 26", b.comingUp.first().label)
         assertTrue(b.comingUp.any { it.text.contains("Clean car") })
         assertFalse(b.comingUp.any { it.text.contains("Octopus") })
-        assertEquals(2, b.roles.size)
-        assertEquals("follow up", b.roles.first().tag)
-        assertEquals("to apply", b.roles[1].tag)
         assertTrue(b.bills.single().startsWith("Pay Octopus"))
     }
 
@@ -159,7 +156,6 @@ class DailyBriefTest {
         assertEquals("Interview prep with Sam · Zoom", d.today.single().text)
         assertEquals("9° / 4° · Dry, then showers", d.weather!!.label)
         assertEquals(3, d.things.size)
-        assertEquals("02 - Area/Work/Job Hunt/Applications/B12.md", d.roles.single().path)
         assertEquals("16:00", d.hardStop!!.label)
         assertEquals(listOf("opening", "news"), d.chapters.map { it.key })
         assertEquals(listOf("Dry till three."), d.shortLines)
@@ -198,9 +194,6 @@ class DailyBriefTest {
 
             ## Coming up
             - Sat 28 | Clean car
-
-            ## Roles
-            - to apply | Web Designer · B12 | Shortlisted · fit 4/5 | 02 - Area/Work/Job Hunt/Applications/B12.md
 
             ## Bills & inbox
             - Pay Octopus £84 · Fri 27

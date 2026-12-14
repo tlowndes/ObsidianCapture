@@ -52,7 +52,7 @@ NEWS_PER = 3
 # Where TLDR mail can be: the sorter files it under Newsletters & Offers (IMAP writes & as &-).
 NEWS_FOLDERS = "INBOX;Folders/Newsletters &- Offers/TLDR"
 ISSUE_CHARS = 14000
-CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Roles", "Bills & inbox", "The TL;DR", "Hard stop"]
+CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Bills & inbox", "The TL;DR", "Hard stop"]
 
 
 def env():
@@ -482,7 +482,6 @@ HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
 ### Weather & travel
 ### Three things
 ### Coming up
-### Roles
 ### Bills & inbox
 ### The TL;DR
 ### Hard stop
@@ -521,20 +520,11 @@ def base(now, all_tasks, evs, job_list, mail):
         items += [t["text"] for t in all_tasks if t["due"] == d and not t["bill"]]
         if items:
             coming.append((day_label(d), " · ".join(items[:3])))
-    roles = []
-    for j in sorted(open_jobs, key=lambda j: j["next"] or dt.date.max)[:4]:
-        st = j["status"].lower()
-        tag = "follow up" if j["next"] and j["next"] <= today else "interview" if st == "interview" else "to apply" if st == "shortlisted" else st
-        detail = [x for x in (j["status"] if tag != st else None,
-                              f"applied {day_label(j['applied'])}" if j["applied"] else None,
-                              ("chase today" if j["next"] <= today else f"next {day_label(j['next'])}") if j["next"] else None,
-                              f"fit {j['fit']}/5" if j["fit"] else None) if x]
-        roles.append((tag, " · ".join(x for x in (j["role"], j["company"]) if x), " · ".join(detail), j["path"]))
     bills = []
     for t in sorted((t for t in all_tasks if t["bill"] and t["due"] and t["due"] < today + dt.timedelta(days=7)), key=lambda t: t["due"])[:4]:
         bills.append(" · ".join([t["text"], "late" if t["due"] < today else day_label(t["due"])]))
     bills += [f"✉ {(m.get('subject') or m.get('summary') or '')[:70]} · {m.get('from', '')}" for m in mail[:3]]
-    return {"stats": stats, "today": rows, "coming": coming, "roles": roles, "bills": bills}
+    return {"stats": stats, "today": rows, "coming": coming, "bills": bills}
 
 
 def prompt(now, b, w, all_tasks, news):
@@ -548,9 +538,6 @@ def prompt(now, b, w, all_tasks, news):
     if b["coming"]:
         out.append("Coming up:")
         out += [f"- {a}: {t}" for a, t in b["coming"]]
-    if b["roles"]:
-        out.append("Job applications:")
-        out += [f"- {r[1]} ({r[0]}) {r[2]}" for r in b["roles"]]
     if b["bills"]:
         out.append("Bills and email:")
         out += [f"- {x}" for x in b["bills"]]
@@ -593,7 +580,6 @@ def render(now, b, w, reply, news, writer="box"):
     sec("Weather", [weather_line] if weather_line else [])
     sec("Three things", ["- " + l for l in items("Three things")[:3] if l.count("|") >= 2])
     sec("Coming up", [f"- {a} | {t}" for a, t in b["coming"]])
-    sec("Roles", [f"- {t} | {title} | {d} | {p}" for t, title, d, p in b["roles"]])
     sec("Bills & inbox", [f"- {x}" for x in b["bills"]])
     sec("TL;DR", [f"- {n['cat']} | {n['title']} | {n['url']} | {n['line']}" for n in news])
     sec("Hard stop", items("Hard stop")[:1])
