@@ -43,7 +43,6 @@ QUICK_TASK = "01 - Inbox/⚡ Quick Task.md"
 SKIP = ("99 - Meta", "01 - Inbox/Read Later")
 CONFIG = "99 - Meta/capture-config.json"
 EVENTS = "99 - Meta/Events.md"
-EMAIL = "99 - Meta/Email.md"
 DAY_START, DAY_END = dt.time(9, 0), dt.time(18, 0)
 NEWS_CATS = ("Design", "AI", "Tech", "Security")
 NEWS_PER = 3
@@ -270,25 +269,6 @@ def free_minutes(evs, d):
     return max(0, int((end - start).total_seconds() // 60) - busy)
 
 
-def inbox(vault):
-    """Emails that need Tom (reply, bill, job), from the digest the mailbox script writes, minus ones he's handled."""
-    text = read(vault, EMAIL) or ""
-    state = dict(re.findall(r"^- (\S+) = (\S+)\s*$", read(vault, "99 - Meta/Email state.md") or "", re.M))
-    today = dt.date.today().isoformat()
-    def handled(i):
-        s = state.get(i)
-        return s in ("done", "dismissed") or (s or "").startswith("snooze:") and s[7:] > today
-    out = []
-    for m in re.finditer(r"<!--mail:(\{.*\})-->", text):
-        try:
-            j = json.loads(m.group(1))
-        except ValueError:
-            continue
-        if j.get("kind") in ("reply", "bill", "job") and not handled(j.get("id")):
-            out.append(j)
-    return out
-
-
 # ---- Weather ----
 
 def weather(today):
@@ -445,7 +425,7 @@ def claude(model, system, user, max_tokens):
 
 
 SYSTEM = """You are Jarvis, writing Tom's Daily Brief: a page he reads in his app and a version read out loud.
-Tom is a designer job hunting for in-house or remote design roles, building his portfolio. Plain UK English, warm, calm, a bit of humour, no corporate words, no em dashes.
+Tom is a designer job hunting for in-house or remote design roles, building his portfolio. Plain UK English, warm, calm, a bit of humour, no corporate words, no em dashes. Never mention bills, payments, money owed, the inbox or email.
 Reply in exactly this format and nothing else:
 
 ## Opening
@@ -478,12 +458,13 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
 
 # ---- Building the note ----
 
-def base(now, all_tasks, evs, mail):
+def base(now, all_tasks, evs):
     """The sections straight from the vault, as the app's DailyBrief.base does."""
     today = now.date()
     todays = [e for e in evs if on(e, today)]
+    overdue = sum(1 for t in all_tasks if t["due"] and t["due"] < today and not t["bill"])
     stats = [("free time", hours(free_minutes(todays, today))),
-             ("waiting on you", str(len(mail)))]
+             ("waiting on you", str(overdue))]
     timed = sorted((e for e in todays if not e["all_day"]), key=lambda e: e["start"])
     rows = [("All day", e["title"]) for e in todays if e["all_day"]] + \
            [(f"{e['start']:%H:%M}–{e['end']:%H:%M}", e["title"] + (f" · {e['place']}" if e["place"] else "")) for e in timed]
@@ -580,7 +561,7 @@ def main():
         return
     all_tasks = tasks(vault)
     evs = events(vault, today, zone)
-    b = base(now, all_tasks, evs, inbox(vault))
+    b = base(now, all_tasks, evs)
     w = weather(today)
     try:
         issues, newest = tldr_issues(today)
