@@ -284,7 +284,7 @@ def inbox(vault):
             j = json.loads(m.group(1))
         except ValueError:
             continue
-        if j.get("kind") in ("reply", "bill", "job") and not handled(j.get("id")):
+        if j.get("kind") in ("reply", "job") and not handled(j.get("id")):  # bills are left out on purpose
             out.append(j)
     return out
 
@@ -445,7 +445,7 @@ def claude(model, system, user, max_tokens):
 
 
 SYSTEM = """You are Jarvis, writing Tom's Daily Brief: a page he reads in his app and a version read out loud.
-Tom is a designer job hunting for in-house or remote design roles, building his portfolio. Plain UK English, warm, calm, a bit of humour, no corporate words, no em dashes.
+Tom is a designer job hunting for in-house or remote design roles, building his portfolio. Plain UK English, warm, calm, a bit of humour, no corporate words, no em dashes. Never mention bills, payments or money owed.
 Reply in exactly this format and nothing else:
 
 ## Opening
@@ -499,10 +499,7 @@ def base(now, all_tasks, evs, mail):
         items += [t["text"] for t in all_tasks if t["due"] == d and not t["bill"]]
         if items:
             coming.append((day_label(d), " · ".join(items[:3])))
-    bills = []
-    for t in sorted((t for t in all_tasks if t["bill"] and t["due"] and t["due"] < today + dt.timedelta(days=7)), key=lambda t: t["due"])[:4]:
-        bills.append(" · ".join([t["text"], "late" if t["due"] < today else day_label(t["due"])]))
-    bills += [f"✉ {(m.get('subject') or m.get('summary') or '')[:70]} · {m.get('from', '')}" for m in mail[:3]]
+    bills = [f"✉ {(m.get('subject') or m.get('summary') or '')[:70]} · {m.get('from', '')}" for m in mail[:3]]
     return {"stats": stats, "today": rows, "coming": coming, "bills": bills}
 
 
@@ -518,7 +515,7 @@ def prompt(now, b, w, all_tasks, news):
         out.append("Coming up:")
         out += [f"- {a}: {t}" for a, t in b["coming"]]
     if b["bills"]:
-        out.append("Bills and email:")
+        out.append("Inbox:")
         out += [f"- {x}" for x in b["bills"]]
     if news:
         out.append("Today's TL;DR picks:")
