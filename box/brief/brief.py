@@ -50,7 +50,7 @@ NEWS_PER = 3
 # Where TLDR mail can be: the sorter files it under Newsletters & Offers (IMAP writes & as &-).
 NEWS_FOLDERS = "INBOX;Folders/Newsletters &- Offers/TLDR"
 ISSUE_CHARS = 14000
-CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Bills & inbox", "The TL;DR", "Hard stop"]
+CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "The TL;DR", "Hard stop"]
 
 
 def env():
@@ -466,7 +466,6 @@ HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
 ### Weather & travel
 ### Three things
 ### Coming up
-### Bills & inbox
 ### The TL;DR
 ### Hard stop
 (under each heading, 2 to 5 spoken lines, one or two sentences each; leave out a heading with nothing to say; about 750 words in all.
@@ -483,9 +482,8 @@ def base(now, all_tasks, evs, mail):
     """The sections straight from the vault, as the app's DailyBrief.base does."""
     today = now.date()
     todays = [e for e in evs if on(e, today)]
-    overdue = sum(1 for t in all_tasks if t["due"] and t["due"] < today and not t["bill"])
     stats = [("free time", hours(free_minutes(todays, today))),
-             ("waiting on you", str(len(mail) + overdue))]
+             ("waiting on you", str(len(mail)))]
     timed = sorted((e for e in todays if not e["all_day"]), key=lambda e: e["start"])
     rows = [("All day", e["title"]) for e in todays if e["all_day"]] + \
            [(f"{e['start']:%H:%M}–{e['end']:%H:%M}", e["title"] + (f" · {e['place']}" if e["place"] else "")) for e in timed]
@@ -499,11 +497,7 @@ def base(now, all_tasks, evs, mail):
         items += [t["text"] for t in all_tasks if t["due"] == d and not t["bill"]]
         if items:
             coming.append((day_label(d), " · ".join(items[:3])))
-    bills = []
-    for t in sorted((t for t in all_tasks if t["bill"] and t["due"] and t["due"] < today + dt.timedelta(days=7)), key=lambda t: t["due"])[:4]:
-        bills.append(" · ".join([t["text"], "late" if t["due"] < today else day_label(t["due"])]))
-    bills += [f"✉ {(m.get('subject') or m.get('summary') or '')[:70]} · {m.get('from', '')}" for m in mail[:3]]
-    return {"stats": stats, "today": rows, "coming": coming, "bills": bills}
+    return {"stats": stats, "today": rows, "coming": coming}
 
 
 def prompt(now, b, w, all_tasks, news):
@@ -517,9 +511,6 @@ def prompt(now, b, w, all_tasks, news):
     if b["coming"]:
         out.append("Coming up:")
         out += [f"- {a}: {t}" for a, t in b["coming"]]
-    if b["bills"]:
-        out.append("Bills and email:")
-        out += [f"- {x}" for x in b["bills"]]
     if news:
         out.append("Today's TL;DR picks:")
         out += [f"- {n['cat']}: {n['title']} ({n['line']})" for n in news]
@@ -559,7 +550,6 @@ def render(now, b, w, reply, news, writer="box"):
     sec("Weather", [weather_line] if weather_line else [])
     sec("Three things", ["- " + l for l in items("Three things")[:3] if l.count("|") >= 2])
     sec("Coming up", [f"- {a} | {t}" for a, t in b["coming"]])
-    sec("Bills & inbox", [f"- {x}" for x in b["bills"]])
     sec("TL;DR", [f"- {n['cat']} | {n['title']} | {n['url']} | {n['line']}" for n in news])
     sec("Hard stop", items("Hard stop")[:1])
     audio = [l.strip() for l in r.get("Audio", []) if l.strip()]
