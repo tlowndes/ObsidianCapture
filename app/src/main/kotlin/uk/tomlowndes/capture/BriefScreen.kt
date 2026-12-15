@@ -388,10 +388,6 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
             }, fontSize = 13.5.sp, color = Muted, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 3.dp))
         }
     }
-    if (d.bills.isNotEmpty()) Hl("bills") {
-        Label("💷 Bills & inbox", "bills")
-        d.bills.forEach { Text(it, fontSize = 13.5.sp, color = TextMain, modifier = Modifier.padding(vertical = 3.dp)) }
-    }
     if (d.news.isNotEmpty()) Hl("news") {
         Label("📰 The TL;DR", "news")
         d.news.groupBy { it.cat }.forEach { (cat, items) ->

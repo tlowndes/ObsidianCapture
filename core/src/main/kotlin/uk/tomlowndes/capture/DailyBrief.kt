@@ -35,7 +35,6 @@ data class BriefDoc(
     val weather: BriefRow? = null,
     val things: List<BriefThing> = emptyList(),
     val comingUp: List<BriefRow> = emptyList(),
-    val bills: List<String> = emptyList(),
     val news: List<BriefNews> = emptyList(),
     /** label "16:00", text the reason. */
     val hardStop: BriefRow? = null,
@@ -69,7 +68,7 @@ object DailyBrief {
     /** Chapter keys and the names the player shows, in reading order. */
     val CHAPTERS = listOf(
         "opening" to "Opening & today", "weather" to "Weather & travel", "things" to "Three things",
-        "coming" to "Coming up", "bills" to "Bills & inbox", "news" to "The TL;DR", "stop" to "Hard stop",
+        "coming" to "Coming up", "news" to "The TL;DR", "stop" to "Hard stop",
     )
 
     fun chapterTitle(key: String) = CHAPTERS.firstOrNull { it.first == key }?.second ?: key
@@ -121,12 +120,11 @@ object DailyBrief {
                 BriefThing(it[0], it[1].lowercase(), it[2], it.drop(3).joinToString(" | "))
             },
             comingUp = items("Coming up").map { row(it) },
-            bills = items("Bills & inbox"),
             news = items("TL;DR").map { fields(it) }.filter { it.size >= 3 }.map {
                 BriefNews(it[0], it[1], it[2], it.drop(3).joinToString(" | "))
             },
             hardStop = items("Hard stop").firstOrNull()?.let { row(it) },
-            audio = audio.groupBy { it.key }.map { (k, cs) -> BriefChapter(k, chapterTitle(k), cs.flatMap { it.lines }) },
+            audio = audio.filter { it.key != "bills" }.groupBy { it.key }.map { (k, cs) -> BriefChapter(k, chapterTitle(k), cs.flatMap { it.lines }) },
             short = items("Short"),
         )
     }
@@ -153,7 +151,6 @@ object DailyBrief {
         sec("Weather", listOfNotNull(d.weather?.let { "${it.label} | ${it.text}" }))
         sec("Three things", d.things.map { "- ${it.area} | ${it.energy} | ${it.title} | ${it.why}" })
         sec("Coming up", d.comingUp.map { "- ${it.label} | ${it.text}" })
-        sec("Bills & inbox", d.bills.map { "- $it" })
         sec("TL;DR", d.news.map { "- ${it.cat} | ${it.title} | ${it.url} | ${it.line}" })
         sec("Hard stop", listOfNotNull(d.hardStop?.let { "${it.label} | ${it.text}" }))
         if (d.audio.isNotEmpty()) {
@@ -190,21 +187,20 @@ object DailyBrief {
 
     // ---- Writing it in the app ----
 
-    /** What the app knows at write time. [mail] is the inbox's open emails (needs you, bills, important). */
+    /** What the app knows at write time. [mail] is the inbox's open emails that need Tom (reply, bill, job); the count is "waiting on you". */
     data class Input(
         val now: LocalDateTime, val tasks: List<TaskItem>, val events: List<CalEvent>, val weather: WeatherSummary?,
         val mail: List<Mail> = emptyList(),
     )
 
-    /** The parts that come straight from the vault, no Claude: stats, Today, weather, Coming up, bills. */
+    /** The parts that come straight from the vault, no Claude: stats, Today, weather, Coming up. */
     fun base(i: Input): BriefDoc {
         val day = i.now.toLocalDate()
         val on = i.events.filter { it.on(day) }
         val free = DayPlan.freeMinutes(on, day.atTime(Upcoming.DAY_START))
-        val overdue = i.tasks.count { it.due != null && it.due.isBefore(day) && !Deck.isBill(it) }
         val stats = listOf(
             BriefRow("free time", hours(free)),
-            BriefRow("waiting on you", (i.mail.size + overdue).toString()),
+            BriefRow("waiting on you", i.mail.size.toString()),
         )
         val timed = on.filter { !it.allDay }.sortedBy { it.start }
         val today = on.filter { it.allDay }.map { BriefRow("All day", it.title) } +
@@ -220,11 +216,8 @@ object DailyBrief {
             val ts = i.tasks.filter { it.due == d && !Deck.isBill(it) }.map { TaskViews.plainText(it) }
             (ev + ts).take(3).takeIf { it.isNotEmpty() }?.let { BriefRow(d.format(DAY), it.joinToString(" · ")) }
         }
-        val bills = TaskViews.billsDue(i.tasks, day).take(4).map { b ->
-            listOfNotNull(b.name, b.amount?.let { TaskViews.money(it) }, b.task.due?.let { if (it.isBefore(day)) "late" else it.format(DAY) }).joinToString(" · ")
-        } + i.mail.take(3).map { m -> "✉ ${m.subject.ifBlank { m.summary }.take(70)} · ${m.from}" }
         return BriefDoc(date = day, writer = WRITER_APP, made = i.now.format(HM), stats = stats, today = today, weather = weather,
-            comingUp = coming, bills = bills)
+            comingUp = coming)
     }
 
     /** "6h", "6h 30m", "45m". */
@@ -253,7 +246,6 @@ HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
 ### Weather & travel
 ### Three things
 ### Coming up
-### Bills & inbox
 ### Hard stop
 (under each heading, 2 to 5 spoken lines, one or two sentences each; leave out a heading with nothing to say; about 650 words in all.
 Spoken style: no emoji, no markdown, no lists, times like "nine forty", money like "eighty-four pounds".)
@@ -269,7 +261,6 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
         i.weather?.let { append(Briefing.weatherFacts(it)).append('\n') }
         append("Today's calendar:\n"); base.today.forEach { append("- ${it.label} ${it.text}\n") }
         if (base.comingUp.isNotEmpty()) { append("Coming up:\n"); base.comingUp.forEach { append("- ${it.label}: ${it.text}\n") } }
-        if (base.bills.isNotEmpty()) { append("Bills and email:\n"); base.bills.forEach { append("- $it\n") } }
         append("Candidate tasks (due or late first):\n")
         candidates.forEach { t ->
             val tags = TaskViews.tags(t).joinToString(" ") { "#$it" }

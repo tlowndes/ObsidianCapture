@@ -57,14 +57,13 @@ class DailyBriefTest {
 
     @Test fun `base sections come from the vault`() {
         val b = DailyBrief.base(input())
-        assertEquals(listOf("8h 30m", "1"), b.stats.map { it.text })
+        assertEquals(listOf("8h 30m", "0"), b.stats.map { it.text })
         assertEquals("10:00–10:30", b.today.single().label)
         assertEquals("9° / 4° · Dry, then showers", b.weather!!.label)
         assertEquals("Showers from 15:00. Take a hood.", b.weather!!.text)
         assertEquals("Thu 26", b.comingUp.first().label)
         assertTrue(b.comingUp.any { it.text.contains("Clean car") })
         assertFalse(b.comingUp.any { it.text.contains("Octopus") })
-        assertTrue(b.bills.single().startsWith("Pay Octopus"))
     }
 
     @Test fun `free day says so`() {
