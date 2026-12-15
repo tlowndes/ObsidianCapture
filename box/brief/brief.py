@@ -41,18 +41,16 @@ HOME = Path(os.environ.get("BRIEF_HOME", Path.home() / "brief"))
 NOTE = "99 - Meta/Daily Brief.md"
 QUICK_TASK = "01 - Inbox/⚡ Quick Task.md"
 SKIP = ("99 - Meta", "01 - Inbox/Read Later")
-JOBS = "02 - Area/Work/Job Hunt/Applications"
 CONFIG = "99 - Meta/capture-config.json"
 EVENTS = "99 - Meta/Events.md"
 EMAIL = "99 - Meta/Email.md"
 DAY_START, DAY_END = dt.time(9, 0), dt.time(18, 0)
-APPS_WEEK = 3
 NEWS_CATS = ("Design", "AI", "Tech", "Security")
 NEWS_PER = 3
 # Where TLDR mail can be: the sorter files it under Newsletters & Offers (IMAP writes & as &-).
 NEWS_FOLDERS = "INBOX;Folders/Newsletters &- Offers/TLDR"
 ISSUE_CHARS = 14000
-CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Roles", "Bills & inbox", "The TL;DR", "Hard stop"]
+CHAPTERS = ["Opening & today", "Weather & travel", "Three things", "Coming up", "Bills & inbox", "The TL;DR", "Hard stop"]
 
 
 def env():
@@ -148,24 +146,6 @@ def tasks(vault):
             seen.add(k)
             uniq.append(t)
     return uniq
-
-
-def jobs(vault):
-    out = []
-    folder = vault / JOBS
-    for p in (folder.glob("*.md") if folder.exists() else []):
-        fm = frontmatter(p.read_text(encoding="utf-8", errors="replace").replace("\r", ""))
-        if fm.get("type", "").lower() != "application":
-            continue
-        def date(k):
-            try:
-                return dt.date.fromisoformat(fm.get(k, "")[:10])
-            except ValueError:
-                return None
-        out.append({"company": fm.get("company", ""), "role": fm.get("role", ""), "status": fm.get("status") or "Shortlisted",
-                    "next": date("follow_up"), "applied": date("applied"), "fit": fm.get("fit"),
-                    "path": p.relative_to(vault).as_posix()})
-    return out
 
 
 def parse_ics_time(value, params, zone):
@@ -435,8 +415,12 @@ def pick_news(issues):
                   "Reply with JSON only, no code fences: [{\"title\": short title, \"url\": the story's link exactly as given in [brackets], "
                   "\"line\": one plain UK English line, under 18 words, on why it matters to him}]. No em dashes.")
         try:
-            reply, _ = claude(os.environ.get("NEWS_MODEL", "claude-haiku-5-5"), system, issue["subject"] + "\n\n" + issue["text"], 900)
+            # Room for the model's own thinking as well as the JSON: at 900 tokens, thinking used up the whole budget
+            # and the reply came back empty.
+            reply, _ = claude(os.environ.get("NEWS_MODEL", "claude-haiku-5-5"), system, issue["subject"] + "\n\n" + issue["text"], 4000)
             m = re.search(r"\[.*\]", reply, re.S)
+            if not m:
+                print("News pick gave no JSON:", cat, repr(reply[:80]), file=sys.stderr)
             for p in (json.loads(m.group(0)) if m else [])[:NEWS_PER]:
                 if p.get("title") and p.get("url"):
                     picks.append({"cat": cat, "title": clean(p["title"]), "url": p["url"].strip(), "line": clean(p.get("line", ""))})
@@ -472,7 +456,7 @@ One sentence on the shape of the day.
 
 ## Three things
 - Area | low or medium or high | Task title, short | Why today, then "First step: ..."
-(exactly three lines, picked from the candidate tasks; Area is a short word like Job hunt, Portfolio, Home, Admin)
+(exactly three lines, picked from the candidate tasks; Area is a short word like Portfolio, Home, Admin)
 
 ## Hard stop
 HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
@@ -482,7 +466,6 @@ HH:MM | One sentence: when to stop work today and why (sunset, evening plans).
 ### Weather & travel
 ### Three things
 ### Coming up
-### Roles
 ### Bills & inbox
 ### The TL;DR
 ### Hard stop
@@ -496,18 +479,13 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
 
 # ---- Building the note ----
 
-def base(now, all_tasks, evs, job_list, mail):
+def base(now, all_tasks, evs, mail):
     """The sections straight from the vault, as the app's DailyBrief.base does."""
     today = now.date()
     todays = [e for e in evs if on(e, today)]
     overdue = sum(1 for t in all_tasks if t["due"] and t["due"] < today and not t["bill"])
-    open_jobs = [j for j in job_list if j["status"].lower() not in ("rejected", "withdrawn")]
-    monday = today - dt.timedelta(days=today.weekday())
-    applied = sum(1 for j in job_list if j["applied"] and monday <= j["applied"] <= today)
     stats = [("free time", hours(free_minutes(todays, today))),
-             ("roles to apply", str(sum(1 for j in open_jobs if j["status"].lower() == "shortlisted"))),
-             ("waiting on you", str(len(mail) + overdue)),
-             ("apps this wk", f"{applied}/{APPS_WEEK}")]
+             ("waiting on you", str(len(mail) + overdue))]
     timed = sorted((e for e in todays if not e["all_day"]), key=lambda e: e["start"])
     rows = [("All day", e["title"]) for e in todays if e["all_day"]] + \
            [(f"{e['start']:%H:%M}–{e['end']:%H:%M}", e["title"] + (f" · {e['place']}" if e["place"] else "")) for e in timed]
@@ -521,20 +499,11 @@ def base(now, all_tasks, evs, job_list, mail):
         items += [t["text"] for t in all_tasks if t["due"] == d and not t["bill"]]
         if items:
             coming.append((day_label(d), " · ".join(items[:3])))
-    roles = []
-    for j in sorted(open_jobs, key=lambda j: j["next"] or dt.date.max)[:4]:
-        st = j["status"].lower()
-        tag = "follow up" if j["next"] and j["next"] <= today else "interview" if st == "interview" else "to apply" if st == "shortlisted" else st
-        detail = [x for x in (j["status"] if tag != st else None,
-                              f"applied {day_label(j['applied'])}" if j["applied"] else None,
-                              ("chase today" if j["next"] <= today else f"next {day_label(j['next'])}") if j["next"] else None,
-                              f"fit {j['fit']}/5" if j["fit"] else None) if x]
-        roles.append((tag, " · ".join(x for x in (j["role"], j["company"]) if x), " · ".join(detail), j["path"]))
     bills = []
     for t in sorted((t for t in all_tasks if t["bill"] and t["due"] and t["due"] < today + dt.timedelta(days=7)), key=lambda t: t["due"])[:4]:
         bills.append(" · ".join([t["text"], "late" if t["due"] < today else day_label(t["due"])]))
     bills += [f"✉ {(m.get('subject') or m.get('summary') or '')[:70]} · {m.get('from', '')}" for m in mail[:3]]
-    return {"stats": stats, "today": rows, "coming": coming, "roles": roles, "bills": bills}
+    return {"stats": stats, "today": rows, "coming": coming, "bills": bills}
 
 
 def prompt(now, b, w, all_tasks, news):
@@ -548,9 +517,6 @@ def prompt(now, b, w, all_tasks, news):
     if b["coming"]:
         out.append("Coming up:")
         out += [f"- {a}: {t}" for a, t in b["coming"]]
-    if b["roles"]:
-        out.append("Job applications:")
-        out += [f"- {r[1]} ({r[0]}) {r[2]}" for r in b["roles"]]
     if b["bills"]:
         out.append("Bills and email:")
         out += [f"- {x}" for x in b["bills"]]
@@ -593,7 +559,6 @@ def render(now, b, w, reply, news, writer="box"):
     sec("Weather", [weather_line] if weather_line else [])
     sec("Three things", ["- " + l for l in items("Three things")[:3] if l.count("|") >= 2])
     sec("Coming up", [f"- {a} | {t}" for a, t in b["coming"]])
-    sec("Roles", [f"- {t} | {title} | {d} | {p}" for t, title, d, p in b["roles"]])
     sec("Bills & inbox", [f"- {x}" for x in b["bills"]])
     sec("TL;DR", [f"- {n['cat']} | {n['title']} | {n['url']} | {n['line']}" for n in news])
     sec("Hard stop", items("Hard stop")[:1])
@@ -625,7 +590,7 @@ def main():
         return
     all_tasks = tasks(vault)
     evs = events(vault, today, zone)
-    b = base(now, all_tasks, evs, jobs(vault), inbox(vault))
+    b = base(now, all_tasks, evs, inbox(vault))
     w = weather(today)
     try:
         issues, newest = tldr_issues(today)

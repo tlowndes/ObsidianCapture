@@ -94,7 +94,6 @@ internal fun loadOrWriteBrief(ctx: Context, prefs: AppPrefs, uri: Uri, weather: 
         val tasks = Places.forBills(VaultWriter(ctx, uri).listTasks(), runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull())
         val input = DailyBrief.Input(
             now, tasks, events, weather ?: runCatching { WeatherFetch.today(ctx) }.getOrNull(),
-            runCatching { Jobs.list(v) }.getOrDefault(emptyList()),
             runCatching { loadInbox(ctx, uri).open(today) }.getOrDefault(emptyList()),
         )
         val base = DailyBrief.base(input)
@@ -107,7 +106,7 @@ internal fun loadOrWriteBrief(ctx: Context, prefs: AppPrefs, uri: Uri, weather: 
 
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
-/** The four stats, as on the email: free time, roles, waiting on you, apps this week. */
+/** The stats, as on the email: free time, waiting on you. */
 @Composable
 private fun StatStrip(stats: List<BriefRow>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -387,20 +386,6 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
                 withStyle(SpanStyle(color = TextMain, fontWeight = FontWeight.Bold)) { append(r.label) }
                 append("  ·  ${r.text}")
             }, fontSize = 13.5.sp, color = Muted, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 3.dp))
-        }
-    }
-    if (d.roles.isNotEmpty()) Hl("roles") {
-        Label("💼 Roles", "roles")
-        d.roles.forEach { r ->
-            Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(r.title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    val warm = r.tag == "follow up" || r.tag == "interview"
-                    Text(r.tag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (warm) Amber else Primary,
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (warm) AmberTint else PrimaryTint).padding(horizontal = 7.dp, vertical = 2.dp))
-                }
-                if (r.detail.isNotBlank()) Text(r.detail, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
-            }
         }
     }
     if (d.bills.isNotEmpty()) Hl("bills") {
