@@ -415,8 +415,12 @@ def pick_news(issues):
                   "Reply with JSON only, no code fences: [{\"title\": short title, \"url\": the story's link exactly as given in [brackets], "
                   "\"line\": one plain UK English line, under 18 words, on why it matters to him}]. No em dashes.")
         try:
-            reply, _ = claude(os.environ.get("NEWS_MODEL", "claude-haiku-5-5"), system, issue["subject"] + "\n\n" + issue["text"], 900)
+            # Room for the model's own thinking as well as the JSON: at 900 tokens, thinking used up the whole budget
+            # and the reply came back empty.
+            reply, _ = claude(os.environ.get("NEWS_MODEL", "claude-haiku-5-5"), system, issue["subject"] + "\n\n" + issue["text"], 4000)
             m = re.search(r"\[.*\]", reply, re.S)
+            if not m:
+                print("News pick gave no JSON:", cat, repr(reply[:80]), file=sys.stderr)
             for p in (json.loads(m.group(0)) if m else [])[:NEWS_PER]:
                 if p.get("title") and p.get("url"):
                     picks.append({"cat": cat, "title": clean(p["title"]), "url": p["url"].strip(), "line": clean(p.get("line", ""))})
