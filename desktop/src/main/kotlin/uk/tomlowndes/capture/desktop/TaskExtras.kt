@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -60,10 +62,11 @@ fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
     )
 }
 
-/** Priority chips for the edit dialog and the task menu: None, Highest … Lowest. */
+/** Priority chips for the edit dialog and the task menu: None, Highest … Lowest. Wraps to a second line when the dialog is too narrow. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PriorityRow(current: Priority, onPick: (Priority) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Priority.CHOICES.forEach { p ->
             val on = p == current
             val shape = RoundedCornerShape(10.dp)
@@ -74,7 +77,7 @@ fun PriorityRow(current: Priority, onPick: (Priority) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 PriorityFlag(p)
-                Text(if (p == Priority.NONE) "None" else p.title, fontSize = 12.5.sp, color = if (on) Primary else TextMain)
+                Text(if (p == Priority.NONE) "None" else p.title, fontSize = 12.5.sp, color = if (on) Primary else TextMain, maxLines = 1, softWrap = false)
             }
         }
     }
