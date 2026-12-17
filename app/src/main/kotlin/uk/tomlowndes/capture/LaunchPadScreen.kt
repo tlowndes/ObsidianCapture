@@ -29,7 +29,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,8 +139,24 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
     }
     BackHandler { onBack() }
 
-    fun tick(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); ticked = ticked + name; prefs.launchTicks = ticked }
-    fun skip(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); skipped = skipped + name; prefs.launchSkips = skipped }
+    // Snackbar Undo after each tick or skip (launch-pad-ticklist-v1): the snackbar stays about 10 s.
+    fun undo(message: String, revert: () -> Unit) {
+        scope.launch { if (snack.showSnackbar(message, "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) revert() }
+    }
+    // Tap a ticked row to clear it. Night's ticks stay as they are.
+    fun tick(name: String) {
+        if (name in night) return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (name in ticked) { ticked = ticked - name; prefs.launchTicks = ticked; return }
+        ticked = ticked + name; prefs.launchTicks = ticked
+        undo("$name ticked") { ticked = ticked - name; prefs.launchTicks = ticked }
+    }
+    fun skip(name: String) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        skipped = skipped + name; prefs.launchSkips = skipped
+        undo("$name skipped") { skipped = skipped - name; prefs.launchSkips = skipped }
+    }
+    fun unskip(name: String) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); skipped = skipped - name; prefs.launchSkips = skipped }
     fun stamp(c: DidCheck) {
         val uri = vault ?: return
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -197,7 +215,7 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
                 val fromNight = items.count { it.name in night }
                 if (fromNight > 0 && !late) Text("☾ $fromNight packed last night · ${items.count { it.name !in ticked && it.name !in skipped }} to go", color = Violet, fontSize = 13.sp,
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-                TripPass(t, packs, ticked, did, onTick = ::tick, onStamp = ::stamp, night = night, skipped = skipped, onSkip = ::skip)
+                TripPass(t, packs, ticked, did, onTick = ::tick, onStamp = ::stamp, night = night, skipped = skipped, onSkip = ::skip, onUnskip = ::unskip)
                 Spacer(Modifier.height(14.dp))
                 when {
                     nextItem != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -243,7 +261,7 @@ private fun LateBanner(timing: Timing, trimmed: Int) {
 @Composable
 private fun TripPass(
     t: Trip, packs: List<KitPack>, ticked: Set<String>, did: List<DidStatus>, onTick: (String) -> Unit, onStamp: (DidCheck) -> Unit,
-    night: Set<String> = emptySet(), skipped: Set<String> = emptySet(), onSkip: (String) -> Unit = {},
+    night: Set<String> = emptySet(), skipped: Set<String> = emptySet(), onSkip: (String) -> Unit = {}, onUnskip: (String) -> Unit = {},
 ) {
     val by = LaunchPad.leaveBy(t)
     Column(
@@ -277,7 +295,7 @@ private fun TripPass(
             val ink = PassInk.copy(alpha = if (done) 1f else 0.5f)
             Box {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                    .combinedClickable(enabled = !done && !skip, onLongClick = { menu = true }) { onTick(i.name) }
+                    .combinedClickable(onLongClick = { menu = true }) { if (skip) onUnskip(i.name) else onTick(i.name) }
                     .padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i.emoji}  ${i.name.uppercase(Locale.UK)}", color = if (skip) PassInk.copy(alpha = 0.35f) else ink, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
                         textDecoration = if (skip) TextDecoration.LineThrough else null)
@@ -289,7 +307,8 @@ private fun TripPass(
                 }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text("Tick") }, onClick = { menu = false; onTick(i.name) })
-                    DropdownMenuItem(text = { Text("Skip today") }, onClick = { menu = false; onSkip(i.name) })
+                    if (skip) DropdownMenuItem(text = { Text("Undo skip") }, onClick = { menu = false; onUnskip(i.name) })
+                    else DropdownMenuItem(text = { Text("Skip today") }, onClick = { menu = false; onSkip(i.name) })
                 }
             }
         }

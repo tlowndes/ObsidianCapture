@@ -30,7 +30,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -41,6 +43,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +84,11 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
     var edit by remember { mutableStateOf<PackEdit?>(null) }
     var repacking by remember { mutableStateOf(false) }
     var printing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Snackbar Undo after a tick or skip (launch-pad-ticklist-v1). Undo flips the same row back.
+    fun undo(message: String, revert: () -> Unit) {
+        scope.launch { if (snack.showSnackbar(message, "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) revert() }
+    }
     val count = PackLists.count(p, lists)
 
     // Header: where it lives, nights, and progress.
@@ -109,8 +118,19 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
                 if (ii > 0) HorizontalDivider(color = Outline)
                 val child = PackLists.linked(item, lists)
                 PackRow(item, p.nights, done = PackLists.isDone(item, lists), end = child?.let { "${PackLists.count(it, lists)} ›" },
-                    onTap = { if (child != null) onOpen(child.name) else save(listOf(PackLists.toggle(p, si, ii))) },
-                    onSkip = { save(listOf(PackLists.skip(p, si, ii))) },
+                    onTap = {
+                        if (child != null) onOpen(child.name)
+                        else {
+                            val after = PackLists.toggle(p, si, ii)
+                            save(listOf(after))
+                            undo("${item.name} ${if (PackLists.isDone(item, lists)) "unticked" else "ticked"}") { save(listOf(PackLists.toggle(after, si, ii))) }
+                        }
+                    },
+                    onSkip = {
+                        val after = PackLists.skip(p, si, ii)
+                        save(listOf(after))
+                        undo("${item.name} ${if (item.skipped) "back on" else "skipped"}") { save(listOf(PackLists.skip(after, si, ii))) }
+                    },
                     onEdit = { edit = PackEdit(si to ii, item, s.title) })
             }
             if (s.items.isNotEmpty()) HorizontalDivider(color = Outline)

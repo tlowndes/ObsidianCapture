@@ -243,7 +243,9 @@ internal fun KitsView(
             modifier = Modifier.padding(start = 4.dp, bottom = 24.dp).clickable { deleting = k }.padding(vertical = 8.dp))
     }
 
-    HorizontalPager(pager, modifier = Modifier.fillMaxWidth()) { index ->
+    // Swiping a list's rows (tick, skip) must not turn the page, so list pages leave the pager alone (kits-swipe).
+    val onList = order.getOrNull(pager.currentPage)?.let { n -> lists.any { it.name == n } } == true
+    HorizontalPager(pager, modifier = Modifier.fillMaxWidth(), userScrollEnabled = !onList) { index ->
         val key = order.getOrNull(index)
         val shownList = key?.let { n -> lists.firstOrNull { it.name == n } }
         val shownKit = key?.let { n -> all.firstOrNull { it.name == n } }
