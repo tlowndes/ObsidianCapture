@@ -236,9 +236,6 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, on
     }
 }
 
-@Composable
-private fun Tag(s: String, c: Color) = Text(s, color = c, fontSize = 12.sp,
-    modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
 
 /** Add or edit an item (packing-list-v3, 3b): emoji, name, type, per day + spare, skip, delete. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
