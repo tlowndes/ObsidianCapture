@@ -30,6 +30,10 @@ class DesktopPrefs(private val p: Preferences = Preferences.userRoot().node("uk/
     SharedSettings(RegistryStore(p), readerSizeDefault = 18f, readerSerifDefault = true, jarvisSpeakDefault = false) {
 
     private fun str(key: String, def: String) = p.get(key, def)
+    /** Lists shown as the old checkbox list instead of the tick list (launch-pad-ticklist-v1). */
+    var plainKits: Set<String>
+        get() = str("plain_kits", "").split("|").filter { it.isNotBlank() }.toSet()
+        set(v) = put("plain_kits", v.joinToString("|"))
     private fun put(key: String, v: String?) { if (v == null) p.remove(key) else p.put(key, v); p.flush() }
 
     var vault: File?
