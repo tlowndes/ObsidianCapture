@@ -59,6 +59,9 @@ internal fun PackListDesk(state: AppState, p: PackList, lists: List<PackList>, v
     val v = state.vault ?: return
     val today = LocalDate.now()
     fun save(changed: List<PackList>) = write(state, "Couldn't save the list") { changed.forEach { PackLists.save(v, it) } }
+    // Undo goes back to the list as it was before the last tick or skip (launch-pad-ticklist-v1).
+    var undoTo by remember(p.name) { mutableStateOf<PackList?>(null) }
+    fun change(next: PackList) { undoTo = p; save(listOf(next)) }
 
     when (view) {
         PackView.List -> Column {
@@ -84,26 +87,31 @@ internal fun PackListDesk(state: AppState, p: PackList, lists: List<PackList>, v
                     Box(Modifier.weight(1f))
                     Text(PackLists.count(s, lists).toString(), color = TaskGreen, fontSize = 12.sp)
                 }
-                s.items.forEachIndexed { ii, item ->
-                    val child = PackLists.linked(item, lists)
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).hand()
-                        .clickable { if (child != null) onOpen(child.name) else save(listOf(PackLists.toggle(p, si, ii))) }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PassBg).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    s.items.forEachIndexed { ii, item ->
+                        val child = PackLists.linked(item, lists)
                         val done = PackLists.isDone(item, lists) && !item.skipped
-                        val box = RoundedCornerShape(6.dp)
-                        Box(Modifier.size(18.dp).clip(box).let { if (done) it.background(TaskGreen) else it.border(1.5.dp, Outline, box) }, contentAlignment = Alignment.Center) {
-                            if (done) Text("✓", color = Color(0xFF06210F), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).hand()
+                            .clickable {
+                                when {
+                                    child != null -> onOpen(child.name)
+                                    item.skipped -> change(PackLists.skip(p, si, ii))
+                                    else -> change(PackLists.toggle(p, si, ii))
+                                }
+                            }
+                            .padding(horizontal = 2.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text((if (item.emoji == "•") "" else item.emoji + "  ") + item.label(p.nights), fontSize = 14.sp, modifier = Modifier.weight(1f),
+                                color = if (done || item.skipped) PassInk.copy(alpha = 0.5f) else PassInk,
+                                fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
+                                textDecoration = if (item.skipped) TextDecoration.LineThrough else TextDecoration.None)
+                            if (item.skipped) Text("SKIPPED", color = PassAmber, fontSize = 10.sp)
+                            else if (item.perDay) Text("1/day", color = PassAmber, fontSize = 12.sp)
+                            child?.let { Text("${PackLists.count(it, lists)} ›", color = PassInk.copy(alpha = 0.6f), fontSize = 12.sp) }
+                            Text(if (item.skipped) "–" else if (done) "✓" else "—", color = PassInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            TextAction(if (item.skipped) "↺" else "⤼", PassInk.copy(alpha = 0.6f)) { change(PackLists.skip(p, si, ii)) }
+                            TextAction("✎", PassInk.copy(alpha = 0.6f)) { setView(PackView.Edit(si to ii, item, s.title)) }
                         }
-                        Text((if (item.emoji == "•") "" else item.emoji + "  ") + item.label(p.nights), fontSize = 14.sp, modifier = Modifier.weight(1f),
-                            color = if (done || item.skipped) Muted else TextMain,
-                            fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
-                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
-                        if (item.skipped) Text("skipped", color = Muted, fontSize = 12.sp)
-                        else if (item.perDay) Text("1/day", color = Amber, fontSize = 12.sp)
-                        child?.let { Text("${PackLists.count(it, lists)} ›", color = Muted, fontSize = 12.sp) }
-                        TextAction(if (item.skipped) "↺" else "⤼", Muted) { save(listOf(PackLists.skip(p, si, ii))) }
-                        TextAction("✎", Muted) { setView(PackView.Edit(si to ii, item, s.title)) }
                     }
                 }
                 TextAction("＋ Add item") { setView(PackView.Edit(null, null, s.title)) }
@@ -111,6 +119,7 @@ internal fun PackListDesk(state: AppState, p: PackList, lists: List<PackList>, v
             if (p.sections.isEmpty()) TextAction("＋ Add the first item") { setView(PackView.Edit(null, null, "Things")) }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction("🖨 Print") { printList(state, p, lists, today) }
+                undoTo?.let { prev -> TextAction("↶ Undo", Muted) { save(listOf(prev)); undoTo = null } }
                 Box(Modifier.weight(1f))
                 if (p.kind == PackKind.PACK) PrimaryButton("↺ Repack") { setView(PackView.Repack) }
                 else PrimaryButton("✓ Mark checked") { save(listOf(PackLists.markChecked(p, today))) }
@@ -197,3 +206,7 @@ private fun printList(state: AppState, p: PackList, lists: List<PackList>, today
         if (!printImage(state, img) {}) state.say("Pick a printer in Print first")
     }
 }
+
+private val PassBg = Color(0xFFE7ECF5)
+private val PassInk = Color(0xFF0D1630)
+private val PassAmber = Color(0xFFB26B00)
