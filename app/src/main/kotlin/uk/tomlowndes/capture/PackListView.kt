@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -86,6 +87,14 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
     var edit by remember { mutableStateOf<PackEdit?>(null) }
     var repacking by remember { mutableStateOf(false) }
     var printing by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    // Tick list (default) or the old checkbox list, per kit (launch-pad-ticklist-v1 section 3).
+    var plain by remember(p.name) { mutableStateOf(p.name in AppPrefs(ctx).plainKits) }
+    fun setStyle(on: Boolean) {
+        plain = on
+        val prefs = AppPrefs(ctx)
+        prefs.plainKits = if (on) prefs.plainKits + p.name else prefs.plainKits - p.name
+    }
     val scope = rememberCoroutineScope()
     // Snackbar Undo after a tick or skip (launch-pad-ticklist-v1). Undo flips the same row back.
     fun undo(message: String, revert: () -> Unit) {
@@ -115,11 +124,12 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
             Box(Modifier.weight(1f))
             Text(c.toString(), color = Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
-        PassCard {
+        val box: @Composable (@Composable () -> Unit) -> Unit = { c -> if (plain) ListCard { c() } else PassCard { c() } }
+        box {
             s.items.forEachIndexed { ii, item ->
-                if (ii > 0) HorizontalDivider(color = PassRule)
+                if (ii > 0) HorizontalDivider(color = if (plain) Outline else PassRule)
                 val child = PackLists.linked(item, lists)
-                PackRow(item, p.nights, done = PackLists.isDone(item, lists), end = child?.let { "${PackLists.count(it, lists)} ›" },
+                PackRowAny(plain, item, p.nights, done = PackLists.isDone(item, lists), end = child?.let { "${PackLists.count(it, lists)} ›" },
                     onTap = {
                         if (child != null) onOpen(child.name)
                         else {
@@ -143,7 +153,11 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
     if (p.sections.isEmpty()) Text("＋ Add the first item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(4.dp).clickable { edit = PackEdit(null, null, "Things") }.padding(vertical = 10.dp))
 
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill("✓ Tick list", !plain, Modifier.weight(1f)) { setStyle(false) }
+        Pill("☐ List", plain, Modifier.weight(1f)) { setStyle(true) }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("🖨 Print", false, Modifier.weight(1f)) { printing = true }
         if (p.kind == PackKind.PACK) Pill("↺ Repack", true, Modifier.weight(1f)) { repacking = true }
         else Pill("✓ Mark checked", true, Modifier.weight(1f)) { save(listOf(PackLists.markChecked(p, today))) }
@@ -347,3 +361,55 @@ internal fun PrintListSheet(doc: ListDoc, snack: SnackbarHostState, onDismiss: (
         }
     }
 }
+
+/** Tick list or the old checkbox list, by the kit's style (launch-pad-ticklist-v1). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PackRowAny(plain: Boolean, item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
+    if (plain) PackRowBox(item, nights, done, end, onTap, onSkip, onEdit) else PackRow(item, nights, done, end, onTap, onSkip, onEdit)
+}
+
+/** One line: a tick box, the item, ×n for per-day items, and swipe left past a third of a thumb to skip. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PackRowBox(item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
+    val density = LocalDensity.current
+    val limit = with(density) { 84.dp.toPx() }
+    var drag by remember(item) { mutableFloatStateOf(0f) }
+    Box(Modifier.fillMaxWidth()) {
+        if (drag < 0f) Text(if (item.skipped) "Unskip" else "⤼ Skip", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+        Row(
+            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(Surface1)
+                .pointerInput(item) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { if (drag < -limit) onSkip(); drag = 0f },
+                        onDragCancel = { drag = 0f },
+                    ) { change, dx -> change.consume(); drag = (drag + dx).coerceIn(-limit * 1.4f, 0f) }
+                }
+                .combinedClickable(onClick = onTap, onLongClick = onEdit)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            val box = RoundedCornerShape(7.dp)
+            Box(Modifier.size(22.dp).clip(box).let { if (done && !item.skipped) it.background(Green) else it.border(2.dp, Outline, box) }, contentAlignment = Alignment.Center) {
+                if (done && !item.skipped) Text("✓", color = Color(0xFF06210F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            if (item.emoji != "•") Text(item.emoji, fontSize = 15.sp)
+            Text(item.label(nights), fontSize = 15.sp, modifier = Modifier.weight(1f),
+                color = if (done || item.skipped) Muted else TextMain,
+                fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
+                textDecoration = if (done && !item.skipped) TextDecoration.LineThrough else TextDecoration.None)
+            when {
+                item.skipped -> Tag("skipped", Muted)
+                item.perDay -> Tag("1/day", Amber)
+            }
+            end?.let { Text(it, color = Muted, fontSize = 12.sp) }
+        }
+    }
+}
+
+@Composable
+private fun Tag(s: String, c: Color) = Text(s, color = c, fontSize = 12.sp,
+    modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+
