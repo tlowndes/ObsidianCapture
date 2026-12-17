@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -113,9 +114,9 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
             Box(Modifier.weight(1f))
             Text(c.toString(), color = Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
-        ListCard {
+        PassCard {
             s.items.forEachIndexed { ii, item ->
-                if (ii > 0) HorizontalDivider(color = Outline)
+                if (ii > 0) HorizontalDivider(color = PassRule)
                 val child = PackLists.linked(item, lists)
                 PackRow(item, p.nights, done = PackLists.isDone(item, lists), end = child?.let { "${PackLists.count(it, lists)} ›" },
                     onTap = {
@@ -133,9 +134,9 @@ internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHos
                     },
                     onEdit = { edit = PackEdit(si to ii, item, s.title) })
             }
-            if (s.items.isNotEmpty()) HorizontalDivider(color = Outline)
-            Text("＋ Add item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(horizontal = 16.dp, vertical = 11.dp))
+            if (s.items.isNotEmpty()) HorizontalDivider(color = PassRule)
+            Text("＋ Add item", color = PassInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(horizontal = 2.dp, vertical = 11.dp))
         }
     }
     if (p.sections.isEmpty()) Text("＋ Add the first item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -189,7 +190,16 @@ private fun Step(s: String, onClick: () -> Unit) {
     }
 }
 
-/** One line: a tick box, the item, ×n for per-day items, and swipe left past a third of a thumb to skip. */
+private val PassInk = Color(0xFF0D1630)
+private val PassRule = Color(0xFFB7BFD2)
+private val PassAmber = Color(0xFFB26B00)
+
+/** The heading-out card look (launch-pad-ticklist-v1): a light card, ink text, ✓ / — on the right. */
+@Composable
+private fun PassCard(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(TextMain).padding(horizontal = 14.dp, vertical = 8.dp), content = content)
+
+/** One line: the item, ×n for per-day items, ✓ ticked, — still to do, SKIPPED struck through. Swipe left past a bit to skip. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
@@ -197,10 +207,10 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, on
     val limit = with(density) { 84.dp.toPx() }
     var drag by remember(item) { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth()) {
-        if (drag < 0f) Text(if (item.skipped) "Unskip" else "⤼ Skip", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+        if (drag < 0f) Text(if (item.skipped) "Unskip" else "⤼ Skip", color = PassInk, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
         Row(
-            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(Surface1)
+            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(TextMain)
                 .pointerInput(item) {
                     detectHorizontalDragGestures(
                         onDragEnd = { if (drag < -limit) onSkip(); drag = 0f },
@@ -208,23 +218,20 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, on
                     ) { change, dx -> change.consume(); drag = (drag + dx).coerceIn(-limit * 1.4f, 0f) }
                 }
                 .combinedClickable(onClick = onTap, onLongClick = onEdit)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 2.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val box = RoundedCornerShape(7.dp)
-            Box(Modifier.size(22.dp).clip(box).let { if (done && !item.skipped) it.background(Green) else it.border(2.dp, Outline, box) }, contentAlignment = Alignment.Center) {
-                if (done && !item.skipped) Text("✓", color = Color(0xFF06210F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
             if (item.emoji != "•") Text(item.emoji, fontSize = 15.sp)
             Text(item.label(nights), fontSize = 15.sp, modifier = Modifier.weight(1f),
-                color = if (done || item.skipped) Muted else TextMain,
+                color = if (done || item.skipped) PassInk.copy(alpha = 0.5f) else PassInk,
                 fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
-                textDecoration = if (done && !item.skipped) TextDecoration.LineThrough else TextDecoration.None)
+                textDecoration = if (item.skipped) TextDecoration.LineThrough else TextDecoration.None)
             when {
-                item.skipped -> Tag("skipped", Muted)
-                item.perDay -> Tag("1/day", Amber)
+                item.skipped -> Text("SKIPPED", color = PassAmber, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                item.perDay -> Text("1/day", color = PassAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
-            end?.let { Text(it, color = Muted, fontSize = 12.sp) }
+            end?.let { Text(it, color = PassInk.copy(alpha = 0.6f), fontSize = 12.sp) }
+            Text(if (item.skipped) "–" else if (done) "✓" else "—", color = PassInk, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
         }
     }
 }
