@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,10 +64,18 @@ private fun minsWords(m: Long): String = if (m < 60) "$m min" else "${m / 60}h${
 /** The kit, item by item, ticked on this computer for the session. */
 @Composable
 private fun KitList(items: List<KitItem>, ticked: Set<String>, onTick: (String, Boolean) -> Unit) {
-    items.forEach { k ->
-        val done = k.name in ticked
-        ToolRow("${k.emoji} ${k.name}", k.reason?.let { "For $it" }, if (done) TaskGreen else TextMain) {
-            if (done) TextAction("Undo", Muted) { onTick(k.name, false) } else PrimaryButton("Packed") { onTick(k.name, true) }
+    // Heading-out card look (launch-pad-ticklist-v1): click to tick, click again to clear, ✓ / — on the right.
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PassBg).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        items.forEach { k ->
+            val done = k.name in ticked
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onTick(k.name, !done) }.padding(horizontal = 2.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${k.emoji}  ${k.name}", fontSize = 14.sp, modifier = Modifier.weight(1f),
+                    color = if (done) PassInk.copy(alpha = 0.5f) else PassInk,
+                    textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
+                k.reason?.let { Text("for $it", color = PassAmber, fontSize = 12.sp) }
+                Text(if (done) "✓" else "—", color = PassInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -90,6 +99,8 @@ internal fun LaunchPadDesk(state: AppState, v: Vault) {
     var on by remember { mutableStateOf(setOf<String>()) }
     var off by remember { mutableStateOf(setOf<String>()) }
     var editing by remember { mutableStateOf(false) }
+    // The last tick, so Undo can take it back (launch-pad-ticklist-v1).
+    var lastTick by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val active = Kits.active(kits, trip, on, off)
     val packs = Kits.packs(active, trip, on)
     val items = packs.flatMap { it.items }
@@ -118,11 +129,12 @@ internal fun LaunchPadDesk(state: AppState, v: Vault) {
     packs.forEach { p ->
         if (packs.size > 1) Text("${p.kit.emoji} ${p.kit.name} · ${p.items.count { it.name in ticked }}/${p.items.size}", color = Muted, fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-        KitList(p.items, ticked) { name, tick -> ticked = if (tick) ticked + name else ticked - name }
+        KitList(p.items, ticked) { name, tick -> ticked = if (tick) ticked + name else ticked - name; lastTick = name to tick }
     }
     if (editing) KitsDialog(state) { editing = false }
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         TextAction("Edit kits", Primary) { editing = true }
+        lastTick?.let { (n, was) -> TextAction("↶ Undo", Muted) { ticked = if (was) ticked - n else ticked + n; lastTick = null } }
         if (ticked.isNotEmpty()) TextAction("Start again", Muted) { ticked = emptySet() }
     }
     Sub("Ticks here stay on this computer. The leave-by time from travel is on your phone.")

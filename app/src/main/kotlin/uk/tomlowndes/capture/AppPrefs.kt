@@ -197,6 +197,10 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = if (p.getString("launch_kits_day", null) == java.time.LocalDate.now().toString())
             p.getStringSet("launch_kits_off", null).orEmpty() else emptySet()
         set(v) { p.edit().putStringSet("launch_kits_off", v).putStringSet("launch_kits_on", launchKitsOn).putString("launch_kits_day", java.time.LocalDate.now().toString()).apply() }
+    /** Packing, Car and Go bag shown as the old checkbox list instead of the tick list (launch-pad-ticklist-v1). */
+    var plainKits: Set<String>
+        get() = p.getStringSet("plain_kits", null).orEmpty()
+        set(v) { p.edit().putStringSet("plain_kits", v).apply() }
     /** Which kits the Deck's kit row shows, in order (kits-swipe-v1). Empty means the first four. */
     var deckKits: List<String>
         get() = p.getString("deck_kits", null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
