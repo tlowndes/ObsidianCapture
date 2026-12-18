@@ -19,6 +19,7 @@ class WearDataListener : WearableListenerService() {
         }
         TileService.getUpdater(this).requestUpdate(UpNextTileService::class.java)
         TileService.getUpdater(this).requestUpdate(TicketRailTileService::class.java)
+        TileService.getUpdater(this).requestUpdate(NightPadTileService::class.java)
         ComplicationDataSourceUpdateRequester
             .create(this, ComponentName(this, NextEventComplicationService::class.java))
             .requestUpdateAll()

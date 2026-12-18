@@ -21,7 +21,10 @@ object WatchSync {
             val today = LocalDate.now()
             val events = CalendarSync.range(app, vault, today, today.plusDays(8))
             val open = TaskSnapshot.load(app)?.open.orEmpty()
-            val snap = WatchSnapshot.build(now, today, events, open)
+            // Tonight's Night Pad: the same items the phone shows, with the phone's ticks.
+            val v = appVault(app, vault)
+            val pad = NightLoader.quick(app, v).let { trip -> WatchSnapshot.padFrom(NightPad.items(Kits.loadAll(v), trip), AppPrefs(app).nightTicks) }
+            val snap = WatchSnapshot.build(now, today, events, open, pad = pad)
             val request = PutDataMapRequest.create(PATH).apply {
                 dataMap.putString("snapshot", snap.toJson())
                 // A new timestamp each time, so the watch sees a change even when the content is the same.
