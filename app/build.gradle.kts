@@ -50,6 +50,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.glance:glance-appwidget:1.2.0")
+    // Watch glances (watch-tiles-v2): the phone pushes the snapshot to the Pixel Watch.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
     // Sleep and steps from Health Connect (body-people-errands-v1).
     implementation("androidx.health.connect:connect-client:1.1.0")
     // Map for picking errand places (errand-places-v1): OpenStreetMap tiles, no API key.

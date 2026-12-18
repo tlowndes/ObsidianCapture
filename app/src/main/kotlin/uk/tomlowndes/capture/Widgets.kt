@@ -86,6 +86,7 @@ object Widgets {
         val app = ctx.applicationContext
         tasks.value = withContext(Dispatchers.IO) { load(app) }
         TasksWidget().updateAll(app)
+        WatchSync.push(app)
         CombinedWidget().updateAll(app)
     }
 
