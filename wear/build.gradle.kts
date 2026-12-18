@@ -17,7 +17,7 @@ android {
     // Same debug key as the phone app, so the Data Layer accepts the watch and phone together.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("debug.keystore")
+            storeFile = file("../app/debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
