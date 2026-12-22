@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,11 +57,12 @@ import java.util.Locale
  * Proton calendars, the app's own events (teal ○) and dated tasks show together.
  */
 
-internal enum class UpcomingMode(val label: String) { LIST("7 days"), DAY("Day"), WEEK("Week"), MONTH("Month") }
+/** Later's modes: its tasks by when they're due (daily-flow-v2), then the calendar ones. */
+internal enum class UpcomingMode(val label: String) { TASKS("Tasks"), LIST("7 days"), DAY("Day"), WEEK("Week"), MONTH("Month") }
 
 @Composable
 internal fun UpcomingModes(mode: UpcomingMode, onPick: (UpcomingMode) -> Unit) {
-    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         UpcomingMode.values().forEach { m -> AppChip(m == mode, { onPick(m) }, { Text(m.label) }) }
     }
 }
@@ -320,9 +322,7 @@ private fun SheetButton(label: String, primary: Boolean, modifier: Modifier, col
     )
 }
 
-/** "＋ Add on this day": Capture opens on Task with this date picked. A share can ask for Tower once, via [mode]. */
+/** "＋ Add on this day": the ＋ sheet opens with this date picked. */
 internal object CapturePreset {
     var date by mutableStateOf<LocalDate?>(null)
-    /** Null means open on Task. Set just before opening Capture when this visit should start somewhere else. */
-    var mode by mutableStateOf<Int?>(null)
 }

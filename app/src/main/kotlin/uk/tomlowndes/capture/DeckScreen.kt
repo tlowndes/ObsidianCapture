@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -126,13 +128,8 @@ fun DeckScreen(
     LaunchedEffect(vault, refresh) {
         vaultOk = vault != null && withContext(Dispatchers.IO) { runCatching { appVault(ctx, vault).list("") }.isSuccess }
     }
-    // Amber dot on the ☀️ header icon: today's brief is written but not yet opened or heard (deck-brief-icon-v1).
-    var briefNew by remember { mutableStateOf(false) }
-    LaunchedEffect(vault, refresh) {
-        briefNew = vault != null && withContext(Dispatchers.IO) {
-            runCatching { DailyBrief.load(appVault(ctx, vault), LocalDate.now())?.let { !it.opened && !it.heard } == true }.getOrDefault(false)
-        }
-    }
+    // Something was added (or undone) from the ＋ sheet while the Deck was showing.
+    LaunchedEffect(Unit) { snapshotFlow { VaultEdits.rev }.drop(1).collect { refresh++ } }
     var cal by remember { mutableStateOf(CalendarSync.cached(ctx)) }
     var weather by remember { mutableStateOf<WeatherSummary?>(null) }
     var travel by remember { mutableStateOf<TravelLine?>(null) }
@@ -186,6 +183,8 @@ fun DeckScreen(
 
     fun tick(t: TaskItem) {
         val uri = vault ?: return
+        // The next one comes up at once; the reload below puts it back if the write failed.
+        data = data.copy(tasks = data.tasks - t)
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).completeTask(t, prefs.recurring) } }
             refresh++
@@ -196,6 +195,36 @@ fun DeckScreen(
                     refresh++
                 }
             }
+        }
+    }
+
+    // "Pick another" once today is done opens the same card as the morning.
+    var pickMore by remember { mutableStateOf(false) }
+
+    /** Start with these: the picks are today's, in this order, in the vault so the phone and widget agree. */
+    fun startDay(chosen: List<TaskItem>) {
+        val uri = vault ?: return
+        val day = LocalDate.now()
+        val before = data
+        val keys = (data.dayDone.picks(day) + chosen.map { DayQueue.key(it) }).distinct()
+        val move = chosen.filter { it.due != day }
+        pickMore = false
+        // Anything set aside earlier and picked again now is wanted back.
+        later = later - chosen.map { it.raw }.toSet(); prefs.laterToday = later
+        data = data.copy(
+            tasks = data.tasks.map { if (it in move) it.copy(raw = TaskRules.withDue(it.raw, day), due = day) else it },
+            dayDone = data.dayDone.copy(plannedOn = day.toString(), picks = keys, picksOn = day.toString()),
+        )
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val w = VaultWriter(ctx, uri)
+                    move.forEach { w.rescheduleTask(it, day) }
+                    DeckConfig.markPlanned(appVault(ctx, uri), day, keys)
+                }
+            }.onSuccess { prefs.plannedOn = day.toString() }
+                .onFailure { data = before; snack.showSnackbar("Couldn't save that: ${it.message ?: "try again"}") }
+            refresh++
         }
     }
 
@@ -326,13 +355,16 @@ fun DeckScreen(
     }
 
     val low = energy == Energy.LOW
-    // After a short night, Next step and Top tasks only offer easy ones (settings › Health).
+    // After a short night, or on Low, short tasks come up first (settings › Health). Nothing picked is hidden.
     val shortNight = !low && prefs.easyAfterShort && data.habits?.let { Body.shortNight(it, LocalDate.now()) } == true
     val maxMin = if (low) SHORT_MIN else if (shortNight) Body.EASY_TASK_MIN else null
-    val next = Deck.nextStep(data.tasks, later, maxMin)
-    val top = Deck.topTasks(data.tasks, if (energy == Energy.HIGH) 3 else 2, later, maxMin)
     val hidden = data.layout.hidden
     val today = LocalDate.now()
+    val queue = DayQueue.of(data.tasks, data.dayDone.picks(today), today, later, maxMin)
+    val choices = remember(data.tasks, today) { DayQueue.choices(data.tasks, today) }
+    // Before planning in the morning, the Deck does the asking itself (daily-flow-v2).
+    val toPlan = HomeCard.PLAN !in hidden && DayPlan.isMorning(nowDt) && prefs.plannedOn != today.toString() && !data.dayDone.planned(today)
+    val asking = choices.isNotEmpty() && (toPlan || pickMore)
 
     // The Now line (tidy-v1): one waiting prompt at a time, "+N" steps through the rest.
     var nowIdx by remember { mutableIntStateOf(0) }
@@ -340,9 +372,7 @@ fun DeckScreen(
         if (!vaultOk) add(NowItem.Line("⚠ Vault not found", "Pick folder ›", warn = true, onClick = onOpenSettings))
         if (HomeCard.PLAN !in hidden) {
             val left = DayPlan.leftToday(data.tasks, today).size
-            if (DayPlan.isMorning(nowDt) && prefs.plannedOn != today.toString() && !data.dayDone.planned(today))
-                add(NowItem.Line("☀️ Plan today · pick up to ${DayPlan.PICK_MAX}", "Plan ›") { onOpenSub(Sub.PLAN) })
-            else if (DayPlan.isEvening(nowDt) && prefs.shutDownOn != today.toString() && !data.dayDone.shutDown(today) && (left > 0 || !journalDone)) {
+            if (DayPlan.isEvening(nowDt) && prefs.shutDownOn != today.toString() && !data.dayDone.shutDown(today) && (left > 0 || !journalDone)) {
                 // One evening line (evening-week-v1): Shut down walks through what's left, the check-in and Night Pad.
                 val what = listOfNotNull(if (left > 0) "$left left" else null, if (!journalDone) "check in" else null).joinToString(", then ")
                 add(NowItem.Line("🌙 Shut down · $what", "Start ›") { onOpenSub(Sub.PLAN) })
@@ -417,7 +447,7 @@ fun DeckScreen(
                     rows.add { QuietRow("🚗", "Leave by ${tr.leaveBy.format(hm)} · ${tr.event.title}", "${tr.minutes} min", Primary) }
                 }
                 if (rows.isEmpty()) return
-                SectionLabel("Today")
+                SectionLabel("Also today")
                 RowsCard(rows)
             }
             DeckSection.AGENDA -> {
@@ -457,21 +487,14 @@ fun DeckScreen(
                     }
                 }
                 if (rows.isEmpty()) return
-                if (!weatherOn) SectionLabel("Today")
+                if (!weatherOn) SectionLabel("Also today")
                 RowsCard(rows)
             }
             // Inbox moved to Hangar (hangar-dock-v2).
             DeckSection.INBOX -> {}
             DeckSection.SPEND -> if (HomeCard.SPEND !in hidden) spend?.let { (now, last) -> SpendCard(now, last) { recat = it } }
-            DeckSection.TOP_TASKS -> if (HomeCard.TOP_TASKS !in hidden && top.isNotEmpty()) {
-                SectionLabel(if (low) "Top tasks · under $SHORT_MIN min" else "Top tasks", "All ›") { onOpenTab(Tab.TASKS) }
-                DeckCard {
-                    top.forEachIndexed { i, t ->
-                        if (i > 0) HorizontalDivider(color = Outline)
-                        TaskLine(t, edge = false, onTick = { tick(t) }) { t.due?.let { DuePill(it) } }
-                    }
-                }
-            }
+            // Top tasks are the Then rows under Now (daily-flow-v2).
+            DeckSection.TOP_TASKS -> {}
             DeckSection.MORE -> {
                 // Routines, Journal, Learn, People and Ticket Rail as small tiles. Home, Projects, Meals and Errands
                 // moved to Hangar (hangar-dock-v2); Ticket Rail is in both.
@@ -528,54 +551,49 @@ fun DeckScreen(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); viewport = it.boundsInRoot() }
             .verticalScroll(scroll).padding(horizontal = 18.dp)
     ) {
-        DeckHeader(onOpenBrief = { onOpenSub(Sub.BRIEF) }, briefNew = briefNew, onOpenSettings = onOpenSettings,
+        DeckHeader(onOpenSettings = onOpenSettings,
             // The Daily Slip button only once a printer is paired (care-welcome-v1); Settings › Printer pairs one.
             onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null)
-        SubLine("${today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${greeting()}, $OWNER") {
+        val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
+        SubLine(
+            if (sky == null) "${today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${greeting()}, $OWNER"
+            else "${today.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))} · ${sky.parts.firstOrNull()?.icon ?: "⛅"} " +
+                "${if (sky.tomorrow) "tomorrow " else ""}${sky.high}°, ${sky.headline.replaceFirstChar { it.lowercase() }}",
+            onClick = if (sky == null) null else ({ showStrip = !showStrip; prefs.weatherStrip = showStrip })
+        ) {
             EnergyChip(energy) { energy = it; prefs.energy = it }
         }
         UpdateBanner()
         CapBanner(prefs, vault, refresh)
         ServerCopyChip(onClick = onOpenSettings)
         NowLine(nowItems, nowIdx) { nowIdx++ }
-        // The forecast first (deck-ticket-rail-hero-v1): one row, tap for the day's strip.
-        weather?.takeIf { HomeCard.WEATHER !in hidden }?.let { w ->
-            Box(Modifier.padding(top = 4.dp)) {
-                if (showStrip) WeatherCard(w, null, true) { showStrip = false; prefs.weatherStrip = false }
-                else RowsCard(listOf {
-                    QuietRow(
-                        w.parts.firstOrNull()?.icon ?: "⛅", "${w.high}° / ${w.low}° · ${w.headline}",
-                        if (w.tomorrow) "tomorrow ▾" else "▾", onClick = { showStrip = true; prefs.weatherStrip = true }
-                    )
-                })
-            }
-        }
-        // The Daily Brief card is back under the weather (deck-brief-card-v1), whether or not Brief is in Hangar.
-        DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+        // The forecast is in the date line; tapping it opens the day's strip here.
+        if (sky != null && showStrip) Box(Modifier.padding(bottom = 10.dp)) { WeatherCard(sky, null, true) { showStrip = false; prefs.weatherStrip = false } }
 
         // Launch Pad only near leave-by, the same window as Hangar. Night Pad is a step inside Shut down.
         DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
-        if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) {
-            prefs.tasksUpcoming = true; prefs.tasksChores = false; prefs.tasksBills = false
-            onOpenTab(Tab.TASKS)
+        // One thing at the top (daily-flow-v2): pick what matters, then Now, then what follows it.
+        if (HomeCard.NEXT_STEP !in hidden || asking) Box(Modifier.padding(top = 4.dp)) {
+            if (asking) PickDayCard(
+                choices, ticked = if (toPlan) DayQueue.today(data.tasks, data.dayDone.picks(today), today) else emptyList(),
+                label = if (toPlan) "Start the day" else "One more", onStart = ::startDay
+            ) else NowHero(
+                queue, onStart = onStartFocus, onDone = { tick(it) },
+                onNotNow = { later = later + it.raw; prefs.laterToday = later },
+                onSplit = { breaking = it }, onStuck = { onOpenSub(Sub.STUCK) },
+                onBringBack = { later = emptySet(); prefs.laterToday = later },
+                onPick = if (choices.isNotEmpty()) ({ pickMore = true }) else null
+            )
         }
-        // One next thing, with Start. Ticket Rail is a small row, and only once that tool is in Hangar.
-        if (HomeCard.NEXT_STEP !in hidden) {
-            val t = next
-            val meta = if (t == null) "" else listOfNotNull(
-                TaskViews.tags(t).firstOrNull()?.let { "#$it" },
-                t.due?.let { dueLabel(it) },
-                Deck.minutes(t)?.let { "about $it min" },
-            ).joinToString(" · ")
-            Box(Modifier.padding(top = 12.dp)) {
-                NextStepHero(
-                    t, meta, onStart = onStartFocus,
-                    onLater = { later = later + it.raw; prefs.laterToday = later },
-                    onSplit = { breaking = it },
-                    onStuck = { onOpenSub(Sub.STUCK) },
-                )
-            }
+        if (!asking && HomeCard.TOP_TASKS !in hidden && queue.then.isNotEmpty()) {
+            SectionLabel("Then", "All ›") { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
+            RowsCard(queue.then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
         }
+        // The brief is one row (daily-flow-v2), whether or not Brief is in Hangar.
+        DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+        if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
+        // Late tasks wait here until they're sorted; they don't take over Now.
+        SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
         // Ticket Rail lives on the Deck now, not in Hangar (declutter-v1).
         DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.

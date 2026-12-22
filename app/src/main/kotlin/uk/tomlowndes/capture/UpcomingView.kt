@@ -79,14 +79,14 @@ private val GapTint = Color(0x0D7AA2FF)
 @Composable
 internal fun TasksViewSwitch(
     view: TasksView, modifier: Modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-    views: List<TasksView> = TasksView.values().toList(), onPick: (TasksView) -> Unit,
+    views: List<TasksView> = TasksView.values().toList(), onRail: Int = 0, onPick: (TasksView) -> Unit,
 ) {
     Row(
         modifier.clip(RoundedCornerShape(12.dp)).background(Surface1)
             .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(3.dp)
     ) {
         views.forEach { v ->
-            val label = v.label
+            val label = if (v == TasksView.RAIL && onRail > 0) "${v.label} $onRail" else v.label
             val on = v == view
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) PrimaryTint else Color.Transparent)

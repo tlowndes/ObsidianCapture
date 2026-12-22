@@ -217,7 +217,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
                 "Start the day", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable {
                     val move = chosen.filter { it.due != today }
-                    write({ move.forEach { rescheduleTask(it, today) } }) { prefs.plannedOn = today.toString(); markDone { DeckConfig.markPlanned(it, today) } }
+                    write({ move.forEach { rescheduleTask(it, today) } }) { prefs.plannedOn = today.toString(); markDone { DeckConfig.markPlanned(it, today, picked.mapNotNull { r -> all.firstOrNull { t -> t.raw == r } }.map { t -> DayQueue.key(t) }) } }
                 }.padding(vertical = 13.dp)
             )
             Text("Evening: Shut down shows what's left. Each task goes to Tomorrow, gets a date, or is dropped.",

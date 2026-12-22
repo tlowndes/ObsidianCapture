@@ -67,7 +67,9 @@ object HomeWidgets {
         val prefs = AppPrefs(ctx)
         val uri = prefs.vault ?: return WidgetNext(false, null)
         val tasks = runCatching { VaultWriter(ctx, uri).listTasks() }.getOrDefault(emptyList())
-        val t = Deck.nextStep(tasks, prefs.laterToday) ?: return WidgetNext(true, null)
+        val picks = runCatching { DeckConfig.loadDayDone(appVault(ctx, uri)).picks(LocalDate.now()) }.getOrDefault(emptyList())
+        // The same task the Deck shows as Now (daily-flow-v2).
+        val t = DayQueue.next(tasks, picks, LocalDate.now(), prefs.laterToday) ?: return WidgetNext(true, null)
         val meta = listOfNotNull(TaskViews.tags(t).firstOrNull(), Deck.minutes(t)?.let { TaskRules.minutesLabel(it) }).joinToString(" · ")
         return WidgetNext(true, t, meta)
     }

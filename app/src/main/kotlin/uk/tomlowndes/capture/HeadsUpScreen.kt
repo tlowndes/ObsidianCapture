@@ -101,7 +101,10 @@ private fun SwitchView(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, f
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
         next = withContext(Dispatchers.IO) {
-            runCatching { Deck.nextStep(VaultWriter(ctx, uri).listTasks().filter { it.raw != f.raw }, prefs.laterToday)?.let { TaskViews.plainText(it) } }.getOrNull()
+            runCatching {
+                val day = DaySnap.load(ctx, uri)
+                DayQueue.next(day.tasks.filter { it.raw != f.raw }, day.picks, java.time.LocalDate.now(), prefs.laterToday)?.let { TaskViews.plainText(it) }
+            }.getOrNull()
         }
     }
     val left = f.remaining(clock)

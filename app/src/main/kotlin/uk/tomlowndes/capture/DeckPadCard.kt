@@ -201,7 +201,7 @@ private fun PadFrame(
 /**
  * Calendar: the next three events across the coming week (Proton and the app's own), soonest first. Today's show
  * the time, later ones the day. The first gets "in 50m" when it's under two hours away. No events, no card.
- * Named Calendar so it isn't confused with Next step or with Later on Tasks.
+ * Headed Today, or Coming up when any of them is on another day.
  */
 @Composable
 internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCache>, onOpen: () -> Unit) {
@@ -211,14 +211,11 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
     val events = UpNext.events(cache.filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }, now)
     if (events.isEmpty()) return
     val shape = RoundedCornerShape(16.dp)
+    SectionLabel(if (events.all { !it.start.toLocalDate().isAfter(now.toLocalDate()) }) "Today" else "Coming up", "Calendar ›", onOpen)
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)
+        Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("CALENDAR", color = Primary, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
-            Text("Calendar ›", color = Primary, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
-        }
         events.forEachIndexed { i, e ->
             if (i > 0) HorizontalDivider(color = Outline)
             val (a, b) = UpNext.whenLines(e, now)

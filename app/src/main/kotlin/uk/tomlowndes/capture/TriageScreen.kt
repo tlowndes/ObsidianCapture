@@ -55,7 +55,7 @@ import java.time.LocalDate
 private enum class TriageMove { TODAY, LATER, DROP }
 
 /**
- * Triage (build-queue O1): overdue and undated tasks one card at a time. Swipe or tap: right = today,
+ * Sort (build-queue O1): tasks that slipped, one card at a time. Undated ones stay in Later (daily-flow-v2). Swipe or tap: right = today,
  * left = later (the reschedule sheet), up or ✕ = drop (cancelled, with Undo).
  */
 @Composable
@@ -73,12 +73,12 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
         // The last lists read show at once; the vault read below then refreshes the queue only if nothing has been moved yet.
-        withContext(Dispatchers.IO) { TaskSnapshot.load(ctx) }?.let { all = it.open; queue = Triage.candidates(all, today) }
+        withContext(Dispatchers.IO) { TaskSnapshot.load(ctx) }?.let { all = it.open; queue = DayQueue.slipped(all, today) }
         val lists = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).listTaskLists() } }.getOrNull()
         if (lists != null) {
             TaskSnapshot.save(ctx, lists)
             all = lists.open
-            if (done == 0) queue = Triage.candidates(all, today)
+            if (done == 0) queue = DayQueue.slipped(all, today)
         } else if (queue == null) { all = emptyList(); queue = emptyList() }
     }
 
@@ -112,12 +112,12 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Triage", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Sort", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Done", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         val q = queue ?: return@Column
         val total = q.size + done
-        Text("Overdue + no date · ${(done + 1).coerceAtMost(total)} of $total", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text("Slipped from earlier · ${(done + 1).coerceAtMost(total)} of $total", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             (0 until total.coerceAtMost(30)).forEach { i ->
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i < done) Primary else Surface2))
@@ -126,7 +126,7 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         val t = q.firstOrNull()
         if (t == null) {
             Text("All clear ✓", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 40.dp).fillMaxWidth(), textAlign = TextAlign.Center)
-            Text("Nothing overdue or undated left.", fontSize = 13.sp, color = Muted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center)
+            Text("Nothing left over from earlier.", fontSize = 13.sp, color = Muted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center)
             return@Column
         }
         Box(Modifier.fillMaxWidth().height(340.dp)) {

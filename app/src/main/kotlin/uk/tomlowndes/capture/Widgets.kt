@@ -375,7 +375,7 @@ class DeckCaptureWidget : GlanceAppWidget() {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("＋", style = TextStyle(color = cp(Primary), fontSize = 26.sp, fontWeight = FontWeight.Bold))
-                    Text("Capture", style = TextStyle(color = cp(TextMain), fontSize = 12.sp))
+                    Text("Add", style = TextStyle(color = cp(TextMain), fontSize = 12.sp))
                 }
             }
         }

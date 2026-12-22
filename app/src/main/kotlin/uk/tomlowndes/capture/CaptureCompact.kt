@@ -33,37 +33,11 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /*
- * The compact Capture page (capture-compact-v3): one kind row, the box, then slim rows with a small header above
- * each, so task, event, idea and explore all fit without scrolling.
+ * The slim rows (capture-compact-v3) the ＋ sheet shows under Details: a small header, then one line of chips.
  */
 
-/** The kinds on the Capture page, in order. Notes and ★ priority still come from typed marks and scans. */
+/** The kinds on the ＋ sheet, in order. Notes and ★ priority still come from typed marks and scans. */
 internal val CAPTURE_KINDS = listOf(LogKind.TASK, LogKind.EVENT, LogKind.IDEA, LogKind.EXPLORE)
-
-internal fun kindTint(k: LogKind): Color = when (k) {
-    LogKind.EVENT -> Teal
-    LogKind.IDEA, LogKind.PRIORITY -> Amber
-    LogKind.EXPLORE -> Purple
-    else -> TextMain
-}
-
-/** • ○ ! ? across the top: the kind for the line in the box. */
-@Composable
-internal fun KindRow(kind: LogKind, onPick: (LogKind) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        CAPTURE_KINDS.forEach { k ->
-            val on = k == kind
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) PrimaryTint else Surface1)
-                    .border(1.dp, if (on) Primary else Outline, RoundedCornerShape(11.dp)).clickable { onPick(k) }.padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(k.mark, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (on) Primary else kindTint(k))
-                Text(k.label, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, color = Muted)
-            }
-        }
-    }
-}
 
 /** The small header above a row. */
 @Composable
