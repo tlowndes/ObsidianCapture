@@ -20,6 +20,8 @@ data class Mail(
     val id: String, val kind: MailKind, val from: String, val subject: String, val date: LocalDateTime?, val summary: String,
     val gist: String = "", val task: String? = null, val due: LocalDate? = null,
     val company: String? = null, val jobStatus: String? = null, val shop: String? = null, val link: String? = null,
+    /** Receipt total, when the box found one. */
+    val amount: BigDecimal? = null,
     /** Delivery slot like "07:00-13:00", when the box found one. */
     val window: String? = null,
 )
@@ -101,7 +103,7 @@ object MailDigest {
             s("id") ?: return null, MailKind.of(s("kind")), s("from").orEmpty(), s("subject").orEmpty(),
             s("date")?.let { runCatching { LocalDateTime.parse(it.take(16)) }.getOrNull() }, s("summary").orEmpty(),
             s("gist").orEmpty(), s("task"), d("due"), s("company"), s("job_status")?.let { st -> Jobs.STATUSES.firstOrNull { it.equals(st, true) } }, s("shop"), s("link"),
-            s("window"),
+            s("amount")?.replace("£", "")?.let { runCatching { BigDecimal(it) }.getOrNull() }, s("window"),
         )
     }
 
@@ -112,7 +114,7 @@ object MailDigest {
         m.date?.let { o.put("date", it.toString()) }
         m.task?.let { o.put("task", it) }; m.due?.let { o.put("due", it.toString()) }
         m.company?.let { o.put("company", it) }; m.jobStatus?.let { o.put("job_status", it) }; m.shop?.let { o.put("shop", it) }; m.link?.let { o.put("link", it) }
-        m.window?.let { o.put("window", it) }
+        m.amount?.let { o.put("amount", it.toPlainString()) }; m.window?.let { o.put("window", it) }
         return "- ${m.kind.emoji} **${m.from}** · ${m.gist.ifEmpty { m.subject }} <!--mail:$o-->"
     }
 
