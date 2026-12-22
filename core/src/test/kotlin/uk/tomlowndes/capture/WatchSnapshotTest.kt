@@ -18,8 +18,14 @@ class WatchSnapshotTest {
             events = listOf(WatchSnapshot.WatchEvent("Dentist", 1000L, false)),
             tasks = listOf("Call Dad"),
             rail = listOf(WatchSnapshot.WatchJob("HOM 042", "Hall bulb", "TODAY")),
+            pad = listOf(WatchSnapshot.WatchPad("Keys", "🔑 Keys", true)),
         )
         assertEquals(snap, WatchSnapshot.fromJson(snap.toJson()))
+    }
+
+    @Test fun oldSnapshotWithoutPadStillReads() {
+        val old = """{"builtAt":1,"events":[],"tasks":[],"rail":[]}"""
+        assertEquals(emptyList<WatchSnapshot.WatchPad>(), WatchSnapshot.fromJson(old)?.pad)
     }
 
     @Test fun badJsonGivesNull() {
