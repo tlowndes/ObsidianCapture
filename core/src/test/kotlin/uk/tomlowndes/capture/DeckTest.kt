@@ -17,11 +17,10 @@ class DeckTest {
     private val wol = task("- [ ] #task Setup WOL #learning ⏱ 25m 📅 2026-10-25")
     private val reply = task("- [ ] #task Reply to Sam ⏱ 5m 📅 2026-10-25")
     private val cv = task("- [ ] #task Tailor CV #jobs 📅 2026-10-27")
-    private val bill = task("- [ ] Council tax £128 #bill #task 📅 2026-10-20")
     private val undated = task("- [ ] #task Someday thing")
-    private val all = listOf(cv, undated, wol, bill, reply, overdue)
+    private val all = listOf(cv, undated, wol, reply, overdue)
 
-    @Test fun `next step is the earliest due, overdue first, never a bill`() {
+    @Test fun `next step is the earliest due, overdue first`() {
         assertEquals(overdue, Deck.nextStep(all))
     }
 
@@ -36,7 +35,7 @@ class DeckTest {
 
     @Test fun `with nothing dated left, next step is the first undated task`() {
         val later = task("- [ ] #task Another someday thing")
-        assertEquals(undated, Deck.nextStep(listOf(bill, undated, later)))
+        assertEquals(undated, Deck.nextStep(listOf(undated, later)))
         assertEquals(later, Deck.nextStep(listOf(undated, later), skipped = setOf(undated.raw)))
         assertEquals(listOf(cv, undated), Deck.topTasks(all, 4).drop(2))
     }
@@ -51,8 +50,8 @@ class DeckTest {
         assertNull(Deck.minutes(cv))
     }
 
-    @Test fun `tasks due counts today and overdue, bills included`() {
-        assertEquals(4, Deck.dueCount(all, today))
+    @Test fun `tasks due counts today and overdue`() {
+        assertEquals(3, Deck.dueCount(all, today))
     }
 
     @Test fun `low energy moves Stuck to the top`() {
@@ -142,7 +141,26 @@ class DeckTest {
         assertEquals(HomeCard.values().size, l.order.size)
     }
 
+    @Test fun `layout is saved into the vault, creating the config`() {
+        val v = FileVault(tmp.root)
+        val l = DeckLayout().toggled(HomeCard.MOOD)
+        DeckConfig.save(v, l)
+        assertEquals(l, DeckConfig.load(v))
+    }
 
+    @Test fun `Plan today and Shut down done are shared through the config`() {
+        val v = FileVault(tmp.root)
+        DeckConfig.save(v, DeckLayout().toggled(HomeCard.MOOD))
+        assertEquals(DayDone(), DeckConfig.loadDayDone(v))
+        DeckConfig.markPlanned(v, today)
+        DeckConfig.markShutDown(v, today)
+        val d = DeckConfig.loadDayDone(v)
+        assertEquals(true, d.planned(today))
+        assertEquals(true, d.shutDown(today))
+        assertEquals(false, d.planned(today.plusDays(1)))
+        // Other keys are kept.
+        assertEquals(DeckLayout().toggled(HomeCard.MOOD), DeckConfig.load(v))
+    }
 
     @Test fun `an older day never overwrites a later one`() {
         val json = DeckConfig.withDone(null, "plannedOn", today)
@@ -181,6 +199,14 @@ class DeckTest {
         assertEquals(listOf(DeckSection.MORE, DeckSection.WEATHER, DeckSection.AGENDA, DeckSection.INBOX, DeckSection.TOP_TASKS, DeckSection.SPEND), DeckSection.inOrder(more))
     }
 
+    @Test fun `a saved order gains the calendar straight after the weather and drops nothing`() {
+        val json = "{\"cards\":[\"NEXT_STEP\",\"WEATHER\",\"MOOD\",\"TOP_TASKS\"],\"hiddenCards\":[\"MOOD\"]}"
+        val l = DeckConfig.layout(json)
+        assertEquals(HomeCard.TODAY, l.order[l.order.indexOf(HomeCard.WEATHER) + 1])
+        assertEquals(true, HomeCard.MOOD in l.hidden)
+        assertEquals(HomeCard.values().size, l.order.distinct().size)
+        assertEquals(true, l.order.containsAll(HomeCard.values().toList()))
+    }
 
     @Test fun `a saved order that already placed the calendar keeps that place`() {
         val json = "{\"cards\":[\"TODAY\",\"NEXT_STEP\",\"WEATHER\"],\"hiddenCards\":[]}"

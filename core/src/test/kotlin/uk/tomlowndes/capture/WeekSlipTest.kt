@@ -9,10 +9,21 @@ import java.time.LocalDate
 class WeekSlipTest {
     private val thu = LocalDate.of(2026, 11, 12)
     private fun task(text: String, due: LocalDate?) = TaskItem("- [ ] #task $text", text, due)
-    private fun bill(text: String, due: LocalDate) = TaskItem("- [ ] $text #bill 📅 $due", "$text #bill", due)
     private fun ev(title: String, start: String, end: String) =
         CalEvent("cal", title, java.time.LocalDateTime.parse(start), java.time.LocalDateTime.parse(end), false, null)
 
+    @Test fun thisWeekSkipsPastDays() {
+        val tasks = listOf(task("Book dentist", thu), task("Old", thu.minusDays(2)), task("MOT", thu.plusDays(1)))
+        val w = WeekSlip.build(thu, false, tasks, listOf(ev("Dentist", "2026-11-13T10:00", "2026-11-13T10:30")), WeekOptions())
+        assertEquals(listOf("THU", "FRI", "SAT", "SUN"), w.days.map { it.label })
+        assertTrue(w.days[0].today)
+        assertEquals(listOf("Book dentist"), w.days[0].tasks.map { it.text })
+        assertEquals("10:00", w.days[1].events.single().start)
+        assertTrue(w.days[3].empty)
+        assertEquals("THIS WEEK", w.title)
+        assertEquals("12 – 15 NOVEMBER 2026", w.range)
+        assertEquals("Week 46 · 4 days left", w.sub)
+    }
 
     @Test fun fullWeekAndNextWeek() {
         assertEquals(7, WeekSlip.build(thu, false, emptyList(), emptyList(), WeekOptions(skipPast = false)).days.size)

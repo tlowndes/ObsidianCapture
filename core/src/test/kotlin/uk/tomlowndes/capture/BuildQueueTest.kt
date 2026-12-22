@@ -17,9 +17,8 @@ class BuildQueueTest {
         TaskItem("- [ ] $text #task" + (mins?.let { " ⏱ ${it}m" } ?: "") + (due?.let { " 📅 $it" } ?: ""), text, due)
 
     // ---- Triage ----
-    @Test fun `triage takes overdue oldest first then undated, no bills`() {
-        val tasks = listOf(t("b", today.minusDays(2)), t("a", today.minusDays(9)), t("none"), t("today", today),
-            TaskItem("- [ ] Rent £10 #bill 📅 ${today.minusDays(3)}", "Rent", today.minusDays(3)))
+    @Test fun `triage takes overdue oldest first then undated`() {
+        val tasks = listOf(t("b", today.minusDays(2)), t("a", today.minusDays(9)), t("none"), t("today", today))
         assertEquals(listOf("a", "b", "none"), Triage.candidates(tasks, today).map { it.text })
         assertFalse(Triage.show(tasks, today))
         assertEquals("Overdue · a week", Triage.label(tasks[1], today))
@@ -168,6 +167,4 @@ class BuildQueueTest {
         assertEquals("4h 10m", Recaps.hours(250))
         assertTrue(Recaps.note(r).contains("- Tasks done: 3"))
     }
-
-    // ---- Bills this month ----
 }

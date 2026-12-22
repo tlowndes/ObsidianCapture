@@ -130,9 +130,21 @@ class SlipTest {
         assertEquals("Print Friday's slip", Slip.printLabel(day.plusDays(3), day))
     }
 
-    private fun bill(text: String, due: LocalDate) = TaskItem("- [ ] $text #bill 📅 $due", "$text #bill", due)
     private fun job(company: String, next: LocalDate?, status: String = "Applied") =
         Job("02 - Area/Work/Job Hunt/Applications/$company.md", company, "Product Designer", status, next, null)
 
+    @Test fun dontForgetListsJobFollowUps() {
+        val tasks = listOf(task("Book dentist", day))
+        val jobs = listOf(job("Monzo", day), job("Wise", day.minusDays(1)), job("Later", day.plusDays(2)), job("Gone", day, "Rejected"))
+        val s = Slip.build(day, tasks, emptyList(), null, SlipOptions(), jobs = jobs)
+        assertEquals(listOf("Chase Wise · Product Designer", "Chase Monzo · Product Designer"), s.dontForget.map { it.text })
+        assertEquals(listOf("follow-up, was Mon", "follow-up"), s.dontForget.map { it.note })
+        assertEquals(listOf("Book dentist"), (s.overdue + s.today).map { it.text })
+    }
 
+    @Test fun dontForgetOffKeepsTasksInToDos() {
+        val s = Slip.build(day, listOf(task("Book dentist", day)), emptyList(), null, SlipOptions(dontForget = false), jobs = listOf(job("Monzo", day)))
+        assertTrue(s.dontForget.isEmpty())
+        assertEquals(1, s.today.size)
+    }
 }

@@ -250,6 +250,15 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false) {
+        val path = DeckConfig.PATH
+        if (v.entry(path) == null) {
+            v.mkdirs(parentOf(path))
+            v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
+        }
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook))
+    }
+
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
     fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))

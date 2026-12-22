@@ -47,5 +47,4 @@ class PrintDocsTest {
         assertEquals("Preheat to 200°C. Roast", PrintDocs.shareTitle(null, "Preheat to 200°C. Roast squash 25 min"))
         assertEquals("Recipe", PrintDocs.shareTitle(" Recipe ", "x"))
     }
-
 }

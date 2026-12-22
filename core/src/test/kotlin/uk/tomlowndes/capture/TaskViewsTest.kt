@@ -41,8 +41,6 @@ class TaskViewsTest {
         assertEquals(listOf("#home", "#bill"), TaskViews.topTags(ts, 2))
     }
 
-
-
     @Test fun `undated ideas get their own group and marks`() {
         val today = LocalDate.of(2026, 11, 17)
         val idea = TaskItem(text = "Stamp card #idea", due = null, raw = "- [ ] #task Stamp card #idea")

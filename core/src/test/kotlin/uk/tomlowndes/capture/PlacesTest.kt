@@ -28,7 +28,6 @@ class PlacesTest {
         assertEquals(Lives.MAIN, start.place(Element.UPCOMING))
     }
 
-
     @Test fun `both and off for a plain tool use the More tiles`() {
         val both = start.with(Element.DID_I, Lives.BOTH)
         assertTrue(HangarTool.DID_I in both.tiles)
@@ -45,7 +44,18 @@ class PlacesTest {
         assertEquals(Lives.MAIN, off.with(Element.UPCOMING, Lives.MAIN).place(Element.UPCOMING))
     }
 
-
+    @Test fun `state round trips through capture-config json and keeps other keys`() {
+        val s = start.with(Element.HABITS, Lives.HANGAR).with(Element.UPCOMING, Lives.OFF)
+        val json = Places.withState("""{"plannedOn":"2026-11-24"}""", s, 42L)
+        val back = Places.state(json)
+        assertEquals(s.hangar, back.hangar)
+        assertEquals(s.tiles, back.tiles)
+        assertEquals(s.viewsOff, back.viewsOff)
+        assertEquals(s.layout.hidden, back.layout.hidden)
+        assertEquals(42L, Places.hangarAt(json))
+        assertTrue(Places.moved(json))
+        assertEquals("2026-11-24", DeckConfig.dayDone(json).plannedOn)
+    }
 
     @Test fun `a newer Hangar list from the other device wins, even with different tools`() {
         val phone = listOf(HangarTool.DID_I, HangarTool.INBOX)
@@ -54,18 +64,12 @@ class PlacesTest {
         assertEquals(phone, Places.synced(phone, 30L, vault, 20L))
     }
 
-    private val bills = listOf(
-        task("- [ ] #task DVLA £37.62 #bill 🔁 every month 📅 2026-12-01"),
-        task("- [ ] #task Hastings Direct £85.40 #bill 🔁 every month 📅 2026-12-01"),
-        task("- [ ] #task Car tax £180 #bill 🔁 every year 📅 2027-03-05"),
-        task("- [ ] #task Bins out #home 📅 2026-12-01"),
-    )
-
-
-
-
-
-
+    @Test fun `settings clean-up gives each element plain choices and one word`() {
+        assertEquals(listOf(Lives.OFF, Lives.MAIN), Element.WEATHER.choices)
+        assertEquals("Hangar + Deck", Element.BRIEF.pill(Lives.BOTH))
+        assertEquals("On", Element.WEATHER.pill(Lives.MAIN))
+        assertEquals("Always on", Element.NEXT_STEP.pill(Lives.MAIN))
+    }
 
     @Test fun `the Hangar cut leaves five tools and sets the cut ones Off`() {
         val before = PlaceState(

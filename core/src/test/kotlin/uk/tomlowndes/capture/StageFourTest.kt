@@ -21,6 +21,16 @@ class StageFourTest {
     private val now = LocalDateTime.of(2026, 11, 15, 19, 0)
     private val fixture = javaClass.getResource("/email-digest.md")!!.readText()
 
+    @Test fun `reads the note the box writes`() {
+        val d = MailDigest.parse(fixture)
+        assertEquals(LocalDateTime.of(2026, 11, 15, 18, 40), d.checked)
+        assertEquals(41, d.read); assertEquals(32, d.skipped); assertEquals(0.31, d.costMonth!!, 0.001)
+        assertEquals(5, d.items.size)
+        val job = d.items.first { it.kind == MailKind.JOB }
+        assertEquals("Monzo", job.company); assertEquals("Interview", job.jobStatus)
+        // Kotlin's line round-trips through the same parser.
+        assertEquals(job, MailDigest.parse(MailDigest.line(job)).items.single())
+    }
 
     @Test fun `needs you, deliveries and paused`() {
         val d = MailDigest.parse(fixture)
@@ -47,7 +57,45 @@ class StageFourTest {
         assertFalse(s.deliveries); assertEquals(60, s.every); assertEquals(now, s.checkNow)
     }
 
+    @Test fun `recruiter reply moves the job on`() {
+        val v = FileVault(tmp.root)
+        val w = VaultWriter(v)
+        val path = Jobs.create(v, "Monzo", "Product Designer", today)
+        Jobs.setStatus(v, path, "Applied")
+        val d = MailDigest.parse(fixture)
+        val m = d.items.first { it.kind == MailKind.JOB }
+        val s = MailDigest.suggest(m, Jobs.list(v), today)
+        assertEquals(path, s.job?.path)
+        assertEquals("Interview", s.status)
+        assertEquals("Reply to Hannah about Product Designer", s.task)
+        assertEquals(2, MailDigest.save(v, w, m, s, task = true, job = true, today = today))
+        assertEquals("Interview", Jobs.list(v).single().status)
+        assertTrue(v.read(path)!!.contains("✉ Hannah Lee: Liked your portfolio"))
+        assertEquals("done", MailDigest.state(v)["a1@x"])
+        assertTrue(w.listQuickTasks().any { it.text.contains("Reply to Hannah about Product Designer") })
+    }
 
+    @Test fun `spend counts receipts and paid bills`() {
+        val v = FileVault(tmp.root)
+        assertEquals(SpendCategory.FOOD, Spend.guess("Tesco Express"))
+        assertEquals(SpendCategory.HOME, Spend.guess("B&Q"))
+        assertEquals(SpendCategory.OTHER, Spend.guess("Somewhere"))
+        val d = MailDigest.parse(fixture)
+        assertEquals(1, Spend.syncMail(v, d))
+        assertEquals(0, Spend.syncMail(v, d))
+        val tesco = Spend.receipt(LocalDate.of(2026, 11, 14), "Tesco", BigDecimal("23.4"), SpendSource.SNAP)
+        assertTrue(Spend.add(v, tesco)); assertFalse(Spend.add(v, tesco))
+        val m = Spend.month(v, YearMonth.of(2026, 11))
+        assertEquals(2, m.receipts.size)
+        assertEquals(BigDecimal("42.39"), m.total.setScale(2))
+        assertEquals(SpendCategory.FOOD, m.categories.first().first)
+        Spend.recategorise(v, m.receipts.first { it.shop == "Tesco" }, SpendCategory.FUN)
+        assertEquals(BigDecimal("23.40"), Spend.month(v, YearMonth.of(2026, 11)).by(SpendCategory.FUN))
+        val oct = MonthSpend(YearMonth.of(2026, 10), listOf(Spend.receipt(LocalDate.of(2026, 10, 3), "Aldi", BigDecimal(70), SpendSource.SNAP)))
+        val nov = MonthSpend(YearMonth.of(2026, 11), listOf(Spend.receipt(LocalDate.of(2026, 11, 3), "Aldi", BigDecimal(118), SpendSource.SNAP)))
+        assertEquals("£48 more on food than October by now", Spend.compare(nov, oct, today))
+        assertNull(Spend.compare(nov, MonthSpend(oct.month, emptyList()), today))
+    }
 
     @Test fun `snap reads a receipt`() {
         val r = Snap.parse("""{"title":"Looks like a receipt","what":"Tesco receipt","items":[{"kind":"note","text":"Tesco £23.40","keep":true}],"receipt":{"shop":"Tesco","amount":"23.40","date":"2026-11-14"}}""")

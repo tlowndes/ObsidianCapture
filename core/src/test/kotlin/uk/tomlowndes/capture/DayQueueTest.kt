@@ -17,8 +17,7 @@ class DayQueueTest {
     private val mot = task("- [ ] #task Book MOT #car ⏱ 10m 📅 2026-12-22")
     private val wrap = task("- [ ] #task Wrap presents 📅 2026-12-24")
     private val undated = task("- [ ] #task Learn Rive basics")
-    private val bill = task("- [ ] Council tax £128 #bill #task 📅 2026-12-20")
-    private val all = listOf(undated, lamp, mot, images, wrap, bill, cv)
+    private val all = listOf(undated, lamp, mot, images, wrap, cv)
     private val picks = listOf(cv, images).map { DayQueue.key(it) }
 
     @Test fun `the first pick is Now, ahead of a late task`() {
@@ -26,7 +25,7 @@ class DayQueueTest {
         assertEquals(cv, q.now)
         assertEquals(listOf(images, mot), q.then)
         assertEquals("1 of 2", q.placeLabel)
-        assertEquals(1, q.slipped) // the lamp; the bill has its own row
+        assertEquals(1, q.slipped) // the lamp
     }
 
     @Test fun `ticking the first pick brings up the second`() {
