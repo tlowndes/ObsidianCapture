@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Tower", "🎙"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -510,6 +510,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.MEALS -> MealsScreen(vault, snack) { back() }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
+                sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
                 sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
                 sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }

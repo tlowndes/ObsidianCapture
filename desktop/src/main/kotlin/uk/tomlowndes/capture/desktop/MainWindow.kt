@@ -65,6 +65,7 @@ fun MainWindow(state: AppState) {
             else when (state.tab) {
                 Tab.DECK -> DeckPane(state)
                 Tab.HANGAR -> HangarPane(state)
+                Tab.SORT_NOTES -> SortNotesPane(state)
                 // Tasks has the phone's four views (rail-in-tasks-v2): Today · Rail · Later · Chores.
                 in TASK_VIEWS -> Column(Modifier.fillMaxSize()) {
                     Pill(listOf("Today", "Rail", "Later", "Chores"), TASK_VIEWS.indexOf(state.tab), Modifier.padding(start = 28.dp, top = 14.dp).width(420.dp)) {
