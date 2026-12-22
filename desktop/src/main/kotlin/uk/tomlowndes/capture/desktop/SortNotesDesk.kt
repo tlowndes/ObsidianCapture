@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.SortItem
 import uk.tomlowndes.capture.SortNotes
@@ -49,7 +48,7 @@ fun SortNotesPane(state: AppState) {
     }
 
     fun act(run: () -> Unit) {
-        runCatching { withContext(Dispatchers.IO) { run() } }
+        runCatching { run() }
         state.changed()
         reload++
     }
