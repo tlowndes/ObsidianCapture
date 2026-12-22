@@ -43,4 +43,29 @@ class SortNotesTest {
         val q = q(v, SortTab.NO_TAGS, setOf("05 - Resources/Seen.md"))
         assertEquals(listOf("05 - Resources/Kept.md"), q.map { it.path })
     }
+
+    @Test fun keptOldNoteComesBackAfterAYear() {
+        val files = mapOf("05 - Resources/Old.md" to "---\ncreated: 2024-01-01\n---\nOld body")
+        val m = Mem(files)
+        val kept = mapOf("05 - Resources/Old.md" to LocalDate.of(2026, 6, 1))
+        assertEquals(emptyList<String>(), SortNotes.queue(m.notes(), m::read, SortTab.OLD, today, emptySet(), kept).map { it.path })
+        val later = mapOf("05 - Resources/Old.md" to LocalDate.of(2025, 6, 1))
+        assertEquals(listOf("05 - Resources/Old.md"), SortNotes.queue(m.notes(), m::read, SortTab.OLD, today, emptySet(), later).map { it.path })
+    }
+
+    @Test fun suggestsFolderFromWords() {
+        assertEquals("05 - Resources/Garden", SortNotes.suggestFolder("Garden budget", "", listOf("05 - Resources/Garden", "02 - Area/Home")))
+        assertEquals(null, SortNotes.suggestFolder("Kalsi quote", "", listOf("05 - Resources/Garden")))
+    }
+
+    @Test fun addsBacklinkUnderLinks() {
+        assertEquals("Body\n\n## Links\n- [[Garden]]\n", SortNotes.addBacklink("Body", "Garden"))
+        assertEquals("## Links\n- [[A]]\n- [[B]]\n", SortNotes.addBacklink("## Links\n- [[A]]\n", "B"))
+        assertEquals("## Links\n- [[A]]\n", SortNotes.addBacklink("## Links\n- [[A]]\n", "A"))
+    }
+
+    @Test fun keepRoundTrips() {
+        val json = SortNotes.withKept(null, "05 - Resources/Old.md", today)
+        assertEquals(mapOf("05 - Resources/Old.md" to today), SortNotes.kept(json))
+    }
 }
