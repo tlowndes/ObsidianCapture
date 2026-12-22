@@ -11,6 +11,11 @@ data class KitTrigger(val kind: KitRule.Kind, val arg: String = "")
  */
 data class KitSlot(val group: KitGroup = KitGroup.BAG, val kind: KitRule.Kind? = null, val arg: String = "")
 
+/** One item on a kit's page and every [slots] it sits in: Phone is taken always and charged the night before. */
+data class KitLine(val item: KitItem, val slots: List<KitSlot>) {
+    val label: String? get() = slots.mapNotNull { Kits.label(it) }.joinToString(" · ").ifEmpty { null }
+}
+
 /** One kit on today's pass, with what it adds and why it's on ("work", "rain"; null when always on or tapped on). */
 data class KitPack(val kit: Kit, val items: List<KitItem>, val why: String? = null)
 
@@ -114,6 +119,31 @@ object Kits {
         KitRule.Kind.EVENT -> "Event says \"$arg\""
         KitRule.Kind.LONG -> "Out ${arg.ifEmpty { "4" }} hours or more"
     }
+
+    /** A rule in a couple of words, for the small labels: "rain", "gym", "out 4h+". */
+    fun brief(kind: KitRule.Kind, arg: String): String =
+        if (kind == KitRule.Kind.LONG) "out ${arg.ifEmpty { "4" }}h+" else reason(kind, arg)
+
+    /** When a kit comes, for the switcher: "every trip", "work, out 4h+", or "when you bring it". */
+    fun comes(k: Kit): String = when {
+        k.useWhen == null -> "every trip"
+        k.useWhen.isEmpty() -> "when you bring it"
+        else -> k.useWhen.joinToString(", ") { brief(it.kind, it.arg) }
+    }
+
+    /** When an item in [slot] is needed: "if rain", "charge night before". Null for a plain Always item. */
+    fun label(slot: KitSlot): String? {
+        val rule = slot.kind?.let { "if ${brief(it, slot.arg)}" }
+        return when (slot.group) {
+            KitGroup.BAG -> rule
+            KitGroup.CHARGE -> listOfNotNull("charge night before", rule).joinToString(" ")
+            KitGroup.WEAR -> listOfNotNull("wear", rule).joinToString(" ")
+        }
+    }
+
+    /** A kit as one list (launch-pad-declutter-v1): each item once, with every place it sits. Always items come first, in order. */
+    fun lines(k: Kit): List<KitLine> =
+        entries(k).groupBy { it.second.name.lowercase(Locale.UK) }.values.map { same -> KitLine(same.first().second, same.map { it.first }) }
 
     private fun itemText(i: KitItem) = if (i.emoji == "•") i.name else "${i.emoji} ${i.name}"
 

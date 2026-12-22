@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -31,9 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -44,8 +42,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,10 +53,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -76,107 +71,134 @@ import kotlin.math.roundToInt
 /** Which item the edit sheet is for: [at] is (section, index) for an existing one, null for a new one. */
 private data class PackEdit(val at: Pair<Int, Int>?, val item: PackItem?, val section: String)
 
+/** What ⋯ can ask of the open list. */
+internal enum class PackAsk { NIGHTS, EDIT, REPACK }
+
 /**
- * A packing or check list on the Kits page (packing-list-v4). Tap to tick, swipe left to skip for this pack,
- * long-press to edit. Packing has the nights stepper, Print and Repack; Car and Go bag have Mark checked.
+ * A packing or check list, in Launch Pad's shape (launch-pad-declutter-v1): what's left by type, with what's done or
+ * skipped folded under each. Tap to tick, swipe left to skip, hold to edit. Nights, Repack and editing come from ⋯ as
+ * [ask]; the big button only turns up once everything is in.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun PackListView(p: PackList, lists: List<PackList>, snack: SnackbarHostState, onOpen: (String) -> Unit, save: (List<PackList>) -> Unit) {
+internal fun PackListView(
+    p: PackList, lists: List<PackList>, plain: Boolean, ask: PackAsk?, onAsked: () -> Unit, onPrint: (ListDoc) -> Unit,
+    onOpen: (String) -> Unit, save: (List<PackList>) -> Unit,
+) {
     val today = LocalDate.now()
     var edit by remember { mutableStateOf<PackEdit?>(null) }
+    var editing by remember(p.name) { mutableStateOf(false) }
     var repacking by remember { mutableStateOf(false) }
-    var printing by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
-    // Tick list (default) or the old checkbox list, per kit (launch-pad-ticklist-v1 section 3).
-    var plain by remember(p.name) { mutableStateOf(p.name in AppPrefs(ctx).plainKits) }
-    fun setStyle(on: Boolean) {
-        plain = on
-        val prefs = AppPrefs(ctx)
-        prefs.plainKits = if (on) prefs.plainKits + p.name else prefs.plainKits - p.name
+    var nights by remember { mutableStateOf(false) }
+    // Sections whose done rows are showing.
+    var open by remember(p.name) { mutableStateOf(emptySet<String>()) }
+    val undo = remember(p.name) { UndoSlot() }
+    LaunchedEffect(ask) {
+        when (ask) {
+            PackAsk.NIGHTS -> nights = true
+            PackAsk.EDIT -> editing = true
+            PackAsk.REPACK -> repacking = true
+            null -> return@LaunchedEffect
+        }
+        onAsked()
     }
-    val scope = rememberCoroutineScope()
-    // Snackbar Undo after a tick or skip (launch-pad-ticklist-v1). Undo flips the same row back.
-    fun undo(message: String, revert: () -> Unit) {
-        scope.launch { if (snack.showSnackbar(message, "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) revert() }
-    }
+    val now by rememberUpdatedState(p)
+    fun back(name: String, si: Int, ii: Int, was: PackItem) { if (now.name == name) save(listOf(PackLists.setMark(now, si, ii, was))) }
+    val pack = p.kind == PackKind.PACK
     val count = PackLists.count(p, lists)
+    val left = count.total - count.done
+    val doneWord = if (pack) "packed" else "checked"
 
-    // Header: where it lives, nights, and progress.
-    p.inside?.let { Text("Inside the $it", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)) }
-    if (p.kind == PackKind.PACK) NightsRow("Staying", p.nights) { save(listOf(p.copy(nights = it))) }
-    val stamp = p.checked?.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))
-    val head = when {
-        count.full -> "All ${count.total} ${if (p.kind == PackKind.PACK) "packed" else "checked"} ✓"
-        p.kind == PackKind.PACK -> "${count.done} of ${count.total} packed" + (stamp?.let { " · last repack $it" } ?: "")
-        else -> "${count.done} of ${count.total} checked · " + (stamp?.let { "last checked $it" } ?: "not checked yet")
-    }
-    Text(head, color = if (count.full) Green else if (PackLists.due(p, today)) Warn else Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp))
-    Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp).height(6.dp).clip(CircleShape).background(Surface2)) {
-        Box(Modifier.fillMaxWidth(if (count.total == 0) 0f else count.done / count.total.toFloat()).height(6.dp).clip(CircleShape).background(Green))
-    }
-
-    p.sections.forEachIndexed { si, s ->
-        val c = PackLists.count(s, lists)
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 6.dp)) {
-            GroupLabel(s.title)
-            Box(Modifier.weight(1f))
-            Text(c.toString(), color = Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
-        val box: @Composable (@Composable () -> Unit) -> Unit = { c -> if (plain) ListCard { c() } else PassCard { c() } }
-        box {
-            s.items.forEachIndexed { ii, item ->
-                if (ii > 0) HorizontalDivider(color = if (plain) Outline else PassRule)
-                val child = PackLists.linked(item, lists)
-                PackRowAny(plain, item, p.nights, done = PackLists.isDone(item, lists), end = child?.let { "${PackLists.count(it, lists)} ›" },
-                    onTap = {
-                        if (child != null) onOpen(child.name)
-                        else {
-                            val after = PackLists.toggle(p, si, ii)
-                            save(listOf(after))
-                            undo("${item.name} ${if (PackLists.isDone(item, lists)) "unticked" else "ticked"}") { save(listOf(PackLists.toggle(after, si, ii))) }
-                        }
-                    },
-                    onSkip = {
-                        val after = PackLists.skip(p, si, ii)
-                        save(listOf(after))
-                        undo("${item.name} ${if (item.skipped) "back on" else "skipped"}") { save(listOf(PackLists.skip(after, si, ii))) }
-                    },
-                    onEdit = { edit = PackEdit(si to ii, item, s.title) })
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                val sub = listOfNotNull(
+                    p.inside?.let { "In the $it" }, if (pack) "${p.nights} night" + (if (p.nights == 1) "" else "s") else null,
+                    if (count.full) "all $doneWord ✓" else if (pack) "$left left to pack" else "$left left to check",
+                    if (!pack) p.checked?.let { "last done ${it.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}" } else null,
+                ).joinToString(" · ").replaceFirstChar { it.titlecase(Locale.UK) }
+                Text(if (editing) "Tap an item to change it" else sub, color = if (count.full && !editing) Green else Muted, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                if (editing) Text("Done", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(CircleShape).clickable { editing = false }.padding(horizontal = 8.dp, vertical = 10.dp))
             }
-            if (s.items.isNotEmpty()) HorizontalDivider(color = PassRule)
-            Text("＋ Add item", color = PassInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(horizontal = 2.dp, vertical = 11.dp))
+            p.sections.forEachIndexed { si, s ->
+                val rows = s.items.withIndex().toList()
+                val gone = if (editing) emptyList() else rows.filter { (_, i) -> i.skipped || PackLists.isDone(i, lists) }
+                val live = rows - gone.toSet()
+                if (rows.isEmpty() && !editing) return@forEachIndexed
+                val line = if (plain) Outline else PadLine
+                @Composable fun row(ii: Int, item: PackItem) {
+                    val child = PackLists.linked(item, lists)
+                    PackRow(item, p.nights, PackLists.isDone(item, lists), plain, editing, end = child?.let { "${PackLists.count(it, lists)} ›" },
+                        onTap = {
+                            when {
+                                editing -> edit = PackEdit(si to ii, item, s.title)
+                                child != null -> onOpen(child.name)
+                                else -> {
+                                    val was = item
+                                    save(listOf(PackLists.toggle(p, si, ii)))
+                                    undo.show("${item.name} ${if (item.done || item.skipped) "put back" else doneWord}") { back(p.name, si, ii, was) }
+                                }
+                            }
+                        },
+                        onSkip = { save(listOf(PackLists.skip(p, si, ii))); undo.show("${item.name} ${if (item.skipped) "put back" else "skipped"}") { back(p.name, si, ii, item) } },
+                        onEdit = { edit = PackEdit(si to ii, item, s.title) })
+                }
+                val body: @Composable ColumnScope.() -> Unit = {
+                    if (plain) Text(s.title, color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) else PadHeading(s.title)
+                    live.forEachIndexed { n, (ii, item) -> if (n > 0) HorizontalDivider(color = line); row(ii, item) }
+                    if (gone.isNotEmpty()) {
+                        val skips = gone.count { it.value.skipped }
+                        val shown = s.title in open
+                        if (live.isNotEmpty()) HorizontalDivider(color = line)
+                        FoldRow(listOfNotNull("${gone.size - skips} $doneWord".takeIf { gone.size > skips }, "$skips skipped".takeIf { skips > 0 }).joinToString(" · "),
+                            shown, ink = if (plain) Muted else PadSoft) { open = if (shown) open - s.title else open + s.title }
+                        if (shown) gone.forEach { (ii, item) -> HorizontalDivider(color = line); row(ii, item) }
+                    }
+                    if (editing) {
+                        if (live.isNotEmpty()) HorizontalDivider(color = line)
+                        Text("＋ Add item", color = if (plain) Primary else PadInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(vertical = 12.dp))
+                    }
+                }
+                if (plain) ListCard { Column(Modifier.padding(horizontal = 14.dp), content = body) } else PadCard(Modifier.padding(bottom = 10.dp), content = body)
+            }
+            if (p.items.isEmpty() && !editing) Text("＋ Add the first item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(4.dp).clickable { edit = PackEdit(null, null, p.sections.firstOrNull()?.title ?: "Things") }.padding(vertical = 10.dp))
+        }
+        UndoLine(undo)
+        if (count.full && !editing) Row(Modifier.padding(bottom = 14.dp)) {
+            if (pack) Pill("↺ Repack for next time", true, Modifier.weight(1f)) { undo.clear(); repacking = true }
+            else Pill("✓ Mark checked", true, Modifier.weight(1f)) { undo.clear(); save(listOf(PackLists.markChecked(p, today))) }
         }
     }
-    if (p.sections.isEmpty()) Text("＋ Add the first item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(4.dp).clickable { edit = PackEdit(null, null, "Things") }.padding(vertical = 10.dp))
-
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("✓ Tick list", !plain, Modifier.weight(1f)) { setStyle(false) }
-        Pill("☐ List", plain, Modifier.weight(1f)) { setStyle(true) }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("🖨 Print", false, Modifier.weight(1f)) { printing = true }
-        if (p.kind == PackKind.PACK) Pill("↺ Repack", true, Modifier.weight(1f)) { repacking = true }
-        else Pill("✓ Mark checked", true, Modifier.weight(1f)) { save(listOf(PackLists.markChecked(p, today))) }
-    }
-    Text(if (p.kind == PackKind.PACK) "Repack clears every tick for next time. Items stay." else "Mark checked clears the ticks and stamps today. Due again in ${PackLists.CHECK_EVERY_DAYS} days.",
-        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
 
     edit?.let { e ->
         PackItemSheet(e, p.sections.map { it.title }, onDismiss = { edit = null },
-            onDelete = { edit = null; e.at?.let { (s, i) -> save(listOf(PackLists.removeItem(p, s, i))) } },
-            onSave = { item, section -> edit = null; save(listOf(PackLists.putItem(p, item, section, e.at))) })
+            onDelete = { edit = null; undo.clear(); e.at?.let { (s, i) -> save(listOf(PackLists.removeItem(p, s, i))) } },
+            onSave = { item, section -> edit = null; undo.clear(); save(listOf(PackLists.putItem(p, item, section, e.at))) })
     }
-    if (repacking) RepackSheet(p, onDismiss = { repacking = false }) { nights, print ->
+    if (nights) NightsSheet(p.nights, onDismiss = { nights = false }) { save(listOf(p.copy(nights = it))) }
+    if (repacking) RepackSheet(p, onDismiss = { repacking = false }) { next, print ->
         repacking = false
+        undo.clear()
         val kids = PackLists.children(p, lists).map { PackLists.repack(it, it.nights, today) }
-        save(listOf(PackLists.repack(p, nights, today)) + kids)
-        if (print) printing = true
+        val fresh = PackLists.repack(p, next, today)
+        save(listOf(fresh) + kids)
+        if (print) onPrint(PackLists.printDoc(fresh, lists.map { l -> kids.firstOrNull { it.name == l.name } ?: l }, today))
     }
-    if (printing) PrintListSheet(PackLists.printDoc(p, lists, today), snack) { printing = false }
+}
+
+/** How many nights the per-day items are for. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NightsSheet(nights: Int, onDismiss: () -> Unit, onChange: (Int) -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
+            Text("How long are you staying?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+            NightsRow("Staying", nights, onChange)
+        }
+    }
 }
 
 @Composable
@@ -205,52 +227,40 @@ private fun Step(s: String, onClick: () -> Unit) {
     }
 }
 
-private val PassInk = Color(0xFF0D1630)
-private val PassRule = Color(0xFFB7BFD2)
-private val PassAmber = Color(0xFFB26B00)
-
-/** The heading-out card look (launch-pad-ticklist-v1): a light card, ink text, ✓ / — on the right. */
-@Composable
-private fun PassCard(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(TextMain).padding(horizontal = 14.dp, vertical = 8.dp), content = content)
-
-/** One line: the item, ×n for per-day items, ✓ ticked, — still to do, SKIPPED struck through. Swipe left past a bit to skip. */
+/** One line: the item, ×n for per-day items, and its tick. Swipe left past a bit to skip, hold to edit. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PackRow(item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
-    val density = LocalDensity.current
-    val limit = with(density) { 84.dp.toPx() }
+private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, editing: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
+    val limit = with(LocalDensity.current) { 84.dp.toPx() }
+    val ink = if (plain) TextMain else PadInk
+    val soft = if (plain) Muted else PadSoft
+    val skip by rememberUpdatedState(onSkip)
     var drag by remember(item) { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth()) {
-        if (drag < 0f) Text(if (item.skipped) "Unskip" else "⤼ Skip", color = PassInk, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+        if (drag < 0f) Text(if (item.skipped) "Put back" else "⤼ Skip", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd))
         Row(
-            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(TextMain)
+            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(if (plain) Surface1 else TextMain)
                 .pointerInput(item) {
                     detectHorizontalDragGestures(
-                        onDragEnd = { if (drag < -limit) onSkip(); drag = 0f },
+                        onDragEnd = { if (drag < -limit) skip(); drag = 0f },
                         onDragCancel = { drag = 0f },
                     ) { change, dx -> change.consume(); drag = (drag + dx).coerceIn(-limit * 1.4f, 0f) }
                 }
-                .combinedClickable(onClick = onTap, onLongClick = onEdit)
-                .padding(horizontal = 2.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .combinedClickable(onClick = onTap, onLongClick = onEdit).padding(vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (item.emoji != "•") Text(item.emoji, fontSize = 15.sp)
-            Text(item.label(nights), fontSize = 15.sp, modifier = Modifier.weight(1f),
-                color = if (done || item.skipped) PassInk.copy(alpha = 0.5f) else PassInk,
-                fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
-                textDecoration = if (item.skipped) TextDecoration.LineThrough else TextDecoration.None)
+            if (item.emoji != "•") Text(item.emoji, fontSize = 16.sp)
+            Text(item.label(nights), fontSize = 16.sp, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
+                textDecoration = if (item.skipped) TextDecoration.LineThrough else null)
+            end?.let { Text(it, color = soft, fontSize = 13.sp) }
             when {
-                item.skipped -> Text("SKIPPED", color = PassAmber, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                item.perDay -> Text("1/day", color = PassAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                editing -> Text("›", color = soft, fontSize = 16.sp)
+                item.skipped -> Text("Put back", color = if (plain) Amber else PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                end == null || done -> PadTick(done)
             }
-            end?.let { Text(it, color = PassInk.copy(alpha = 0.6f), fontSize = 12.sp) }
-            Text(if (item.skipped) "–" else if (done) "✓" else "—", color = PassInk, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
         }
     }
 }
-
 
 /** Add or edit an item (packing-list-v3, 3b): emoji, name, type, per day + spare, skip, delete. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -361,55 +371,3 @@ internal fun PrintListSheet(doc: ListDoc, snack: SnackbarHostState, onDismiss: (
         }
     }
 }
-
-/** Tick list or the old checkbox list, by the kit's style (launch-pad-ticklist-v1). */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PackRowAny(plain: Boolean, item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
-    if (plain) PackRowBox(item, nights, done, end, onTap, onSkip, onEdit) else PackRow(item, nights, done, end, onTap, onSkip, onEdit)
-}
-
-/** One line: a tick box, the item, ×n for per-day items, and swipe left past a third of a thumb to skip. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PackRowBox(item: PackItem, nights: Int, done: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
-    val density = LocalDensity.current
-    val limit = with(density) { 84.dp.toPx() }
-    var drag by remember(item) { mutableFloatStateOf(0f) }
-    Box(Modifier.fillMaxWidth()) {
-        if (drag < 0f) Text(if (item.skipped) "Unskip" else "⤼ Skip", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
-        Row(
-            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(Surface1)
-                .pointerInput(item) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = { if (drag < -limit) onSkip(); drag = 0f },
-                        onDragCancel = { drag = 0f },
-                    ) { change, dx -> change.consume(); drag = (drag + dx).coerceIn(-limit * 1.4f, 0f) }
-                }
-                .combinedClickable(onClick = onTap, onLongClick = onEdit)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            val box = RoundedCornerShape(7.dp)
-            Box(Modifier.size(22.dp).clip(box).let { if (done && !item.skipped) it.background(Green) else it.border(2.dp, Outline, box) }, contentAlignment = Alignment.Center) {
-                if (done && !item.skipped) Text("✓", color = Color(0xFF06210F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            if (item.emoji != "•") Text(item.emoji, fontSize = 15.sp)
-            Text(item.label(nights), fontSize = 15.sp, modifier = Modifier.weight(1f),
-                color = if (done || item.skipped) Muted else TextMain,
-                fontStyle = if (item.skipped) FontStyle.Italic else FontStyle.Normal,
-                textDecoration = if (done && !item.skipped) TextDecoration.LineThrough else TextDecoration.None)
-            when {
-                item.skipped -> Tag("skipped", Muted)
-                item.perDay -> Tag("1/day", Amber)
-            }
-            end?.let { Text(it, color = Muted, fontSize = 12.sp) }
-        }
-    }
-}
-
-@Composable
-private fun Tag(s: String, c: Color) = Text(s, color = c, fontSize = 12.sp,
-    modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
-

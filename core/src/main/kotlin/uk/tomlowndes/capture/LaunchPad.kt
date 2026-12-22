@@ -3,6 +3,7 @@ package uk.tomlowndes.capture
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** One thing to take: `- 🔑 Keys`. [reason] says why it was added today ("rain", "gym"), null for Always. */
@@ -149,6 +150,17 @@ object LaunchPad {
         val late = if (now.isAfter(by)) Duration.between(by, now).toMinutes().coerceAtLeast(1) else 0
         val arrive = trip.start?.let { s -> if (late > 0) now.plusMinutes((trip.driveMinutes ?: 0).toLong()).toLocalTime().let { maxOf(it, s.toLocalTime()) } else s.toLocalTime() }
         return Timing(if (late > 0) 0 else left, late, arrive)
+    }
+
+    /** The one line above the list: where you're off to and when to leave. */
+    fun headline(trip: Trip, timing: Timing): String {
+        val title = trip.title ?: return "Heading out"
+        val left = timing.minutesLeft ?: return title
+        return "$title. " + when {
+            left <= 0 -> "Time to go"
+            left <= 60 -> "Leave in $left min"
+            else -> "Leave at ${leaveBy(trip)?.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        }
     }
 
     fun load(v: Vault): Kit {

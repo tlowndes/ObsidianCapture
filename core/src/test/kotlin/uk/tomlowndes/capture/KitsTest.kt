@@ -147,4 +147,39 @@ class KitsTest {
         assertEquals(listOf("💻 Laptop"), d.groups.first().items)
         assertEquals(listOf("🧣 Scarf · low 4°"), d.groups.last().items)
     }
+
+    @Test fun `a kit reads as one list, each item once with its labels`() {
+        val lines = Kits.lines(Kits.parse("Pocket", Kits.POCKET_STARTER))
+        assertEquals(listOf("Keys", "Wallet", "Phone", "Headphones", "Umbrella", "Scarf", "Waterproof", "Warm coat"), lines.map { it.item.name })
+        assertEquals(listOf(null, null, "charge night before", "charge night before", "if rain", "if cold", "wear if rain", "wear if cold"), lines.map { it.label })
+        assertEquals(2, lines[2].slots.size)
+    }
+
+    @Test fun `the switcher says when a kit comes`() {
+        assertEquals("every trip", Kits.comes(Kits.parse("Pocket", Kits.POCKET_STARTER)))
+        assertEquals("work, out 4h+", Kits.comes(Kits.parse("Backpack", Kits.BACKPACK_STARTER)))
+        assertEquals("when you bring it", Kits.comes(Kit(emptyList(), emptyList(), useWhen = emptyList())))
+    }
+
+    @Test fun `the switcher says what a list needs`() {
+        val today = java.time.LocalDate.of(2026, 12, 22)
+        fun list(kind: PackKind, vararg done: Boolean, checked: java.time.LocalDate? = null) =
+            PackList("L", "x", kind, listOf(PackSection("S", done.mapIndexed { i, d -> PackItem("•", "i$i", done = d) })), checked = checked)
+        assertEquals("1 of 2", PackLists.state(list(PackKind.PACK, true, false), emptyList(), today))
+        assertEquals("all packed", PackLists.state(list(PackKind.PACK, true), emptyList(), today))
+        assertEquals("check due", PackLists.state(list(PackKind.CHECK, false), emptyList(), today))
+        assertEquals("checked 9 Dec", PackLists.state(list(PackKind.CHECK, false, checked = java.time.LocalDate.of(2026, 12, 9)), emptyList(), today))
+        assertEquals("1 of 2", PackLists.state(list(PackKind.CHECK, true, false), emptyList(), today))
+    }
+
+    @Test fun `the headline says where and when to leave`() {
+        val by = java.time.LocalDateTime.of(2026, 12, 22, 9, 5)
+        val t = Trip("Dentist", by.plusMinutes(25), null, by, 20, 0, 4)
+        fun at(now: java.time.LocalDateTime) = LaunchPad.headline(t, LaunchPad.timing(t, now))
+        assertEquals("Dentist. Leave in 10 min", at(by.minusMinutes(10)))
+        assertEquals("Dentist. Time to go", at(by))
+        assertEquals("Dentist. Leave at 09:05", at(by.minusHours(2)))
+        val none = Trip(null, null, null, null, null, 0, null)
+        assertEquals("Heading out", LaunchPad.headline(none, LaunchPad.timing(none, by)))
+    }
 }

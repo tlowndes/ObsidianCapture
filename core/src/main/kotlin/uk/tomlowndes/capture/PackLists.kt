@@ -147,6 +147,17 @@ object PackLists {
     fun due(p: PackList, today: LocalDate): Boolean =
         p.kind == PackKind.CHECK && (p.checked == null || p.checked.plusDays(CHECK_EVERY_DAYS) <= today)
 
+    /** What a list needs, for the kit switcher: "4 of 14", "all packed", "check due" or "checked 9 Dec". */
+    fun state(p: PackList, lists: List<PackList>, today: LocalDate): String {
+        val c = count(p, lists)
+        return when {
+            c.full -> if (p.kind == PackKind.PACK) "all packed" else "all checked"
+            p.kind == PackKind.PACK || c.done > 0 -> "${c.done} of ${c.total}"
+            due(p, today) -> "check due"
+            else -> "checked ${p.checked?.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}"
+        }
+    }
+
     // ---- Changes ----
 
     private fun map(p: PackList, f: (PackItem) -> PackItem) = p.copy(sections = p.sections.map { s -> s.copy(items = s.items.map(f)) })
@@ -160,6 +171,10 @@ object PackLists {
     fun toggle(p: PackList, section: Int, index: Int) = at(p, section, index) { if (it.skipped) it.copy(skipped = false) else it.copy(done = !it.done) }
 
     fun skip(p: PackList, section: Int, index: Int) = at(p, section, index) { it.copy(skipped = !it.skipped, done = false) }
+
+    /** Undo: puts [was]'s tick and skip back on the item, if it's still the same one. */
+    fun setMark(p: PackList, section: Int, index: Int, was: PackItem) =
+        at(p, section, index) { if (it.name == was.name) it.copy(done = was.done, skipped = was.skipped) else it }
 
     fun removeItem(p: PackList, section: Int, index: Int) = at(p, section, index) { null }
 
