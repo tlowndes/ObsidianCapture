@@ -33,22 +33,6 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private val DockBg = Color(0xFF151B29)
-
-/** How many tools fit in the dock beside the ⌂ All button. */
-internal const val DOCK_SLOTS = 5
-
-/** Short dock labels, so five fit across a phone. */
-internal fun HangarTool.dockLabel(): String = when (this) {
-    HangarTool.LAUNCH_PAD -> "Launch"
-    HangarTool.NIGHT_PAD -> "Night"
-    HangarTool.ERRAND_RUN -> "Errands"
-    HangarTool.TICKET_RAIL -> "Rail"
-    HangarTool.BRIEF -> "Brief"
-    HangarTool.PLAN -> "Plan"
-    else -> title
-}
-
 /**
  * Which Hangar tools have something waiting (hangar-dock-v1, v2): a Did I? check not done today, a Cool-off wait that's up, a med to reorder, email that needs you, or chores due. Off the main thread.
  */

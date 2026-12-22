@@ -26,6 +26,8 @@ class StageOneTest {
         assertEquals("- 🛁 Clean bathroom · every 7 · done 2026-11-03", Chores.line(c))
         assertEquals(Chore("Water plants", "", 7, null), Chores.parseLine("- Water plants"))
         assertNull(Chores.parseLine("- [ ] a task"))
+        assertNull(Chores.parseLine("- Mentioned by: [[Changelog]], [[Shared list]]"))
+        assertNull(Chores.parseLine("- See [[Shared list]]"))
         assertNull(Chores.parseLine("Some prose"))
     }
 

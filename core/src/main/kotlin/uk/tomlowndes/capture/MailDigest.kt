@@ -11,7 +11,9 @@ enum class MailKind(val emoji: String, val label: String) {
     REPLY("↩", "Reply"), JOB("💼", "Job"), DELIVERY("📦", "Delivery"), RECEIPT("🧾", "Receipt"), READ("📄", "Read");
 
     companion object {
-        fun of(s: String?) = values().firstOrNull { it.name.equals(s?.trim(), true) } ?: READ
+        /** The box's old "bill" kind is an ordinary email now, so it still shows under Needs you. */
+        fun of(s: String?) = values().firstOrNull { it.name.equals(s?.trim(), true) }
+            ?: if (s?.trim().equals("bill", true)) REPLY else READ
     }
 }
 

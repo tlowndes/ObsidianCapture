@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,143 +59,76 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-// deck-pads-calendar-v1: Launch Pad near leave-by, the calendar, and the kits row. Night Pad lives in Shut down.
+// deck-pads-calendar-v1: Launch Pad near leave-by, the calendar, and the kits. Getting tomorrow ready is in Shut down.
 
 private val LaunchTop = Color(0xFF2C2414)
 private val LaunchEdge = Color(0xFF5E4A26)
-private val NightTop = Color(0xFF231F3D)
-private val NightEdge = Color(0xFF4A4180)
-private val BarBg = Color(0xFF2A3040)
 
-/** Everything the Pad card reads: which pad, its trip and the kits. */
-private data class PadData(val pad: DeckPad.Pad?, val trip: Trip?, val kits: List<Kit>)
+/** What the leaving card reads: today's trip and the kits. */
+private data class PadData(val trip: Trip, val kits: List<Kit>)
 
 /**
- * Launch Pad under the weather, only in the same short window as Hangar's Right now. One button ticks the next
- * item, Skip passes it for today, and Open goes to the full page. Ticks are the same ones the page uses.
- * The evening card stays in this function, but [DeckPad.which] no longer asks for it: Night Pad is a step inside Shut down.
+ * Leaving soon (daily-flow-v2): Launch Pad's next item with a button to tick it, only in the half hour before you
+ * need to go and just after. Skip passes the item for today, and Open goes to the full page. Ticks are the same ones
+ * the page uses. [onShowing] tells the Deck, which puts Now in the Then list while this is up.
  */
 @Composable
-internal fun DeckPadCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onLaunch: () -> Unit, onNight: () -> Unit) {
+internal fun LeavingCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onShowing: (Boolean) -> Unit, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val tools = remember(refresh) { Hangar.parse(prefs.hangarTools).orEmpty() }
-    val launchOn = HangarTool.LAUNCH_PAD in tools
-    if (!launchOn) return
+    val launchOn = remember(refresh) { HangarTool.LAUNCH_PAD in Hangar.parse(prefs.hangarTools).orEmpty() }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = LocalDateTime.now() } }
     var data by remember { mutableStateOf<PadData?>(null) }
     var tickRev by remember { mutableIntStateOf(0) }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
-        data = withContext(Dispatchers.IO) {
+        if (launchOn) data = withContext(Dispatchers.IO) {
             runCatching {
                 val v = MirrorVault(appVault(ctx, uri), VaultMirror.dir(ctx)) // reads each kit note once
-                val at = LocalDateTime.now()
-                TripLoader.load(ctx, v, at).let { t -> PadData(DeckPad.which(at, LaunchPad.leaveBy(t), launch = true, night = false), t, Kits.loadAll(v)) }
+                PadData(TripLoader.load(ctx, v, LocalDateTime.now()), Kits.loadAll(v))
             }.getOrNull()
         }
     }
-    val d = data ?: return
-    val t = d.trip ?: return
-    val pad = DeckPad.which(now, LaunchPad.leaveBy(t), launch = true, night = false) ?: return
+    val d = data?.takeIf { launchOn && DeckPad.which(now, LaunchPad.leaveBy(it.trip)) != null }
+    LaunchedEffect(d != null) { onShowing(d != null) }
+    if (d == null) return
 
-    when (pad) {
-        DeckPad.Pad.LAUNCH -> {
-            val ticked = remember(tickRev, refresh) { prefs.launchTicks + prefs.packedLastNight }
-            val skipped = remember(tickRev, refresh) { prefs.launchSkips }
-            val timing = LaunchPad.timing(t, now)
-            val late = timing.lateBy > 0
-            val on = prefs.launchKitsOn
-            val active = Kits.active(d.kits, t, on, prefs.launchKitsOff)
-            val packs = Kits.packs(active, t, on).map { if (late) it.copy(items = LaunchPad.essentials(it.items)) else it }
-            val items = packs.flatMap { it.items }
-            val live = items.filter { it.name !in skipped }
-            val got = live.count { it.name in ticked }
-            val next = live.firstOrNull { it.name !in ticked }
-            val extra = items.firstOrNull { it.reason != null && it.name !in ticked }
-            PadFrame(
-                label = "↗ LAUNCH PAD", colour = Amber, top = LaunchTop, edge = LaunchEdge, onOpen = onLaunch,
-                headline = if (next == null && live.isNotEmpty()) "✓ Ready to go" else DeckPad.launchHeadline(timing),
-                meta = "$got of ${live.size} grabbed", chips = packs.map { "${it.kit.emoji} ${it.kit.name}" },
-                done = got, total = live.size,
-                button = next?.let { "✓ Got ${it.name.lowercase(Locale.UK)}" },
-                side = extra?.takeIf { it != next }?.let { "${it.emoji} +${it.name} · ${it.reason}" },
-                onButton = {
-                    val n = next ?: return@PadFrame
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    prefs.launchTicks = prefs.launchTicks + n.name; tickRev++
-                },
-                onSkip = {
-                    val n = next ?: return@PadFrame
-                    prefs.launchSkips = prefs.launchSkips + n.name; tickRev++
-                },
-            )
-        }
-        DeckPad.Pad.NIGHT -> {
-            val ticked = remember(tickRev, refresh) { prefs.nightTicks }
-            val items = NightPad.items(d.kits, t)
-            if (items.isEmpty()) return
-            val left = items.filter { it.item.name !in ticked }
-            val next = left.firstOrNull()
-            PadFrame(
-                label = "☾ NIGHT PAD", colour = Violet, top = NightTop, edge = NightEdge, onOpen = onNight,
-                headline = if (next == null) "✓ All set for tomorrow" else "${left.size} left for tonight",
-                meta = if (next == null) (t.title?.let { "Ready for $it" } ?: "Charged up") else left.take(3).joinToString(" · ") { "${it.item.emoji} ${it.item.name}" },
-                chips = left.mapNotNull { it.kit }.distinct(),
-                done = items.size - left.size, total = items.size,
-                button = next?.let { "✓ " + DeckPad.nightVerb(it).replaceFirstChar { c -> c.uppercase() } },
-                side = null,
-                onButton = {
-                    val n = next ?: return@PadFrame
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    prefs.nightTicks = prefs.nightTicks + n.item.name
-                    if (n.group == KitGroup.BAG) prefs.nightBag = prefs.nightBag + n.item.name
-                    tickRev++
-                },
-                // Night Pad has no skip list of its own, so Skip ticks it off for tonight without packing it.
-                onSkip = {
-                    val n = next ?: return@PadFrame
-                    prefs.nightTicks = prefs.nightTicks + n.item.name; tickRev++
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PadFrame(
-    label: String, colour: Color, top: Color, edge: Color, onOpen: () -> Unit,
-    headline: String, meta: String, chips: List<String>, done: Int, total: Int,
-    button: String?, side: String?, onButton: () -> Unit, onSkip: () -> Unit,
-) {
-    val shape = RoundedCornerShape(18.dp)
+    val t = d.trip
+    val ticked = remember(tickRev, refresh) { prefs.launchTicks + prefs.packedLastNight }
+    val skipped = remember(tickRev, refresh) { prefs.launchSkips }
+    val timing = LaunchPad.timing(t, now)
+    val late = timing.lateBy > 0
+    val on = prefs.launchKitsOn
+    val packs = Kits.packs(Kits.active(d.kits, t, on, prefs.launchKitsOff), t, on)
+        .map { if (late) it.copy(items = LaunchPad.essentials(it.items)) else it }
+    val live = packs.flatMap { it.items }.filter { it.name !in skipped }
+    val got = live.count { it.name in ticked }
+    val next = live.firstOrNull { it.name !in ticked }
+    val shape = RoundedCornerShape(22.dp)
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Brush.linearGradient(listOf(top, Surface1)))
-            .border(1.dp, edge, shape).clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 11.dp)
+        Modifier.fillMaxWidth().padding(top = 4.dp).clip(shape).background(Brush.linearGradient(listOf(LaunchTop, Surface1)))
+            .border(1.dp, LaunchEdge, shape).clickable(onClick = onOpen).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = colour, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
-            Text("Open ›", color = colour, fontSize = 12.5.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 2.dp))
-        }
-        Text(headline, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(meta, color = Color(0xFFC6CCD9), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            chips.take(2).forEach { c ->
-                Text(c, color = colour, fontSize = 12.sp, maxLines = 1,
-                    modifier = Modifier.border(1.dp, edge, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
+        Text("↗ LEAVING SOON", color = Amber, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
+        HeroTitle(DeckPad.leavingHeadline(t.title, timing))
+        Text(
+            when {
+                live.isEmpty() -> "Nothing to grab"
+                next == null -> "All $got grabbed"
+                else -> "$got of ${live.size} grabbed · next: ${next.name.lowercase(Locale.UK)}"
+            }, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (next != null) {
+                Text("✓ Got ${next.name.lowercase(Locale.UK)}", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(Amber).clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        prefs.launchTicks = prefs.launchTicks + next.name; tickRev++
+                    }.padding(horizontal = 14.dp, vertical = 10.dp))
+                HeroButton("Skip") { prefs.launchSkips = prefs.launchSkips + next.name; tickRev++ }
             }
-        }
-        if (total > 0) Box(Modifier.padding(vertical = 9.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(BarBg)) {
-            Box(Modifier.fillMaxWidth(done.toFloat() / total).height(5.dp).clip(CircleShape).background(colour))
-        }
-        if (button != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(button, color = OnPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(colour).clickable(onClick = onButton).padding(horizontal = 11.dp, vertical = 6.dp))
-            Text("Skip", fontSize = 12.5.sp, color = TextMain,
-                modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onSkip).padding(horizontal = 11.dp, vertical = 6.dp))
-            if (side != null) Text(side, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            HeroButton("Open", onClick = onOpen)
         }
     }
 }
@@ -334,33 +269,26 @@ internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (
     }
 }
 
-/** Hangar's Kits row: a tile per kit, three to a row like the tools, then ＋ New kit. A kit that needs you has a dot. */
+/** Hangar's kits, as chips under the tools (daily-flow-v2), then ＋ New. A kit that needs you has a dot. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HangarKitTiles(chips: List<KitChip>, onOpen: (String?) -> Unit) {
-    if (chips.isEmpty()) return
-    Box(Modifier.padding(top = 12.dp, start = 2.dp, bottom = 7.dp)) { GroupLabel("Kits") }
-    val cells: List<KitChip?> = chips + null
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        cells.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { c ->
-                    Box(Modifier.weight(1f)) {
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (c == null) Color.Transparent else Surface1)
-                                .border(1.dp, Outline, RoundedCornerShape(14.dp)).clickable { onOpen(c?.name) }
-                                .padding(horizontal = 6.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(c?.emoji ?: "＋", fontSize = 20.sp, color = if (c == null) Primary else TextMain, modifier = Modifier.clearAndSetSemantics { })
-                            Text(c?.name ?: "New kit", fontSize = 13.sp, color = if (c == null) Primary else TextMain, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                            Text(c?.note ?: " ", fontSize = 12.sp, color = Muted, maxLines = 1)
-                        }
-                        if (c?.note != null) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(7.dp).clip(CircleShape).background(Green))
-                    }
+internal fun HangarKitChips(chips: List<KitChip>, onOpen: (String?) -> Unit) {
+    Box(Modifier.padding(top = 16.dp, start = 2.dp, bottom = 9.dp)) { GroupLabel("Kits") }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        chips.forEach { c ->
+            Row(
+                Modifier.clip(CircleShape).background(Surface1).border(1.dp, Outline, CircleShape).clickable { onOpen(c.name) }
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("${c.emoji} ${c.name}", fontSize = 13.sp, maxLines = 1)
+                if (c.note != null) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Green))
+                    Text(c.note, fontSize = 12.sp, color = Muted, maxLines = 1)
                 }
-                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
+        Text("＋ New", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(CircleShape).background(PrimaryTint).border(1.dp, Primary, CircleShape).clickable { onOpen(null) }.padding(horizontal = 13.dp, vertical = 9.dp))
     }
 }

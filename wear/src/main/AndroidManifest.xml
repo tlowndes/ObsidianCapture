@@ -17,6 +17,18 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".TickActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <service
+            android:name=".NightPadTileService"
+            android:exported="true"
+            android:label="Night Pad"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".UpNextTileService"
             android:exported="true"

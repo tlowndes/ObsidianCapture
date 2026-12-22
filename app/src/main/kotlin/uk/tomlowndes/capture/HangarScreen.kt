@@ -112,39 +112,25 @@ internal fun loadAround(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<Han
     )
 }
 
-/** A Right now card from a Day to day tool: a wait that's up, or a med to reorder. */
-private data class DayNudge(val tool: HangarTool, val title: String, val sub: String, val button: String)
-
-private fun dayNudge(d: DayStatus?, list: List<HangarTool>): DayNudge? {
-    d ?: return null
-    val now = java.time.LocalDateTime.now()
-    if (HangarTool.REFILL in list) d.meds.firstOrNull { (m, left) -> Refill.needsOrder(m, left, now.toLocalDate()) }?.let { (m, left) ->
-        return DayNudge(HangarTool.REFILL, "Reorder ${m.name}", "$left left · ${Refill.runsOutWords(m, left, now.toLocalDate())}", "Open Refill")
-    }
-    if (HangarTool.COOL_OFF in list) CoolOff.due(d.cools, now).firstOrNull()?.let { c ->
-        return DayNudge(HangarTool.COOL_OFF, "Still want the ${c.what.replaceFirstChar { it.lowercase(java.util.Locale.UK) }}?",
-            "The wait's up" + (CoolOff.priceWords(c)?.let { " · $it" } ?: ""), "Open Cool-off")
-    }
-    return null
-}
-
 /**
- * Hangar (hangar-phase1): the hub behind the Hangar dock (hangar-dock-v1). The most urgent action sits on top, so
- * it can be done without opening a tool; the tools you've added are listed underneath with their live status.
+ * Hangar: the shelf of tools, pulled up over any screen (hangar-dock-v1). Tools first, in your order, then the kits.
+ * What needs you is on the Deck now (daily-flow-v2), so nothing here is urgent; a tool with something waiting has a dot.
  */
 @Composable
 fun HangarScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpen: (HangarTool) -> Unit,
-    inSheet: Boolean = false, needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {}, onBack: () -> Unit,
+    needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    var tools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)) }
+    /** The tools shown here; Plan today is left out but stays saved for Windows. */
+    var tools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)?.let { Hangar.onPhone(it) }) }
     // Errand Run moved to the Errands list (fold-doors-v1): say so once, then forget it.
     var hadRun by remember { mutableStateOf(Hangar.hadRun(prefs.hangarTools)) }
     fun forgetRun() { hadRun = false; prefs.hangarTools = Hangar.format(Hangar.parse(prefs.hangarTools).orEmpty()) }
     var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var did by remember { mutableStateOf<List<DidStatus>?>(null) }
     var trip by remember { mutableStateOf<Trip?>(null) }
     var rail by remember { mutableStateOf<RailStatus?>(null) }
@@ -155,11 +141,11 @@ fun HangarScreen(
     /** The order before the last drag, for Undo (hangar-dock-v2). */
     var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    // Kits get their own row above the tools (deck-pads-calendar-v1).
     val kitChips = rememberKitChips(vault, reload)
 
-    fun save(t: List<HangarTool>) {
-        tools = t; prefs.hangarTools = Hangar.format(t)
+    fun save(shown: List<HangarTool>) {
+        val t = Hangar.fromPhone(shown, Hangar.parse(prefs.hangarTools).orEmpty())
+        tools = shown; prefs.hangarTools = Hangar.format(t)
         val at = System.currentTimeMillis()
         prefs.hangarAt = at
         // Shared with Windows through the vault (hangar-windows-v1), stamped so Windows takes it (where-things-live-v1).
@@ -201,90 +187,55 @@ fun HangarScreen(
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
     }
 
-    // In the pull-up sheet (hangar-menu-v1) the sheet scrolls and closes itself, so there's no back arrow.
-    Column((if (inSheet) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = if (inSheet) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!inSheet || editing) IconButton(onClick = { if (editing) editing = false else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (editing) "Edit Hangar" else "⌂ Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = if (inSheet && !editing) 4.dp else 0.dp))
-            if (tools != null) Text(if (editing) "Done" else "Edit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable { editing = !editing }.padding(horizontal = 12.dp, vertical = 8.dp))
+    // The sheet this sits in closes itself, so there's only a back arrow out of Edit and Add.
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+        val aside = editing || adding
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (aside) IconButton(onClick = { editing = false; adding = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
+            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "⌂ Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).padding(start = if (aside) 0.dp else 4.dp))
+            if (tools != null) Text(if (aside) "Done" else "Edit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         val list = tools
         when {
-            vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 24.dp))
             list == null -> FirstRun(onAdd = { t -> save(listOf(t)) }, onAddSet = ::save)
             editing -> EditList(ctx, list, onSave = ::save)
+            adding -> {
+                val rest = Hangar.available(list + HangarTool.PLAN)
+                Text(if (rest.isEmpty()) "Everything is in Hangar already." else "Tap Add and it goes on the end. Hold and drag a tile to move it.",
+                    color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rest.forEach { t -> AddRow(t) { save(list + t); adding = false } }
+                }
+            }
             else -> {
-                val next = did?.let { DidI.nextOpen(it) }
-                val leave = trip?.takeIf { HangarTool.LAUNCH_PAD in list }?.let { t -> LaunchPad.leaveBy(t)?.let { t to it } }
-                    ?.takeIf { (_, by) -> java.time.Duration.between(java.time.LocalDateTime.now(), by).toMinutes() in -15..30 }
-                val ticks = prefs.nightTicks
-                val tonight = night?.takeIf { HangarTool.NIGHT_PAD in list && leave == null && NightPad.nudge(java.time.LocalDateTime.now()) }
-                    ?.let { (t, items) -> t to items.count { it.item.name !in ticks } }?.takeIf { it.second > 0 }
-                // A med to reorder or a Cool-off wait that's up (hangar-phase3).
-                val nudge = dayNudge(day, list).takeIf { leave == null }
-                Text(if (next != null || leave != null || tonight != null || nudge != null) "1 thing needs you" else "All clear", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
-                RightNow(next, onYes = { s ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    scope.launch {
-                        val uri = vault ?: return@launch
-                        val stamp = withContext(Dispatchers.IO) { runCatching { DidI.stamp(appVault(ctx, uri), s.check.name) } }
-                            .getOrElse { snack.showSnackbar("Couldn't save: ${it.message}"); return@launch }
-                        reload++
-                        DidWidgets.changed(ctx)
-                        val r = snack.showSnackbar("${s.check.name} logged at ${stamp.time.format(HM)}", actionLabel = "Undo", duration = SnackbarDuration.Short)
-                        if (r == SnackbarResult.ActionPerformed) {
-                            withContext(Dispatchers.IO) { runCatching { DidI.undo(appVault(ctx, uri), LocalDate.now(), stamp) } }
-                            reload++
-                            DidWidgets.changed(ctx)
-                        }
-                    }
-                }, onOpen = { onOpen(HangarTool.DID_I) }, hasDid = HangarTool.DID_I in list,
-                    leave = leave, onLaunch = { onOpen(HangarTool.LAUNCH_PAD) },
-                    night = tonight?.takeIf { nudge == null }, onNight = { onOpen(HangarTool.NIGHT_PAD) },
-                    day = nudge, onDay = { onOpen(it) })
-                // In the sheet: tiles in your order, then Edit. Long-press a tile and drag it to rearrange.
-                if (inSheet) {
-                    if (hadRun) Text("⇢ Errand Run moved to Errands. Tap to go there.", fontSize = 13.sp, color = Primary,
-                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
-                            .clickable { forgetRun(); onOpen(HangarTool.ERRAND_RUN) }.padding(horizontal = 12.dp, vertical = 10.dp))
-                    undoOrder?.let { before ->
-                        LaunchedEffect(before) { kotlinx.coroutines.delay(5000); undoOrder = null }
-                        Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
-                            .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Order saved", fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("Undo", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(CircleShape).clickable { save(before); undoOrder = null }.padding(horizontal = 8.dp, vertical = 4.dp))
-                        }
-                    }
-                    HangarKitTiles(kitChips, onOpenKit)
-                    if (kitChips.isNotEmpty()) Box(Modifier.padding(top = 16.dp, start = 2.dp)) { GroupLabel("Tools") }
-                    Box(Modifier.padding(top = if (kitChips.isNotEmpty()) 7.dp else 12.dp, bottom = 24.dp)) {
-                        HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around) },
-                            spare = { _, mod -> SpareTile("✎", "Edit", mod) { editing = true } }, spareCount = 1,
-                            onMoved = { from, to ->
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                undoOrder = list
-                                save(list.toMutableList().apply { add(to, removeAt(from)) })
-                            },
-                            onOpen = { t -> if (t.ready) onOpen(t) })
-                    }
-                    Text("To add or hide a tool, use Settings › What's in the app.", color = Muted, fontSize = 12.5.sp,
-                        modifier = Modifier.padding(bottom = 18.dp))
-                    return@Column
-                }
-                // Getting out, Finding things (hangar-phase2), Day to day (hangar-phase3), then At the desk (ticket-rail-v1).
-                listOf("Getting out", "Finding things", "Day to day", "At the desk", "Around home", "Your day").forEachIndexed { gi, g ->
-                    val rows = list.filter { it.group == g }
-                    if (rows.isNotEmpty()) {
-                        Box(Modifier.padding(top = if (gi == 0) 0.dp else 16.dp)) { GroupLabel(g) }
-                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rows.forEach { t -> ToolTile(t, statusOf(t, did, trip, prefs, rail, night, day, around)) { if (t.ready) onOpen(t) } }
-                        }
+                if (hadRun) Text("⇢ Errand Run moved to Errands. Tap to go there.", fontSize = 13.sp, color = Primary,
+                    modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
+                        .clickable { forgetRun(); onOpen(HangarTool.ERRAND_RUN) }.padding(horizontal = 12.dp, vertical = 10.dp))
+                undoOrder?.let { before ->
+                    LaunchedEffect(before) { kotlinx.coroutines.delay(5000); undoOrder = null }
+                    Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
+                        .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Order saved", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text("Undo", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(CircleShape).clickable { save(before); undoOrder = null }.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
-                Text("To add or hide a tool, use Settings › What's in the app.", color = Muted, fontSize = 12.5.sp,
-                    modifier = Modifier.padding(vertical = 14.dp))
+                // Tiles in your order. Long-press one and drag it to rearrange.
+                Box(Modifier.padding(top = 12.dp)) {
+                    HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around) },
+                        spare = { _, mod -> SpareTile("＋", "Add a tool", mod) { adding = true } }, spareCount = 1,
+                        onMoved = { from, to ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            undoOrder = list
+                            save(list.toMutableList().apply { add(to, removeAt(from)) })
+                        },
+                        onOpen = { t -> if (t.ready) onOpen(t) })
+                }
+                HangarKitChips(kitChips, onOpenKit)
+                Box(Modifier.height(28.dp))
             }
         }
     }
@@ -303,7 +254,7 @@ internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
     HeadsAlarms.changed(ctx)
 }
 
-/** Status line and the right-hand label for a tool's tile. */
+/** A tool's status: a full line, and a short one for its tile. */
 private fun statusOf(
     t: HangarTool, did: List<DidStatus>?, trip: Trip?, prefs: AppPrefs, rail: RailStatus? = null,
     night: Pair<Trip, List<NightItem>>? = null, day: DayStatus? = null,
@@ -342,13 +293,13 @@ private fun statusOf(
     }
     t == HangarTool.LAUNCH_PAD -> {
         val by = trip?.let { LaunchPad.leaveBy(it) }
-        if (trip?.title != null && by != null) "${trip.title} · leave by ${by.format(HM)}" to "${prefs.launchTicks.size} packed"
+        if (trip?.title != null && by != null) "${trip.title} · leave by ${by.format(HM)}" to by.format(HM)
         else "Nothing planned · everyday list" to ""
     }
     t == HangarTool.HEADS_UP -> {
         val next = prefs.headsNext.takeIf { it > System.currentTimeMillis() }
             ?.let { java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()) }
-        when { !prefs.headsOn -> "Off" to ""; next != null -> "Next buzz ${next.format(HM)}" to "on"; else -> "On · nothing to warn you about yet" to "on" }
+        when { !prefs.headsOn -> "Off" to ""; next != null -> "Next buzz ${next.format(HM)}" to "next ${next.format(HM)}"; else -> "On · nothing to warn you about yet" to "on" }
     }
     t == HangarTool.TICKET_RAIL && rail == null -> "Loading…" to ""
     t == HangarTool.TICKET_RAIL -> rail!!.line() to "${rail.onRail} on the rail"
@@ -360,100 +311,6 @@ private fun statusOf(
         (if (open.isEmpty()) done.ifEmpty { "No checks yet" } else "${open.joinToString(", ")} not checked yet") to DidI.progress(s)
     }
     else -> t.blurb to ""
-}
-
-@Composable
-private fun RightNow(
-    next: DidStatus?, hasDid: Boolean, onYes: (DidStatus) -> Unit, onOpen: () -> Unit,
-    leave: Pair<Trip, java.time.LocalDateTime>? = null, onLaunch: () -> Unit = {},
-    night: Pair<Trip, Int>? = null, onNight: () -> Unit = {},
-    day: DayNudge? = null, onDay: (HangarTool) -> Unit = {},
-) {
-    // A med to reorder or a Cool-off wait that's up (hangar-phase3).
-    if (day != null && leave == null) {
-        val c = day.tool.colour()
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(18.dp)).background(Surface1)
-                .border(1.dp, c.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
-            Text(day.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c)
-            Text(day.sub, color = Muted, fontSize = 13.sp)
-            Text(day.button, color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                .clip(CircleShape).background(c).clickable { onDay(day.tool) }.padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        return
-    }
-    // After 19:00, packing for tomorrow comes before an open check (and after leaving soon, which is never at night).
-    if (night != null && leave == null) {
-        val (trip, left) = night
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(18.dp)).background(VioletTint)
-                .border(1.dp, Violet.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
-            Text(if (trip.title == null) "Charge up for tomorrow" else "Pack for tomorrow", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Violet)
-            Text(listOfNotNull(trip.title?.let { n -> trip.start?.let { "$n at ${it.format(HM)}" } ?: n },
-                trip.rainChance.takeIf { it >= LaunchPad.RAIN_AT }?.let { "rain likely" }, if (left == 1) "1 thing" else "$left things").joinToString(" · "),
-                color = Muted, fontSize = 13.sp)
-            Text("Open Night Pad", color = Color(0xFF141230), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                .clip(CircleShape).background(Violet).clickable(onClick = onNight).padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        return
-    }
-    // Leaving soon beats an open check: Launch Pad shows the Did I? checks too.
-    if (leave != null) {
-        val (trip, by) = leave
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(18.dp)).background(Surface1)
-                .border(1.dp, Amber.copy(alpha = 0.45f), RoundedCornerShape(18.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
-            Text("Leave for ${trip.title ?: "your next thing"} by ${by.format(HM)}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Amber)
-            Text("Open Launch Pad", color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                .clip(CircleShape).background(Amber).clickable(onClick = onLaunch).padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        return
-    }
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(18.dp))
-            .background(if (next != null) GreenTint else Surface1).border(1.dp, if (next != null) Green.copy(alpha = 0.35f) else Outline, RoundedCornerShape(18.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text("RIGHT NOW", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
-        if (next == null) {
-            Text(if (hasDid) "All clear" else "Nothing needs you", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(if (hasDid) "Every check is done today." else "Add Did I? to see your checks here.", color = Muted, fontSize = 13.sp)
-        } else {
-            Text("${next.check.emoji} ${next.check.question}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Green)
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Open Did I?", color = TextMain, fontSize = 13.sp, modifier = Modifier.weight(1f).clip(CircleShape)
-                    .border(1.dp, Outline, CircleShape).clickable(onClick = onOpen).padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("Yes, done", color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clip(CircleShape)
-                    .background(Green).clickable { onYes(next) }.padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolTile(t: HangarTool, status: Pair<String, String>, onClick: () -> Unit) {
-    val c = if (t.ready) t.colour() else Muted
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).clickable(enabled = t.ready, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.width(4.dp).height(58.dp).background(c))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text("${t.icon} ${t.title}", color = c, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(status.first, color = Muted, fontSize = 12.5.sp, maxLines = 1)
-        }
-        if (status.second.isNotEmpty()) Text(status.second, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 14.dp))
-    }
 }
 
 /** A tool as a square-ish tile in the pull-up sheet: icon, name, and its short status. */
@@ -492,15 +349,15 @@ private fun SpareTile(icon: String, label: String, modifier: Modifier, onClick: 
 
 @Composable
 private fun FirstRun(onAdd: (HangarTool) -> Unit, onAddSet: (List<HangarTool>) -> Unit) {
-    Text("Five tools to start with. The rest can be added later.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-    Hangar.STARTER.groupBy { it.group }.forEach { (group, tools) ->
+    Text("A few tools to start with. The rest can be added later.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+    Hangar.onPhone(Hangar.STARTER).groupBy { it.group }.forEach { (group, tools) ->
         Box(Modifier.padding(top = 10.dp, bottom = 6.dp)) { GroupLabel(group) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tools.forEach { t -> AddRow(t) { onAdd(t) } }
         }
     }
-    Text("Use these five", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable { onAddSet(Hangar.STARTER) }.padding(vertical = 12.dp))
+    Text("Use these", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable { onAddSet(Hangar.onPhone(Hangar.STARTER)) }.padding(vertical = 12.dp))
     var more by remember { mutableStateOf(false) }
     Text(if (more) "Hide the other tools" else "More tools", color = Primary, fontSize = 14.sp,
         modifier = Modifier.padding(top = 12.dp).clickable { more = !more }.padding(vertical = 6.dp))
@@ -514,7 +371,7 @@ private fun FirstRun(onAdd: (HangarTool) -> Unit, onAddSet: (List<HangarTool>) -
             }
         }
     }
-    Text("You can change this later in Settings › What's in the app.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+    Text("You can change this later with Edit.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
 }
 
 @Composable
@@ -533,7 +390,7 @@ private fun AddRow(t: HangarTool, onAdd: () -> Unit) {
 
 @Composable
 private fun EditList(ctx: Context, list: List<HangarTool>, onSave: (List<HangarTool>) -> Unit) {
-    Text("Reorder with the arrows, or pin a tool to your home screen. To add or hide one, use Settings › What's in the app.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+    Text("Reorder with the arrows, or pin a tool to your home screen. ✕ takes it out of Hangar; its notes stay in the vault.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEachIndexed { i, t ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -541,6 +398,7 @@ private fun EditList(ctx: Context, list: List<HangarTool>, onSave: (List<HangarT
                 Text("↓", color = if (i < list.lastIndex) TextMain else Outline, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Move ${t.title} down" }.clip(CircleShape).clickable(enabled = i < list.lastIndex) { onSave(Hangar.move(list, i, 1)) }.padding(8.dp))
                 Text(t.title, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
                 if (t.ready) Text("Pin", color = Primary, fontSize = 13.sp, modifier = Modifier.clip(CircleShape).clickable { pinShortcut(ctx, t) }.padding(8.dp))
+                Text("✕", color = Warn, fontSize = 16.sp, modifier = Modifier.semantics { contentDescription = "Take ${t.title} out" }.clip(CircleShape).clickable { onSave(list - t) }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
     }
