@@ -47,7 +47,7 @@ import java.time.format.DateTimeFormatter
 
 // Tidy-up (mockups/tidy-v1): one hero per screen, the rest as quiet rows.
 
-/** One thing waiting at the top of the Deck: plan, shut down, mood, migrate or a missing vault. */
+/** One thing waiting at the top of the Deck: shut down, mood or a missing vault. */
 internal sealed class NowItem {
     /** [onDismiss]: swiping the line sideways sets it aside (the evening check-in, for tonight). */
     data class Line(val text: String, val action: String, val warn: Boolean = false, val onDismiss: (() -> Unit)? = null, val onClick: () -> Unit) : NowItem()
@@ -97,74 +97,13 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
     }
 }
 
-/** Date and greeting on the left, the energy switch on the right. */
+/** Date and weather on the left (tap for the day's strip), the energy switch on the right. */
 @Composable
-internal fun SubLine(text: String, right: @Composable () -> Unit) {
+internal fun SubLine(text: String, onClick: (() -> Unit)? = null, right: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp).padding(end = 8.dp))
         right()
-    }
-}
-
-/** Next step as the Deck's hero: Start, Later, Split (Break it down) and a quiet Stuck? link. */
-@Composable
-internal fun NextStepHero(
-    t: TaskItem?, meta: String, onStart: (TaskItem, Int) -> Unit, onLater: (TaskItem) -> Unit,
-    onSplit: (TaskItem) -> Unit, onStuck: () -> Unit
-) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
-            .border(1.dp, NextBorder, RoundedCornerShape(22.dp)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
-    ) {
-        Text("NEXT STEP", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
-        if (t == null) {
-            Text("✓ All clear", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
-            DeckButton("Stuck? Pick one.", primary = true, modifier = Modifier.fillMaxWidth(), onClick = onStuck)
-            return@Column
-        }
-        Text(TaskViews.plainText(t), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-        if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-        val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
-        Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            HeroButton("▶ Start ${mins}m", primary = true) { onStart(t, mins) }
-            HeroButton("Later") { onLater(t) }
-            if (t.raw.isNotEmpty()) HeroButton("🌶 Split") { onSplit(t) }
-            Box(Modifier.weight(1f))
-            Text("Stuck?", fontSize = 12.5.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onStuck).padding(4.dp))
-        }
-    }
-}
-
-@Composable
-private fun HeroButton(text: String, primary: Boolean = false, onClick: () -> Unit) {
-    Text(
-        text, fontSize = 13.sp, maxLines = 1,
-        fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal, color = if (primary) OnPrimary else TextMain,
-        modifier = Modifier.clip(CircleShape)
-            .then(if (primary) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))
-            .clickable(onClick = onClick).padding(horizontal = if (primary) 14.dp else 11.dp, vertical = 7.dp)
-    )
-}
-
-/** Due today, focus and habits as three small stat boxes. */
-@Composable
-internal fun StatPills(due: Int, focusMin: Int, habits: Pair<Int, Int>?, onTasks: () -> Unit, onFocus: () -> Unit, onHabits: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Stat("$due", "due today", onTasks)
-        Stat("${focusMin}m", "focus", onFocus)
-        Stat(habits?.let { (d, t) -> "$d/$t" } ?: "–", "habits", onHabits)
-    }
-}
-
-@Composable
-private fun RowScope.Stat(value: String, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp)
-    ) {
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 

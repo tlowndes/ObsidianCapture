@@ -20,6 +20,8 @@ internal object DeckCache {
             .put("layout", DeckConfig.withLayout(null, d.layout))
             .put("stuck", JSONArray(d.stuck.map { FlightNotes.stuckLine(it) }))
             .put("focusMin", d.focusMin)
+            .put("dayDone", JSONObject().put("plannedOn", d.dayDone.plannedOn).put("shutDownOn", d.dayDone.shutDownOn)
+                .put("picks", JSONArray(d.dayDone.picks)).put("picksOn", d.dayDone.picksOn))
             .put("jobs", JSONArray(d.jobs.map {
                 JSONObject().put("path", it.path).put("company", it.company).put("role", it.role).put("status", it.status)
                     .put("next", it.next?.toString() ?: "").put("applied", it.applied?.toString() ?: "")
@@ -63,7 +65,8 @@ internal object DeckCache {
             focusMin = if (sameDay) o.optInt("focusMin") else 0,
             habits = o.optString("habits").takeIf { it.isNotEmpty() }?.let { Habits.parse(it) },
             calendars = o.optString("calendars").takeIf { it.isNotEmpty() }?.let { CalendarConfig.sources(it) },
-            jobs = jobs
+            jobs = jobs,
+            dayDone = DeckConfig.dayDone(o.optString("dayDone")),
         )
     }.getOrNull()
 

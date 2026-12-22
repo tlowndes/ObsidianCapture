@@ -55,13 +55,6 @@ internal fun rememberPlaces(vault: Uri?): Pair<List<Place>, () -> Unit> {
     return places to { reload++ }
 }
 
-/** "📍 B&Q" for the Capture toolbar: the first word of the first place on the task. */
-internal fun placeChipLabel(text: String, places: List<Place>): String {
-    val tag = Errands.tags(text).firstOrNull() ?: return "📍"
-    val p = places.firstOrNull { it.tag == tag }
-    return "📍 " + (p?.label?.substringBefore(' ')?.ifEmpty { null } ?: tag)
-}
-
 /**
  * The Place row on New task and Edit task (task-place-picker-v1). Tapping a place adds its @tag to [text], tapping
  * again takes it off. ＋ Place opens the Errands picker (search, map or here), saves the place, then tags the task.

@@ -190,7 +190,7 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pin to Capture", fontSize = 14.sp)
+                    Text("Pin to the ＋ sheet", fontSize = 14.sp)
                     Text("Shows as a chip every time. Long-press a chip to unpin.", fontSize = 12.sp, color = Muted)
                 }
                 Switch(pin, { pin = it }, colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary))

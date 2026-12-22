@@ -68,7 +68,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: () -> Unit, onPeek: () -> Unit, onSelect: (Tab) -> Unit) {
+internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: () -> Unit, onPeek: () -> Unit, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
     Column(Modifier.fillMaxWidth().background(NavBg)) {
         HorizontalDivider(color = Outline)
         Row(
@@ -76,6 +76,11 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: (
             horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically
         ) {
             Tab.NAV.forEach { t ->
+                // ＋ sits in the middle of the five (daily-flow-v2).
+                if (t == Tab.VAULT) Box(
+                    Modifier.size(52.dp).clip(CircleShape).background(Primary).clickable(onClick = onAdd).semantics { contentDescription = "Add" },
+                    contentAlignment = Alignment.Center
+                ) { Text("＋", fontSize = 26.sp, color = OnPrimary, fontWeight = FontWeight.SemiBold) }
                 val on = t == selected
                 Column(Modifier.combinedClickable(onLongClick = if (t == Tab.TASKS) onPeek else null) { onSelect(t) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {

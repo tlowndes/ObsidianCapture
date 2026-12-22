@@ -55,13 +55,16 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The Tasks tab's views: Today, Chores, Bills, Later. Today is this list. Later is further ahead, not Next step. */
-/** Which Tasks view to open on (the Deck's Ticket Rail card opens Tasks › Rail); read once. */
+/** Which Tasks view to open on (the Deck's Ticket Rail row opens Tasks › Rail); read once, and not remembered. */
 internal object TasksOpen {
     var view by androidx.compose.runtime.mutableStateOf<TasksView?>(null)
     fun take(): TasksView? = view.also { view = null }
+    /** The Deck's Calendar link: Later, on its calendar rather than its list of tasks. */
+    var onCalendar by androidx.compose.runtime.mutableStateOf(false)
+    fun calendar() { onCalendar = true; view = TasksView.UPCOMING }
 }
 
+/** The Tasks tab's views. Today is today only (daily-flow-v2); everything else with or without a date is in Later. */
 internal enum class TasksView(val label: String) { LIST("Today"), RAIL("Rail"), UPCOMING("Later"), CHORES("Chores"), BILLS("Bills") }
 
 private val RESET_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)

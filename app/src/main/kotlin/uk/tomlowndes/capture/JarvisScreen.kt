@@ -112,8 +112,8 @@ private data class ApiOutcome(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 /**
- * Jarvis, as Capture's third mode: hold to talk or type, the reply read out, and [found] (what a ramble was sorted
- * into) waiting behind a Check and save line. [header] sits under the title (Capture's mode switch).
+ * Tower: hold to talk or type, the reply read out, and [found] (what a ramble was sorted
+ * into) waiting behind a Check and save line. [header] sits under the title (what's waiting to save).
  */
 fun JarvisScreen(
     prefs: AppPrefs,

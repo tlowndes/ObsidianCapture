@@ -173,7 +173,7 @@ internal fun TickBox(
 internal fun TaskRow(
     t: TaskItem, ticked: Boolean, onTick: () -> Unit, onOpen: () -> Unit, sub: Boolean = false,
     steps: Int = 0, stepsOpen: Boolean = false, onSteps: () -> Unit = {},
-    select: Boolean? = null, onLongPress: (() -> Unit)? = null,
+    select: Boolean? = null, onLongPress: (() -> Unit)? = null, note: String? = null,
     trailing: @Composable RowScope.() -> Unit
 ) {
     val printed = printedTag(t)
@@ -215,7 +215,7 @@ internal fun TaskRow(
             }
             val tags = TaskViews.tags(t).take(2)
             val mins = Deck.minutes(t)
-            if (tags.isNotEmpty() || mins != null || t.recurrence != null || steps > 0) Row(
+            if (tags.isNotEmpty() || mins != null || t.recurrence != null || steps > 0 || note != null) Row(
                 Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -227,6 +227,7 @@ internal fun TaskRow(
                         modifier = Modifier.clip(CircleShape).background(tint).padding(horizontal = 7.dp)
                     )
                 }
+                note?.let { Text(it, fontSize = 12.sp, color = Muted, maxLines = 1) }
                 mins?.let { Text(TaskRules.minutesLabel(it), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                 // Subtasks pop out from here (subtasks-popout-v1): folded in place or in a sheet, per Settings.
                 if (steps > 0) Text(

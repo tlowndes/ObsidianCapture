@@ -16,6 +16,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -56,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -98,10 +100,12 @@ fun TasksScreen(
     val leaving = remember { mutableStateListOf<TaskItem>() }
     val haptics = LocalHapticFeedback.current
     var loaded by remember { mutableStateOf(snapshot != null) }
+    // Today's picks, in order (daily-flow-v2): the Deck's copy first, then the vault's.
+    var picks by remember { mutableStateOf(DeckCache.load(ctx)?.dayDone?.picks(LocalDate.now()).orEmpty()) }
     // When this device ticked each done line ([TickLog]), for the recently-done list.
     var tickStamps by remember { mutableStateOf(emptyMap<String, Long>()) }
     var editing by remember { mutableStateOf<TaskItem?>(null) }
-    var tag by remember { mutableStateOf(prefs.tasksTag) }
+    var tag by remember { mutableStateOf(prefs.tasksTag?.takeIf { it != TaskViews.IDEA_TAG && it != TaskViews.EXPLORE_TAG }) }
     var filtering by remember { mutableStateOf(false) }
     var openSteps by remember { mutableStateOf(setOf<String>()) }
     var stepsOf by remember { mutableStateOf<TaskItem?>(null) }
@@ -116,7 +120,7 @@ fun TasksScreen(
     val tagData = rememberTagData(vault)
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf(TasksOpen.take() ?: if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksBills) TasksView.BILLS else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
+    var view by remember { mutableStateOf(TasksOpen.take() ?: if (note != null) TasksView.LIST else if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksBills) TasksView.BILLS else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
     // Where things live (where-things-live-v1): which views Tasks has, and whether bills are in it at all.
     var places by remember { mutableStateOf<PlaceState?>(null) }
     LaunchedEffect(vault) {
@@ -129,8 +133,8 @@ fun TasksScreen(
         when (v) {
             TasksView.BILLS -> p.main(Element.BILLS)
             TasksView.CHORES -> p.main(Element.CHORES)
-            TasksView.UPCOMING -> p.main(Element.UPCOMING)
-            TasksView.LIST, TasksView.RAIL -> true
+            // Later holds every task that isn't for today, so it stays even with its calendar switched off.
+            TasksView.LIST, TasksView.RAIL, TasksView.UPCOMING -> true
         }
     }
     LaunchedEffect(views) { if (view !in views) view = TasksView.LIST }
@@ -151,7 +155,14 @@ fun TasksScreen(
     var removingAll by remember { mutableStateOf<List<TaskItem>?>(null) }
     BackHandler(enabled = selecting) { selected.clear() }
     var rescheduling by remember { mutableStateOf<TaskItem?>(null) }
-    var mode by remember { mutableStateOf(UpcomingMode.values().firstOrNull { it.name == prefs.upcomingMode } ?: if (prefs.upcomingDay) UpcomingMode.DAY else UpcomingMode.LIST) }
+    var mode by remember { mutableStateOf(UpcomingMode.values().firstOrNull { it.name == prefs.laterMode } ?: UpcomingMode.TASKS) }
+    val calendarHere = places?.main(Element.UPCOMING) ?: true
+    LaunchedEffect(calendarHere) { if (!calendarHere) mode = UpcomingMode.TASKS }
+    // From the Deck's Calendar link: Later on its calendar, this once.
+    LaunchedEffect(TasksOpen.onCalendar) {
+        if (TasksOpen.onCalendar) { TasksOpen.onCalendar = false; if (calendarHere && mode == UpcomingMode.TASKS) mode = UpcomingMode.LIST }
+    }
+    val calendar = upcoming && mode != UpcomingMode.TASKS
     val dayView = mode == UpcomingMode.DAY
     // Week and Month (calendar-view-v1): the range on screen, read for itself, plus birthdays from People.
     var month by remember { mutableStateOf(java.time.YearMonth.now()) }
@@ -222,6 +233,7 @@ fun TasksScreen(
             }
             var printedLog = emptyList<Printed>()
             var stamps = emptyMap<String, Long>()
+            withContext(Dispatchers.IO) { runCatching { DeckConfig.loadDayDone(appVault(ctx, uri)).picks(LocalDate.now()) } }.onSuccess { picks = it }
             val r = withContext(Dispatchers.IO) {
                 runCatching { VaultWriter(ctx, uri).let { w -> w.listTaskLists().also { printedLog = w.printed(); stamps = w.ticks().associate { it.doneLine to it.at } } } }
             }
@@ -240,6 +252,8 @@ fun TasksScreen(
         }
     }
     LaunchedEffect(vault) { reload() }
+    // Something was added (or undone) from the ＋ sheet while Tasks was showing.
+    LaunchedEffect(Unit) { snapshotFlow { VaultEdits.rev }.drop(1).collect { reload() } }
 
     fun guard(label: String, act: VaultWriter.() -> Unit) {
         val uri = vault ?: return
@@ -414,12 +428,28 @@ fun TasksScreen(
 
     val today = LocalDate.now()
     val shown = tasks.filter { (note == null || it.path == note) && TaskViews.matches(it, tag, filter, query) && (billsHere || !Deck.isBill(it)) }
-    val nested = Subtasks.nest(shown, tasks)
-    // Due: day groups with flagged tasks first in each. Priority: priority groups (priority-flags-v1).
-    val sections: List<TaskSection> = if (sort == TaskSort.PRIORITY) {
-        TaskViews.priorityGroups(nested.top).map { (p, items) -> TaskSection("p-$p", p.title, items, priority = p) }
-    } else {
-        TaskViews.groups(nested.top, today).map { (g, items) -> TaskSection("g-$g", g.title, items, group = g) }
+    // Today is today only (daily-flow-v2) and Later is the rest. Late tasks wait behind the slipped line. A search, or
+    // a note's own tasks, looks at everything.
+    val everything = note != null || query.isNotBlank()
+    val full = Subtasks.nest(shown, tasks)
+    fun withSteps(l: List<TaskItem>) = Subtasks.nest((l + l.flatMap { full.children[it].orEmpty() }).distinct(), tasks)
+    // A bill that's late stays with today's, because sorting slipped tasks leaves bills out.
+    fun isToday(t: TaskItem) = t.due == today || (Deck.isBill(t) && t.due?.isBefore(today) == true)
+    val nested = when {
+        everything -> full
+        upcoming -> withSteps(full.top.filter { it.due?.isAfter(today) != false })
+        else -> withSteps(shown.filter { isToday(it) })
+    }
+    val slipped = DayQueue.slipped(tasks, today).size
+    // Due: day groups with flagged tasks first in each; Today is one list, your picks first. Priority: priority groups.
+    val sections: List<TaskSection> = when {
+        sort == TaskSort.PRIORITY -> TaskViews.priorityGroups(nested.top).map { (p, items) -> TaskSection("p-$p", p.title, items, priority = p) }
+        everything || upcoming -> TaskViews.groups(nested.top, today).map { (g, items) -> TaskSection("g-$g", g.title, items, group = g) }
+        nested.top.isEmpty() -> emptyList()
+        else -> {
+            val order = DayQueue.today(nested.top, picks, today)
+            listOf(TaskSection("today", "", order + nested.top.filter { it !in order }, group = TaskGroup.TODAY))
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -444,38 +474,15 @@ fun TasksScreen(
                 }
             }
         }
-        val todayCount = tasks.count { TaskViews.groupOf(it.due, today) == TaskGroup.TODAY }
-        val overdueCount = tasks.count { TaskViews.groupOf(it.due, today) == TaskGroup.OVERDUE }
-        if (!selecting) Text(
-            listOfNotNull(
-                "${tasks.size} open",
-                todayCount.takeIf { it > 0 }?.let { "$it today" },
-                overdueCount.takeIf { it > 0 }?.let { "$it overdue" }
-            ).joinToString(" · "),
-            color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
-        )
-        // Today progress (rail-in-tasks-v2): done so far against what's still due, as a thin bar.
+        // Today progress (rail-in-tasks-v2): done so far against what's left for today, as a thin bar.
         if (!selecting && view == TasksView.LIST) {
             val doneToday = ticked.count { it.done == today }
-            val planned = doneToday + todayCount + overdueCount
-            if (planned > 0) Column(Modifier.padding(bottom = 10.dp)) {
+            val planned = doneToday + tasks.count { it.due == today && (billsHere || !Deck.isBill(it)) }
+            if (planned > 0) Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) {
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
                     Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(Green))
                 }
-                Text("$doneToday of $planned done today", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            }
-            // Print N not on the rail: today's and late tasks that have no ticket yet.
-            val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, Places.forBills(tasks.toList(), places)), today)
-            if (unprinted.isNotEmpty()) Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
-                    .border(1.dp, Paper.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable { printTickets(unprinted) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("▤", color = Paper, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
-                Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("Print ›", color = Paper, fontSize = 13.sp)
+                Text("$doneToday of $planned done today", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
             }
         }
         ServerCopyBanner(onClick = onOpenSettings)
@@ -490,19 +497,26 @@ fun TasksScreen(
                 Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }
-        // Triage (build-queue O1) now lives in the Overdue header.
-        val triage = Triage.candidates(tasks, today).size
-        // One control row (tidy-v1): List / Upcoming and a Filter button; the chips open in a sheet.
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TasksViewSwitch(view, Modifier.weight(1f), views) { view = it; prefs.tasksUpcoming = it == TasksView.UPCOMING; prefs.tasksChores = it == TasksView.CHORES; prefs.tasksBills = it == TasksView.BILLS; selected.clear() }
+        TasksViewSwitch(view, views = views, onRail = tasks.count { TicketRail.railId(it.raw) != null }) {
+            // Ideas and Explore are chips on Later, so they don't follow you back to Today.
+            if (it != view && (tag == TaskViews.IDEA_TAG || tag == TaskViews.EXPLORE_TAG)) pickTag(null)
+            view = it; prefs.tasksUpcoming = it == TasksView.UPCOMING; prefs.tasksChores = it == TasksView.CHORES; prefs.tasksBills = it == TasksView.BILLS; selected.clear()
+        }
+        if (upcoming && calendarHere) UpcomingModes(mode) { mode = it; prefs.laterMode = it.name }
+        // What's listed, with Filter on the right.
+        if (!chores && !billsView && !railView) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when { calendar -> "CALENDAR"; everything -> "FOUND"; upcoming -> "LATER"; else -> "TODAY" } + if (calendar) "" else " · ${nested.top.size}",
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f)
+            )
             val active: String? = note?.let { VaultTasks.noteName(it) } ?: when (filter) {
                 TaskFilter.WORK -> "Work"
                 TaskFilter.PERSONAL -> "Personal"
                 TaskFilter.SHORT -> "≤ ${TaskViews.SHORT_MIN}m"
                 TaskFilter.URGENT -> "High+"
                 else -> null
-            } ?: tag ?: if (sort == TaskSort.PRIORITY && !upcoming) "priority" else null
-            if (!chores && !billsView && !railView) Row(
+            } ?: tag ?: if (sort == TaskSort.PRIORITY && !calendar) "priority" else null
+            Row(
                 Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, if (active != null) Primary else Outline, RoundedCornerShape(12.dp))
                     .clickable { filtering = true }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -517,11 +531,10 @@ fun TasksScreen(
         // ! Ideas and ? Explore (capture-compact-v3): one tap to see just those.
         val ideaCount = tasks.count { TaskViews.IDEA_TAG in TaskViews.tags(it) }
         val exploreCount = tasks.count { TaskViews.EXPLORE_TAG in TaskViews.tags(it) }
-        if (!upcoming && !chores && !billsView && !railView && (ideaCount > 0 || exploreCount > 0)) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (upcoming && !calendar && (ideaCount > 0 || exploreCount > 0)) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (ideaCount > 0) MiniChip("! Ideas · $ideaCount", tag == TaskViews.IDEA_TAG, Amber) { pickTag(if (tag == TaskViews.IDEA_TAG) null else TaskViews.IDEA_TAG) }
             if (exploreCount > 0) MiniChip("? Explore · $exploreCount", tag == TaskViews.EXPLORE_TAG, Purple) { pickTag(if (tag == TaskViews.EXPLORE_TAG) null else TaskViews.EXPLORE_TAG) }
         }
-        if (upcoming) UpcomingModes(mode) { mode = it; prefs.upcomingMode = it.name }
         if (searching) OutlinedTextField(
             query, { query = it }, singleLine = true, shape = RoundedCornerShape(16.dp), colors = fieldColors(),
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
@@ -580,10 +593,10 @@ fun TasksScreen(
                 onTask = { editing = it }, onEvent = { openEvent = it }, onAdd = onAddOn)
         } else if (upcoming && mode == UpcomingMode.WEEK) {
             WeekView(weekOf, { weekOf = it }, shown, rangeEvents, calColours, now, onTask = { editing = it }, onEvent = { openEvent = it },
-                onDay = { pickedDay = it; month = java.time.YearMonth.from(it); mode = UpcomingMode.MONTH; prefs.upcomingMode = mode.name })
+                onDay = { pickedDay = it; month = java.time.YearMonth.from(it); mode = UpcomingMode.MONTH; prefs.laterMode = mode.name })
         } else if (upcoming && dayView) {
             DayTimeline(shown, cal.flatMap { it.events }, (sources.associate { it.id to hexColour(it.colour) } + (AppEvents.CAL_ID to hexColour(AppEvents.COLOUR))), now) { t, time -> setTime(t, time) }
-        } else if (upcoming) {
+        } else if (calendar) {
             val events = cal.flatMap { it.events }
             UpcomingList(
                 days = Upcoming.days(shown, events, now, Upcoming.LIST_DAYS), next = Upcoming.nextUp(events, now), now = now,
@@ -591,7 +604,7 @@ fun TasksScreen(
                 travel = travel, onFit = { fitting = it },
                 // One week on the list (energy-reshuffle-v1); the second week is a line that opens Month.
                 bottom = Upcoming.later(shown, events, today).takeIf { it.first + it.second > 0 }?.let { (e, t) ->
-                    { LaterLine(e, t) { pickedDay = today.plusDays(Upcoming.LIST_DAYS.toLong()); month = java.time.YearMonth.from(pickedDay); mode = UpcomingMode.MONTH; prefs.upcomingMode = mode.name } }
+                    { LaterLine(e, t) { pickedDay = today.plusDays(Upcoming.LIST_DAYS.toLong()); month = java.time.YearMonth.from(pickedDay); mode = UpcomingMode.MONTH; prefs.laterMode = mode.name } }
                 },
                 onDrop = { t, d -> if (d.start != null) plan(t, d.date, d.start) else move(t, d.date) },
             ) { item, lifted ->
@@ -603,7 +616,12 @@ fun TasksScreen(
                 }
             }
         } else {
-        val recent = TaskViews.recentDone(ticked.filter { note == null || it.path == note }, tickStamps)
+        // Today lists all of today's ticks; a note or a search keeps the last few.
+        val recent = when {
+            everything -> TaskViews.recentDone(ticked.filter { note == null || it.path == note }, tickStamps)
+            upcoming -> emptyList()
+            else -> TaskViews.recentDone(ticked.filter { it.done == today }, tickStamps, max = 20)
+        }
         LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(), contentPadding = PaddingValues(bottom = if (selecting) 96.dp else 16.dp, top = 4.dp)) {
             quickAlert?.let { a ->
                 item(key = "quick-guard") {
@@ -611,11 +629,23 @@ fun TasksScreen(
                         onShow = { showGuard() }, onFine = { guard("OK, Quick Task as it is now is the new copy") { acceptQuick() } })
                 }
             }
+            // One line for everything late; Sort goes through them (daily-flow-v2).
+            if (!everything && slipped > 0) item(key = "slipped") { SlippedRow(slipped, onSort = onOpenTriage) }
+            if (sections.isEmpty() && loaded) item(key = "none") {
+                Text(
+                    when {
+                        everything -> "Nothing found."
+                        tag != null || filter != null -> "Nothing here with this filter on."
+                        upcoming -> "Nothing lined up for later."
+                        else -> "Nothing left for today. Later has the rest, and ＋ adds one."
+                    }, fontSize = 14.sp, color = Muted, modifier = Modifier.padding(vertical = 14.dp)
+                )
+            }
             sections.forEach { s ->
                 val g = s.group
-                item(key = "h-${s.key}") {
+                if (s.title.isNotEmpty()) item(key = "h-${s.key}") {
                     GroupHead(s.title, s.items.size.toString(), red = g == TaskGroup.OVERDUE, flag = s.priority,
-                        action = null, onAction = onOpenTriage) // Triage folded into Shut down (evening-week-v1)
+                        action = if (g == TaskGroup.OVERDUE) "Sort ›" else null, onAction = onOpenTriage)
                 }
                 val items = s.items
                 item(key = "c-${s.key}") {
@@ -633,6 +663,7 @@ fun TasksScreen(
                                         t, ticked = t in ticking || t in leaving, onTick = { tick(t) },
                                         onOpen = { if (selecting) toggleSelect(t) else editing = t },
                                         select = if (selecting) t.raw in selected else null,
+                                        note = if (t.due == today && DayQueue.key(t) in picks) "your pick" else null,
                                         onLongPress = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); toggleSelect(t) },
                                         steps = kids.size, stepsOpen = t.raw in openSteps,
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
@@ -673,8 +704,24 @@ fun TasksScreen(
                     }
                 }
             }
+            // Print N not on the rail (rail-in-tasks-v2): today's and late tasks that have no ticket yet.
+            if (!everything && !upcoming) {
+                val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, Places.forBills(tasks.toList(), places)), today)
+                if (unprinted.isNotEmpty()) item(key = "print") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
+                            .border(1.dp, Paper.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable { printTickets(unprinted) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("▤", color = Paper, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
+                        Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("Print ›", color = Paper, fontSize = 13.sp)
+                    }
+                }
+            }
             if (recent.isNotEmpty()) {
-                item(key = "h-done") { GroupHead("Completed", "last ${recent.size}", muted = true) }
+                item(key = "h-done") { if (everything) GroupHead("Completed", "last ${recent.size}", muted = true) else GroupHead("Done", "${recent.size}", muted = true) }
                 item(key = "c-done") {
                     ListCard {
                         recent.forEachIndexed { i, d ->
@@ -689,7 +736,7 @@ fun TasksScreen(
     }
 
     // The action bar (multiselect-swipes-v1): each action covers every selected task, then select mode ends.
-    if (selecting && !upcoming && !railView) {
+    if (selecting && !calendar && !railView) {
         val picked = (tasks.toList()).filter { it.raw in selected }
         BulkActionBar(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)) { a ->
             val today = LocalDate.now()

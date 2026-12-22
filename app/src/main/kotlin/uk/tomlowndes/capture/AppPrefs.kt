@@ -55,9 +55,6 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getBoolean("tasks_upcoming", false)
         set(v) { p.edit().putBoolean("tasks_upcoming", v).apply() }
     /** Upcoming shows today as a timeline (Visual day) instead of the 7-day list. */
-    var upcomingDay: Boolean
-        get() = p.getBoolean("upcoming_day", false)
-        set(v) { p.edit().putBoolean("upcoming_day", v).apply() }
     /** New events also go to Proton Calendar as an emailed invite (events-to-proton-v1): the switch's starting position. */
     var eventsToProton: Boolean
         get() = p.getBoolean("events_to_proton", true)
@@ -70,10 +67,10 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
     var tasksBills: Boolean
         get() = p.getBoolean("tasks_bills", false)
         set(v) { p.edit().putBoolean("tasks_bills", v).apply() }
-    /** Upcoming's mode (calendar-view-v1): LIST, DAY, WEEK or MONTH. Null falls back to [upcomingDay]. */
-    var upcomingMode: String?
-        get() = p.getString("upcoming_mode", null)
-        set(v) { p.edit().putString("upcoming_mode", v).apply() }
+    /** Later's mode: TASKS, LIST, DAY, WEEK or MONTH. A new key, so everyone starts once on Tasks (daily-flow-v2). */
+    var laterMode: String?
+        get() = p.getString("later_mode", null)
+        set(v) { p.edit().putString("later_mode", v).apply() }
     /** The day Plan today was done ("2026-11-10"), and the day Shut down was. */
     var plannedOn: String?
         get() = p.getString("planned_on", null)
@@ -323,11 +320,6 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
     var weeklyMinute: Int
         get() = p.getInt("weekly_min", 19 * 60)
         set(v) { p.edit().putInt("weekly_min", v).apply() }
-
-    /** Capture's switch: 0 Task, 1 Read later, 2 Jarvis. Opens on the last one used. */
-    var captureMode: Int
-        get() = p.getInt("capture_mode", 0)
-        set(v) { p.edit().putInt("capture_mode", v).apply() }
 
     var askedNotif: Boolean
         get() = p.getBoolean("asked_notif", false)

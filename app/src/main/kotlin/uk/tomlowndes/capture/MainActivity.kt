@@ -69,14 +69,14 @@ import kotlinx.coroutines.withContext
 enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, BILLS, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
-    DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
+    DECK("Deck", "◎"), CAPTURE("Tower", "🎙"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
 
     companion object {
         /**
-         * The bottom bar. Read later and Projects open from chips in Vault, so they have no button of their own,
-         * and Jarvis is a mode inside Capture.
+         * The bottom bar, with ＋ in the middle and Hangar at the end. Read later and Projects open from chips in
+         * Vault, so they have no button of their own. CAPTURE is the Tower page, opened from 🎙 on the ＋ sheet.
          */
-        val NAV = listOf(DECK, CAPTURE, TASKS, VAULT)
+        val NAV = listOf(DECK, TASKS, VAULT)
     }
 }
 
@@ -164,15 +164,14 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Shared text that isn't just a link (a Gemini reply, a note) lands in Capture › Jarvis, ready to send.
+     * Shared text that isn't just a link (a Gemini reply, a note) lands in Tower, ready to send.
      * Returns false for a link, which still goes to Read It Later.
      */
     private fun toCapture(i: Intent): Boolean {
         val text = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         if (ShareIntent.isPage(text)) return false
         prefs.setDraft("capture", ShareIntent.captureDraft(prefs.draft("capture"), text))
-        CapturePreset.mode = 2
-        openRequest = Tab.CAPTURE to null
+        openRequest = Tab.CAPTURE to TOWER
         return true
     }
 
@@ -251,13 +250,26 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** With [Tab.CAPTURE]: open Tower. Without it (the ＋ widget), the request is for the ＋ sheet. */
+private const val TOWER = "tower"
+
+private fun wantsAdd(r: Pair<Tab, String?>?) = r != null && r.first == Tab.CAPTURE && r.second == null
+
+/** The tab a request lands on: a shared picture and the ＋ sheet open over the Deck, not over Tower. */
+private fun tabFor(r: Pair<Tab, String?>?): Tab = when {
+    r == null -> Tab.DECK
+    r.first == Tab.CAPTURE && r.second != TOWER -> Tab.DECK
+    else -> r.first
+}
+
 private fun subFor(slot: String?) = when (slot) {
     "focus" -> Sub.FOCUS
     "snap" -> Sub.SNAP
     "jobs" -> Sub.JOBS
     "errands" -> Sub.ERRANDS
     "weekly" -> Sub.WEEKLY
-    "plan" -> Sub.PLAN
+    // In the morning the Deck does the picking itself (daily-flow-v2); in the evening this is Shut down.
+    "plan" -> if (DayPlan.isEvening(java.time.LocalDateTime.now())) Sub.PLAN else null
     "hangar" -> Sub.HANGAR
     "didi" -> Sub.DID_I
     "launch" -> Sub.LAUNCH_PAD
@@ -277,7 +289,10 @@ private fun subFor(slot: String?) = when (slot) {
 fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> Unit) {
     val ctx = LocalContext.current
     var vault by remember { mutableStateOf(prefs.vault) }
-    var tab by remember { mutableStateOf(request?.first ?: Tab.DECK) }
+    var tab by remember { mutableStateOf(tabFor(request)) }
+    // The ＋ sheet (daily-flow-v2) opens over any screen; Tower goes back to the tab it was opened from.
+    var adding by remember { mutableStateOf(wantsAdd(request)) }
+    var beforeTower by remember { mutableStateOf(Tab.DECK) }
     var settings by remember { mutableStateOf(false) }
     // Settings straight to Quick Task backups (from the Tasks guard sheet); cleared when Settings closes.
     var settingsBackups by remember { mutableStateOf(false) }
@@ -403,8 +418,13 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     }
 
     LaunchedEffect(request) {
-        request?.let {
-            tab = it.first; settings = false; cards = false; search = false; openIdea = null
+        if (wantsAdd(request)) {
+            // Opens over whatever is showing.
+            hangarOpen = false; adding = true
+            onRequestHandled()
+        } else request?.let {
+            adding = false
+            tab = tabFor(it); settings = false; cards = false; search = false; openIdea = null
             sub = subFor(it.second)
             headsSwitch = it.second == "heads_switch"
             // From the Read widget the second part is the article's file name in the inbox.
@@ -423,7 +443,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         }
     }
 
-    BackHandler(enabled = sub != null || cards || settings || search || openIdea != null || openArticle != null || tab == Tab.READ || tab == Tab.PROJECTS) {
+    BackHandler(enabled = sub != null || cards || settings || search || openIdea != null || openArticle != null || tab == Tab.READ || tab == Tab.PROJECTS || tab == Tab.CAPTURE) {
         when {
             sub != null -> sub = null
             cards -> cards = false
@@ -431,6 +451,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             search -> search = false
             openArticle != null -> openArticle = null
             openIdea != null -> openIdea = null
+            tab == Tab.CAPTURE -> tab = beforeTower
             else -> tab = Tab.VAULT
         }
     }
@@ -452,11 +473,11 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         containerColor = Bg,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            // One bar (bottom-dock-v1 A): Deck, Capture, Tasks, Vault and Hangar, with a badge for what needs you.
+            // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar, with a dot for what needs you.
             androidx.compose.foundation.layout.Column {
             if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { hangarOpen = false; settings = false; search = false; sub = Sub.FOCUS })
             if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.JOBS || sub == Sub.RECIPES) Tab.VAULT else if (settings || search || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
-                hangarOpen = hangarOpen, needs = dockDots.size, onHangar = { hangarOpen = true }, onPeek = { peek = true }) {
+                hangarOpen = hangarOpen, needs = dockDots.size, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
                 tab = it; settings = false; cards = false; search = false; sub = null
             }
@@ -475,7 +496,10 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { sub = Sub.ERRANDS }) { sub = Sub.ERRANDS }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; sub = Sub.HANGAR }
                 sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { sub = Sub.HANGAR }
-                sub == Sub.FOCUS -> FocusScreen(vault, prefs, snack) { sub = null }
+                sub == Sub.FOCUS -> FocusScreen(
+                    vault, prefs, snack, onStart = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
+                    onDeck = { sub = null; tab = Tab.DECK }
+                ) { sub = null }
                 sub == Sub.HABITS -> HabitsScreen(vault, snack) { sub = null }
                 sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { sub = Sub.MIGRATE }) { sub = null }
                 sub == Sub.JOBS -> JobsScreen(vault, prefs, snack) { sub = null }
@@ -506,13 +530,13 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onOpenArticle = { openArticle = it; tab = Tab.READ }, onPlayRoutine = { routineName = it; sub = Sub.ROUTINE }
                 ) { settings = true }
-                tab == Tab.CAPTURE -> CaptureScreen(vault, prefs, snack, onScan = { sub = Sub.SNAP }, onScanPage = { sub = Sub.SCAN }, onPrintToday = { sub = Sub.PRINT }) { settings = true }
+                tab == Tab.CAPTURE -> CaptureScreen(vault, prefs, snack, onPrintToday = { sub = Sub.PRINT }) { settings = true }
                 tab == Tab.TASKS -> TasksScreen(
                     vault, prefs, snack, tasksNote, onClearNote = { tasksNote = null },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw, t.path, m) }, onOpenSettings = { settings = true },
                     onOpenTriage = { sub = Sub.TRIAGE },
                     onOpenGuardBackups = { settingsBackups = true; settings = true },
-                    onAddOn = { d -> CapturePreset.date = d; CapturePreset.mode = 0; tab = Tab.CAPTURE },
+                    onAddOn = { d -> CapturePreset.date = d; adding = true },
                     onOpenBills = { sub = Sub.BILLS },
                 )
                 tab == Tab.VAULT -> VaultScreen(
@@ -537,6 +561,15 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             if (hideNav) TaskPeekPill(dueN, { peek = true }, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp))
         }
         if (peek) TaskPeekSheet(vault, snack, onAll = { tab = Tab.TASKS; tasksNote = null; settings = false; cards = false; search = false; sub = null; hangarOpen = false }, onDismiss = { peek = false })
+        if (adding) AddSheet(
+            vault, prefs, snack, scope,
+            onTower = {
+                if (tab != Tab.CAPTURE) beforeTower = tab
+                settings = false; cards = false; search = false; sub = null; tab = Tab.CAPTURE
+            },
+            onSnap = { settings = false; cards = false; search = false; sub = Sub.SNAP },
+            onClose = { adding = false }
+        )
         if (addTiles) {
             // More tiles are shared with Windows through the vault (where-things-live-v1).
             fun tilesDone() {

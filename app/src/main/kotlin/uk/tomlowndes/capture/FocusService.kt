@@ -29,6 +29,11 @@ data class FocusState(
 }
 
 object Focus {
+    /** A break is a timer too, but it isn't logged as focus and there's nothing to tick. */
+    const val BREAK = "Break"
+    const val BREAK_MIN = 10
+    fun isBreak(s: FocusState) = s.raw == null && s.task == BREAK
+
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("focus", Context.MODE_PRIVATE)
 
     fun state(ctx: Context): FocusState? = p(ctx).run {
@@ -134,7 +139,7 @@ class FocusService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         val prefs = AppPrefs(this)
         val uri = prefs.vault
-        if (s != null && uri != null) Thread {
+        if (s != null && uri != null && !Focus.isBreak(s)) Thread {
             runCatching {
                 val started = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(s.startedAt), java.time.ZoneId.systemDefault())
                 FlightNotes.logFocus(appVault(applicationContext, uri), FocusSession(started.withSecond(0).withNano(0), s.task, s.elapsedMinutes()))
@@ -170,7 +175,7 @@ class FocusService : Service() {
     private fun ongoing(s: FocusState): Notification = NotificationCompat.Builder(this, ONGOING)
         .setSmallIcon(R.drawable.ic_notify)
         .setContentTitle(s.task)
-        .setSubText("Focus · Flight Deck")
+        .setSubText(if (Focus.isBreak(s)) "Flight Deck" else "Focus · Flight Deck")
         .setContentText(if (s.running) "of ${s.totalMs / 60_000} min" else "Paused · ${s.remaining() / 60_000} min left")
         .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -190,8 +195,8 @@ class FocusService : Service() {
         if (Reminders.canNotify(this)) nm.notify(
             DONE_ID, NotificationCompat.Builder(this, DONE)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle("Time's up")
-                .setContentText(s.task)
+                .setContentTitle(if (Focus.isBreak(s)) "Break's over" else "Time's up")
+                .setContentText(if (Focus.isBreak(s)) "Tap for what's next" else s.task)
                 .setAutoCancel(true)
                 .setContentIntent(openApp())
                 .build()

@@ -244,7 +244,11 @@ object DeckConfig {
     /** The day ("2026-11-12") Plan today and Shut down were last done on any device; "" if never. */
     fun dayDone(json: String?): DayDone {
         val o = parse(json)
-        return DayDone(o.optString("plannedOn", ""), o.optString("shutDownOn", ""))
+        val picks = o.optJSONArray("picks")
+        return DayDone(
+            o.optString("plannedOn", ""), o.optString("shutDownOn", ""),
+            (0 until (picks?.length() ?: 0)).map { picks!!.optString(it) }.filter { it.isNotEmpty() }, o.optString("picksOn", ""),
+        )
     }
 
     /** [json] with [key] set to [day], unless it already holds a later day. */
@@ -258,6 +262,16 @@ object DeckConfig {
     fun loadDayDone(v: Vault): DayDone = dayDone(v.read(PATH))
 
     fun markPlanned(v: Vault, day: LocalDate) = mark(v, "plannedOn", day)
+
+    /** Plan today done, with what was picked and in what order (daily-flow-v2), as [DayQueue.key]s. */
+    fun markPlanned(v: Vault, day: LocalDate, picks: List<String>) {
+        mark(v, "plannedOn", day)
+        VaultIo.write(v, PATH, withPicks(v.read(PATH), day, picks))
+    }
+
+    /** [json] with [day]'s picks, replacing any before. */
+    fun withPicks(json: String?, day: LocalDate, picks: List<String>): String =
+        parse(json).put("picksOn", day.toString()).put("picks", JSONArray(picks)).toString(2)
     fun markShutDown(v: Vault, day: LocalDate) = mark(v, "shutDownOn", day)
 
     private fun mark(v: Vault, key: String, day: LocalDate) {
@@ -305,8 +319,10 @@ object HighlightsSeen {
 }
 
 /** When Plan today / Shut down were last done, from `capture-config.json`. */
-data class DayDone(val plannedOn: String = "", val shutDownOn: String = "") {
+data class DayDone(val plannedOn: String = "", val shutDownOn: String = "", val picks: List<String> = emptyList(), val picksOn: String = "") {
     fun planned(day: LocalDate) = plannedOn == day.toString()
+    /** What was picked for [day], in order; empty when that day wasn't planned on a version that keeps picks. */
+    fun picks(day: LocalDate) = if (picksOn == day.toString()) picks else emptyList()
     fun shutDown(day: LocalDate) = shutDownOn == day.toString()
 }
 

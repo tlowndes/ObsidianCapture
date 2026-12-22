@@ -130,8 +130,8 @@ private fun Pill(text: String, primary: Boolean, modifier: Modifier = Modifier, 
 }
 
 /**
- * The Deck card (daily-brief-v1 #1): opening line, the four stats, ▶ Listen and Read. Once heard or opened it shrinks to
- * one row instead of hiding, so it's easy to go back to.
+ * The brief as one row on the Deck (daily-flow-v2): tap to read, ▶ to play. Once heard or opened it says so and stays,
+ * so it's easy to go back to.
  */
 @Composable
 internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummary?, refresh: Int, onOpen: () -> Unit) {
@@ -158,48 +158,35 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
         }
         return
     }
-    DeckCard(modifier = Modifier.padding(top = 12.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("☀️ Daily Brief", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                d?.let { Text("${it.writer} · ${it.made ?: ""}".trimEnd(' ', '·'), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
-                    modifier = Modifier.clip(CircleShape).background(PrimaryTint).padding(horizontal = 9.dp, vertical = 3.dp)) }
-            }
+    fun write() {
+        val uri = vault ?: return
+        scope.launch { state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather, force = true) { state = BriefState.Writing } } }
+    }
+    Box(Modifier.padding(top = 12.dp)) {
+        RowsCard(listOf {
             when (s) {
-                is BriefState.Waiting -> {
-                    Text("Your brief lands by ${DailyBrief.APP_FROM}.", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                    Pill("Write it now", false, Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        val uri = vault ?: return@Pill
-                        scope.launch { state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather, force = true) { state = BriefState.Writing } } }
-                    }
-                }
-                is BriefState.Writing -> Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    Text("Writing today's brief…", fontSize = 13.sp, color = Muted)
-                }
-                is BriefState.Failed -> Text(s.message, fontSize = 12.5.sp, color = Warn, modifier = Modifier.padding(top = 8.dp))
+                is BriefState.Waiting -> QuietRow("☀️", "Daily Brief · lands by ${DailyBrief.APP_FROM}", "Write it now", rightColour = Primary, onClick = { write() })
+                is BriefState.Writing -> QuietRow("☀️", "Writing today's brief…", trailing = {
+                    CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                })
+                is BriefState.Failed -> QuietRow("☀️", s.message, "Try again", rightColour = Primary, textColour = Warn, onClick = { write() })
                 is BriefState.Ready -> {
-                    if (s.doc.opening.isNotBlank()) Text(s.doc.opening, fontSize = 14.5.sp, lineHeight = 21.sp, color = Color(0xFFCFD6E6), modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
-                    StatStrip(s.doc.stats)
-                    // The news line (deck-brief-card-v1): a count with a dot per kind, or a warning when the box found none.
-                    if (s.doc.news.isNotEmpty()) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("📰 ${s.doc.news.size} news picks", fontSize = 13.sp, color = Muted)
-                        s.doc.news.map { it.cat }.distinct().forEach { Box(Modifier.size(8.dp).clip(CircleShape).background(newsColour(it))) }
-                    } else if (s.doc.writer == DailyBrief.WRITER_BOX) Text("📰 No news today: the box found no TLDR emails.", fontSize = 12.5.sp, color = Color(0xFFFFC2B8),
-                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A1A18)).padding(horizontal = 10.dp, vertical = 8.dp))
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val len = DailyBrief.length((if (prefs.briefFull) DailyBrief.fullQueue(s.doc).map { it.second } else s.doc.shortLines), prefs.briefSpeed)
-                        Pill(if (BriefPlayer.playing) "❚❚ Pause" else "▶ Listen  $len", true, Modifier.weight(1f)) {
-                            val uri = vault ?: return@Pill
-                            BriefPlayer.load(ctx, s.doc, prefs) { heard(uri, s.doc) }
-                            BriefPlayer.toggle()
-                        }
-                        Pill("Read", false, Modifier.weight(1f), onOpen)
-                    }
+                    val lines = if (prefs.briefFull) DailyBrief.fullQueue(s.doc).map { it.second } else s.doc.shortLines
+                    val mins = ((DailyBrief.seconds(lines) / prefs.briefSpeed + 30) / 60).toInt().coerceAtLeast(1)
+                    // The box looked for news and found none (deck-brief-card-v1).
+                    val noNews = s.doc.news.isEmpty() && s.doc.writer == DailyBrief.WRITER_BOX
+                    QuietRow("☀️", "Daily Brief · $mins min" + (if (noNews) " · no news today" else ""), onClick = onOpen, trailing = {
+                        Text(if (BriefPlayer.playing) "❚❚ Pause" else "▶ Play", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Primary, maxLines = 1,
+                            modifier = Modifier.clip(CircleShape).clickable {
+                                val uri = vault ?: return@clickable
+                                BriefPlayer.load(ctx, s.doc, prefs) { heard(uri, s.doc) }
+                                BriefPlayer.toggle()
+                            }.padding(horizontal = 8.dp, vertical = 6.dp))
+                    })
                 }
                 else -> {}
             }
-        }
+        })
     }
 }
 
