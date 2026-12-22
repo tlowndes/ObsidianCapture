@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.SortItem
 import uk.tomlowndes.capture.SortNotes
 import uk.tomlowndes.capture.SortTab
@@ -42,9 +41,7 @@ fun SortNotesPane(state: AppState) {
     LaunchedEffect(tab, state.vault, state.changes, reload) {
         val v = state.vault
         queue = null
-        queue = if (v == null) emptyList() else withContext(Dispatchers.IO) {
-            runCatching { SortNotes.queue(v, tab, today, kept) }.getOrDefault(emptyList())
-        }
+        queue = if (v == null) emptyList() else runCatching { SortNotes.queue(v, tab, today, kept) }.getOrDefault(emptyList())
     }
 
     fun act(run: () -> Unit) {
