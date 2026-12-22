@@ -201,5 +201,12 @@
         </provider>
         <!-- Heads Up buzzes and their "5 more min" -->
         <receiver android:name=".HeadsUpReceiver" android:exported="false" />
+            <!-- Watch ticks (watch-pad-ticks): the watch sends a Night Pad tick by message. -->
+        <service android:name=".WatchTickListener" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/flight-deck" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
