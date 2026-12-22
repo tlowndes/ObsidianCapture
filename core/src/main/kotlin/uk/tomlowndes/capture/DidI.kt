@@ -287,6 +287,19 @@ object Hangar {
         return tools.toMutableList().apply { add(to, removeAt(from)) }
     }
 
+    /**
+     * What the phone shows (daily-flow-v2): the Deck does the planning now, so Plan today isn't a tile. It stays in
+     * the saved list because Windows reads the same one and still uses it.
+     */
+    fun onPhone(tools: List<HangarTool>): List<HangarTool> = tools - HangarTool.PLAN
+
+    /** [shown] as changed on the phone, with Plan today put back where it was in [saved]. */
+    fun fromPhone(shown: List<HangarTool>, saved: List<HangarTool>): List<HangarTool> {
+        val at = saved.indexOf(HangarTool.PLAN)
+        val list = onPhone(shown)
+        return if (at < 0) list else list.toMutableList().apply { add(minOf(at, size), HangarTool.PLAN) }
+    }
+
     /** Tools not added yet, ready ones first. */
     fun available(tools: List<HangarTool>) = HangarTool.values().filter { it !in tools && it != HangarTool.ERRAND_RUN }.sortedBy { !it.ready }
 }

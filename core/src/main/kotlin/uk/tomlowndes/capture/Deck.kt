@@ -272,7 +272,14 @@ object DeckConfig {
     /** [json] with [day]'s picks, replacing any before. */
     fun withPicks(json: String?, day: LocalDate, picks: List<String>): String =
         parse(json).put("picksOn", day.toString()).put("picks", JSONArray(picks)).toString(2)
+
     fun markShutDown(v: Vault, day: LocalDate) = mark(v, "shutDownOn", day)
+
+    /** Shut down done, with [first] (a [DayQueue.key]) as tomorrow's first pick, ready ticked on the Deck in the morning. */
+    fun markShutDown(v: Vault, day: LocalDate, first: String?) {
+        markShutDown(v, day)
+        if (first != null) VaultIo.write(v, PATH, withPicks(v.read(PATH), day.plusDays(1), listOf(first)))
+    }
 
     private fun mark(v: Vault, key: String, day: LocalDate) {
         if (v.entry(PATH) == null) {

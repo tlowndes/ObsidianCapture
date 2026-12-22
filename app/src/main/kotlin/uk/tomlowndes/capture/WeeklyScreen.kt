@@ -49,7 +49,7 @@ import java.util.Locale
  * month's Migrate when a new month has begun (evening-week-v1), and next week in one line.
  */
 @Composable
-fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null, onMigrate: () -> Unit = {}, onBack: () -> Unit) {
+fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null, onMigrate: () -> Unit = {}, inStep: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var review by remember { mutableStateOf<Review?>(null) }
@@ -109,8 +109,10 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // As a step in Shut down ([inStep], daily-flow-v2) it sits under that screen's header and side padding.
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (inStep) 0.dp else 18.dp)) {
+        if (inStep) Text("Your week", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+        else Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
             Text("Weekly review", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Skip", color = Muted, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))

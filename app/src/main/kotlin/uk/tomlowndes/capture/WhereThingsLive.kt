@@ -132,13 +132,13 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
         if (s == null) { Text("Loading…", color = Muted); return@Column }
         Element.GROUPS.forEach { g ->
-            val rows = Element.values().filter { it.group == g && s.on(it) }
+            val rows = Element.values().filter { it.group == g && it != Element.PLAN && s.on(it) }
             if (rows.isEmpty()) return@forEach
             Box(Modifier.padding(top = 16.dp, bottom = 4.dp)) { GroupLabel(g) }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
                 rows.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
-                    PlaceRow(e, s.place(e)) { editing = e }
+                    PlaceRow(e, s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }) { editing = e }
                 }
             }
         }
@@ -163,6 +163,9 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     }
     editing?.let { e -> PlaceSheet(vault, prefs, snack, e, onDone = { editing = null; reload++ }) { editing = null } }
 }
+
+/** Tools whose only spot outside Hangar was a More tile. The phone's Deck has none now, so here they're Hangar or off. */
+private val Element.hangarOnly get() = tool != null && view == null && (card == null || card == HomeCard.LEARN)
 
 /** One element: icon, name, and one coloured word for where it is. Tap to change. */
 @Composable
@@ -203,8 +206,8 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("${e.icon} ${e.label}", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             val s = state ?: return@Column
-            val now = s.place(e)
-            e.choices.forEach { p ->
+            val now = s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }
+            e.choices.filter { it != Lives.BOTH || !e.hangarOnly }.forEach { p ->
                 val words = when (p) {
                     Lives.OFF -> "Off" to (if (e == Element.BILLS) "Gone from everywhere: Deck, Tasks, Hangar, Ticket Rail, Brief and slips. Your bills stay in the vault."
                         else "Hidden everywhere. Its notes stay in the vault.")

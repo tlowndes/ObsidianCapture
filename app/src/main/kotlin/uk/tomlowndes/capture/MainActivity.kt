@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, HANGAR, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, BILLS, PLACES }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, BILLS, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Tower", "🎙"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -250,6 +250,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * One screen: a tab, and what's open over it. Back walks a [Trail] of these, so it always goes to the screen you
+ * came from (daily-flow-v2).
+ */
+internal data class Spot(
+    val tab: Tab, val sub: Sub? = null, val settings: Boolean = false,
+    /** The project open in Projects, and the article open in Read later. */
+    val idea: String? = null, val article: ReadRef? = null,
+)
+
 /** With [Tab.CAPTURE]: open Tower. Without it (the ＋ widget), the request is for the ＋ sheet. */
 private const val TOWER = "tower"
 
@@ -262,6 +272,12 @@ private fun tabFor(r: Pair<Tab, String?>?): Tab = when {
     else -> r.first
 }
 
+/** The screen a request opens. From the Read widget the second part is the article's file name in the inbox. */
+private fun placeFor(r: Pair<Tab, String?>?): Spot = Spot(
+    tabFor(r), subFor(r?.second),
+    article = if (r?.first == Tab.READ) r.second?.let { ReadRef(it, archived = false) } else null,
+)
+
 private fun subFor(slot: String?) = when (slot) {
     "focus" -> Sub.FOCUS
     "snap" -> Sub.SNAP
@@ -270,7 +286,6 @@ private fun subFor(slot: String?) = when (slot) {
     "weekly" -> Sub.WEEKLY
     // In the morning the Deck does the picking itself (daily-flow-v2); in the evening this is Shut down.
     "plan" -> if (DayPlan.isEvening(java.time.LocalDateTime.now())) Sub.PLAN else null
-    "hangar" -> Sub.HANGAR
     "didi" -> Sub.DID_I
     "launch" -> Sub.LAUNCH_PAD
     "heads", "heads_switch" -> Sub.HEADS_UP
@@ -289,41 +304,37 @@ private fun subFor(slot: String?) = when (slot) {
 fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> Unit) {
     val ctx = LocalContext.current
     var vault by remember { mutableStateOf(prefs.vault) }
-    var tab by remember { mutableStateOf(tabFor(request)) }
-    // The ＋ sheet (daily-flow-v2) opens over any screen; Tower goes back to the tab it was opened from.
+    // Opened from a buzz, a widget or a shortcut: the Deck is behind it.
+    var trail by remember { mutableStateOf(Trail(Spot(Tab.DECK)).let { t -> if (request == null || wantsAdd(request)) t else t.to(placeFor(request)) }) }
+    val here = trail.here
+    val tab = here.tab
+    val sub = here.sub
+    val settings = here.settings
+    // Hangar opens as a pull-up sheet (hangar-menu-v1) over whatever is showing.
+    var hangarOpen by remember { mutableStateOf(request?.second == "hangar") }
+    fun go(p: Spot) { hangarOpen = false; trail = trail.to(p) }
+    fun show(s: Sub) = go(Spot(trail.here.tab, s))
+    fun back() { trail = trail.back() }
+    // The ＋ sheet (daily-flow-v2) opens over any screen.
     var adding by remember { mutableStateOf(wantsAdd(request)) }
-    var beforeTower by remember { mutableStateOf(Tab.DECK) }
-    var settings by remember { mutableStateOf(false) }
     // Settings straight to Quick Task backups (from the Tasks guard sheet); cleared when Settings closes.
     var settingsBackups by remember { mutableStateOf(false) }
     LaunchedEffect(settings) { if (!settings) settingsBackups = false }
-    var cards by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf(false) }
-    var sub by remember { mutableStateOf(subFor(request?.second)) }
     /** Heads Up opened from a Focus buzz shows the switch view; from Hangar it shows its settings. */
     var headsSwitch by remember { mutableStateOf(request?.second == "heads_switch") }
-    // Hangar opens as a pull-up sheet (hangar-menu-v1) from the dock (hangar-dock-v1). Anything that asks for
-    // Sub.HANGAR (a tool's back arrow, the app shortcut) lands on the Deck with the sheet open.
-    var hangarOpen by remember { mutableStateOf(false) }
     // Which kit tab Launch Pad opens on, from a kit chip or tile (deck-pads-calendar-v1); null is Today.
     var launchKit by remember { mutableStateOf<String?>(null) }
-    // Edit Deck sheet from the Deck's More row (bottom-dock-v1 A); deckRev makes the Deck re-read its layout after.
+    // Edit Deck sheet from the foot of the Deck (bottom-dock-v1 A); deckRev makes the Deck re-read its layout after.
     var editDeck by remember { mutableStateOf(false) }
     // Task peek (four-fixes-v1): long-press Tasks, or the ✓ pill on screens with no tab bar.
     var peek by remember { mutableStateOf(false) }
     var dueN by remember { mutableStateOf(0) }
-    var addTiles by remember { mutableStateOf(false) }
     var deckRev by remember { mutableIntStateOf(0) }
-    LaunchedEffect(sub) {
-        if (sub == Sub.HANGAR) { sub = null; tab = Tab.DECK; settings = false; search = false; cards = false; hangarOpen = true }
-    }
     var routineName by remember { mutableStateOf<String?>(null) }
     fun startFocus(task: String, raw: String?, path: String?, minutes: Int) {
         Focus.start(ctx, task, raw, path, minutes)
-        sub = Sub.FOCUS
+        show(Sub.FOCUS)
     }
-    var openIdea by remember { mutableStateOf<String?>(null) }
-    var openArticle by remember { mutableStateOf<ReadRef?>(null) }
     /** Tasks filtered to one note (from a note in Vault), and whether Vault is in quick edit (no bottom bar). */
     var tasksNote by remember { mutableStateOf<String?>(null) }
     var vaultEditing by remember { mutableStateOf(false) }
@@ -378,30 +389,27 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         dockDots = withContext(Dispatchers.IO) { runCatching { dockNeeds(ctx, uri, prefs, t.orEmpty()) }.getOrDefault(emptySet()) }
     }
     fun openTool(t: HangarTool) {
-        hangarOpen = false
-        settings = false; search = false; cards = false
         when (t) {
-            HangarTool.DID_I -> sub = Sub.DID_I
-            HangarTool.LAUNCH_PAD -> { launchKit = null; sub = Sub.LAUNCH_PAD }
-            HangarTool.HEADS_UP -> { headsSwitch = false; sub = Sub.HEADS_UP }
-            HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; sub = null; tab = Tab.TASKS }
-            HangarTool.NIGHT_PAD -> sub = Sub.NIGHT_PAD
-            HangarTool.COOL_OFF -> sub = Sub.COOL_OFF
-            HangarTool.REFILL -> sub = Sub.REFILL
-            HangarTool.ERRAND_RUN -> sub = Sub.ERRANDS
-            HangarTool.INBOX -> sub = Sub.INBOX
-            HangarTool.HOME -> sub = Sub.CHORES
-            HangarTool.ERRANDS -> sub = Sub.ERRANDS
-            HangarTool.MEALS -> sub = Sub.MEALS
-            HangarTool.BRIEF -> sub = Sub.BRIEF
-            HangarTool.PROJECTS -> { sub = null; openIdea = null; tab = Tab.PROJECTS }
-            HangarTool.BILLS -> sub = Sub.BILLS
-            HangarTool.HABITS -> sub = Sub.HABITS
-            HangarTool.PEOPLE -> sub = Sub.PEOPLE
-            HangarTool.LEARN -> sub = Sub.LEARN
-            HangarTool.JOBS -> sub = Sub.JOBS
-            HangarTool.PLAN -> sub = Sub.PLAN
-            HangarTool.NOTEBOOK -> sub = Sub.NOTEBOOK
+            HangarTool.DID_I -> show(Sub.DID_I)
+            HangarTool.LAUNCH_PAD -> { launchKit = null; show(Sub.LAUNCH_PAD) }
+            HangarTool.HEADS_UP -> { headsSwitch = false; show(Sub.HEADS_UP) }
+            HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
+            HangarTool.NIGHT_PAD -> show(Sub.NIGHT_PAD)
+            HangarTool.COOL_OFF -> show(Sub.COOL_OFF)
+            HangarTool.REFILL -> show(Sub.REFILL)
+            HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> show(Sub.ERRANDS)
+            HangarTool.INBOX -> show(Sub.INBOX)
+            HangarTool.HOME -> show(Sub.CHORES)
+            HangarTool.MEALS -> show(Sub.MEALS)
+            HangarTool.BRIEF -> show(Sub.BRIEF)
+            HangarTool.PROJECTS -> go(Spot(Tab.PROJECTS))
+            HangarTool.BILLS -> show(Sub.BILLS)
+            HangarTool.HABITS -> show(Sub.HABITS)
+            HangarTool.PEOPLE -> show(Sub.PEOPLE)
+            HangarTool.LEARN -> show(Sub.LEARN)
+            HangarTool.JOBS -> show(Sub.JOBS)
+            HangarTool.PLAN -> show(Sub.PLAN)
+            HangarTool.NOTEBOOK -> show(Sub.NOTEBOOK)
         }
     }
 
@@ -424,11 +432,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             onRequestHandled()
         } else request?.let {
             adding = false
-            tab = tabFor(it); settings = false; cards = false; search = false; openIdea = null
-            sub = subFor(it.second)
+            go(placeFor(it))
+            hangarOpen = it.second == "hangar"
             headsSwitch = it.second == "heads_switch"
-            // From the Read widget the second part is the article's file name in the inbox.
-            openArticle = if (it.first == Tab.READ) it.second?.let { f -> ReadRef(f, archived = false) } else null
             onRequestHandled()
         }
     }
@@ -443,18 +449,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         }
     }
 
-    BackHandler(enabled = sub != null || cards || settings || search || openIdea != null || openArticle != null || tab == Tab.READ || tab == Tab.PROJECTS || tab == Tab.CAPTURE) {
-        when {
-            sub != null -> sub = null
-            cards -> cards = false
-            settings -> settings = false
-            search -> search = false
-            openArticle != null -> openArticle = null
-            openIdea != null -> openIdea = null
-            tab == Tab.CAPTURE -> tab = beforeTower
-            else -> tab = Tab.VAULT
-        }
-    }
+    // One rule for back: the screen you came from. Screens with steps of their own handle theirs first.
+    BackHandler(enabled = trail.canGoBack) { back() }
 
     LaunchedEffect(vault, tab) {
         val uri = vault ?: return@LaunchedEffect
@@ -468,18 +464,19 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     var welcoming by remember { mutableStateOf(vault == null) }
     if (welcoming) { WelcomeScreen(vault, onPick = { picker.launch(null) }, onDone = { welcoming = false }); return }
 
-    val hideNav = (tab == Tab.PROJECTS && openIdea != null) || (tab == Tab.READ && openArticle != null) || (tab == Tab.VAULT && vaultEditing)
+    val hideNav = (tab == Tab.PROJECTS && here.idea != null) || (tab == Tab.READ && here.article != null) || (tab == Tab.VAULT && vaultEditing)
     Scaffold(
         containerColor = Bg,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar, with a dot for what needs you.
+            // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar. What needs you is on the Deck.
             androidx.compose.foundation.layout.Column {
-            if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { hangarOpen = false; settings = false; search = false; sub = Sub.FOCUS })
-            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.JOBS || sub == Sub.RECIPES) Tab.VAULT else if (settings || search || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
-                hangarOpen = hangarOpen, needs = dockDots.size, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
+            if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { show(Sub.FOCUS) })
+            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.JOBS || sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
+                hangarOpen = hangarOpen, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
-                tab = it; settings = false; cards = false; search = false; sub = null
+                // A tap on the bar starts again from that tab.
+                hangarOpen = false; trail = Trail(Spot(it))
             }
             }
         }
@@ -488,99 +485,83 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         Box(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()) {
             if (hideNav) LaunchedEffect(vault, peek) { vault?.let { dueN = dueCount(ctx, it) } }
             when {
-                sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; sub = Sub.HANGAR }
-                sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.COOL_OFF -> CoolOffScreen(vault, snack) { sub = Sub.HANGAR }
-                sub == Sub.REFILL -> RefillScreen(vault, snack) { sub = Sub.HANGAR }
-                sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { sub = Sub.ERRANDS }) { sub = Sub.ERRANDS }
-                sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; sub = Sub.HANGAR }
-                sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { sub = Sub.HANGAR }
+                sub == Sub.DID_I -> DidIScreen(vault, prefs, snack) { back() }
+                sub == Sub.LAUNCH_PAD -> LaunchPadScreen(vault, prefs, snack, startKit = launchKit) { launchKit = null; back() }
+                sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { back() }
+                sub == Sub.COOL_OFF -> CoolOffScreen(vault, snack) { back() }
+                sub == Sub.REFILL -> RefillScreen(vault, snack) { back() }
+                sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { show(Sub.ERRANDS) }) { back() }
+                sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; back() }
+                sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { back() }
                 sub == Sub.FOCUS -> FocusScreen(
                     vault, prefs, snack, onStart = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
-                    onDeck = { sub = null; tab = Tab.DECK }
-                ) { sub = null }
-                sub == Sub.HABITS -> HabitsScreen(vault, snack) { sub = null }
-                sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { sub = Sub.MIGRATE }) { sub = null }
-                sub == Sub.JOBS -> JobsScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.PRINT -> PrintScreen(vault, snack) { sub = null }
-                sub == Sub.MIGRATE -> MigrateScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { sub = Sub.SCAN }) { sub = null }
-                sub == Sub.CHORES -> ChoresScreen(vault, snack) { sub = null }
-                sub == Sub.LEARN -> LearnScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.INBOX -> InboxScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.PEOPLE -> PeopleScreen(vault, snack) { sub = null }
-                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = { sub = Sub.ERRAND_RUN }) { sub = null }
-                sub == Sub.MEALS -> MealsScreen(vault, snack) { sub = null }
-                sub == Sub.RECIPES -> RecipesScreen(vault, snack) { sub = null }
-                sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { sub = Sub.SCAN }) { sub = null }
-                sub == Sub.PLAN -> PlanScreen(vault, prefs, snack, onOpenBrief = { sub = Sub.BRIEF }, onOpenWeekly = { sub = Sub.WEEKLY }) { sub = null }
-                sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { sub = null }
-                sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { sub = Sub.HANGAR }
-                sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { sub = null; settings = true; deckRev++ }
-                sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = { sub = Sub.PLAN }) { sub = null }
-                sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { sub = null }) { i -> startFocus(i.name, null, null, i.minutes) }
-                cards -> CardsScreen(vault, snack) { cards = false }
-                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { settings = false; sub = Sub.PLACES }, onOpenHabits = { settings = false; sub = Sub.HABITS }, onOpenPrint = { settings = false; sub = Sub.PRINT })
-                search -> SearchScreen(vault, snack) { search = false }
+                    onDeck = { trail = Trail(Spot(Tab.DECK)) }
+                ) { back() }
+                sub == Sub.HABITS -> HabitsScreen(vault, snack) { back() }
+                sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { show(Sub.MIGRATE) }) { back() }
+                sub == Sub.JOBS -> JobsScreen(vault, prefs, snack) { back() }
+                sub == Sub.PRINT -> PrintScreen(vault, snack) { back() }
+                sub == Sub.MIGRATE -> MigrateScreen(vault, prefs, snack) { back() }
+                sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { back() }
+                sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { trail = trail.swap(Spot(tab, Sub.SCAN)) }) { back() }
+                sub == Sub.CHORES -> ChoresScreen(vault, snack) { back() }
+                sub == Sub.LEARN -> LearnScreen(vault, prefs, snack) { back() }
+                sub == Sub.INBOX -> InboxScreen(vault, prefs, snack) { back() }
+                sub == Sub.PEOPLE -> PeopleScreen(vault, snack) { back() }
+                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = { show(Sub.ERRAND_RUN) }) { back() }
+                sub == Sub.MEALS -> MealsScreen(vault, snack) { back() }
+                sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
+                sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
+                sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
+                sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
+                sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }
+                sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { back() }
+                sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { back(); deckRev++ }
+                sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = {
+                    // In the morning the Deck does the picking; in the evening it's Shut down.
+                    trail = if (DayPlan.isEvening(java.time.LocalDateTime.now())) trail.swap(Spot(tab, Sub.PLAN)) else Trail(Spot(Tab.DECK))
+                }) { back() }
+                sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { back() }) { i -> startFocus(i.name, null, null, i.minutes) }
+                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { show(Sub.PLACES) }, onOpenHabits = { show(Sub.HABITS) }, onOpenPrint = { show(Sub.PRINT) })
                 tab == Tab.DECK -> DeckScreen(
-                    vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onAddTile = { addTiles = true }, onOpenTool = { openTool(it) }, onOpenTab = { tab = it }, onOpenSub = { sub = it },
+                    vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
-                    onOpenArticle = { openArticle = it; tab = Tab.READ }, onPlayRoutine = { routineName = it; sub = Sub.ROUTINE }
-                ) { settings = true }
-                tab == Tab.CAPTURE -> CaptureScreen(vault, prefs, snack, onPrintToday = { sub = Sub.PRINT }) { settings = true }
+                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) }
+                ) { go(Spot(tab, settings = true)) }
+                tab == Tab.CAPTURE -> CaptureScreen(vault, prefs, snack, onPrintToday = { show(Sub.PRINT) }) { go(Spot(tab, settings = true)) }
                 tab == Tab.TASKS -> TasksScreen(
                     vault, prefs, snack, tasksNote, onClearNote = { tasksNote = null },
-                    onStartFocus = { t, m -> startFocus(t.text, t.raw, t.path, m) }, onOpenSettings = { settings = true },
-                    onOpenTriage = { sub = Sub.TRIAGE },
-                    onOpenGuardBackups = { settingsBackups = true; settings = true },
+                    onStartFocus = { t, m -> startFocus(t.text, t.raw, t.path, m) }, onOpenSettings = { go(Spot(tab, settings = true)) },
+                    onOpenTriage = { show(Sub.TRIAGE) },
+                    onOpenGuardBackups = { settingsBackups = true; go(Spot(tab, settings = true)) },
                     onAddOn = { d -> CapturePreset.date = d; adding = true },
-                    onOpenBills = { sub = Sub.BILLS },
+                    onOpenBills = { show(Sub.BILLS) },
                 )
                 tab == Tab.VAULT -> VaultScreen(
-                    vault, prefs, snack, unread, jobsOpen, onOpenRead = { tab = Tab.READ }, onOpenProjects = { openIdea = null; tab = Tab.PROJECTS },
-                    onOpenJobs = { sub = Sub.JOBS }, onOpenRecipes = { sub = Sub.RECIPES },
-                    onOpenTasks = { tasksNote = it; tab = Tab.TASKS }, onEditing = { vaultEditing = it }
+                    vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = { go(Spot(Tab.PROJECTS)) },
+                    onOpenJobs = { show(Sub.JOBS) }, onOpenRecipes = { show(Sub.RECIPES) },
+                    onOpenTasks = { tasksNote = it; go(Spot(Tab.TASKS)) }, onEditing = { vaultEditing = it }
                 )
+                // Projects and Read later have no button on the bar, so they show the way back.
                 tab == Tab.PROJECTS -> Column(Modifier.fillMaxSize()) {
-                    // Projects opens from Vault (or the Deck card); this takes you back there.
-                    if (openIdea == null) Text("‹ Vault", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { tab = Tab.VAULT }.padding(start = 18.dp, top = 10.dp, end = 18.dp))
-                    Box(Modifier.weight(1f)) { IdeasScreen(vault, prefs, snack, openIdea) { openIdea = it } }
+                    if (here.idea == null) BackLine(trail.before) { back() }
+                    Box(Modifier.weight(1f)) { IdeasScreen(vault, prefs, snack, here.idea) { if (it == null) back() else go(Spot(Tab.PROJECTS, idea = it)) } }
                 }
                 else -> Column(Modifier.fillMaxSize()) {
-                    // Read later opens from Vault; this takes you back there.
-                    if (openArticle == null) Text("‹ Vault", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { tab = Tab.VAULT }.padding(start = 18.dp, top = 10.dp, end = 18.dp))
-                    Box(Modifier.weight(1f)) { ReadScreen(vault, prefs, snack, openArticle) { openArticle = it } }
+                    if (here.article == null) BackLine(trail.before) { back() }
+                    Box(Modifier.weight(1f)) { ReadScreen(vault, prefs, snack, here.article) { if (it == null) back() else go(Spot(Tab.READ, article = it)) } }
                 }
             }
             // No tab bar here (reader, idea, note edit): a small ✓ pill opens the task peek.
             if (hideNav) TaskPeekPill(dueN, { peek = true }, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp))
         }
-        if (peek) TaskPeekSheet(vault, snack, onAll = { tab = Tab.TASKS; tasksNote = null; settings = false; cards = false; search = false; sub = null; hangarOpen = false }, onDismiss = { peek = false })
+        if (peek) TaskPeekSheet(vault, snack, onAll = { tasksNote = null; go(Spot(Tab.TASKS)) }, onDismiss = { peek = false })
         if (adding) AddSheet(
             vault, prefs, snack, scope,
-            onTower = {
-                if (tab != Tab.CAPTURE) beforeTower = tab
-                settings = false; cards = false; search = false; sub = null; tab = Tab.CAPTURE
-            },
-            onSnap = { settings = false; cards = false; search = false; sub = Sub.SNAP },
+            onTower = { go(Spot(Tab.CAPTURE)) },
+            onSnap = { show(Sub.SNAP) },
             onClose = { adding = false }
         )
-        if (addTiles) {
-            // More tiles are shared with Windows through the vault (where-things-live-v1).
-            fun tilesDone() {
-                addTiles = false; deckRev++
-                val uri = vault ?: return
-                scope.launch(Dispatchers.IO) { runCatching { PhonePlaces.save(ctx, uri, prefs, PhonePlaces.load(ctx, uri, prefs).copy(tiles = deckTiles(prefs))) } }
-            }
-            ModalBottomSheet(onDismissRequest = { tilesDone() }, containerColor = Surface2, scrimColor = Color.Black.copy(alpha = 0.6f)) {
-                AddTilesSheet(prefs) { tilesDone() }
-            }
-        }
         if (editDeck) {
             ModalBottomSheet(onDismissRequest = { editDeck = false; deckRev++ }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Surface2,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
@@ -592,9 +573,17 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // Opens halfway; drag up for the full list. A darker scrim so the screen behind doesn't show through.
             ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Surface2,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
-            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, inSheet = true, needs = dockDots,
-                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT }) { hangarOpen = false }
+            HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
+                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT })
             }
         }
     }
+}
+
+/** "‹ Tasks": where back goes from Projects and Read later. */
+@Composable
+private fun BackLine(to: Spot?, onBack: () -> Unit) {
+    if (to == null) return
+    Text("‹ " + if (to.sub == null && !to.settings) to.tab.label else "Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clickable(onClick = onBack).padding(start = 18.dp, top = 10.dp, end = 18.dp))
 }

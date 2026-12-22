@@ -109,7 +109,7 @@ internal data class DeckData(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeckScreen(
-    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onAddTile: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
+    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
     onOpenSettings: () -> Unit
@@ -153,13 +153,6 @@ fun DeckScreen(
         }
     }
 
-    // Hangar tools picked as More tiles (add-to-more-v1) and which of them need you.
-    val tileTools = remember(layoutRev) { deckTiles(prefs) }
-    var tileNeeds by remember { mutableStateOf(emptySet<HangarTool>()) }
-    LaunchedEffect(vault, refresh, layoutRev) {
-        val uri = vault ?: return@LaunchedEffect
-        tileNeeds = withContext(Dispatchers.IO) { runCatching { dockNeeds(ctx, uri, prefs, tileTools) }.getOrDefault(emptySet()) }
-    }
     LaunchedEffect(vault, refresh, layoutRev) {
         val uri = vault ?: return@LaunchedEffect
         if (rewalk) { VaultScan.invalidate(); rewalk = false } // pull to refresh: walk the whole vault again
@@ -323,7 +316,6 @@ fun DeckScreen(
         if (!Patterns.showCard(day) || helpsClosed == Patterns.lastMonth(day).toString()) return@LaunchedEffect
         helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(ctx, prefs, uri, day) }.getOrNull() }
     }
-    var cardsDue by remember { mutableStateOf<Int?>(null) }
     // Stage 4 (proton-inbox-v1, meals-spend-v1): the email digest from the box, and spend from receipts.
     var inbox by remember { mutableStateOf<InboxData?>(null) }
     var mailOpen by remember { mutableStateOf<List<Mail>?>(null) }
@@ -331,12 +323,6 @@ fun DeckScreen(
     var recat by remember { mutableStateOf<Receipt?>(null) }
     // Stage 5: people a week ahead, tonight's meal, errands.
     var home by remember { mutableStateOf<HomeBits?>(null) }
-    // Ticket Rail's tile on the Deck (hangar-dock-v2): how many tickets hang on the rail.
-    var railOn by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(vault, refresh) {
-        val uri = vault ?: return@LaunchedEffect
-        railOn = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri).onRail }.getOrNull() }
-    }
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
         home = withContext(Dispatchers.IO) { runCatching { loadHomeBits(ctx, uri, prefs, LocalDate.now()) }.getOrNull() }
@@ -346,14 +332,6 @@ fun DeckScreen(
         inbox = withContext(Dispatchers.IO) { runCatching { loadInbox(ctx, uri) }.getOrNull() }
         spend = withContext(Dispatchers.IO) { runCatching { loadSpend(ctx, uri, LocalDate.now()) }.getOrNull() }
     }
-    LaunchedEffect(vault, refresh) {
-        val uri = vault ?: return@LaunchedEffect
-        cardsDue = withContext(Dispatchers.IO) {
-            runCatching { Flashcards.decks(appVault(ctx, uri), java.io.File(ctx.cacheDir, "vault-index.json")) }.getOrNull()
-                ?.takeIf { it.isNotEmpty() }?.let { Flashcards.dueToday(it, LocalDate.now()).size }
-        }
-    }
-
     val low = energy == Energy.LOW
     // After a short night, or on Low, short tasks come up first (settings › Health). Nothing picked is hidden.
     val shortNight = !low && prefs.easyAfterShort && data.habits?.let { Body.shortNight(it, LocalDate.now()) } == true
@@ -366,14 +344,17 @@ fun DeckScreen(
     val toPlan = HomeCard.PLAN !in hidden && DayPlan.isMorning(nowDt) && prefs.plannedOn != today.toString() && !data.dayDone.planned(today)
     val asking = choices.isNotEmpty() && (toPlan || pickMore)
 
+    /** The leaving-soon card is up, so it's the one thing at the top. */
+    var leaving by remember { mutableStateOf(false) }
+
     // The Now line (tidy-v1): one waiting prompt at a time, "+N" steps through the rest.
     var nowIdx by remember { mutableIntStateOf(0) }
     val nowItems = buildList {
         if (!vaultOk) add(NowItem.Line("⚠ Vault not found", "Pick folder ›", warn = true, onClick = onOpenSettings))
         if (HomeCard.PLAN !in hidden) {
-            val left = DayPlan.leftToday(data.tasks, today).size
+            val left = ShutDown.left(data.tasks, today).size
             if (DayPlan.isEvening(nowDt) && prefs.shutDownOn != today.toString() && !data.dayDone.shutDown(today) && (left > 0 || !journalDone)) {
-                // One evening line (evening-week-v1): Shut down walks through what's left, the check-in and Night Pad.
+                // One evening line (evening-week-v1): Shut down walks through what's left, the check-in and tomorrow.
                 val what = listOfNotNull(if (left > 0) "$left left" else null, if (!journalDone) "check in" else null).joinToString(", then ")
                 add(NowItem.Line("🌙 Shut down · $what", "Start ›") { onOpenSub(Sub.PLAN) })
             }
@@ -496,10 +477,8 @@ fun DeckScreen(
             // Top tasks are the Then rows under Now (daily-flow-v2).
             DeckSection.TOP_TASKS -> {}
             DeckSection.MORE -> {
-                // Routines, Journal, Learn, People and Ticket Rail as small tiles. Home, Projects, Meals and Errands
-                // moved to Hangar (hangar-dock-v2); Ticket Rail is in both.
-                val showRoutines = HomeCard.ROUTINES !in hidden && data.routines.isNotEmpty()
-                val showJournal = HomeCard.HIGHLIGHTS !in hidden
+                // The More tiles went (daily-flow-v2): Hangar has the tools, and Shut down has the journal. Routines
+                // have no other door, so they keep a row while they're switched on.
                 val passage = passages.getOrNull(passageIdx).takeIf { HomeCard.READING !in hidden }
                 if (passage != null) {
                     SectionLabel("From your reading")
@@ -508,39 +487,12 @@ fun DeckScreen(
                         onKeep = { passageSeen(passage, keep = true) },
                         onNext = { passageSeen(passage, keep = false) })
                 }
-                val showLearn = HomeCard.LEARN !in hidden && cardsDue != null
-                val showLife = vault != null
-                // Kits are not on the Deck any more (declutter-v1): Launch Pad and Night Pad are where they live.
-                run {
-                    SectionLabel("More", "✎ Edit", onEditDeck)
-                    val tiles = mutableListOf<@Composable RowScope.() -> Unit>()
-                    if (showRoutines) tiles.add {
-                        Tile("🔁", "Routines", data.routines.singleOrNull()?.name ?: "${data.routines.size} ready", compact = true) {
+                if (HomeCard.ROUTINES !in hidden && data.routines.isNotEmpty()) Box(Modifier.padding(top = 12.dp)) {
+                    RowsCard(listOf {
+                        QuietRow("🔁", data.routines.singleOrNull()?.name ?: "${data.routines.size} routines", "Start ›", rightColour = Primary, onClick = {
                             data.routines.singleOrNull()?.let { onPlayRoutine(it.name) } ?: run { routinesOpen = true }
-                        }
-                    }
-                    if (showJournal) tiles.add { Tile("📓", "Journal", if (journalDone) "✓ written" else "not yet today", dot = !journalDone && nowDt.hour >= Journal.ASK_FROM, compact = true) { journalOpen = true } }
-                    if (showLearn) tiles.add { Tile("🧠", "Learn", cardsDue?.takeIf { it > 0 }?.let { "$it due · ${Flashcards.minutes(it)} min" } ?: "all done", dot = (cardsDue ?: 0) > 0, compact = true) { onOpenSub(Sub.LEARN) } }
-                    if (showLife) {
-                        if (HomeCard.PEOPLE !in hidden) tiles.add { Tile("👥", "People", home?.people?.firstOrNull()?.let { if (it.birthday != null) "🎂 ${it.person.name} ${it.days}d" else "say hi to ${it.person.name}" } ?: "all good", compact = true) { onOpenSub(Sub.PEOPLE) } }
-                        // Ticket Rail has its own card at the top now (deck-ticket-rail-hero-v1).
-                        tileTools.filter { it != HangarTool.TICKET_RAIL }.forEach { t ->
-                            tiles.add {
-                                val sub = if (t == HangarTool.TICKET_RAIL) railOn?.let { "$it on the rail" } else if (t in tileNeeds) "needs you" else null
-                                Tile(t.icon, t.title, sub, dot = t in tileNeeds, colour = t.colour(), compact = true) { onOpenTool(t) }
-                            }
-                        }
-                    }
-                    tiles.add { Tile("＋", "Add", null, compact = true, onClick = onAddTile) }
-                    // Four to a row, like Hangar; a short last row keeps the same tile width.
-                    val perRow = 4
-                    tiles.chunked(perRow).forEachIndexed { i, chunk ->
-                        if (i > 0) Box(Modifier.height(8.dp))
-                        TileRow {
-                            chunk.forEach { it() }
-                            repeat(perRow - chunk.size) { Box(Modifier.weight(1f)) }
-                        }
-                    }
+                        })
+                    })
                 }
             }
         }
@@ -570,10 +522,12 @@ fun DeckScreen(
         // The forecast is in the date line; tapping it opens the day's strip here.
         if (sky != null && showStrip) Box(Modifier.padding(bottom = 10.dp)) { WeatherCard(sky, null, true) { showStrip = false; prefs.weatherStrip = false } }
 
-        // Launch Pad only near leave-by, the same window as Hangar. Night Pad is a step inside Shut down.
-        DeckPadCard(vault, prefs, refresh, onLaunch = { onOpenTool(HangarTool.LAUNCH_PAD) }, onNight = { onOpenTool(HangarTool.NIGHT_PAD) })
+        // What needs you comes to you (daily-flow-v2): leaving soon, then a check to answer or a med to reorder.
+        LeavingCard(vault, prefs, refresh, onShowing = { leaving = it }) { onOpenTool(HangarTool.LAUNCH_PAD) }
+        DeckNeeds(vault, prefs, snack, refresh, onOpenTool)
         // One thing at the top (daily-flow-v2): pick what matters, then Now, then what follows it.
-        if (HomeCard.NEXT_STEP !in hidden || asking) Box(Modifier.padding(top = 4.dp)) {
+        // While you're leaving, that's the one thing, and Now waits at the top of Then.
+        if (asking || (!leaving && HomeCard.NEXT_STEP !in hidden)) Box(Modifier.padding(top = if (leaving) 10.dp else 4.dp)) {
             if (asking) PickDayCard(
                 choices, ticked = if (toPlan) DayQueue.today(data.tasks, data.dayDone.picks(today), today) else emptyList(),
                 label = if (toPlan) "Start the day" else "One more", onStart = ::startDay
@@ -585,9 +539,10 @@ fun DeckScreen(
                 onPick = if (choices.isNotEmpty()) ({ pickMore = true }) else null
             )
         }
-        if (!asking && HomeCard.TOP_TASKS !in hidden && queue.then.isNotEmpty()) {
+        val then = if (leaving) listOfNotNull(queue.now) + queue.then else queue.then
+        if (!asking && (leaving || HomeCard.TOP_TASKS !in hidden) && then.isNotEmpty()) {
             SectionLabel("Then", "All ›") { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
-            RowsCard(queue.then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
+            RowsCard(then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
         }
         // The brief is one row (daily-flow-v2), whether or not Brief is in Hangar.
         DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
@@ -622,7 +577,9 @@ fun DeckScreen(
             DraggableSection(section, drag, ::dropSection) { Section(section) }
         }
         if (!slotShown && drag.target == slotAt) SectionSlot(drag)
-        Box(Modifier.height(28.dp))
+        Text("✎ Edit the Deck", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 18.dp).align(Alignment.CenterHorizontally).clip(CircleShape).clickable(onClick = onEditDeck).padding(horizontal = 14.dp, vertical = 8.dp))
+        Box(Modifier.height(20.dp))
     }
     drag.section?.let { s -> LiftedSection(drag, origin) { Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { Section(s) } } }
     }
