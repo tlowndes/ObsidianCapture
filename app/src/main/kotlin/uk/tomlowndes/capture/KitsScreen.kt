@@ -148,8 +148,9 @@ internal fun KitsView(
         snapshotFlow { pager.settledPage }.drop(1).collect { i -> if (i in pages.indices && pages[i] != pick) pick = pages[i] }
     }
     LaunchedEffect(pick, order) {
-        val target = order.indexOf(pick).coerceAtLeast(0)
-        if (target != pager.currentPage) pager.scrollToPage(target)
+        // A kit just made isn't in the list until the reload, so wait for it.
+        val target = order.indexOf(pick)
+        if (target >= 0 && target != pager.currentPage) pager.scrollToPage(target)
     }
 
     val today = LocalDate.now()
