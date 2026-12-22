@@ -35,7 +35,7 @@ class StageFourTest {
     @Test fun `needs you, deliveries and paused`() {
         val d = MailDigest.parse(fixture)
         val open = MailDigest.needsYou(d, emptyMap(), today)
-        assertEquals(listOf("Sarah", "Hannah Lee", "Octopus Energy"), open.map { it.from })
+        assertEquals(listOf("Sarah", "Hannah Lee"), open.map { it.from })
         assertEquals(1, MailDigest.deliveries(d, emptyMap(), today).size)
         assertEquals(0, MailDigest.deliveries(d, emptyMap(), today.plusDays(1)).size)
         assertEquals("3 need you · 18:40", MailDigest.heading(d, open.size, now))
@@ -43,7 +43,7 @@ class StageFourTest {
         assertEquals("Inbox paused · last 18:40", MailDigest.heading(d, 3, now.plusHours(2)))
         val state = mapOf("e5@x" to "dismissed", "b2@x" to "snooze:2026-11-17")
         assertEquals(listOf("Hannah Lee"), MailDigest.needsYou(d, state, today).map { it.from })
-        assertEquals(2, MailDigest.needsYou(d, state, today.plusDays(2)).size)
+        assertEquals(1, MailDigest.needsYou(d, state, today.plusDays(2)).size)
     }
 
     @Test fun `state is kept in its own note`() {

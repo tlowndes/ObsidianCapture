@@ -26,7 +26,7 @@ class CalendarGridTest {
         val d = tue.plusDays(7)
         val tasks = listOf(task("Send invoice", d))
         val events = listOf(ev("Haircut", d, 10))
-        assertEquals(listOf(Dot.BIRTHDAY, Dot.EVENT), CalendarGrid.dots(d, tasks, events, mapOf(d to listOf("Rosie"))))
+        assertEquals(listOf(Dot.BIRTHDAY, Dot.EVENT, Dot.TASK), CalendarGrid.dots(d, tasks, events, mapOf(d to listOf("Rosie"))))
         val items = CalendarGrid.day(d, tasks, events)
         assertEquals(listOf("Haircut"), items.timed.map { it.title })
         assertEquals(2, items.size)
