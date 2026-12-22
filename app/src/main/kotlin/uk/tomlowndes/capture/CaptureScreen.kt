@@ -407,7 +407,7 @@ private fun SortedRow(work: Boolean, text: String, tag: String?, trailing: Strin
         Box(Modifier.width(4.dp).fillMaxHeight().clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)).background(if (work) WorkEdge else PersonalEdge))
         Row(Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text, fontSize = 13.5.sp, modifier = Modifier.weight(1f, fill = false))
-            tag?.let { Text(" $it", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (it == "#bill") Amber else Purple) }
+            tag?.let { Text(" $it", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Purple) }
         }
         trailing?.let {
             Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,

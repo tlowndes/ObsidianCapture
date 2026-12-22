@@ -14,7 +14,6 @@ data class Review(
     val carried: List<TaskItem>,
     val drop: TaskItem?,
     val nextTasks: List<TaskItem>,
-    val nextBills: List<Bill>
 )
 
 /** The weekly review: what got done, what carried over, one thing to drop, and next week at a glance. */
@@ -60,7 +59,7 @@ object WeeklyReview {
 
     fun build(done: List<DoneTask>, open: List<TaskItem>, today: LocalDate): Review {
         val weekAgo = today.minusDays(7)
-        val overdue = open.filter { it.due != null && it.due.isBefore(today) && !Deck.isBill(it) }.sortedBy { it.due }
+        val overdue = open.filter { it.due != null && it.due.isBefore(today) }.sortedBy { it.due }
         val carried = overdue.filter { !it.due!!.isBefore(weekAgo) }
         // The one to drop: the task that's been overdue longest, if it's over a week.
         val drop = overdue.firstOrNull { it.due!!.isBefore(weekAgo) }
@@ -71,8 +70,7 @@ object WeeklyReview {
             done = done,
             carried = carried,
             drop = drop,
-            nextTasks = open.filter { inNextWeek(it.due) && !Deck.isBill(it) }.sortedBy { it.due },
-            nextBills = open.filter { inNextWeek(it.due) && Deck.isBill(it) }.sortedBy { it.due }.map { TaskViews.bill(it) }
+            nextTasks = open.filter { inNextWeek(it.due) }.sortedBy { it.due },
         )
     }
 

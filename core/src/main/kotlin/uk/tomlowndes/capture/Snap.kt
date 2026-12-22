@@ -9,10 +9,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** What Snap anything can make from a photo. */
-enum class SnapKind(val label: String) { TASK("✓ Task"), BILL("£ Bill"), NOTE("✎ Note") }
+enum class SnapKind(val label: String) { TASK("✓ Task"), NOTE("✎ Note") }
 
 /** What the user asked for on the camera: Auto works it out. */
-enum class SnapMode(val label: String) { AUTO("Auto"), TASKS("Tasks"), BILL("Bill"), NOTE("Note") }
+enum class SnapMode(val label: String) { AUTO("Auto"), TASKS("Tasks"), NOTE("Note") }
 
 /** One suggestion from a photo. [keep] is its tick on the result sheet. */
 data class SnapItem(
@@ -20,8 +20,6 @@ data class SnapItem(
     val text: String,
     val due: LocalDate? = null,
     val time: LocalTime? = null,
-    val amount: BigDecimal? = null,
-    val repeat: BillRepeat = BillRepeat.ONCE,
     val keep: Boolean = true,
 )
 
@@ -43,10 +41,10 @@ object Snap {
     fun system(today: LocalDate, mode: SnapMode, tags: List<String>): String = """
         You read photos and screenshots for Tom's to-do app and suggest what to save. Today is ${today.format(DAY)}.
         Reply with JSON only, no prose and no code fences:
-        {"title": string, "what": string, "items": [{"kind": "task"|"bill"|"note", "text": string, "due": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "amount": "12.34" or null, "repeat": "monthly"|"yearly"|"weekly"|"once", "keep": boolean}], "steps": boolean, "receipt": {"shop": string, "amount": "12.34", "date": "YYYY-MM-DD"} or null}
+        {"title": string, "what": string, "items": [{"kind": "task"|"note", "text": string, "due": "YYYY-MM-DD" or null, "time": "HH:MM" or null, "keep": boolean}], "steps": boolean, "receipt": {"shop": string, "amount": "12.34", "date": "YYYY-MM-DD"} or null}
         - title: a few words like "Looks like a bill", "5 tasks found", "Looks like a booking".
         - what: what the photo is, e.g. "Council Tax letter", "Handwritten list".
-        - A letter or invoice with money to pay: one "bill" (text is the payee, e.g. "Council Tax"; due the pay-by date), plus a "task" to pay it due the day before (keep true), and any other useful follow-up as a task with keep false.
+        - A letter or invoice with money to pay: a "task" to pay it due the pay-by date (keep true), and any other useful follow-up as a task with keep false.
         - A receipt: one "note" summarising shop, total and date (keep true), and fill "receipt" with the shop, total paid and date (otherwise receipt is null).
         - A list, whiteboard or notes: one "task" per line. Crossed-out lines get keep false. Set "steps" true when they clearly belong to one job.
         - A booking, appointment or chat with a date: a "task" with due and time.
@@ -55,7 +53,6 @@ object Snap {
         ${when (mode) {
             SnapMode.AUTO -> ""
             SnapMode.TASKS -> "Tom picked Tasks: suggest tasks only."
-            SnapMode.BILL -> "Tom picked Bill: suggest the bill (and the pay task)."
             SnapMode.NOTE -> "Tom picked Note: suggest one note only."
         }}
     """.trimIndent()
@@ -86,27 +83,23 @@ object Snap {
 
     private fun item(o: JSONObject): SnapItem? {
         val text = str(o, "text") ?: return null
-        val kind = when (str(o, "kind")?.lowercase()) { "bill" -> SnapKind.BILL; "note" -> SnapKind.NOTE; else -> SnapKind.TASK }
+        val kind = when (str(o, "kind")?.lowercase()) { "note" -> SnapKind.NOTE; else -> SnapKind.TASK }
         return SnapItem(
             kind, text,
             due = str(o, "due")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() },
             time = str(o, "time")?.let { runCatching { LocalTime.parse(it.padStart(5, '0').take(5)) }.getOrNull() },
-            amount = str(o, "amount")?.let { Bills.amount(it) },
-            repeat = when (str(o, "repeat")?.lowercase()) { "monthly" -> BillRepeat.MONTHLY; "yearly" -> BillRepeat.YEARLY; "weekly" -> BillRepeat.WEEKLY; else -> BillRepeat.ONCE },
             keep = o.optBoolean("keep", true),
         )
     }
 
-    /** How an item reads on the sheet: "Council Tax · £142.00 · due Tue 1 Dec · monthly". */
+    /** How an item reads on the sheet: "due Tue 1 Dec · 09:30". */
     fun detail(i: SnapItem): String = listOfNotNull(
-        i.amount?.let { TaskViews.money(it) },
         i.due?.let { "due " + it.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)) },
         i.time?.let { it.format(DateTimeFormatter.ofPattern("HH:mm")) },
-        i.repeat.takeIf { i.kind == SnapKind.BILL && it != BillRepeat.ONCE }?.label?.lowercase(),
     ).joinToString(" · ")
 
     /**
-     * Saves the kept items: bills and tasks to Quick Task (a timed one gets its time), notes to the inbox note under a
+     * Saves the kept items: tasks to Quick Task (a timed one gets its time), notes to the inbox note under a
      * "📷 Snap" line. With [steps], the tasks become steps under one task named [parent]. Returns how many were saved.
      */
     /** A snapped receipt goes into this month's spend (Spend from receipts). True when added. */
@@ -115,9 +108,6 @@ object Snap {
     fun save(w: VaultWriter, r: SnapResult, steps: Boolean, parent: String, today: LocalDate = LocalDate.now()): Int {
         val kept = r.kept
         var n = 0
-        kept.filter { it.kind == SnapKind.BILL }.forEach { b ->
-            w.addTask(Bills.text(b.text, b.amount, b.repeat), b.due?.toString()); n++
-        }
         val tasks = kept.filter { it.kind == SnapKind.TASK }
         if (steps && tasks.size > 1) {
             val due = tasks.mapNotNull { it.due }.minOrNull()

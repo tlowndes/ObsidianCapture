@@ -39,7 +39,7 @@ internal fun DeskRailCard(state: AppState, open: List<TaskItem>) {
     val v = state.vault ?: return
     val today = LocalDate.now()
     val places = loaded(state, "Couldn't read where things live") { runCatching { Places.load(v) }.getOrNull() }
-    val tasks = Places.forBills(open, places)
+    val tasks = open
     val rail = TicketRail.onRail(tasks).sortedBy { it.due ?: LocalDate.MAX }
     val toPrint = TicketRail.morningRun(tasks, today)
     val printer = state.prefs.printerAddress != null

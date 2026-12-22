@@ -38,12 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import uk.tomlowndes.capture.BillRepeat
 import uk.tomlowndes.capture.CalendarAsk
 import uk.tomlowndes.capture.InboxSection
 import uk.tomlowndes.capture.InboxSort
 import uk.tomlowndes.capture.SenderGroup
-import uk.tomlowndes.capture.Bills
 import uk.tomlowndes.capture.Digest
 import uk.tomlowndes.capture.Jobs
 import uk.tomlowndes.capture.Mail
@@ -69,8 +67,8 @@ internal data class DeskInbox(
     val settings: MailDigest.BoxSettings = MailDigest.BoxSettings(), val calendar: List<CalendarAsk> = emptyList(),
 ) {
     fun sections(today: LocalDate): Map<InboxSection, List<Mail>> = digest?.let { InboxSort.sections(it, state, settings, today) }.orEmpty()
-    /** Important, bills and the rest that need you, in that order. */
-    fun open(today: LocalDate): List<Mail> = sections(today).let { s -> listOf(InboxSection.IMPORTANT, InboxSection.BILLS, InboxSection.NEEDS_YOU).flatMap { s[it].orEmpty() } }
+    /** Important and the rest that need you, in that order. */
+    fun open(today: LocalDate): List<Mail> = sections(today).let { s -> listOf(InboxSection.IMPORTANT, InboxSection.NEEDS_YOU).flatMap { s[it].orEmpty() } }
     fun important(m: Mail) = InboxSort.important(m, settings, state)
 }
 
@@ -86,7 +84,7 @@ internal fun loadDeskInbox(state: AppState): DeskInbox? {
 }
 
 internal fun mailColour(k: MailKind): Color = when (k) {
-    MailKind.REPLY -> Primary; MailKind.BILL -> Amber; MailKind.JOB -> Purple; MailKind.DELIVERY -> LinkBlue; MailKind.RECEIPT -> TaskGreen; MailKind.READ -> Muted
+    MailKind.REPLY -> Primary; MailKind.JOB -> Purple; MailKind.DELIVERY -> LinkBlue; MailKind.RECEIPT -> TaskGreen; MailKind.READ -> Muted
 }
 
 private val Star = Color(0xFFFFD36A)
@@ -122,7 +120,6 @@ private fun KindTag(k: MailKind, text: String = k.label) = Text(
 )
 
 private fun tagText(m: Mail, today: LocalDate): String = when (m.kind) {
-    MailKind.BILL -> (m.billDue ?: m.due)?.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) ?: m.kind.label
     MailKind.DELIVERY -> m.due?.let { if (it == today) "Today" else if (it == today.plusDays(1)) "Tomorrow" else it.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)) } ?: m.kind.label
     else -> m.kind.label
 }
@@ -141,21 +138,19 @@ private fun MailLine(m: Mail, selected: Boolean = false, count: Int = 1, importa
                     modifier = Modifier.weight(1f, fill = false))
                 if (count > 1) Count(count, text = "$count")
             }
-            val extra = if (m.kind == MailKind.BILL) MailDigest.billDraft(m).amount?.let { TaskViews.money(it) + " · " }.orEmpty() else ""
-            Text(extra + m.gist.ifEmpty { m.subject }, fontSize = 12.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(m.gist.ifEmpty { m.subject }, fontSize = 12.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         KindTag(m.kind, tagText(m, LocalDate.now()))
     }
 }
 
-/** Deck: the same card as the phone, important first and one row per sender, bills and deliveries on the last line. */
+/** Deck: the same card as the phone, important first and one row per sender, deliveries on the last line. */
 @Composable
 internal fun InboxDeckCard(state: AppState, inbox: DeskInbox, onOpen: (List<Mail>) -> Unit) {
     val d = inbox.digest ?: return
     val today = LocalDate.now()
     val sec = inbox.sections(today)
     val groups = InboxSort.groups(sec[InboxSection.IMPORTANT].orEmpty()) + InboxSort.groups(sec[InboxSection.NEEDS_YOU].orEmpty())
-    val bills = sec[InboxSection.BILLS].orEmpty()
     val deliveries = sec[InboxSection.DELIVERIES].orEmpty()
     val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)) {
@@ -164,10 +159,9 @@ internal fun InboxDeckCard(state: AppState, inbox: DeskInbox, onOpen: (List<Mail
             Text("  " + MailDigest.heading(d, InboxSort.needsCount(sec), LocalDateTime.now()), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
             TextAction("All ${d.items.size} ›", Muted) { state.tab = Tab.INBOX }
         }
-        if (groups.isEmpty() && bills.isEmpty() && deliveries.isEmpty()) Text("Nothing needs you. ✓", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 18.dp, bottom = 14.dp))
+        if (groups.isEmpty() && deliveries.isEmpty()) Text("Nothing needs you. ✓", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 18.dp, bottom = 14.dp))
         groups.take(3).forEach { g -> MailLine(g.first, count = g.mails.size, important = inbox.important(g.first)) { onOpen(g.mails) } }
         val bits = listOfNotNull(
-            bills.takeIf { it.isNotEmpty() }?.let { "£ ${it.size} ${if (it.size == 1) "bill" else "bills"}" },
             deliveries.takeIf { it.isNotEmpty() }?.let { l -> "📦 ${l.size} " + if (l.any { it.due == today }) "today" else "coming" },
         )
         if (bits.isNotEmpty()) Text(bits.joinToString(" · "), fontSize = 12.5.sp, color = Muted,
@@ -177,7 +171,7 @@ internal fun InboxDeckCard(state: AppState, inbox: DeskInbox, onOpen: (List<Mail
 }
 
 /**
- * One email (or a sender's group) with Claude's summary, ★ Important / Not important, the bill's amount and date to fix,
+ * One email (or a sender's group) with Claude's summary, ★ Important / Not important,
  * Add to Proton Calendar, and the ticked parts to save. Used beside the Inbox list and as a dialog from the Deck.
  */
 @Composable
@@ -190,13 +184,8 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
     var st by remember(m.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     var asks by remember(m.id) { mutableStateOf<List<CalendarAsk>>(emptyList()) }
     var task by remember(m.id) { mutableStateOf(true) }
-    var bill by remember(m.id) { mutableStateOf(true) }
     var job by remember(m.id) { mutableStateOf(true) }
-    var cal by remember(m.id) { mutableStateOf(m.kind == MailKind.BILL) }
     var hideOpen by remember(m.id) { mutableStateOf(false) }
-    var draft by remember(m.id) { mutableStateOf(MailDigest.billDraft(m)) }
-    var amountText by remember(m.id) { mutableStateOf(draft.amount?.toPlainString().orEmpty()) }
-    var pickDue by remember(m.id) { mutableStateOf(false) }
     LaunchedEffect(m.id) {
         val v = state.vault ?: return@LaunchedEffect
         save = MailDigest.suggest(m, state.io("Couldn't read Jobs") { Jobs.list(v) } ?: emptyList(), today)
@@ -218,10 +207,8 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
         if (undo != null) state.offerUndo(msg) { state.io { MailDigest.saveSettings(v, undo) }; state.changed() } else state.say(msg)
     }
     val isImportant = group.any { st[it.id] == MailDigest.IMPORTANT } || settings?.important?.any { InboxSort.key(it) == InboxSort.key(m.from) } == true
-    val billNow = draft.copy(amount = amountText.toBigDecimalOrNull())
-    val calAsk = InboxSort.calendarAsk(m, if (m.kind == MailKind.BILL) billNow else null)
+    val calAsk = InboxSort.calendarAsk(m)
     val calStatus = InboxSort.calendarStatus(asks, m.id)
-    val offersCal = m.kind == MailKind.BILL && calAsk != null && calStatus == null
     val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -260,36 +247,16 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
             }
         }
 
-        // Bill: amount, due date and repeat
-        if (m.kind == MailKind.BILL) {
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("AMOUNT £", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                    Field(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' }.take(9) }, Modifier.fillMaxWidth(), placeholder = "Add amount")
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("DUE", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                    Chip(draft.due?.format(day) ?: "Add date", selected = false) { pickDue = true }
-                }
-            }
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BillRepeat.values().forEach { r -> Chip(r.label, selected = draft.repeat == r) { draft = draft.copy(repeat = r) } }
-            }
-            if (pickDue) PickDateDialog(draft.due ?: today, { d -> draft = draft.copy(due = d); pickDue = false }, { pickDue = false })
-        }
-
         val s = save
         if (s != null) {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 s.task?.let { t -> Tick(task, "Task: $t" + (s.due?.let { " · ${it.format(day)}" } ?: "")) { task = !task } }
-                if (s.bill) Tick(bill, "Save to Bills: " + Bills.text(billNow.name, billNow.amount, billNow.repeat).replace(" #bill", "") + (billNow.due?.let { " · due ${it.format(day)}" } ?: "")) { bill = !bill }
-                if (offersCal) Tick(cal, "Add to Proton Calendar: ${calAsk!!.title} · ${calAsk.date.format(day)}") { cal = !cal }
                 val j = s.job; val js = s.status
                 if (j != null && js != null) Tick(job, "Jobs: ${j.company} → $js") { job = !job }
             }
         }
         if (calStatus != null) Text("📅 $calStatus", fontSize = 12.5.sp, color = TaskGreen, modifier = Modifier.padding(top = 8.dp))
-        else if (m.kind != MailKind.BILL && calAsk != null) Box(Modifier.padding(top = 10.dp)) {
+        else if (calAsk != null) Box(Modifier.padding(top = 10.dp)) {
             PrimaryButton("📅 Add to Proton Calendar") {
                 scope.launch {
                     val v = state.vault ?: return@launch
@@ -298,13 +265,12 @@ internal fun MailDetail(state: AppState, group: List<Mail>, onDone: () -> Unit) 
             }
         }
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (s != null && (s.task != null || s.bill || s.status != null)) PrimaryButton("Save ticked", enabled = task || bill || job || (cal && offersCal)) {
+            if (s != null && (s.task != null || s.status != null)) PrimaryButton("Save ticked", enabled = task || job) {
                 scope.launch {
                     val v = state.vault ?: return@launch
                     val w = state.writer() ?: return@launch
                     val got = state.io("Couldn't save it") {
-                        if (cal && offersCal) InboxSort.askCalendar(v, calAsk!!)
-                        val k = MailDigest.save(v, w, m, s, task, bill, job, today, billNow) + if (cal && offersCal) 1 else 0
+                        val k = MailDigest.save(v, w, m, s, task, job, today)
                         group.drop(1).forEach { MailDigest.setState(v, it.id, "done") }
                         k
                     }
@@ -341,7 +307,7 @@ internal fun MailDialog(state: AppState, group: List<Mail>, onDone: () -> Unit) 
 }
 
 private enum class InboxFilter(val label: String, val section: InboxSection?) {
-    IMPORTANT("★ Important", InboxSection.IMPORTANT), NEEDS("Needs you", InboxSection.NEEDS_YOU), BILLS("£ Bills", InboxSection.BILLS),
+    IMPORTANT("★ Important", InboxSection.IMPORTANT), NEEDS("Needs you", InboxSection.NEEDS_YOU),
     DELIVERIES("📦 Deliveries", InboxSection.DELIVERIES), JOBS("💼 Jobs", null), RECEIPTS("🧾 Receipts", InboxSection.RECEIPTS),
     READ("Worth knowing", InboxSection.READ), HANDLED("Handled", InboxSection.HANDLED), HIDDEN("Hidden", InboxSection.HIDDEN)
 }
@@ -409,10 +375,10 @@ fun InboxPane(state: AppState) {
                 settings?.let { s ->
                     Text("Pick out", fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
                     listOf(
-                        "↩ Replies" to s.replies, "£ Bills" to s.bills, "💼 Jobs" to s.jobs, "📦 Deliveries" to s.deliveries,
+                        "↩ Replies" to s.replies, "💼 Jobs" to s.jobs, "📦 Deliveries" to s.deliveries,
                     ).forEachIndexed { i, (label, on) ->
                         Text((if (on) "☑ " else "☐ ") + label, fontSize = 12.5.sp, color = if (on) TextMain else Muted, modifier = Modifier.hand().clickable {
-                            putSettings(when (i) { 0 -> s.copy(replies = !on); 1 -> s.copy(bills = !on); 2 -> s.copy(jobs = !on); else -> s.copy(deliveries = !on) }, null)
+                            putSettings(when (i) { 0 -> s.copy(replies = !on); 1 -> s.copy(jobs = !on); else -> s.copy(deliveries = !on) }, null)
                         }.padding(vertical = 2.dp))
                     }
                     inbox?.digest?.costMonth?.let { Text("Claude on the box £${"%.2f".format(it)} this month", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(top = 8.dp)) }
@@ -442,11 +408,8 @@ fun InboxPane(state: AppState) {
                     if (list.isNotEmpty()) Text("EMAILS FROM HIDDEN SENDERS", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                 }
                 if (list.isEmpty() && filter != InboxFilter.HIDDEN) Text(if (filter == InboxFilter.NEEDS) "Nothing needs you. ✓" else "None.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(18.dp))
-                if (filter == InboxFilter.BILLS) InboxSort.billsTotal(list)?.let {
-                    Text("TOTAL ${TaskViews.money(it)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Amber, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
-                }
-                // Bills and deliveries stay one row per email; the rest fold by sender.
-                val groups = if (filter == InboxFilter.BILLS || filter == InboxFilter.DELIVERIES) list.map { SenderGroup(InboxSort.name(it.from), listOf(it)) } else InboxSort.groups(list)
+                // Deliveries stay one row per email; the rest fold by sender.
+                val groups = if (filter == InboxFilter.DELIVERIES) list.map { SenderGroup(InboxSort.name(it.from), listOf(it)) } else InboxSort.groups(list)
                 groups.forEach { g ->
                     val key = filter.name + InboxSort.key(g.sender)
                     val open = key in expanded
@@ -493,14 +456,13 @@ fun InboxPane(state: AppState) {
 // ---- Spend from receipts (meals-spend-v1) ----
 
 internal fun spendColour(c: SpendCategory): Color = when (c) {
-    SpendCategory.BILLS -> Amber; SpendCategory.FOOD -> TaskGreen; SpendCategory.HOME -> Primary; SpendCategory.FUN -> Purple; SpendCategory.OTHER -> Muted
+    SpendCategory.FOOD -> TaskGreen; SpendCategory.HOME -> Primary; SpendCategory.FUN -> Purple; SpendCategory.OTHER -> Muted
 }
 
 internal fun loadDeskSpend(state: AppState, today: LocalDate): Pair<MonthSpend, MonthSpend>? {
     val v = state.vault ?: return null
-    val done = runCatching { state.writer()!!.listTaskLists().done }.getOrDefault(emptyList())
     val m = YearMonth.from(today)
-    return Spend.month(v, done, m) to Spend.month(v, done, m.minusMonths(1))
+    return Spend.month(v, m) to Spend.month(v, m.minusMonths(1))
 }
 
 /** Deck: total, a bar by category (click to see its receipts), and the latest three. Right-click a receipt to recategorise. */

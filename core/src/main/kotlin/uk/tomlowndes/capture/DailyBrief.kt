@@ -80,7 +80,7 @@ object DailyBrief {
             "weather" in t || "travel" in t -> "weather"
             "three" in t || "thing" in t -> "things"
             "coming" in t || "week" in t -> "coming"
-            "bill" in t || "inbox" in t || "email" in t -> "bills"
+            "inbox" in t || "email" in t -> "inbox"
             "tl;dr" in t || "tldr" in t || "news" in t -> "news"
             "stop" in t -> "stop"
             else -> "opening"
@@ -124,7 +124,7 @@ object DailyBrief {
                 BriefNews(it[0], it[1], it[2], it.drop(3).joinToString(" | "))
             },
             hardStop = items("Hard stop").firstOrNull()?.let { row(it) },
-            audio = audio.filter { it.key != "bills" }.groupBy { it.key }.map { (k, cs) -> BriefChapter(k, chapterTitle(k), cs.flatMap { it.lines }) },
+            audio = audio.groupBy { it.key }.map { (k, cs) -> BriefChapter(k, chapterTitle(k), cs.flatMap { it.lines }) },
             short = items("Short"),
         )
     }
@@ -187,7 +187,7 @@ object DailyBrief {
 
     // ---- Writing it in the app ----
 
-    /** What the app knows at write time. [mail] is the inbox's open emails that need Tom (reply, bill, job); the count is "waiting on you". */
+    /** What the app knows at write time. [mail] is the inbox's open emails that need Tom (reply, job); the count is "waiting on you". */
     data class Input(
         val now: LocalDateTime, val tasks: List<TaskItem>, val events: List<CalEvent>, val weather: WeatherSummary?,
         val mail: List<Mail> = emptyList(),
@@ -213,7 +213,7 @@ object DailyBrief {
             val d = day.plusDays(n)
             val ev = i.events.filter { it.on(d) }.sortedWith(compareBy({ !it.allDay }, { it.start }))
                 .map { if (it.allDay) "All day: ${it.title}" else "${it.start.format(HM)} ${it.title}" }
-            val ts = i.tasks.filter { it.due == d && !Deck.isBill(it) }.map { TaskViews.plainText(it) }
+            val ts = i.tasks.filter { it.due == d }.map { TaskViews.plainText(it) }
             (ev + ts).take(3).takeIf { it.isNotEmpty() }?.let { BriefRow(d.format(DAY), it.joinToString(" · ")) }
         }
         return BriefDoc(date = day, writer = WRITER_APP, made = i.now.format(HM), stats = stats, today = today, weather = weather,

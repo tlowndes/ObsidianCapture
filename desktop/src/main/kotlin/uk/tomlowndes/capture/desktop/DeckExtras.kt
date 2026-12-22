@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import uk.tomlowndes.capture.Bill
 import uk.tomlowndes.capture.CalEvent
 import uk.tomlowndes.capture.DayPlan
 import uk.tomlowndes.capture.Deck
@@ -99,7 +98,7 @@ fun PlanDialog(
 ) {
     val today = LocalDate.now()
     val now = LocalDateTime.now()
-    val picked = remember { mutableStateListOf<String>().apply { addAll(all.filter { it.due == today && !Deck.isBill(it) }.take(DayPlan.PICK_MAX).map { it.raw }) } }
+    val picked = remember { mutableStateListOf<String>().apply { addAll(all.filter { it.due == today }.take(DayPlan.PICK_MAX).map { it.raw }) } }
     val sorted = remember { mutableStateListOf<String>() }
     var dating by remember { mutableStateOf<TaskItem?>(null) }
     DialogCard(if (evening) "Shut down" else "Plan today", onDismiss) {
@@ -168,17 +167,16 @@ fun PlanDialog(
 }
 
 /**
- * Today (tidy-v1): the day's calendar events and bills due, one quiet row each. Finished events fade, and from two up
+ * Today (tidy-v1): the day's calendar events, one quiet row each. Finished events fade, and from two up
  * fold into "✓ N earlier" (past-events-highlights-v1); the event on now is tinted with a "now" badge.
  */
 @Composable
-fun TodayRows(events: List<CalEvent>, bills: List<Bill>, earlierOpen: Boolean = false, onToggleEarlier: () -> Unit = {}, onBills: () -> Unit) {
+fun TodayRows(events: List<CalEvent>, earlierOpen: Boolean = false, onToggleEarlier: () -> Unit = {}) {
     val today = LocalDate.now()
     val now = java.time.LocalDateTime.now()
     val time = DateTimeFormatter.ofPattern("HH:mm")
     val todays = events.filter { it.on(today) }
-    val due = bills.filter { it.task.due?.isAfter(today) == false }
-    if (todays.isEmpty() && due.isEmpty()) {
+    if (todays.isEmpty()) {
         Text("Nothing in the calendar today.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
         return
     }
@@ -211,14 +209,6 @@ fun TodayRows(events: List<CalEvent>, bills: List<Bill>, earlierOpen: Boolean = 
                     )
                 }
             }
-        }
-    }
-    due.forEach { b ->
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
-        Row(Modifier.fillMaxWidth().hand().clickable(onClick = onBills).padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("💷", fontSize = 13.sp)
-            Text(b.name + (b.amount?.let { " " + TaskViews.money(it) } ?: ""), fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(if (b.task.due == today) "due today" else "overdue", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (b.task.due == today) Muted else Warn)
         }
     }
 }

@@ -25,14 +25,14 @@ data class DayQueue(
 
         /** Today's open tasks in the order to do them: your picks first, then anything else due today, flagged first. */
         fun today(tasks: List<TaskItem>, picks: List<String>, today: LocalDate): List<TaskItem> {
-            val due = tasks.filter { it.due == today && !Deck.isBill(it) }
+            val due = tasks.filter { it.due == today }
             val picked = picks.mapNotNull { k -> due.firstOrNull { key(it) == k } }.distinct()
             return picked + due.filter { it !in picked }.sortedWith(TaskViews.byPriority)
         }
 
-        /** Late tasks waiting to be sorted. Bills stay out; they have their own rows. */
+        /** Late tasks waiting to be sorted. */
         fun slipped(tasks: List<TaskItem>, today: LocalDate): List<TaskItem> =
-            tasks.filter { it.due != null && it.due.isBefore(today) && !Deck.isBill(it) }.sortedBy { it.due }
+            tasks.filter { it.due != null && it.due.isBefore(today) }.sortedBy { it.due }
 
         /**
          * [skipped] holds raw lines set aside with Not now. [maxMinutes] is a low-energy day: short tasks come first,

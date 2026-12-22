@@ -29,9 +29,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import uk.tomlowndes.capture.BillPage
-import uk.tomlowndes.capture.BillRow
-import uk.tomlowndes.capture.Bills
 import uk.tomlowndes.capture.Element
 import uk.tomlowndes.capture.Lives
 import uk.tomlowndes.capture.PlaceState
@@ -46,7 +43,7 @@ import java.util.Locale
 
 /**
  * Where things live on Windows (where-things-live-v1): the same list as the phone's Settings page, saved to the
- * vault config so a change on one shows on the other. Windows makes the one-off move (Bills to Hangar only) if it
+ * vault config so a change on one shows on the other. Windows makes the one-off move if it
  * reads the vault before the phone has.
  */
 internal object DeskPlaces {
@@ -64,9 +61,6 @@ internal object DeskPlaces {
         if (Places.cut(json) || !Places.moved(json)) return
         Places.save(v, Places.decluttered(Places.state(json)), cut = true)
     }
-
-    /** True when bills belong in Tasks and on the Deck (Bills set to Both). */
-    fun billsInTasks(v: Vault): Boolean = Places.load(v).main(Element.BILLS)
 }
 
 @Composable
@@ -124,67 +118,3 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private val MON = DateTimeFormatter.ofPattern("MMM", Locale.UK)
 private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.UK)
 
-/** Hangar › Bills on Windows (where-things-live-v1): the phone's Bills page, a month at a time. */
-@Composable
-internal fun BillsDesk(state: AppState, v: Vault) {
-    val today = remember { LocalDate.now() }
-    val lists = loaded<TaskLists>(state, "Couldn't read your bills") { state.writer()!!.listTaskLists() }
-    var month by remember { mutableStateOf<YearMonth?>(YearMonth.from(today)) }
-    var adding by remember { mutableStateOf(false) }
-    val l = lists ?: run { Sub("Loading…"); return }
-    val all = BillPage.all(l.open)
-    val thisMonth = YearMonth.from(today)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        (0..2).map { thisMonth.plusMonths(it.toLong()) }.forEach { m -> Chip(m.format(MON), month == m, small = true) { month = m } }
-        Chip("All ${all.size}", month == null, small = true) { month = null }
-        Chip("＋ Add bill", small = true, color = Amber) { adding = true }
-    }
-    val m = month
-    val days: List<Pair<LocalDate, List<BillRow>>>
-    if (m == null) {
-        BigLine(TaskViews.money(TaskViews.total(all.map { it.bill })), "to pay across ${all.size} open")
-        days = all.groupBy { it.due }.toSortedMap().map { it.key to it.value }
-    } else {
-        val bm = BillPage.month(l.open, l.done, m, today)
-        BigLine(TaskViews.money(bm.toPay), "to pay in ${m.format(MONTH)} · ${TaskViews.money(bm.paid)} paid")
-        if (bm.rows.isEmpty()) Sub("No bills in ${m.format(MONTH)}.")
-        days = bm.byDay
-    }
-    days.forEach { (d, rows) ->
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 12.sp, color = Amber, fontFamily = FontFamily.Monospace)
-        }
-        rows.forEach { r ->
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
-            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (r.projected) Text("↻", color = Muted, fontSize = 14.sp, modifier = Modifier.width(24.dp))
-                else Box(Modifier.width(24.dp)) {
-                    Box(Modifier.width(16.dp).height(16.dp).clip(RoundedCornerShape(4.dp)).background(if (r.paid) TaskGreen else Surface1)
-                        .border(1.5.dp, if (r.paid) TaskGreen else Muted, RoundedCornerShape(4.dp))
-                        .then(if (r.paid) Modifier else Modifier.hand().clickable {
-                            write(state, "Couldn't mark it paid", "${r.bill.name} paid") { state.writer()!!.completeTask(r.bill.task, state.prefs.recurring) }
-                        }))
-                }
-                Text(r.bill.name, fontSize = 14.sp, color = if (r.paid || r.projected) Muted else TextMain,
-                    textDecoration = if (r.paid) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                Text(listOfNotNull(if (r.projected) "coming" else null, BillPage.repeatWords(r.bill.task.raw)).joinToString(" · "), fontSize = 12.sp, color = Muted,
-                    modifier = Modifier.padding(end = 14.dp))
-                Text(r.bill.amount?.let { TaskViews.money(it) } ?: "", fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, color = if (r.paid) Muted else TextMain)
-            }
-        }
-    }
-    Sub("Bills are kept in ⚡ Quick Task, as before. Tick = paid, and a repeating bill writes its next line.", Modifier.padding(top = 12.dp))
-    if (adding) AddBillDialog(Bills.suggestions(l.open, l.done), onAdd = { text, due ->
-        adding = false
-        write(state, "Couldn't add the bill", "Bill added") { state.writer()!!.addTask(text, due.toString()) }
-    }, onDismiss = { adding = false })
-}
-
-@Composable
-private fun BigLine(big: String, sub: String) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 10.dp)) {
-        Text(big, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextMain)
-        Text(" $sub", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 5.dp))
-    }
-}

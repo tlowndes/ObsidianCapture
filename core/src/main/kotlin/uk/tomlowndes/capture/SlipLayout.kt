@@ -45,7 +45,7 @@ interface SlipCanvas {
 }
 
 /**
- * The till-roll slips (Daily Slip, Week slip, lists, Bills, Print summary) laid out once for both apps, [WIDTH] dots
+ * The till-roll slips (Daily Slip, Week slip, lists, Print summary) laid out once for both apps, [WIDTH] dots
  * across: the Phomemo M02 Pro's 48 mm head at 300 dpi. Sizes are in printer dots (about 12 per mm). Each draw
  * returns the height to crop the page to.
  */
@@ -86,12 +86,6 @@ object SlipLayout {
             g.heading?.let { p.gap(10f); p.text(it, p.mono(p.SMALL, true)); p.gap(6f) }
             g.items.forEach { p.reminder(SlipReminder(it, "")) }
         }
-        p.printedLine(now)
-    }
-
-    /** The Bills slip (printables-v1): left to pay, then the month's bills to pay and paid. */
-    fun bills(c: SlipCanvas, look: Look, large: Boolean, b: BillsDoc, now: LocalDateTime): Int = page(c, look, large) { p ->
-        p.bills(b)
         p.printedLine(now)
     }
 
@@ -326,7 +320,7 @@ object SlipLayout {
             text("from Obsidian · Quick Task and your notes", mono(18f))
         }
 
-        /** Don't forget (slip-extras-v1): a tick box, the bill or job, and its note on the right. */
+        /** Don't forget (slip-extras-v1): a tick box, the job, and its note on the right. */
         fun dontForget(items: List<SlipReminder>) {
             heading("Don't forget", "${items.size}")
             gap(8f)
@@ -350,40 +344,6 @@ object SlipLayout {
             solid()
         }
 
-        fun bills(b: BillsDoc) {
-            text("BILLS", head(72f), center = true, spacing = 0.9f)
-            gap(4f)
-            text(b.title, head(36f), center = true)
-            solid()
-            val top = y
-            val lf = mono(BODY, true)
-            at("Left to pay", lf, M, top + BODY)
-            val left = TaskViews.money(b.left)
-            at(left, lf, WIDTH - M - c.width(left, lf), top + BODY)
-            y = top + BODY + 10f
-            val sf = mono(SMALL)
-            val total = "of " + TaskViews.money(b.left + b.paidTotal)
-            at("Paid " + TaskViews.money(b.paidTotal), sf, M, y + SMALL)
-            at(total, sf, WIDTH - M - c.width(total, sf), y + SMALL)
-            y += SMALL + 18f
-            if (b.toPay.isNotEmpty()) {
-                text("TO PAY", mono(SMALL, true)); gap(6f)
-                b.toPay.forEach { reminder(SlipReminder(it.name, listOfNotNull(b.day(it).ifEmpty { null }, it.amount?.let { a -> TaskViews.money(a) }).joinToString(" · "))) }
-            } else text("Nothing left to pay.", mono(BODY))
-            if (b.paid.isNotEmpty()) {
-                gap(8f); text("PAID", mono(SMALL, true)); gap(6f)
-                b.paid.forEach { bill ->
-                    val t = y
-                    c.fill(M + 3f, t + 2f, M + 1f + BOX, t + BOX)
-                    val note = listOfNotNull(b.day(bill).ifEmpty { null }, bill.amount?.let { a -> TaskViews.money(a) }).joinToString(" · ")
-                    val nw = c.width(note, sf)
-                    at(note, sf, WIDTH - M - nw, t + BODY)
-                    text(bill.name, mono(BODY).copy(strike = true), M + TEXT_X, inner - TEXT_X - nw - 16f)
-                    y = maxOf(y, t + BOX + 6f) + 12f
-                }
-            }
-        }
-
         fun weekHeader(w: WeekContent) {
             text(w.title, head(96f), center = true, spacing = 0.9f)
             gap(4f)
@@ -393,7 +353,7 @@ object SlipLayout {
             solid()
         }
 
-        /** One day block: black label for today, outlined for the rest, then events, to-dos, bills and a line to write on. */
+        /** One day block: black label for today, outlined for the rest, then events, to-dos and a line to write on. */
         fun weekDay(d: WeekDay, o: WeekOptions) {
             gap(6f)
             val top = y
@@ -417,9 +377,8 @@ object SlipLayout {
                 text(e.title, mono(BODY), M + tw, inner - tw)
                 gap(10f)
             }
-            if (d.events.isNotEmpty() && (d.tasks.isNotEmpty() || d.bills.isNotEmpty())) gap(4f)
+            if (d.events.isNotEmpty() && d.tasks.isNotEmpty()) gap(4f)
             d.tasks.forEach { task(it) }
-            d.bills.forEach { reminder(it) }
             if (d.empty) { text("Nothing planned.", mono(BODY).copy(italic = true)); gap(6f) }
             if (o.writeLine) { gap(30f); c.rule(M, y, WIDTH - M, y, 2f); gap(6f) }
         }

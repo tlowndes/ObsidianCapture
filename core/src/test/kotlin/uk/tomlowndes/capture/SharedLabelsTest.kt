@@ -38,7 +38,6 @@ class SharedLabelsTest {
         assertEquals(ColourRole.WARN, Tones.chore(Chores.OVERDUE))
         assertEquals(ColourRole.AMBER, Tones.tag("#work"))
         assertEquals(ColourRole.GREEN, Tones.tag("#personal"))
-        assertEquals(ColourRole.AMBER, Tones.tag("#bill"))
         assertEquals(ColourRole.PURPLE, Tones.tag("#garden"))
         assertNull(Tones.priority(Priority.NONE))
         assertEquals(0xFFFF6B6B, Tones.priority(Priority.HIGHEST)!!.first)

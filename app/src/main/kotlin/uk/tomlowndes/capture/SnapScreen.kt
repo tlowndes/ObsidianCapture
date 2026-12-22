@@ -220,7 +220,7 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TickBox(item.keep, onClick = { result = r.copy(items = r.items.mapIndexed { j, x -> if (j == i) x.copy(keep = !x.keep) else x }) })
                     Column(Modifier.weight(1f)) {
-                        Text(item.kind.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = when (item.kind) { SnapKind.BILL -> Amber; SnapKind.NOTE -> Purple; else -> Primary })
+                        Text(item.kind.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = when (item.kind) { SnapKind.NOTE -> Purple; else -> Primary })
                         Text(item.text, fontSize = 14.5.sp, color = if (item.keep) TextMain else Muted)
                         Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = Muted) }
                     }

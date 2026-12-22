@@ -45,7 +45,6 @@ class DailyBriefTest {
     private fun input(): DailyBrief.Input {
         val tasks = listOf(
             TaskItem("- [ ] Send B12 #job 📅 2026-11-24", "Send B12 #job", day.minusDays(1)),
-            TaskItem("- [ ] Pay Octopus £84 #bill 📅 2026-11-27", "Pay Octopus £84 #bill", day.plusDays(2)),
             TaskItem("- [ ] Clean car 📅 2026-11-28", "Clean car", day.plusDays(3)),
         )
         val events = listOf(
@@ -63,7 +62,6 @@ class DailyBriefTest {
         assertEquals("Showers from 15:00. Take a hood.", b.weather!!.text)
         assertEquals("Thu 26", b.comingUp.first().label)
         assertTrue(b.comingUp.any { it.text.contains("Clean car") })
-        assertFalse(b.comingUp.any { it.text.contains("Octopus") })
     }
 
     @Test fun `free day says so`() {

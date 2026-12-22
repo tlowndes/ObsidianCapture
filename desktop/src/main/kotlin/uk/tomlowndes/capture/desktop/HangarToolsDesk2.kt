@@ -269,9 +269,7 @@ internal fun PaperTicket(code: String, title: String, meta: String, later: Boole
 internal fun TicketRailDesk(state: AppState, v: Vault) {
     val lists = loaded(state, "Couldn't read your tasks") { state.writer()!!.listTaskLists() } ?: return
     val today = LocalDate.now()
-    // Where things live: with Bills off, #bill tasks stay off the rail, the morning run and Coming up.
-    val places = remember(lists) { runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull() }
-    val open = remember(lists, places) { uk.tomlowndes.capture.Places.forBills(lists.open, places) }
+    val open = remember(lists) { lists.open }
     val rail = TicketRail.onRail(open)
     val later = rail.filter { TicketRail.isLater(it, today) }
     val railNow = rail - later.toSet()

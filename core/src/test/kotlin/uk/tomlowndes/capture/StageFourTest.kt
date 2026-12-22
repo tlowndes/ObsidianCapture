@@ -26,8 +26,6 @@ class StageFourTest {
         assertEquals(LocalDateTime.of(2026, 11, 15, 18, 40), d.checked)
         assertEquals(41, d.read); assertEquals(32, d.skipped); assertEquals(0.31, d.costMonth!!, 0.001)
         assertEquals(5, d.items.size)
-        val bill = d.items.first { it.kind == MailKind.BILL }
-        assertEquals(BigDecimal("86.40"), bill.amount); assertEquals(LocalDate.of(2026, 11, 26), bill.billDue)
         val job = d.items.first { it.kind == MailKind.JOB }
         assertEquals("Monzo", job.company); assertEquals("Interview", job.jobStatus)
         // Kotlin's line round-trips through the same parser.
@@ -70,15 +68,11 @@ class StageFourTest {
         assertEquals(path, s.job?.path)
         assertEquals("Interview", s.status)
         assertEquals("Reply to Hannah about Product Designer", s.task)
-        assertEquals(2, MailDigest.save(v, w, m, s, task = true, bill = false, job = true, today = today))
+        assertEquals(2, MailDigest.save(v, w, m, s, task = true, job = true, today = today))
         assertEquals("Interview", Jobs.list(v).single().status)
         assertTrue(v.read(path)!!.contains("✉ Hannah Lee: Liked your portfolio"))
         assertEquals("done", MailDigest.state(v)["a1@x"])
         assertTrue(w.listQuickTasks().any { it.text.contains("Reply to Hannah about Product Designer") })
-        // A bill email becomes a #bill task.
-        val b = d.items.first { it.kind == MailKind.BILL }
-        MailDigest.save(v, w, b, MailDigest.suggest(b, emptyList(), today), task = false, bill = true, job = false, today = today)
-        assertTrue(w.listQuickTasks().any { it.raw.contains("#bill") && it.raw.contains("Octopus Energy") })
     }
 
     @Test fun `spend counts receipts and paid bills`() {
@@ -91,13 +85,12 @@ class StageFourTest {
         assertEquals(0, Spend.syncMail(v, d))
         val tesco = Spend.receipt(LocalDate.of(2026, 11, 14), "Tesco", BigDecimal("23.4"), SpendSource.SNAP)
         assertTrue(Spend.add(v, tesco)); assertFalse(Spend.add(v, tesco))
-        val done = listOf(TickedTask("- [x] Council Tax £120 #bill 📅 2026-11-01 ✅ 2026-11-01", "Council Tax £120 #bill", LocalDate.of(2026, 11, 1)))
-        val m = Spend.month(v, done, YearMonth.of(2026, 11))
-        assertEquals(3, m.receipts.size)
-        assertEquals(BigDecimal("162.39"), m.total.setScale(2))
-        assertEquals(SpendCategory.BILLS, m.categories.first().first)
+        val m = Spend.month(v, YearMonth.of(2026, 11))
+        assertEquals(2, m.receipts.size)
+        assertEquals(BigDecimal("42.39"), m.total.setScale(2))
+        assertEquals(SpendCategory.FOOD, m.categories.first().first)
         Spend.recategorise(v, m.receipts.first { it.shop == "Tesco" }, SpendCategory.FUN)
-        assertEquals(BigDecimal("23.40"), Spend.month(v, done, YearMonth.of(2026, 11)).by(SpendCategory.FUN))
+        assertEquals(BigDecimal("23.40"), Spend.month(v, YearMonth.of(2026, 11)).by(SpendCategory.FUN))
         val oct = MonthSpend(YearMonth.of(2026, 10), listOf(Spend.receipt(LocalDate.of(2026, 10, 3), "Aldi", BigDecimal(70), SpendSource.SNAP)))
         val nov = MonthSpend(YearMonth.of(2026, 11), listOf(Spend.receipt(LocalDate.of(2026, 11, 3), "Aldi", BigDecimal(118), SpendSource.SNAP)))
         assertEquals("£48 more on food than October by now", Spend.compare(nov, oct, today))

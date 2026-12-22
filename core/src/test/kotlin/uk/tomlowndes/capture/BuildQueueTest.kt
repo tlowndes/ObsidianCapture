@@ -17,9 +17,8 @@ class BuildQueueTest {
         TaskItem("- [ ] $text #task" + (mins?.let { " ⏱ ${it}m" } ?: "") + (due?.let { " 📅 $it" } ?: ""), text, due)
 
     // ---- Triage ----
-    @Test fun `triage takes overdue oldest first then undated, no bills`() {
-        val tasks = listOf(t("b", today.minusDays(2)), t("a", today.minusDays(9)), t("none"), t("today", today),
-            TaskItem("- [ ] Rent £10 #bill 📅 ${today.minusDays(3)}", "Rent", today.minusDays(3)))
+    @Test fun `triage takes overdue oldest first then undated`() {
+        val tasks = listOf(t("b", today.minusDays(2)), t("a", today.minusDays(9)), t("none"), t("today", today))
         assertEquals(listOf("a", "b", "none"), Triage.candidates(tasks, today).map { it.text })
         assertFalse(Triage.show(tasks, today))
         assertEquals("Overdue · a week", Triage.label(tasks[1], today))
@@ -167,24 +166,5 @@ class BuildQueueTest {
         assertEquals("Best day: Tuesday, 2 tasks.", Recaps.bestLine(r))
         assertEquals("4h 10m", Recaps.hours(250))
         assertTrue(Recaps.note(r).contains("- Tasks done: 3"))
-    }
-
-    // ---- Bills this month ----
-    @Test fun `bills this month split paid and unpaid`() {
-        val open = listOf(
-            TaskItem("- [ ] Council tax £142 #bill 📅 2026-11-12", "Council tax £142 #bill", LocalDate.of(2026, 11, 12)),
-            TaskItem("- [ ] Gym £35 #bill 📅 2026-11-27", "Gym £35 #bill", LocalDate.of(2026, 11, 27)),
-            TaskItem("- [ ] Next month £9 #bill 📅 2026-12-02", "Next month £9 #bill", LocalDate.of(2026, 12, 2)),
-        )
-        val done = listOf(
-            TickedTask("- [x] Rent share £180 #bill 📅 2026-11-01 ✅ 2026-11-01", "Rent share £180 #bill", LocalDate.of(2026, 11, 1)),
-            TickedTask("- [x] Old £5 #bill ✅ 2026-10-01", "Old £5 #bill", LocalDate.of(2026, 10, 1)),
-        )
-        val m = TaskViews.billsMonth(open, done, today)
-        assertEquals(2, m.unpaid.size); assertEquals(1, m.paid.size)
-        assertEquals(BigDecimal("177"), m.left)
-        assertEquals(BigDecimal("142"), m.dueThisWeek)
-        assertEquals("Rent share", m.all.first().first.name)
-        assertNotNull(m.all.first().second)
     }
 }

@@ -73,7 +73,7 @@ private val DAY_HEAD = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
 internal val AppEventColour = Color(0xFF5FD3C8)
 
-private fun dotColour(d: Dot) = when (d) { Dot.EVENT -> AppEventColour; Dot.TASK -> TextMain; Dot.BILL -> Amber; Dot.BIRTHDAY -> Warn }
+private fun dotColour(d: Dot) = when (d) { Dot.EVENT -> AppEventColour; Dot.TASK -> TextMain; Dot.BIRTHDAY -> Warn }
 
 /** Swipe left or right to step: [onStep] gets +1 or -1. */
 private fun Modifier.swipeStep(key: Any, onStep: (Int) -> Unit) = pointerInput(key) {
@@ -136,7 +136,7 @@ internal fun MonthView(
             }
         }
         Row(Modifier.padding(top = 8.dp, bottom = 10.dp, start = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(Dot.EVENT to "event", Dot.TASK to "task", Dot.BILL to "bill", Dot.BIRTHDAY to "birthday").forEach { (d, l) ->
+            listOf(Dot.EVENT to "event", Dot.TASK to "task", Dot.BIRTHDAY to "birthday").forEach { (d, l) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(dotColour(d)))
                     Text(l, fontSize = 11.sp, color = Muted)
@@ -153,7 +153,7 @@ internal fun MonthView(
             items.allDay.forEach { e -> DayLine("all day", colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
             items.timed.forEach { e -> DayLine(e.start.format(HM), colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
             items.tasks.forEach { t ->
-                DayLine(DayPlan.timeOf(t)?.start?.format(HM) ?: "task", if (Deck.isBill(t)) Amber else TextMain, DayPlan.bareText(TaskViews.plainText(t))) { onTask(t) }
+                DayLine(DayPlan.timeOf(t)?.start?.format(HM) ?: "task", TextMain, DayPlan.bareText(TaskViews.plainText(t))) { onTask(t) }
             }
             HorizontalDivider(color = Outline)
             Text("＋ Add on this day", fontSize = 13.sp, color = Primary, modifier = Modifier.fillMaxWidth().clickable { onAdd(picked) }.padding(14.dp), textAlign = TextAlign.Center)

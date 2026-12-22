@@ -62,7 +62,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uk.tomlowndes.capture.Bill
 import uk.tomlowndes.capture.CalEvent
 import uk.tomlowndes.capture.DayPlan
 import uk.tomlowndes.capture.Journal
@@ -109,7 +108,7 @@ data class FocusRun(val task: TaskItem, val minutes: Int, val endsAt: Long, val 
  * Cards the desktop Deck shows, and which column each starts in (windows-catchup-v1). Plan today and Mood live in the
  * Now line; Stuck? is a button on Next step. Dragging a card across (deck-drag-v1) keeps its column in [Prefs.deckLeft].
  */
-private val LEFT = setOf(HomeCard.NEXT_STEP, HomeCard.BILLS, HomeCard.CHORES, HomeCard.TOP_TASKS, HomeCard.HABITS, HomeCard.SPEND)
+private val LEFT = setOf(HomeCard.NEXT_STEP, HomeCard.CHORES, HomeCard.TOP_TASKS, HomeCard.HABITS, HomeCard.SPEND)
 private val RIGHT = setOf(HomeCard.TODAY, HomeCard.WEATHER, HomeCard.PROJECTS, HomeCard.READ_LATER, HomeCard.ROUTINES, HomeCard.HIGHLIGHTS, HomeCard.READING, HomeCard.JOBS, HomeCard.INBOX)
 
 private data class DeckData(
@@ -136,7 +135,6 @@ fun DeckPane(state: AppState) {
     var weather by remember { mutableStateOf<WeatherSummary?>(null) }
     var later by remember { mutableStateOf(state.prefs.laterToday) }
     var showStrip by remember { mutableStateOf(state.prefs.weatherStrip) }
-    var paying by remember { mutableStateOf(emptySet<String>()) }
     var managing by remember { mutableStateOf(false) }
     var nowIndex by remember { mutableStateOf(0) }
     var planning by remember { mutableStateOf<Boolean?>(null) }
@@ -283,15 +281,12 @@ fun DeckPane(state: AppState) {
                 val done = todays.count { it.isPast(LocalDateTime.now()) }
                 CardHead("Today", if (data.events.isEmpty()) "calendar from the phone" else "${todays.size} events" + (if (done > 0) " · $done done" else ""))
                 TodayRows(
-                    data.events, TaskViews.billsDue(data.tasks, today), earlierOpen,
+                    data.events, earlierOpen,
                     onToggleEarlier = { earlierOpen = !earlierOpen; state.prefs.earlierOpenOn = if (earlierOpen) today.toString() else "" }
-                ) { state.taskTag = "#bill"; state.tab = Tab.TASKS }
+                )
             }
             HomeCard.ROUTINES -> if (data.routines > 0) RowCard("🔁 Routines", "${data.routines} ›") { state.tab = Tab.ROUTINES }
             HomeCard.HIGHLIGHTS -> JournalCard(state, data.events.count { it.on(today) }, data.journalDone) { reload() }
-            HomeCard.BILLS -> TaskViews.billsDue(data.tasks, today).takeIf { it.isNotEmpty() }?.let { bills ->
-                BillsCard(bills, paying) { b -> paying = paying + b.task.raw; tick(b.task) }
-            }
             HomeCard.TOP_TASKS -> if (top.isNotEmpty()) TopTasksCard(top, ::tick) { state.tab = Tab.TASKS }
             HomeCard.HABITS -> data.habits?.let { HabitsCard(it, ::changeHabits) { managing = true } }
             HomeCard.WEATHER -> {
@@ -318,7 +313,6 @@ fun DeckPane(state: AppState) {
         HomeCard.NEXT_STEP, HomeCard.TODAY, HomeCard.READ_LATER -> true
         HomeCard.HIGHLIGHTS -> true
         HomeCard.ROUTINES -> data.routines > 0
-        HomeCard.BILLS -> TaskViews.billsDue(data.tasks, today).isNotEmpty()
         HomeCard.TOP_TASKS -> top.isNotEmpty()
         HomeCard.HABITS -> data.habits != null
         // Weather sits full width above the columns now.
@@ -729,28 +723,6 @@ private fun ProjectCard(p: IdeaSummary, onOpen: () -> Unit) {
             Column(Modifier.padding(start = 14.dp, top = 11.dp, bottom = 11.dp)) {
                 Text(p.title, fontSize = 13.5.sp, color = TextMain)
                 p.next?.let { Text("Next: $it", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BillsCard(bills: List<Bill>, paying: Set<String>, onPaid: (Bill) -> Unit) {
-    val open = bills.filter { it.task.raw !in paying }
-    DeckCard {
-        CardHead("Bills", "next 7 days · ${TaskViews.money(TaskViews.total(open))}")
-        bills.forEach { b ->
-            val paid = b.task.raw in paying
-            Line()
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TickBox(paid) { if (!paid) onPaid(b) }
-                Text(b.name, fontSize = 13.5.sp, color = if (paid) Muted else TextMain, modifier = Modifier.weight(1f),
-                    textDecoration = if (paid) TextDecoration.LineThrough else null)
-                b.amount?.let { Text(TaskViews.money(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (paid) Muted else TextMain) }
-                b.task.due?.let { DuePill(it) }
             }
         }
     }

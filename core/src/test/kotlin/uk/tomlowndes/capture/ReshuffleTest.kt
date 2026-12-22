@@ -21,7 +21,7 @@ class ReshuffleTest {
     @Test fun `fixed tasks stay and the rest move to the lightest days`() {
         val tasks = listOf(
             task("Tailor CV", today, " ⏫"),
-            task("Pay council tax #bill", today),
+            task("Renew passport", today, " ⏫"),
             TaskItem("- [ ] 09:00 - 10:00 Gym 📅 $today", "Gym", today),
             task("Water plants", today, rec = "every day"),
             task("Reply to Sam", today, " ⏱ 5m"),
