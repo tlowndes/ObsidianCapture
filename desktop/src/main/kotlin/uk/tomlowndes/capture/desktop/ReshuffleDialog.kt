@@ -83,7 +83,7 @@ fun ReshuffleDialog(tasks: List<TaskItem>, usual: Int, onMove: (List<Reshuffle.M
         val staying = plan.stay.filter { it.raw !in kept }
         if (staying.isNotEmpty()) Text(
             "Staying today: " + staying.take(3).joinToString(", ") { TaskViews.plainText(it) } + (if (staying.size > 3) " and ${staying.size - 3} more" else "") +
-                ". High priority, bills, timed and repeating tasks never move.",
+                ". High priority, timed and repeating tasks never move.",
             fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)
         )
         Box(Modifier.padding(top = 14.dp)) {

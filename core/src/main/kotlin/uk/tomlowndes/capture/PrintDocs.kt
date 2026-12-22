@@ -19,13 +19,6 @@ data class ListDoc(val title: String, val sub: String, val groups: List<ListGrou
 /** How a shared piece of text prints (printables-v1, frame 2). */
 enum class ShareAs(val label: String) { TEXT("Text"), TICKS("Tick boxes"), SUMMARY("Summary") }
 
-/** The Bills slip (printables-v1, frame 3): one month's bills, still to pay and paid. */
-data class BillsDoc(val month: LocalDate, val toPay: List<Bill>, val paid: List<Bill>, val left: BigDecimal, val paidTotal: BigDecimal) {
-    val title: String get() = month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)).uppercase(Locale.UK)
-    /** "Thu 12" for a bill's row. */
-    fun day(b: Bill): String = b.task.due?.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)) ?: ""
-}
-
 object PrintDocs {
     private val HEADING = Regex("^#{1,6}\\s+(.*)$")
     private val ITEM = Regex("^\\s*[-*+]\\s+(?:\\[( |x|X)]\\s+)?(.*)$")
@@ -82,13 +75,6 @@ object PrintDocs {
         subject?.trim()?.takeIf { it.isNotEmpty() }?.let { return it.take(40) }
         val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         return words.take(4).joinToString(" ").trimEnd('.', ',', ':', ';').take(40)
-    }
-
-    /** [month]'s bills, from the same numbers as the Bills card. [showPaid] off leaves the paid ones off. */
-    fun bills(open: List<TaskItem>, done: List<TickedTask>, month: LocalDate, showPaid: Boolean = true, today: LocalDate = LocalDate.now()): BillsDoc {
-        val ref = if (month.year == today.year && month.month == today.month) today else month.withDayOfMonth(1)
-        val m = TaskViews.billsMonth(open, done, ref)
-        return BillsDoc(month.withDayOfMonth(1), m.unpaid, if (showPaid) m.paid else emptyList(), m.left, m.paidTotal)
     }
 
     private fun clean(s: String) = TaskRules.cleanText(Tags.strip(s)).replace(Regex("\\[\\[([^]|]*\\|)?([^]]*)]]"), "$2").trim()

@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, BILLS, PLACES }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Tower", "🎙"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -295,7 +295,6 @@ private fun subFor(slot: String?) = when (slot) {
     "refill" -> Sub.REFILL
     "run" -> Sub.ERRAND_RUN
     "brief" -> Sub.BRIEF
-    "bills" -> Sub.BILLS
     else -> null
 }
 
@@ -403,7 +402,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.MEALS -> show(Sub.MEALS)
             HangarTool.BRIEF -> show(Sub.BRIEF)
             HangarTool.PROJECTS -> go(Spot(Tab.PROJECTS))
-            HangarTool.BILLS -> show(Sub.BILLS)
             HangarTool.HABITS -> show(Sub.HABITS)
             HangarTool.PEOPLE -> show(Sub.PEOPLE)
             HangarTool.LEARN -> show(Sub.LEARN)
@@ -515,7 +513,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
                 sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }
-                sub == Sub.BILLS -> BillsScreen(vault, prefs, snack) { back() }
                 sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { back(); deckRev++ }
                 sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = {
                     // In the morning the Deck does the picking; in the evening it's Shut down.
@@ -535,7 +532,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onOpenTriage = { show(Sub.TRIAGE) },
                     onOpenGuardBackups = { settingsBackups = true; go(Spot(tab, settings = true)) },
                     onAddOn = { d -> CapturePreset.date = d; adding = true },
-                    onOpenBills = { show(Sub.BILLS) },
                 )
                 tab == Tab.VAULT -> VaultScreen(
                     vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = { go(Spot(Tab.PROJECTS)) },

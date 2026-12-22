@@ -87,7 +87,6 @@ fun TasksScreen(
     onOpenTriage: () -> Unit = {},
     onOpenGuardBackups: () -> Unit = {},
     onAddOn: (LocalDate) -> Unit = {},
-    onOpenBills: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -120,18 +119,16 @@ fun TasksScreen(
     val tagData = rememberTagData(vault)
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf(TasksOpen.take() ?: if (note != null) TasksView.LIST else if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksBills) TasksView.BILLS else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
-    // Where things live (where-things-live-v1): which views Tasks has, and whether bills are in it at all.
+    var view by remember { mutableStateOf(TasksOpen.take() ?: if (note != null) TasksView.LIST else if (prefs.tasksChores) TasksView.CHORES else if (prefs.tasksUpcoming) TasksView.UPCOMING else TasksView.LIST) }
+    // Where things live (where-things-live-v1): which views Tasks has.
     var places by remember { mutableStateOf<PlaceState?>(null) }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
         places = withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull() }
     }
-    val billsHere = places?.main(Element.BILLS) ?: true
     val views = TasksView.values().filter { v ->
         val p = places ?: return@filter true
         when (v) {
-            TasksView.BILLS -> p.main(Element.BILLS)
             TasksView.CHORES -> p.main(Element.CHORES)
             // Later holds every task that isn't for today, so it stays even with its calendar switched off.
             TasksView.LIST, TasksView.RAIL, TasksView.UPCOMING -> true
@@ -141,7 +138,6 @@ fun TasksScreen(
     LaunchedEffect(TasksOpen.view) { TasksOpen.take()?.let { view = it } }
     val upcoming = view == TasksView.UPCOMING
     val chores = view == TasksView.CHORES
-    val billsView = view == TasksView.BILLS
     val railView = view == TasksView.RAIL
     val swipe = remember { prefs.taskSwipe }
     val swipes = remember { Triple(prefs.swipeRight, prefs.swipeLeft, prefs.swipeLongLeft) }
@@ -172,8 +168,6 @@ fun TasksScreen(
     var rangeTick by remember { mutableStateOf(0) }
     var birthdays by remember { mutableStateOf<Map<LocalDate, List<String>>>(emptyMap()) }
     var openEvent by remember { mutableStateOf<CalEvent?>(null) }
-    var billsOpen by remember { mutableStateOf(false) }
-    var addingBill by remember { mutableStateOf(false) }
     var breaking by remember { mutableStateOf<TaskItem?>(null) }
     var fitting by remember { mutableStateOf<AgendaItem.Gap?>(null) }
     // Energy reshuffle (energy-reshuffle-v1): the sheet, and today's level once a reshuffle is saved.
@@ -427,14 +421,13 @@ fun TasksScreen(
     )
 
     val today = LocalDate.now()
-    val shown = tasks.filter { (note == null || it.path == note) && TaskViews.matches(it, tag, filter, query) && (billsHere || !Deck.isBill(it)) }
+    val shown = tasks.filter { (note == null || it.path == note) && TaskViews.matches(it, tag, filter, query) }
     // Today is today only (daily-flow-v2) and Later is the rest. Late tasks wait behind the slipped line. A search, or
     // a note's own tasks, looks at everything.
     val everything = note != null || query.isNotBlank()
     val full = Subtasks.nest(shown, tasks)
     fun withSteps(l: List<TaskItem>) = Subtasks.nest((l + l.flatMap { full.children[it].orEmpty() }).distinct(), tasks)
-    // A bill that's late stays with today's, because sorting slipped tasks leaves bills out.
-    fun isToday(t: TaskItem) = t.due == today || (Deck.isBill(t) && t.due?.isBefore(today) == true)
+    fun isToday(t: TaskItem) = t.due == today
     val nested = when {
         everything -> full
         upcoming -> withSteps(full.top.filter { it.due?.isAfter(today) != false })
@@ -477,7 +470,7 @@ fun TasksScreen(
         // Today progress (rail-in-tasks-v2): done so far against what's left for today, as a thin bar.
         if (!selecting && view == TasksView.LIST) {
             val doneToday = ticked.count { it.done == today }
-            val planned = doneToday + tasks.count { it.due == today && (billsHere || !Deck.isBill(it)) }
+            val planned = doneToday + tasks.count { it.due == today }
             if (planned > 0) Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) {
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
                     Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(Green))
@@ -486,25 +479,14 @@ fun TasksScreen(
             }
         }
         ServerCopyBanner(onClick = onOpenSettings)
-        // Bills moved to Hangar (where-things-live-v1): said once, then gone.
-        if (!billsHere && !prefs.billsHintSeen) {
-            var seen by remember { mutableStateOf(false) }
-            if (!seen) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(Surface1)
-                .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Bills live in Hangar now.", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text("Open Bills ›", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true; onOpenBills() }.padding(horizontal = 6.dp, vertical = 4.dp))
-                Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { prefs.billsHintSeen = true; seen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
-            }
-        }
         TasksViewSwitch(view, views = views, onRail = tasks.count { TicketRail.railId(it.raw) != null }) {
             // Ideas and Explore are chips on Later, so they don't follow you back to Today.
             if (it != view && (tag == TaskViews.IDEA_TAG || tag == TaskViews.EXPLORE_TAG)) pickTag(null)
-            view = it; prefs.tasksUpcoming = it == TasksView.UPCOMING; prefs.tasksChores = it == TasksView.CHORES; prefs.tasksBills = it == TasksView.BILLS; selected.clear()
+            view = it; prefs.tasksUpcoming = it == TasksView.UPCOMING; prefs.tasksChores = it == TasksView.CHORES; selected.clear()
         }
         if (upcoming && calendarHere) UpcomingModes(mode) { mode = it; prefs.laterMode = it.name }
         // What's listed, with Filter on the right.
-        if (!chores && !billsView && !railView) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!chores && !railView) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when { calendar -> "CALENDAR"; everything -> "FOUND"; upcoming -> "LATER"; else -> "TODAY" } + if (calendar) "" else " · ${nested.top.size}",
                 fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f)
@@ -548,7 +530,7 @@ fun TasksScreen(
                     if (note != null) AppChip(true, { onClearNote(); filtering = false }, { Text("✕ " + VaultTasks.noteName(note)) })
                     AppChip(tag == null && filter == null, { pickTag(null); pickFilter(null); filtering = false }, { Text("All") })
                     listOf(TaskFilter.WORK to Tags.WORK, TaskFilter.PERSONAL to Tags.PERSONAL).forEach { (f, chipTag) ->
-                        val n = tasks.count { TaskViews.matches(it, null, f) && (billsHere || !Deck.isBill(it)) }
+                        val n = tasks.count { TaskViews.matches(it, null, f) }
                         TagChip(chipTag, filter == f, onClick = { pickFilter(if (filter == f) null else f); filtering = false }, count = n)
                     }
                     TaskViews.topTags(tasks, 8).filter { it !in Tags.BUILT_IN }.forEach { t ->
@@ -556,7 +538,7 @@ fun TasksScreen(
                     }
                     AppChip(filter == TaskFilter.SHORT, { pickFilter(if (filter == TaskFilter.SHORT) null else TaskFilter.SHORT); filtering = false },
                         { Text("≤ ${TaskViews.SHORT_MIN} min") })
-                    val urgent = tasks.count { TaskViews.matches(it, null, TaskFilter.URGENT) && (billsHere || !Deck.isBill(it)) }
+                    val urgent = tasks.count { TaskViews.matches(it, null, TaskFilter.URGENT) }
                     AppChip(filter == TaskFilter.URGENT, { pickFilter(if (filter == TaskFilter.URGENT) null else TaskFilter.URGENT); filtering = false }, {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PriorityFlag(Priority.MEDIUM)
@@ -583,11 +565,6 @@ fun TasksScreen(
             TicketRailScreen(vault, prefs, snack, null, onClearHandled = {}, embedded = true, onBack = {})
         } else if (chores) {
             ChoreRoomsView(vault, snack)
-        } else if (billsView) {
-            // Bills (four-fixes-v1): this month's bills with a tick for paid, the same card Upcoming used to carry.
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 16.dp)) {
-                BillsMonthCard(TaskViews.billsMonth(tasks, ticked, today), true, {}, { addingBill = true }) { b -> complete(b.task) }
-            }
         } else if (upcoming && mode == UpcomingMode.MONTH) {
             MonthView(month, { month = it }, pickedDay, { pickedDay = it }, shown, rangeEvents, birthdays, calColours,
                 onTask = { editing = it }, onEvent = { openEvent = it }, onAdd = onAddOn)
@@ -706,7 +683,7 @@ fun TasksScreen(
             }
             // Print N not on the rail (rail-in-tasks-v2): today's and late tasks that have no ticket yet.
             if (!everything && !upcoming) {
-                val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, Places.forBills(tasks.toList(), places)), today)
+                val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, tasks.toList()), today)
                 if (unprinted.isNotEmpty()) item(key = "print") {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
@@ -844,16 +821,6 @@ fun TasksScreen(
     }
     breaking?.let { t -> BreakdownSheet(t, vault, prefs, snack, onDone = { breaking = null; reload() }) }
     val qa = quickAlert
-    if (addingBill) AddBillSheet(Bills.suggestions(tasks, ticked), onAdd = { text, due ->
-        addingBill = false
-        val uri = vault
-        if (uri != null) scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).addTask(text, due.toString()) } }
-            reload()
-            snack.showSnackbar(r.fold({ "Bill added" }, { "Couldn't add the bill: ${it.message}" }))
-        }
-    }, onDismiss = { addingBill = false })
-
     if (guardSheet != null && qa != null) QuickGuardSheet(qa, guardSheet?.takeIf { it > 0 },
         onFix = { guard("Steps put back under their task") { fixQuick() } },
         onRestore = { guardSheet = null; onOpenGuardBackups() },

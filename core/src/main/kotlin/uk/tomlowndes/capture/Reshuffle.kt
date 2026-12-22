@@ -30,9 +30,9 @@ object Reshuffle {
         val moves: List<Move>, val before: Map<LocalDate, Int>, val load: Map<LocalDate, Int>,
     )
 
-    /** High and Highest, bills, tasks with a time slot and repeating ones stay where they are. */
+    /** High and Highest, tasks with a time slot and repeating ones stay where they are. */
     fun fixed(t: TaskItem): Boolean =
-        Priority.of(t).urgent || Deck.isBill(t) || DayPlan.timeOf(t) != null || t.recurrence != null
+        Priority.of(t).urgent || DayPlan.timeOf(t) != null || t.recurrence != null
 
     /** Short tasks (15 minutes or less) are kept first, then by priority, then the oldest due date. */
     private val keepOrder = compareBy<TaskItem>(

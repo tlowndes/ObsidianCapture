@@ -6,7 +6,7 @@ import java.time.LocalDate
 
 /** The cards Flight Deck can show on home, in their default order. */
 enum class HomeCard(val label: String) {
-    NEXT_STEP("Next step"), WEATHER("Weather & travel"), TODAY("Today"), BILLS("Bills"), PROJECTS("Projects"),
+    NEXT_STEP("Next step"), WEATHER("Weather & travel"), TODAY("Today"), PROJECTS("Projects"),
     TOP_TASKS("Top tasks"), HABITS("Habits"), STUCK("Stuck? Pick one."), READ_LATER("Read it later"), JOBS("Jobs"),
     // Added in v1.16 (build queue). Plan today and Mood show near the top at their time of day while switched on.
     PLAN("Plan today · Shut down"), MOOD("Mood at night"), ROUTINES("Routines"), HIGHLIGHTS("Journal check-in"),
@@ -107,14 +107,14 @@ data class DeckLayout(val order: List<HomeCard> = defaultCardOrder(), val hidden
 
 /**
  * The phone Deck's blocks under the Next step hero (tidy-v1), each dragged on its own (deck-drag-v1).
- * Weather and the agenda are separate: the agenda is the calendar card (and the bills that share its card).
+ * Weather and the agenda are separate: the agenda is the calendar card.
  * A block sits where its first card is in the shared order, More where its last card is. The default order
  * puts the agenda straight after the weather. A saved order that never listed the calendar gets it there too,
  * via [DeckLayout.normalised], and every other card stays put.
  */
 enum class DeckSection(val cards: List<HomeCard>) {
     WEATHER(listOf(HomeCard.WEATHER)),
-    AGENDA(listOf(HomeCard.TODAY, HomeCard.BILLS, HomeCard.CHORES)),
+    AGENDA(listOf(HomeCard.TODAY, HomeCard.CHORES)),
     INBOX(listOf(HomeCard.INBOX)),
     TOP_TASKS(listOf(HomeCard.TOP_TASKS)),
     SPEND(listOf(HomeCard.SPEND)),
@@ -335,20 +335,16 @@ data class DayDone(val plannedOn: String = "", val shutDownOn: String = "", val 
 
 /** Picking what Flight Deck shows from the vault's tasks. */
 object Deck {
-    private val BILL = Regex("(^|\\s)#bill(\\s|$)")
-
     /** Rough minutes from `⏱ 15m`, or null if the task doesn't say. */
     fun minutes(t: TaskItem): Int? = TaskRules.minutes(t.raw)
 
-    fun isBill(t: TaskItem) = BILL.containsMatchIn(t.raw)
-
     /**
      * Open tasks in the Tasks tab's order: dated ones earliest due first (so overdue first), then undated ones as they
-     * sit in the vault. Leaves out bills, ones put off today and, if set, long ones.
+     * sit in the vault. Leaves out ones put off today and, if set, long ones.
      */
     fun ranked(tasks: List<TaskItem>, skipped: Set<String> = emptySet(), maxMinutes: Int? = null): List<TaskItem> =
         tasks.asSequence()
-            .filter { !isBill(it) && it.raw !in skipped }
+            .filter { it.raw !in skipped }
             .filter { maxMinutes == null || (minutes(it) ?: Int.MAX_VALUE) <= maxMinutes }
             .sortedBy { it.due ?: LocalDate.MAX }
             .toList()

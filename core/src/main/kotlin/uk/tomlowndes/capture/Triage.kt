@@ -4,7 +4,7 @@ import java.time.LocalDate
 
 /**
  * Triage cards (build-queue O1): overdue and undated tasks one at a time. Right = today, left = later (reschedule
- * sheet), up or ✕ = drop (cancelled). Bills stay out; they have their own card.
+ * sheet), up or ✕ = drop (cancelled).
  */
 object Triage {
     /** Tasks shows a Triage button once this many are overdue or undated. */
@@ -12,7 +12,7 @@ object Triage {
 
     /** Overdue first (oldest first), then undated ones in vault order. */
     fun candidates(tasks: List<TaskItem>, today: LocalDate): List<TaskItem> {
-        val open = tasks.filter { !Deck.isBill(it) }
+        val open = tasks
         val overdue = open.filter { it.due != null && it.due.isBefore(today) }.sortedBy { it.due }
         val undated = open.filter { it.due == null }
         return overdue + undated

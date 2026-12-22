@@ -41,27 +41,6 @@ class TaskViewsTest {
         assertEquals(listOf("#home", "#bill"), TaskViews.topTags(ts, 2))
     }
 
-    @Test fun `a bill reads its name and amount`() {
-        val b = TaskViews.bill(task("- [ ] Council tax £128 #bill #task 📅 2026-10-26"))
-        assertEquals("Council tax", b.name)
-        assertEquals(BigDecimal("128"), b.amount)
-        assertNull(TaskViews.bill(task("- [ ] Gift for Mum #bill #task")).amount)
-    }
-
-    @Test fun `bills due are the next 7 days, overdue first, with a total`() {
-        val ts = listOf(
-            task("- [ ] Phone £35 #bill #task 📅 2026-10-29"),
-            task("- [ ] Council tax £128 #bill #task 📅 2026-10-23"),
-            task("- [ ] Water £20.50 #bill #task 📅 2026-10-31"),
-            task("- [ ] Car tax £190 #bill #task 📅 2026-11-02"),
-            task("- [ ] Not a bill £5 #task 📅 2026-10-26")
-        )
-        val due = TaskViews.billsDue(ts, today)
-        assertEquals(listOf("Council tax", "Phone", "Water"), due.map { it.name })
-        assertEquals("£183.50", TaskViews.money(TaskViews.total(due)))
-        assertEquals("£163", TaskViews.money(BigDecimal("163")))
-    }
-
     @Test fun `undated ideas get their own group and marks`() {
         val today = LocalDate.of(2026, 11, 17)
         val idea = TaskItem(text = "Stamp card #idea", due = null, raw = "- [ ] #task Stamp card #idea")

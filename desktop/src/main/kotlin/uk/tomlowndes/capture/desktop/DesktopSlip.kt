@@ -1,6 +1,5 @@
 package uk.tomlowndes.capture.desktop
 
-import uk.tomlowndes.capture.BillsDoc
 import uk.tomlowndes.capture.EscPos
 import uk.tomlowndes.capture.ListDoc
 import uk.tomlowndes.capture.SlipCanvas
@@ -49,8 +48,6 @@ object DesktopSlip {
     /** A list (shopping list slip) or shared text (Print clipboard), printables-v1. */
     fun drawList(d: ListDoc, now: LocalDateTime = LocalDateTime.now()): BufferedImage = page { SlipLayout.list(it, LOOK, large, d, now) }
 
-    /** The Bills slip (printables-v1): left to pay, then the month's bills to pay and paid. */
-    fun drawBills(b: BillsDoc, now: LocalDateTime = LocalDateTime.now()): BufferedImage = page { SlipLayout.bills(it, LOOK, large, b, now) }
 
     fun drawSummary(d: Summary.Doc, now: LocalDateTime = LocalDateTime.now()): BufferedImage = page { SlipLayout.summary(it, LOOK, large, d, now) }
 

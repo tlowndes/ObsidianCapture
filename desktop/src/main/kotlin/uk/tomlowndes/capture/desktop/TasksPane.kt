@@ -67,7 +67,6 @@ import java.time.LocalTime
 import uk.tomlowndes.capture.Bucket
 import uk.tomlowndes.capture.DateWords
 import uk.tomlowndes.capture.TaskGroups
-import uk.tomlowndes.capture.Bills
 import uk.tomlowndes.capture.TaskItem
 import uk.tomlowndes.capture.TaskViews
 import uk.tomlowndes.capture.Tags
@@ -180,7 +179,6 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
     fun bulkDelete(items: List<TaskItem>) = bulk(items) { w, l -> TaskOps.bulkRemove(w, l) }
 
     var editing by remember { mutableStateOf<TaskItem?>(null) }
-    var addingBill by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<TaskItem?>(null) }
     var breaking by remember { mutableStateOf<TaskItem?>(null) }
     var triaging by remember { mutableStateOf(false) }
@@ -195,10 +193,7 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
     val tag = if (upcoming) null else state.taskTag
     val note = state.taskNote
     val all = tasks.orEmpty()
-    // Bills set to Hangar only (where-things-live-v1): no #bill lines here, and no bill chips on Upcoming.
-    val billsHere = loaded(state, "Couldn't read where things live") { state.vault?.let { DeskPlaces.billsInTasks(it) } ?: true } ?: true
     val shown = all.filter {
-        (billsHere || !uk.tomlowndes.capture.Deck.isBill(it)) &&
         (note == null || it.path == note) && (tag == null || Tags.matches(it, tag)) &&
             (!urgent || Priority.of(it).urgent) && (filter.isBlank() || it.text.contains(filter.trim(), ignoreCase = true))
     }
@@ -260,7 +255,7 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
         if (!upcoming) AddTaskBox(state) { reload() }
         // Today progress and Print N not on the rail (rail-in-tasks-v2), the same as the phone. They replace the Deck's pills.
         if (!upcoming && tasks != null && tag == null && note == null) {
-            val open = all.filter { billsHere || !uk.tomlowndes.capture.Deck.isBill(it) }
+            val open = all
             val doneToday = done.count { it.done == today }
             val planned = doneToday + open.count { it.due != null && !it.due!!.isAfter(today) }
             val onRail = uk.tomlowndes.capture.TicketRail.onRail(open).size
@@ -283,11 +278,8 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
         }
 
         if (upcoming) {
-            val bills = TaskViews.billsMonth(all, done, today)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
                 Chip("⚡ Reshuffle", small = true, color = Amber) { reshuffling = true }
-                if (billsHere) Chip("＋ Add bill", small = true, color = Amber) { addingBill = true }
-                if (billsHere && !bills.empty) Chip("💷 ${TaskViews.money(bills.left)} left this month ›", small = true) { state.taskTag = "#bill"; state.tab = Tab.TASKS }
             }
             UpcomingWeek(
                 shown, calendar.second, calendar.first, now,
@@ -382,14 +374,6 @@ fun TasksPane(state: AppState, upcoming: Boolean) {
             DialogButtons({ bulkRemove = null }) { PrimaryButton("Remove") { bulkRemove = null; bulkDelete(items) } }
         }
     }
-    if (addingBill) AddBillDialog(Bills.suggestions(all, done), onAdd = { text, due ->
-        addingBill = false
-        scope.launch {
-            state.io("Couldn't add the bill") { state.writer()!!.addTask(text, due.toString()) } ?: return@launch
-            reload()
-            state.say("Bill added")
-        }
-    }, onDismiss = { addingBill = false })
     editing?.let { t ->
         EditTaskDialog(t, pinned, onSave = { text, due, rule, minutes, p -> editing = null; edit(t, text, due, rule, minutes, p) }, onRemove = { editing = null; remove(t) }, onDismiss = { editing = null })
     }

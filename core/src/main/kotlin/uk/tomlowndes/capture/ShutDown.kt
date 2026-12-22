@@ -21,9 +21,9 @@ object ShutDown {
         ShutStep.WEEK.takeIf { today.dayOfWeek == DayOfWeek.SUNDAY }, ShutStep.TOMORROW,
     )
 
-    /** Today's open tasks. Late ones are [DayQueue.slipped] and have their own line; bills stay out. */
+    /** Today's open tasks. Late ones are [DayQueue.slipped] and have their own line. */
     fun left(tasks: List<TaskItem>, today: LocalDate): List<TaskItem> =
-        tasks.filter { it.due == today && !Deck.isBill(it) }.sortedWith(TaskViews.byPriority)
+        tasks.filter { it.due == today }.sortedWith(TaskViews.byPriority)
 
     /** The days offered for one task: tomorrow and the five after it. A date further off is picked on the calendar. */
     fun days(today: LocalDate): List<LocalDate> = (1L..6L).map { today.plusDays(it) }

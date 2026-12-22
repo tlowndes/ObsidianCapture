@@ -63,13 +63,13 @@ object DayPlan {
 
     /** Tasks due today (or late) with no time yet, for "Give it a time". */
     fun untimed(tasks: List<TaskItem>, day: LocalDate): List<TaskItem> =
-        tasks.filter { it.due != null && !it.due.isAfter(day) && !Deck.isBill(it) && timeOf(it) == null }
+        tasks.filter { it.due != null && !it.due.isAfter(day) && timeOf(it) == null }
 
     // ---- Plan today ----
 
-    /** What the morning card offers: due today or late first, then this week, then undated. Bills stay out. */
+    /** What the morning card offers: due today or late first, then this week, then undated. */
     fun candidates(tasks: List<TaskItem>, today: LocalDate, max: Int = 8): List<TaskItem> {
-        val open = tasks.filter { !Deck.isBill(it) }
+        val open = tasks
         val due = open.filter { it.due != null && !it.due.isAfter(today) }.sortedBy { it.due }
         val week = open.filter { it.due != null && it.due.isAfter(today) && !it.due.isAfter(today.plusDays(6)) }.sortedBy { it.due }
         val undated = open.filter { it.due == null }
@@ -98,9 +98,9 @@ object DayPlan {
         return (Duration.between(start, end).toMinutes() - busy).toInt().coerceAtLeast(0)
     }
 
-    /** Evening shut down: what's still open for today (due today or late), bills left out. */
+    /** Evening shut down: what's still open for today (due today or late). */
     fun leftToday(tasks: List<TaskItem>, today: LocalDate): List<TaskItem> =
-        tasks.filter { it.due != null && !it.due.isAfter(today) && !Deck.isBill(it) }.sortedBy { it.due }
+        tasks.filter { it.due != null && !it.due.isAfter(today) }.sortedBy { it.due }
 
     /** Morning card until noon, Shut down from 17:00. */
     fun isMorning(now: LocalDateTime) = now.hour in 5..11

@@ -117,8 +117,7 @@ fun WeeklyPane(state: AppState) {
             val done = WeeklyReview.done(v, today)
             val rc = Recaps.build(done, FlightNotes.loadSince(v, today.minusDays(6)), runCatching { Habits.load(v) }.getOrNull(),
                 runCatching { Jobs.list(v) }.getOrDefault(emptyList()), today)
-            // Bills switched off in Where things live: the review leaves them out too (printed-marks-v1).
-            WeeklyReview.build(done, uk.tomlowndes.capture.Places.forBills(w.listTasks(), runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull()), today) to rc
+            WeeklyReview.build(done, w.listTasks(), today) to rc
         }?.let { (r, rc) -> review = r; recap = rc }
     }
 
@@ -219,7 +218,6 @@ fun WeeklyPane(state: AppState) {
                         Text(text, fontSize = 13.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
-                if (r.nextBills.isNotEmpty()) Text("Bills: " + r.nextBills.joinToString(" · ") { it.name }, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
                 Text("Your picks go in the recap note as next week's focus.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
             }
         }

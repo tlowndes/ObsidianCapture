@@ -126,33 +126,27 @@ class StageOneTest {
 
     @Test fun `snap reply becomes items`() {
         val r = Snap.parse("""
-            {"title":"Looks like a bill","what":"Council Tax letter","steps":false,"items":[
-              {"kind":"bill","text":"Council Tax","amount":"142.00","due":"2026-12-01","repeat":"monthly","keep":true},
+            {"title":"Looks like a letter","what":"Council Tax letter","steps":false,"items":[
               {"kind":"task","text":"Pay Council Tax £142","due":"2026-11-30","time":null,"keep":true},
               {"kind":"task","text":"Set up Direct Debit","keep":false}]}
         """.trimIndent())!!
-        assertEquals("Looks like a bill", r.title)
-        assertEquals(3, r.items.size)
-        val bill = r.items[0]
-        assertEquals(SnapKind.BILL, bill.kind)
-        assertEquals(BigDecimal("142.00"), bill.amount)
-        assertEquals(BillRepeat.MONTHLY, bill.repeat)
-        assertEquals(2, r.kept.size)
+        assertEquals("Looks like a letter", r.title)
+        assertEquals(2, r.items.size)
+        assertEquals(SnapKind.TASK, r.items[0].kind)
+        assertEquals(1, r.kept.size)
         assertNull(Snap.parse("sorry, no"))
     }
 
-    @Test fun `snap saves bills, timed tasks, steps and notes`() {
+    @Test fun `snap saves timed tasks, steps and notes`() {
         val v = FileVault(tmp.root)
         val w = VaultWriter(v)
         val r = SnapResult("Found", "Booking", listOf(
-            SnapItem(SnapKind.BILL, "Council Tax", due = LocalDate.of(2026, 12, 1), amount = BigDecimal("142"), repeat = BillRepeat.MONTHLY),
             SnapItem(SnapKind.TASK, "Dentist", due = LocalDate.of(2026, 12, 3), time = LocalTime.of(9, 40)),
             SnapItem(SnapKind.NOTE, "Tesco £23.40"),
             SnapItem(SnapKind.TASK, "Skip me", keep = false),
         ))
-        assertEquals(3, Snap.save(w, r, steps = false, parent = "", today = today))
+        assertEquals(2, Snap.save(w, r, steps = false, parent = "", today = today))
         val tasks = w.listQuickTasks()
-        assertTrue(tasks.any { it.raw.contains("Council Tax £142") && it.raw.contains("#bill 🔁 every month") })
         assertTrue(tasks.any { it.raw.contains("Dentist") && it.raw.contains("09:40") })
         assertFalse(tasks.any { it.raw.contains("Skip me") })
         assertTrue(File(tmp.root, "${VaultWriter.INBOX}/${VaultWriter.INBOX_NOTE}").readText().contains("- Tesco £23.40"))

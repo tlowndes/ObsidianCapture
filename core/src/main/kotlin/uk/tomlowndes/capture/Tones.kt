@@ -15,11 +15,11 @@ object Tones {
         else -> ColourRole.GREEN
     }
 
-    /** Work amber, Personal green, #bill amber, the rest purple. */
+    /** Work amber, Personal green, the rest purple. */
     fun tag(tag: String): ColourRole = when (Tags.kind(tag)) {
         TagKind.WORK -> ColourRole.AMBER
         TagKind.PERSONAL -> ColourRole.GREEN
-        TagKind.OTHER -> if (tag == "#bill") ColourRole.AMBER else ColourRole.PURPLE
+        TagKind.OTHER -> ColourRole.PURPLE
     }
 
     /** Flag colours (priority-flags-v1) as ARGB: text and tint. Null for no priority (each app uses its muted text). */
