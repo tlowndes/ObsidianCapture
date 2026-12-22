@@ -37,6 +37,9 @@ object SortNotes {
     const val TRASH = "99 - Meta/Sort trash"
     const val ARCHIVE = "99 - Meta/Archive"
 
+    /** Trash is a folder in the vault, so a note sent here can be moved back. Nothing is deleted. */
+    const val TRASH = "99 - Meta/Sort trash"
+
     /** Vault-backed queue: every note the rules let through, read through [v]. */
     fun queue(v: Vault, tab: SortTab, today: LocalDate, seen: Set<String> = emptySet(), kept: Map<String, LocalDate> = emptyMap(), limit: Int = 50): List<SortItem> =
         queue(v.notes { p -> p.split("/").any { it.startsWith(".") } || !TriageRules.isTriageable(p) }, { v.read(it, 8_000) }, tab, today, seen, kept, limit)
