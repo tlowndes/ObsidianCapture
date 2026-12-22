@@ -68,7 +68,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: () -> Unit, onPeek: () -> Unit, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
+internal fun NavBar(selected: Tab?, hangarOpen: Boolean, onHangar: () -> Unit, onPeek: () -> Unit, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
     Column(Modifier.fillMaxWidth().background(NavBg)) {
         HorizontalDivider(color = Outline)
         Row(
@@ -89,15 +89,10 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, needs: Int, onHangar: (
                     Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted)
                 }
             }
-            Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" + if (needs > 0) ", needs you" else "" },
+            Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" },
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Box {
-                    Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                        Text("⌂", fontSize = 18.sp, color = if (hangarOpen) Primary else Muted)
-                    }
-                    // A quiet dot when something in Hangar needs you. No number.
-                    if (needs > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp).size(9.dp)
-                        .border(2.dp, NavBg, CircleShape).clip(CircleShape).background(Green))
+                Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
+                    Text("⌂", fontSize = 18.sp, color = if (hangarOpen) Primary else Muted)
                 }
                 Text("Hangar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (hangarOpen) Primary else Muted)
             }

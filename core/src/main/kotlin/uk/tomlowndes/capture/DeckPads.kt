@@ -92,10 +92,21 @@ object DeckPad {
         else -> "${t.minutesLeft} min until you leave"
     }
 
-    /** The button word for a Night Pad item. */
-    fun nightVerb(i: NightItem): String {
+    /** The Deck's leaving card (daily-flow-v2): "Dentist. Leave in 10 min". */
+    fun leavingHeadline(title: String?, t: Timing): String {
+        val left = t.minutesLeft ?: 0
+        val words = when {
+            t.lateBy > 0 -> "${t.lateBy} min late"
+            left <= 0 -> "Time to go"
+            else -> "Leave in $left min"
+        }
+        return if (title.isNullOrBlank()) words else "${title.trim().trimEnd('.')}. $words"
+    }
+
+    /** A Get ready row in Shut down: "Put phone on charge", "Pack headphones", "Lay out coat". */
+    fun nightLine(i: NightItem): String {
         val n = i.item.name.lowercase(Locale.UK)
-        return when (i.group) { KitGroup.CHARGE -> "$n on charge"; KitGroup.BAG -> "pack $n"; KitGroup.WEAR -> "lay out $n" }
+        return when (i.group) { KitGroup.CHARGE -> "Put $n on charge"; KitGroup.BAG -> "Pack $n"; KitGroup.WEAR -> "Lay out $n" }
     }
 
     /** A kit chip's small line: how many are left on a pack list part done, or that a check is due. */
