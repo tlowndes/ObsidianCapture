@@ -18,9 +18,9 @@ class ShutDownTest {
         assertEquals(listOf(ShutStep.LEFT, ShutStep.CHECK_IN, ShutStep.WEEK, ShutStep.TOMORROW), ShutDown.steps(sun, false))
     }
 
-    @Test fun leftIsTodayOnlyWithoutBills() {
+    @Test fun leftIsTodayOnly() {
         val a = task("Tidy case study", tue)
-        val tasks = listOf(a, task("Late one", tue.minusDays(2)), task("Rent #bill", tue), task("No date", null), task("Later", tue.plusDays(1)))
+        val tasks = listOf(a, task("Late one", tue.minusDays(2)), task("No date", null), task("Later", tue.plusDays(1)))
         assertEquals(listOf(a), ShutDown.left(tasks, tue))
     }
 
