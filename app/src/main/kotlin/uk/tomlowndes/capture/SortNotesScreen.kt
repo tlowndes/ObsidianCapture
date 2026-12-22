@@ -30,14 +30,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.SnackbarHostState
 import uk.tomlowndes.capture.Surface2
 import uk.tomlowndes.capture.Outline
-import Vault
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.SortNotes
 import uk.tomlowndes.capture.Primary
 import uk.tomlowndes.capture.SortTab
-import VaultIo
+import uk.tomlowndes.capture.Vault
+import uk.tomlowndes.capture.VaultIo
 import java.time.LocalDate
 
 /**
