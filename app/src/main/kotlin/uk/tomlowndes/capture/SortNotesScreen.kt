@@ -95,7 +95,7 @@ fun SortNotesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 onFile = { folder -> act(item, "Moved to $folder") { v -> v.move(item.path, folder) } },
                 onTag = { tag -> act(item, "Tagged #$tag") { v -> VaultIo.write(v, item.path, VaultIo.read(v, item.path).trimEnd() + " #$tag\n") } },
                 onArchive = { act(item, "Archived") { v -> v.move(item.path, "99 - Meta/Archive") } },
-                onTrash = { act(item, "Trashed") { v -> v.delete(item.path) } })
+                onTrash = { act(item, "Moved to Sort trash") { v -> v.move(item.path, SortNotes.TRASH) } })
         }
     }
 }

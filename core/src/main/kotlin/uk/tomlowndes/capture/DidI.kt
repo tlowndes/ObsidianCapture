@@ -186,6 +186,8 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     DID_I("didi", "Did I?", "✓", "Stop wondering if you locked the door", true),
     LAUNCH_PAD("launch", "Launch Pad", "↗", "A checklist when you head out", true),
     HEADS_UP("heads", "Heads Up", "◔", "Buzzes before you need to switch", true),
+    /** Sort notes (hangar-triage-v2): read later, old and untagged notes, one card at a time. */
+    SORT_NOTES("sort", "Sort notes", "⇅", "Clear read-later, old and untagged notes", true),
     /** The evening version of Launch Pad (hangar-phase2). */
     NIGHT_PAD("night", "Night Pad", "☾", "Get tomorrow's bag ready tonight", true),
     /** Day to day (hangar-phase3). */

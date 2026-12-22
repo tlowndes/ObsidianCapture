@@ -26,6 +26,9 @@ object SortNotes {
     private val CREATED = Regex("""(?m)^created:\s*(\d{4}-\d{2}-\d{2})""")
     private const val READ_LATER_DIR = "01 - Inbox/"
 
+    /** Trash is a folder in the vault, so a note sent here can be moved back. Nothing is deleted. */
+    const val TRASH = "99 - Meta/Sort trash"
+
     /** Vault-backed queue: every note the rules let through, read through [v]. */
     fun queue(v: Vault, tab: SortTab, today: LocalDate, seen: Set<String> = emptySet(), limit: Int = 50): List<SortItem> =
         queue(v.notes { p -> p.split("/").any { it.startsWith(".") } || !TriageRules.isTriageable(p) }, { v.read(it, 8_000) }, tab, today, seen, limit)

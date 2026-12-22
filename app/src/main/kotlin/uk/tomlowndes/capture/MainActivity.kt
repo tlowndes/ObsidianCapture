@@ -392,6 +392,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.DID_I -> show(Sub.DID_I)
             HangarTool.LAUNCH_PAD -> { launchKit = null; show(Sub.LAUNCH_PAD) }
             HangarTool.HEADS_UP -> { headsSwitch = false; show(Sub.HEADS_UP) }
+            HangarTool.SORT_NOTES -> show(Sub.SORT_NOTES)
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
             HangarTool.NIGHT_PAD -> show(Sub.NIGHT_PAD)
             HangarTool.COOL_OFF -> show(Sub.COOL_OFF)
