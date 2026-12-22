@@ -72,6 +72,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.DID_I -> Green
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP -> Primary
+    HangarTool.SORT_NOTES -> Primary
     HangarTool.NIGHT_PAD -> Violet
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime

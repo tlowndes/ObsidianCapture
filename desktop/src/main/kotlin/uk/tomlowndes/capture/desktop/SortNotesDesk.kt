@@ -86,7 +86,7 @@ fun SortNotesPane(state: AppState) {
                     SortChip("Keep") { kept = kept + item.path; reload++ }
                     SortChip("Move to 05 - Resources") { act { v.move(item.path, "05 - Resources") }; kept = kept + item.path }
                     SortChip("Archive") { act { v.move(item.path, "99 - Meta/Archive") }; kept = kept + item.path }
-                    SortChip("Trash", danger = true) { act { v.delete(item.path) }; kept = kept + item.path }
+                    SortChip("Trash", danger = true) { act { v.move(item.path, SortNotes.TRASH) }; kept = kept + item.path }
                 }
             }
         }

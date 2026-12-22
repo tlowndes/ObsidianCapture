@@ -66,7 +66,7 @@ internal const val SIDE_SLOTS = 5
 internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.DID_I -> TaskGreen
     HangarTool.LAUNCH_PAD -> Amber
-    HangarTool.HEADS_UP, HangarTool.INBOX -> Primary
+    HangarTool.HEADS_UP, HangarTool.INBOX, HangarTool.SORT_NOTES -> Primary
     HangarTool.NIGHT_PAD -> Color(0xFFB9A2FF)
     HangarTool.HOME -> Color(0xFFFF9E7A)
     HangarTool.COOL_OFF -> Color(0xFF7AD3FF)
