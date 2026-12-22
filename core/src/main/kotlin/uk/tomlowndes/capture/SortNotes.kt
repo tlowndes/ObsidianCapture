@@ -85,8 +85,10 @@ object SortNotes {
      */
     fun suggestFolder(title: String, body: String, folders: Collection<String>): String? {
         val words = (title + " " + body.take(400)).lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }.toSet()
-        return folders.filter { f -> f.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }.all { it in words } && f.isNotBlank() }
-            .maxByOrNull { it.length }
+        return folders.filter { f ->
+            val name = f.substringAfterLast('/').lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }
+            name.isNotEmpty() && name.all { it in words }
+        }.maxByOrNull { it.length }
     }
 
     /** Up to three other note titles that share a word with [title], for Add backlink. */
@@ -101,7 +103,7 @@ object SortNotes {
         if (body.lines().any { it.trim() == line }) return body
         val lines = body.trimEnd().lines().toMutableList()
         val head = lines.indexOfFirst { it.trim() == LINKS_HEAD }
-        if (head < 0) return (lines + "" + LINKS_HEAD + "" + line).joinToString("\n") + "\n"
+        if (head < 0) return (lines + listOf("", LINKS_HEAD, line)).joinToString("\n") + "\n"
         var at = head + 1
         while (at < lines.size && !lines[at].startsWith("## ")) at++
         lines.add(at, line)

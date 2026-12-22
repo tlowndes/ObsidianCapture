@@ -47,7 +47,7 @@ class SortNotesTest {
     @Test fun keptOldNoteComesBackAfterAYear() {
         val files = mapOf("05 - Resources/Old.md" to "---\ncreated: 2024-01-01\n---\nOld body")
         val m = Mem(files)
-        val kept = mapOf("05 - Resources/Old.md" to LocalDate.of(2025, 1, 1))
+        val kept = mapOf("05 - Resources/Old.md" to LocalDate.of(2026, 6, 1))
         assertEquals(emptyList<String>(), SortNotes.queue(m.notes(), m::read, SortTab.OLD, today, emptySet(), kept).map { it.path })
         val later = mapOf("05 - Resources/Old.md" to LocalDate.of(2025, 6, 1))
         assertEquals(listOf("05 - Resources/Old.md"), SortNotes.queue(m.notes(), m::read, SortTab.OLD, today, emptySet(), later).map { it.path })
