@@ -28,7 +28,7 @@ object SortNotes {
 
     /** Vault-backed queue: every note the rules let through, read through [v]. */
     fun queue(v: Vault, tab: SortTab, today: LocalDate, seen: Set<String> = emptySet(), limit: Int = 50): List<SortItem> =
-        queue(v.notes { p -> p.split("/").any { it.startsWith(".") } || !Triage.isTriageable(p) }, { v.read(it, 8_000) }, tab, today, seen, limit)
+        queue(v.notes { p -> p.split("/").any { it.startsWith(".") } || !TriageRules.isTriageable(p) }, { v.read(it, 8_000) }, tab, today, seen, limit)
 
     /** The queue from a list of notes and a reader, so the rules test without a vault. */
     fun queue(all0: List<VaultNote>, read: (String) -> String?, tab: SortTab, today: LocalDate, seen: Set<String> = emptySet(), limit: Int = 50): List<SortItem> {
@@ -36,15 +36,15 @@ object SortNotes {
         val bodies = notes.associate { it.path to (read(it.path) ?: "") }
         val all = notes.associate { it.path to (bodies[it.path] ?: "") }
         val folderNames = notes.map { it.path.substringBeforeLast('/', "").substringAfterLast('/') }.filter { it.isNotBlank() }.toSet()
-        val knownTags = all.values.flatMap { Triage.tags(it) }.toSet()
+        val knownTags = all.values.flatMap { TriageRules.tags(it) }.toSet()
         return notes.mapNotNull { n ->
             val body = bodies[n.path].orEmpty()
             val created = CREATED.find(body)?.groupValues?.get(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val old = Triage.isOld(created, today)
-            val untagged = Triage.isUntagged(body)
+            val old = TriageRules.isOld(created, today)
+            val untagged = TriageRules.isUntagged(body)
             val inRead = n.path.startsWith(READ_LATER_DIR)
             val keep = when (tab) {
-                SortTab.READ_LATER -> inRead || Triage.tags(body).contains("readlater")
+                SortTab.READ_LATER -> inRead || TriageRules.tags(body).contains("readlater")
                 SortTab.OLD -> old
                 SortTab.NO_TAGS -> untagged
             }
@@ -56,8 +56,8 @@ object SortNotes {
                 excerpt = body.lines().filter { it.isNotBlank() && !it.startsWith("---") && !it.startsWith("#") }.take(2).joinToString(" ").take(200),
                 old = old,
                 untagged = untagged,
-                suggestedTags = if (untagged) Triage.suggestTags(title, body, knownTags, folderNames) else emptyList(),
-                linkedFrom = Triage.linkedFrom(n.path, all),
+                suggestedTags = if (untagged) TriageRules.suggestTags(title, body, knownTags, folderNames) else emptyList(),
+                linkedFrom = TriageRules.linkedFrom(n.path, all),
             )
         }.sortedByDescending { notes.first { x -> x.path == it.path }.modified }.take(limit)
     }
