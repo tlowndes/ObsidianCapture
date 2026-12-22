@@ -48,20 +48,4 @@ class PrintDocsTest {
         assertEquals("Recipe", PrintDocs.shareTitle(" Recipe ", "x"))
     }
 
-    @Test fun billsForTheMonth() {
-        val open = listOf(
-            TaskItem("- [ ] Council tax £142 #bill 📅 2026-11-12", "Council tax £142 #bill", thu),
-            TaskItem("- [ ] Phone £20 #bill 📅 2026-12-03", "Phone £20 #bill", LocalDate.of(2026, 12, 3)),
-        )
-        val done = listOf(TickedTask("- [x] Gym £20 #bill 📅 2026-11-04 ✅ 2026-11-04", "Gym £20 #bill", LocalDate.of(2026, 11, 4)))
-        val b = PrintDocs.bills(open, done, thu, today = thu)
-        assertEquals(listOf("Council tax"), b.toPay.map { it.name })
-        assertEquals(listOf("Gym"), b.paid.map { it.name })
-        assertEquals(BigDecimal("142"), b.left)
-        assertEquals("NOVEMBER 2026", b.title)
-        assertEquals("Thu 12", b.day(b.toPay[0]))
-        val dec = PrintDocs.bills(open, done, LocalDate.of(2026, 12, 1), showPaid = false, today = thu)
-        assertEquals(listOf("Council tax", "Phone"), dec.toPay.map { it.name })
-        assertEquals(0, dec.paid.size)
-    }
 }

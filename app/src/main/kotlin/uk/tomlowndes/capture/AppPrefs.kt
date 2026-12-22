@@ -63,10 +63,6 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
     var tasksChores: Boolean
         get() = p.getBoolean("tasks_chores", false)
         set(v) { p.edit().putBoolean("tasks_chores", v).apply() }
-    /** Tasks shows Bills (four-fixes-v1). */
-    var tasksBills: Boolean
-        get() = p.getBoolean("tasks_bills", false)
-        set(v) { p.edit().putBoolean("tasks_bills", v).apply() }
     /** Later's mode: TASKS, LIST, DAY, WEEK or MONTH. A new key, so everyone starts once on Tasks (daily-flow-v2). */
     var laterMode: String?
         get() = p.getString("later_mode", null)
@@ -140,10 +136,6 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getLong("hangar_at", 0)
         set(v) { p.edit().putLong("hangar_at", v).apply() }
 
-    /** The "Bills live in Hangar now" line in Tasks has been shown and closed (where-things-live-v1). */
-    var billsHintSeen: Boolean
-        get() = p.getBoolean("bills_hint_seen", false)
-        set(v) { p.edit().putBoolean("bills_hint_seen", v).apply() }
 
     /** Daily Brief has been added to the front of an existing Hangar once (daily-brief-v1). */
     var hangarBriefAdded: Boolean

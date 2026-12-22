@@ -21,7 +21,6 @@ enum class Element(
     val id: String, val label: String, val icon: String, val group: String,
     val tool: HangarTool? = null, val card: HomeCard? = null, val view: String? = null,
 ) {
-    BILLS("bills", "Bills", "£", "Money", HangarTool.BILLS, HomeCard.BILLS),
     SPEND("spend", "Spent this month", "🧾", "Money", card = HomeCard.SPEND),
 
     CHORES("chores", "Home chores", "🏠", "Home", HangarTool.HOME, HomeCard.CHORES),
@@ -63,7 +62,6 @@ enum class Element(
 
     /** Where it shows in the main app when it's there, for the row's second line. */
     val mainSpot: String get() = when {
-        this == BILLS -> "Deck bills + Tasks › Bills"
         this == CHORES -> "Deck chore row + Tasks › Chores"
         this == RECIPES -> "Vault shortcut"
         this == NEXT_STEP -> "Always on the Deck"
@@ -79,7 +77,7 @@ enum class Element(
 
     /** One or two words for where it shows in the main app, for the row's label ("Deck", "Tasks", "Deck + Tasks"). */
     val mainShort: String get() = when {
-        this == BILLS || this == CHORES -> "Deck + Tasks"
+        this == CHORES -> "Deck + Tasks"
         this == RECIPES -> "Vault"
         view != null -> "Tasks"
         card != null && card in TILE_CARDS -> "More"
@@ -175,15 +173,12 @@ data class PlaceState(
 object Places {
     /**
      * The one-off move when this arrives (where-things-live-v1): every element that is on in the main app and can be
-     * a Hangar tile gets its tile too (so nothing that was on is lost), and Bills moves to Hangar only, out of Tasks
-     * and off the Deck. Nothing is switched off.
+     * a Hangar tile gets its tile too (so nothing that was on is lost). Nothing is switched off.
      */
     fun migrated(s: PlaceState): PlaceState {
         var out = s
         Element.values().filter { it.hangarOk && it.tool !in s.hangar && out.main(it) }.forEach { e -> out = out.copy(hangar = out.hangar + e.tool!!) }
-        out = out.with(Element.BILLS, Lives.HANGAR)
-        // Bills first: it's what moved.
-        return out.copy(hangar = listOf(HangarTool.BILLS) + (out.hangar - HangarTool.BILLS))
+        return out
     }
 
     /** The five tools Hangar keeps after the cut (declutter-v1), in this order. */
@@ -272,105 +267,10 @@ object Places {
         state(v.read(DeckConfig.PATH), phoneHangar, phoneTiles)
 
     /**
-     * [tasks] as the Daily Brief, the slips and Weekly review see them (printed-marks-v1): with Bills switched off in
-     * Where things live, the `#bill` lines are left out there too. They stay in Quick Task, so switching on brings them back.
-     */
-    fun forBills(tasks: List<TaskItem>, s: PlaceState?): List<TaskItem> =
-        if (s == null || s.on(Element.BILLS)) tasks else tasks.filterNot { Deck.isBill(it) }
-
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false) {
-        val path = DeckConfig.PATH
-        if (v.entry(path) == null) {
-            v.mkdirs(parentOf(path))
-            v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
-        }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook))
-    }
-
-    /**
      * Which Hangar list wins when the phone's meets the vault's. A list stamped later than the phone's own last change
      * was set on the other device, so it's taken as it is (tools added or removed there too). Otherwise the older rule
      * stands: the vault's order when the tools match, the phone's list when they don't.
      */
     fun synced(phone: List<HangarTool>, phoneAt: Long, vault: List<HangarTool>?, vaultAt: Long): List<HangarTool> =
         if (vault != null && vaultAt > phoneAt) vault else Hangar.merged(phone, vault)
-}
-
-/** One bill on the Bills page: an open line, one ticked as paid, or a repeat that hasn't been written yet. */
-data class BillRow(val bill: Bill, val due: LocalDate, val paid: Boolean = false, val projected: Boolean = false)
-
-/** A month on the Bills page (where-things-live-v1): what's to pay, what's paid, and the totals. */
-data class BillMonth(val month: YearMonth, val rows: List<BillRow>) {
-    val toPay: BigDecimal get() = TaskViews.total(rows.filter { !it.paid }.map { it.bill })
-    val paid: BigDecimal get() = TaskViews.total(rows.filter { it.paid }.map { it.bill })
-    /** Rows grouped by due day, in order. */
-    val byDay: List<Pair<LocalDate, List<BillRow>>> get() = rows.groupBy { it.due }.toSortedMap().map { it.key to it.value }
-}
-
-object BillPage {
-    private val MONTHLY = Regex("🔁\\s*every month")
-    private val YEARLY = Regex("🔁\\s*every year")
-
-    /**
-     * Bills for [month]: open #bill lines due in it (and late ones, in the current month), bills ticked as paid in it,
-     * and monthly or yearly repeats whose next line comes before it, shown on the day they'll fall due.
-     */
-    fun month(open: List<TaskItem>, done: List<TickedTask>, month: YearMonth, today: LocalDate): BillMonth {
-        val now = YearMonth.from(today)
-        val rows = mutableListOf<BillRow>()
-        open.filter { Deck.isBill(it) && it.due != null }.forEach { t ->
-            val due = t.due!!
-            val b = TaskViews.bill(t)
-            when {
-                YearMonth.from(due) == month -> rows += BillRow(b, due)
-                due.isBefore(month.atDay(1)) && month == now -> rows += BillRow(b, due)
-                due.isBefore(month.atDay(1)) && MONTHLY.containsMatchIn(t.raw) ->
-                    rows += BillRow(b, month.atDay(minOf(due.dayOfMonth, month.lengthOfMonth())), projected = true)
-                due.isBefore(month.atDay(1)) && YEARLY.containsMatchIn(t.raw) && due.month == month.month ->
-                    rows += BillRow(b, month.atDay(minOf(due.dayOfMonth, month.lengthOfMonth())), projected = true)
-            }
-        }
-        done.filter { Deck.isBill(TaskItem(it.raw, it.text, null)) && it.done != null && YearMonth.from(it.done) == month }.forEach { d ->
-            val due = TaskRules.due(d.raw) ?: d.done!!
-            rows += BillRow(TaskViews.bill(TaskItem(d.raw, d.text, due, null, d.path)), due, paid = true)
-        }
-        return BillMonth(month, rows.sortedWith(compareBy({ it.due }, { it.bill.name.lowercase() })))
-    }
-
-    /** Every open bill, soonest first, for the All chip. */
-    fun all(open: List<TaskItem>): List<BillRow> =
-        open.filter { Deck.isBill(it) && it.due != null }.sortedBy { it.due }.map { BillRow(TaskViews.bill(it), it.due!!) }
-
-    /** The open bills due on the soonest day still to come (or late), for Right now and the tile. */
-    fun next(open: List<TaskItem>, today: LocalDate): List<Bill> {
-        val bills = open.filter { Deck.isBill(it) && it.due != null }
-        val day = bills.minOfOrNull { it.due!! } ?: return emptyList()
-        return bills.filter { it.due == day }.map { TaskViews.bill(it) }
-    }
-
-    /** "£37.62 + 2 more due Mon 1 Dec" style line, or null with nothing open. */
-    fun nextLine(open: List<TaskItem>, today: LocalDate): String? {
-        val n = next(open, today).takeIf { it.isNotEmpty() } ?: return null
-        val day = n.first().task.due!!
-        val first = n.first().amount?.let { TaskViews.money(it) } ?: n.first().name
-        val more = if (n.size > 1) " + ${n.size - 1} more" else ""
-        val whenWords = when {
-            day.isBefore(today) -> "late"
-            day == today -> "due today"
-            day == today.plusDays(1) -> "due tomorrow"
-            else -> "due " + day.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
-        }
-        return "$first$more $whenWords"
-    }
-
-    private val RULE = Regex("🔁\\s*([^📅⏳🛫✅#]+)")
-
-    /** "monthly", "yearly", "weekly", or the repeat rule as written; null for a one-off. */
-    fun repeatWords(raw: String): String? = RULE.find(raw)?.groupValues?.get(1)?.trim()?.let { r ->
-        when (r.lowercase()) { "every month" -> "monthly"; "every year" -> "yearly"; "every week" -> "weekly"; else -> r }
-    }
-
-    /** True when a bill is late or due in the next two days. */
-    fun needsYou(open: List<TaskItem>, today: LocalDate): Boolean =
-        open.any { Deck.isBill(it) && it.due != null && it.due.isBefore(today.plusDays(3)) }
 }

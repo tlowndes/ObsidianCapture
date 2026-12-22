@@ -50,7 +50,7 @@ import java.time.format.DateTimeFormatter
 internal val DESK_TOOLS = setOf(
     HangarTool.DID_I, HangarTool.REFILL, HangarTool.COOL_OFF,
     HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD, HangarTool.TICKET_RAIL,
-    HangarTool.BRIEF, HangarTool.BILLS, HangarTool.NOTEBOOK,
+    HangarTool.BRIEF, HangarTool.NOTEBOOK,
 )
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -75,7 +75,6 @@ internal fun HangarToolPane(state: AppState, t: HangarTool) {
                 HangarTool.LAUNCH_PAD -> LaunchPadDesk(state, v)
                 HangarTool.NIGHT_PAD -> NightPadDesk(state, v)
                 HangarTool.TICKET_RAIL -> TicketRailDesk(state, v)
-                HangarTool.BILLS -> BillsDesk(state, v)
                 HangarTool.NOTEBOOK -> NotebookDesk()
                 else -> Sub("${t.title} is on your phone for now.")
             }

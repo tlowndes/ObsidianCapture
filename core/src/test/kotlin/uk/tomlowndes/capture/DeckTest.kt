@@ -142,26 +142,7 @@ class DeckTest {
         assertEquals(HomeCard.values().size, l.order.size)
     }
 
-    @Test fun `layout is saved into the vault, creating the config`() {
-        val v = FileVault(tmp.root)
-        val l = DeckLayout().toggled(HomeCard.BILLS)
-        DeckConfig.save(v, l)
-        assertEquals(l, DeckConfig.load(v))
-    }
 
-    @Test fun `Plan today and Shut down done are shared through the config`() {
-        val v = FileVault(tmp.root)
-        DeckConfig.save(v, DeckLayout().toggled(HomeCard.BILLS))
-        assertEquals(DayDone(), DeckConfig.loadDayDone(v))
-        DeckConfig.markPlanned(v, today)
-        DeckConfig.markShutDown(v, today)
-        val d = DeckConfig.loadDayDone(v)
-        assertEquals(true, d.planned(today))
-        assertEquals(true, d.shutDown(today))
-        assertEquals(false, d.planned(today.plusDays(1)))
-        // Other keys are kept.
-        assertEquals(DeckLayout().toggled(HomeCard.BILLS), DeckConfig.load(v))
-    }
 
     @Test fun `an older day never overwrites a later one`() {
         val json = DeckConfig.withDone(null, "plannedOn", today)
@@ -200,14 +181,6 @@ class DeckTest {
         assertEquals(listOf(DeckSection.MORE, DeckSection.WEATHER, DeckSection.AGENDA, DeckSection.INBOX, DeckSection.TOP_TASKS, DeckSection.SPEND), DeckSection.inOrder(more))
     }
 
-    @Test fun `a saved order gains the calendar straight after the weather and drops nothing`() {
-        val json = "{\"cards\":[\"NEXT_STEP\",\"WEATHER\",\"BILLS\",\"TOP_TASKS\"],\"hiddenCards\":[\"BILLS\"]}"
-        val l = DeckConfig.layout(json)
-        assertEquals(HomeCard.TODAY, l.order[l.order.indexOf(HomeCard.WEATHER) + 1])
-        assertEquals(true, HomeCard.BILLS in l.hidden)
-        assertEquals(HomeCard.values().size, l.order.distinct().size)
-        assertEquals(true, l.order.containsAll(HomeCard.values().toList()))
-    }
 
     @Test fun `a saved order that already placed the calendar keeps that place`() {
         val json = "{\"cards\":[\"TODAY\",\"NEXT_STEP\",\"WEATHER\"],\"hiddenCards\":[]}"

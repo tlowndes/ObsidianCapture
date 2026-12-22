@@ -100,11 +100,11 @@ private object SlipPrefs {
 private object WeekPrefs {
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("slip_week", Context.MODE_PRIVATE)
     fun load(ctx: Context) = p(ctx).let {
-        WeekOptions(it.getBoolean("events", true), it.getBoolean("todo", true), it.getBoolean("bills", true),
+        WeekOptions(it.getBoolean("events", true), it.getBoolean("todo", true),
             it.getBoolean("writeLine", true), it.getBoolean("skipPast", true))
     }
     fun save(ctx: Context, o: WeekOptions) = p(ctx).edit()
-        .putBoolean("events", o.events).putBoolean("todo", o.todo).putBoolean("bills", o.bills)
+        .putBoolean("events", o.events).putBoolean("todo", o.todo)
         .putBoolean("writeLine", o.writeLine).putBoolean("skipPast", o.skipPast).apply()
 }
 
@@ -115,8 +115,8 @@ internal object SlipText {
     fun save(ctx: Context, large: Boolean) { p(ctx).edit().putBoolean("large", large).apply(); SlipRender.large = large }
 }
 
-/** Which printout the screen is making: the Daily Slip, the Week slip, the Bills slip or a list (printables-v1). */
-private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), BILLS("Bills"), LIST("List"), KITS("Kits") }
+/** Which printout the screen is making: the Daily Slip, the Week slip, a list or a kit (printables-v1). */
+private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), LIST("List"), KITS("Kits") }
 
 
 /** What the slip is built from: loaded once when the screen opens. */
@@ -146,10 +146,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     var mode by remember { mutableStateOf(SlipMode.DAILY) }
     val weekMode = mode == SlipMode.WEEK
     var large by remember { mutableStateOf(SlipText.load(ctx)) }
-    // Bills slip: this month or next, paid ones shown or not.
-    var billsNext by remember { mutableStateOf(false) }
-    var showPaid by remember { mutableStateOf(true) }
-    var billsImg by remember { mutableStateOf<Bitmap?>(null) }
     // List slip: a list note from the vault, or one typed here.
     var listPath by remember { mutableStateOf<String?>(null) }
     var typed by remember { mutableStateOf("") }
@@ -197,9 +193,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     LaunchedEffect(vault, reload) {
         sources = withContext(Dispatchers.IO) {
             val lists = vault?.let { runCatching { VaultWriter(ctx, it).listTaskLists() }.getOrNull() }
-            // Bills switched off in Where things live: the slips leave them out too (printed-marks-v1).
-            val places = vault?.let { runCatching { PhonePlaces.load(ctx, it, AppPrefs(ctx)) }.getOrNull() }
-            val tasks = Places.forBills(lists?.open.orEmpty(), places)
+            val tasks = lists?.open.orEmpty()
             val on = vault?.let { runCatching { CalendarConfig.load(appVault(ctx, it)) }.getOrNull() }?.filter { it.enabled }?.map { it.id }?.toSet()
             val events = CalendarSync.cached(ctx).filter { on == null || it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }
             val weather = runCatching { WeatherFetch.today(ctx) }.getOrNull()
@@ -261,11 +255,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     }
     fun set(o: SlipOptions) { opts = o; SlipPrefs.save(ctx, o) }
     fun setWeek(o: WeekOptions) { wopts = o; WeekPrefs.save(ctx, o) }
-    LaunchedEffect(sources, billsNext, showPaid, large) {
-        val src = sources ?: return@LaunchedEffect
-        val month = today.withDayOfMonth(1).plusMonths(if (billsNext) 1 else 0)
-        billsImg = withContext(Dispatchers.Default) { runCatching { SlipRender.drawBills(PrintDocs.bills(src.tasks, src.done, month, showPaid, today)) }.getOrNull() }
-    }
     LaunchedEffect(sources, listPath, typed, byHeading, skipTicked, large) {
         val src = sources ?: return@LaunchedEffect
         if (listPath == null && typed.isBlank()) { listImg = null; return@LaunchedEffect }
@@ -283,7 +272,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         val k = kits?.firstOrNull { it.name == kitName }
         kitImg = k?.let { withContext(Dispatchers.Default) { runCatching { SlipRender.drawList(Kits.printDoc(it, today)) }.getOrNull() } }
     }
-    val shown = when (mode) { SlipMode.DAILY -> slip; SlipMode.WEEK -> weekImg; SlipMode.BILLS -> billsImg; SlipMode.LIST -> listImg; SlipMode.KITS -> kitImg }
+    val shown = when (mode) { SlipMode.DAILY -> slip; SlipMode.WEEK -> weekImg; SlipMode.LIST -> listImg; SlipMode.KITS -> kitImg }
 
     fun printSlip() {
         val pr = printer ?: run { picking = true; return }
@@ -314,11 +303,10 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 18.dp)) {
         Text("‹ Deck", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-        Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.BILLS -> "Bills slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
         Text(when {
             mode == SlipMode.WEEK -> "The week ahead, one day under another."
-            mode == SlipMode.BILLS -> "The month's bills: left to pay, and paid."
             mode == SlipMode.LIST -> "From a vault note, or type one now."
             mode == SlipMode.KITS -> "A kit's checklist, as tick boxes."
             day == today -> "Today's weather, calendar and to-dos on your pocket printer."
@@ -341,7 +329,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             if (b == null) Text(when (mode) {
                 SlipMode.WEEK -> "Getting the week's details…"
                 SlipMode.LIST -> if (sources == null) "Reading the vault…" else "Pick a list or type one."
-                SlipMode.BILLS -> "Getting your bills…"
                 SlipMode.DAILY -> "Getting the day's details…"
                 SlipMode.KITS -> if (kits == null) "Reading your kits…" else "No kits yet. Make one in Launch Pad."
             }, color = Color.DarkGray, fontSize = 13.sp, modifier = Modifier.padding(24.dp))
@@ -364,7 +351,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             else Text(when {
                 printer == null -> "Choose a printer"
                 weekMode -> if (nextWeek) "Print next week" else "Print this week"
-                mode == SlipMode.BILLS -> "Print " + today.withDayOfMonth(1).plusMonths(if (billsNext) 1 else 0).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)) + "'s bills"
                 mode == SlipMode.LIST -> "Print list"
                 mode == SlipMode.KITS -> "Print ${kitName ?: "kit"}" + (kitImg?.let { " · " + TicketRail.paperLabel(it.height) } ?: "")
                 else -> Slip.printLabel(day, today)
@@ -387,15 +373,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 kits.orEmpty().forEach { k -> AppChip(kitName == k.name, { kitName = k.name }, { Text("${k.emoji ?: ""} ${k.name}".trim()) }) }
             }
             Text("Edit the list in Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
-        } else if (mode == SlipMode.BILLS) {
-            GroupLabel("Month")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val m = today.withDayOfMonth(1)
-                DayTile("This month", m.format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)), !billsNext) { billsNext = false }
-                DayTile("Next month", m.plusMonths(1).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK)), billsNext) { billsNext = true }
-            }
-            Spacer(Modifier.height(4.dp))
-            SettingRow("Show paid bills", "Ticked, with a strike") { AppSwitch(showPaid) { showPaid = it } }
         } else if (mode == SlipMode.LIST) {
             GroupLabel("From")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -426,7 +403,6 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             GroupLabel("Each day shows")
             SettingRow("Events", "Times and titles from your Proton calendars") { AppSwitch(wopts.events) { setWeek(wopts.copy(events = it)) } }
             SettingRow("To-dos", "Due that day, as tick boxes") { AppSwitch(wopts.todo) { setWeek(wopts.copy(todo = it)) } }
-            SettingRow("Bills", "With the amount") { AppSwitch(wopts.bills) { setWeek(wopts.copy(bills = it)) } }
             SettingRow("Write-in line", "A blank line under each day") { AppSwitch(wopts.writeLine) { setWeek(wopts.copy(writeLine = it)) } }
             SettingRow("Past days", "Leave out days already gone") { AppSwitch(wopts.skipPast) { setWeek(wopts.copy(skipPast = it)) } }
         } else {
@@ -445,7 +421,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 SettingRow("Tomorrow's events") { AppSwitch(opts.tomorrowEvents) { set(opts.copy(tomorrowEvents = it)) } }
                 SettingRow("Month grid", "This month with today marked") { AppSwitch(opts.month) { set(opts.copy(month = it)) } }
             }
-            SettingRow("Don't forget", "Bills due soon and job follow-ups") { AppSwitch(opts.dontForget) { set(opts.copy(dontForget = it)) } }
+            SettingRow("Don't forget", "Job follow-ups due") { AppSwitch(opts.dontForget) { set(opts.copy(dontForget = it)) } }
             SettingRow("From your reading", if (sources?.quote == null) "Nothing read yet to quote" else "One passage from an article you've read") { AppSwitch(opts.quote) { set(opts.copy(quote = it)) } }
             SettingRow("To-dos", if (day == today) "Overdue and due today" else "Due $dayName, plus anything still late") { AppSwitch(opts.todo) { set(opts.copy(todo = it)) } }
             if (opts.todo) {

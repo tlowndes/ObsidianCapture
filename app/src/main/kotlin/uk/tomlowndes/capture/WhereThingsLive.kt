@@ -78,8 +78,8 @@ internal object PhonePlaces {
     }
 
     /**
-     * Once per vault: the move that comes with this version (see [Places.migrated]). Bills goes to Hangar only and
-     * every element that was on stays on. Windows makes the same move if it gets there first.
+     * Once per vault: the move that comes with this version (see [Places.migrated]). Every element that was on stays on.
+     * Windows makes the same move if it gets there first.
      */
     fun moveOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
         val v = appVault(ctx, uri)
@@ -104,10 +104,6 @@ internal object PhonePlaces {
         if (Places.notebookAdded(json) || !Places.cut(json)) return
         save(ctx, uri, prefs, Places.withNotebook(load(ctx, uri, prefs)), notebook = true)
     }
-
-    /** True when bills belong in Tasks and on the Deck (Bills set to Both). */
-    fun billsInTasks(ctx: Context, uri: Uri): Boolean =
-        DeckConfig.layout(appVault(ctx, uri).read(DeckConfig.PATH)).let { HomeCard.BILLS !in it.hidden }
 }
 
 /** Settings › What's in the app: every element with one word for where it is; tap it to change (settings-cleanup-v1). */
@@ -206,8 +202,7 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
             val now = s.place(e)
             e.choices.forEach { p ->
                 val words = when (p) {
-                    Lives.OFF -> "Off" to (if (e == Element.BILLS) "Gone from everywhere: Deck, Tasks, Hangar, Ticket Rail, Brief and slips. Your bills stay in the vault."
-                        else "Hidden everywhere. Its notes stay in the vault.")
+                    Lives.OFF -> "Off" to "Hidden everywhere. Its notes stay in the vault."
                     Lives.HANGAR -> "Hangar" to "A Hangar tile only."
                     Lives.BOTH -> "Hangar + main app" to ("Also " + e.mainSpot.replaceFirstChar { it.lowercase(Locale.UK) } + ".")
                     Lives.MAIN -> "On" to e.mainSpot
@@ -231,131 +226,6 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
                 }
             }
             if (e.hangarOk) Text("To move a tile, hold it and drag.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
-        }
-    }
-}
-
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
-private val MON = DateTimeFormatter.ofPattern("MMM", Locale.UK)
-private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.UK)
-
-/**
- * Bills in Hangar (where-things-live-v1): a month at a time with its total, bills grouped by the day they're due,
- * and a tick for paid (which writes next month's line, as before). The bills stay in ⚡ Quick Task.
- */
-@Composable
-fun BillsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val today = remember { LocalDate.now() }
-    var lists by remember { mutableStateOf<TaskLists?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    var month by remember { mutableStateOf<YearMonth?>(YearMonth.from(today)) }
-    var adding by remember { mutableStateOf(false) }
-    var paying by remember { mutableStateOf(emptySet<String>()) }
-    LaunchedEffect(vault, reload) {
-        val uri = vault ?: return@LaunchedEffect
-        lists = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).listTaskLists() }.getOrNull() }
-        // Start on the first month with something to pay.
-        if (reload == 0) lists?.let { l -> BillPage.all(l.open).firstOrNull()?.let { r -> if (YearMonth.from(r.due).isAfter(YearMonth.from(today))) month = YearMonth.from(r.due) } }
-    }
-    fun pay(r: BillRow) {
-        val uri = vault ?: return
-        paying = paying + r.bill.task.raw
-        scope.launch {
-            val done = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).completeTask(r.bill.task, prefs.recurring) } }
-            done.onFailure { paying = paying - r.bill.task.raw; snack.showSnackbar("Couldn't save: ${it.message}"); return@launch }
-            reload++
-            if (snack.showSnackbar("${r.bill.name} paid", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
-                withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).restoreTask(r.bill.task, done.getOrThrow()) } }
-                paying = paying - r.bill.task.raw
-                reload++
-            }
-        }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back to Hangar", tint = Muted) }
-            Text("£ Bills", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("＋ Add bill", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { adding = true }.padding(horizontal = 12.dp, vertical = 7.dp))
-        }
-        val l = lists
-        if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
-        if (l == null) { Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp)); return@Column }
-        val all = BillPage.all(l.open)
-        val thisMonth = YearMonth.from(today)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (0..2).map { thisMonth.plusMonths(it.toLong()) }.forEach { m -> AppChip(month == m, { month = m }, { Text(m.format(MON)) }) }
-            AppChip(month == null, { month = null }, { Text("All ${all.size}") })
-        }
-        val m = month
-        if (m == null) {
-            BillCard("Every bill", "${all.size} open", TaskViews.money(TaskViews.total(all.map { it.bill })), "to pay across them all")
-            BillRows(all.groupBy { it.due }.toSortedMap().map { it.key to it.value }, paying, ::pay)
-        } else {
-            val bm = BillPage.month(l.open, l.done, m, today)
-            val week = bm.rows.filter { !it.paid && !it.projected && it.due.isBefore(today.plusDays(7)) }
-            val weekLine = if (m != thisMonth) null
-                else if (week.isNotEmpty()) "Next 7 days ${TaskViews.money(TaskViews.total(week.map { it.bill }))}"
-                else BillPage.nextLine(l.open, today)?.let { "Nothing this week · next $it" }
-            BillCard(m.format(MONTH), "${bm.rows.size} bill${if (bm.rows.size == 1) "" else "s"}", TaskViews.money(bm.toPay),
-                "to pay · ${TaskViews.money(bm.paid)} paid", weekLine)
-            if (bm.rows.isEmpty()) Text("No bills in ${m.format(MONTH)}.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
-            BillRows(bm.byDay, paying, ::pay)
-        }
-        Text("Tick = paid, and a repeating bill writes its next line. Bills are kept in ⚡ Quick Task, as before.",
-            fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace, lineHeight = 15.sp, modifier = Modifier.padding(top = 14.dp, bottom = 28.dp))
-    }
-    if (adding) AddBillSheet(Bills.suggestions(lists?.open.orEmpty(), lists?.done.orEmpty()), onAdd = { text, due ->
-        adding = false
-        val uri = vault
-        if (uri != null) scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).addTask(text, due.toString()) } }
-            reload++
-            snack.showSnackbar(r.fold({ "Bill added" }, { "Couldn't add the bill: ${it.message}" }))
-        }
-    }, onDismiss = { adding = false })
-}
-
-@Composable
-private fun BillCard(title: String, right: String, big: String, sub: String, line: String? = null) {
-    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp)) {
-        Row {
-            Text(title.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(right, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
-        }
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
-            Text(big, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Text(" $sub", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 5.dp))
-        }
-        line?.let { Text(it, fontSize = 12.5.sp, color = Muted) }
-    }
-}
-
-@Composable
-private fun BillRows(days: List<Pair<LocalDate, List<BillRow>>>, paying: Set<String>, onPay: (BillRow) -> Unit) {
-    days.forEach { (d, rows) ->
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp)) {
-            Text(d.format(DAY).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.1.sp, color = Amber, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            Text(TaskViews.money(TaskViews.total(rows.map { it.bill })), fontSize = 12.sp, color = Amber, fontFamily = FontFamily.Monospace)
-        }
-        rows.forEach { r ->
-            val paid = r.paid || r.bill.task.raw in paying
-            HorizontalDivider(color = Outline)
-            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp).semantics(mergeDescendants = true) {
-                contentDescription = r.bill.name + (r.bill.amount?.let { " " + TaskViews.money(it) } ?: "") + if (paid) ", paid" else if (r.projected) ", coming" else ""
-            }, verticalAlignment = Alignment.CenterVertically) {
-                if (r.projected) Box(Modifier.width(20.dp)) { Text("↻", color = Muted, fontSize = 14.sp) }
-                else TickBox(done = paid, onClick = { if (!paid) onPay(r) })
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(r.bill.name, fontSize = 15.sp, color = if (paid || r.projected) Muted else TextMain,
-                        textDecoration = if (paid) TextDecoration.LineThrough else null)
-                    Text(listOfNotNull(if (r.projected) "coming" else null, if (paid) "paid" else null,
-                        BillPage.repeatWords(r.bill.task.raw)).joinToString(" · "), fontSize = 12.sp, color = Muted)
-                }
-                Text(r.bill.amount?.let { TaskViews.money(it) } ?: "", fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = if (paid) Muted else TextMain)
-            }
         }
     }
 }

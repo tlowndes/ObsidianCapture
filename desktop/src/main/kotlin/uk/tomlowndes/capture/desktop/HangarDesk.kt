@@ -74,7 +74,7 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.MEALS -> Color(0xFFE0C49A)
     HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
     HangarTool.TICKET_RAIL -> Color(0xFFE9D9B4)
-    HangarTool.BRIEF, HangarTool.BILLS -> Amber
+    HangarTool.BRIEF -> Amber
     HangarTool.HABITS -> TaskGreen
     HangarTool.PEOPLE -> Color(0xFFFF8AC0)
     HangarTool.LEARN -> Color(0xFFB9A2FF)
@@ -129,11 +129,6 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
         lines[HangarTool.BRIEF] = when { d == null -> "Not written yet"; d.heard -> "Heard ✓"; d.opened -> "Read"; else -> "Ready" }
         if (d != null && !d.heard && !d.opened) needs += HangarTool.BRIEF
     }
-    look(HangarTool.BILLS) {
-        val open = state.writer()!!.listTasks()
-        lines[HangarTool.BILLS] = uk.tomlowndes.capture.BillPage.nextLine(open, today) ?: "Nothing to pay"
-        if (uk.tomlowndes.capture.BillPage.needsYou(open, today)) needs += HangarTool.BILLS
-    }
     look(HangarTool.INBOX) {
         val n = state.inboxOpen
         lines[HangarTool.INBOX] = if (n > 0) "$n need you" else "All caught up"
@@ -160,7 +155,7 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
         if (meds.any { Refill.needsOrder(it, Refill.left(it, stamps), today) }) needs += HangarTool.REFILL
     }
     look(HangarTool.TICKET_RAIL) {
-        rail = TicketRail.onRail(uk.tomlowndes.capture.Places.forBills(state.writer()!!.listTaskLists().open, runCatching { uk.tomlowndes.capture.Places.load(v) }.getOrNull())).size
+        rail = TicketRail.onRail(state.writer()!!.listTaskLists().open).size
         lines[HangarTool.TICKET_RAIL] = "$rail on the rail"
     }
     return DeskHangar(tools, needs, lines, did, rail, all)

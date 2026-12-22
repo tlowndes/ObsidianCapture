@@ -123,7 +123,6 @@ fun DeckScreen(
     var showStrip by remember { mutableStateOf(prefs.weatherStrip) }
     // Show the last Deck straight away, then refresh from the vault.
     var data by remember { mutableStateOf(DeckCache.load(ctx) ?: DeckData()) }
-    var paying by remember { mutableStateOf(emptySet<String>()) }
     var vaultOk by remember { mutableStateOf(true) }
     LaunchedEffect(vault, refresh) {
         vaultOk = vault != null && withContext(Dispatchers.IO) { runCatching { appVault(ctx, vault).list("") }.isSuccess }
@@ -465,16 +464,6 @@ fun DeckScreen(
                     hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
                         onClick = { onOpenSub(if (m.recipe != null) Sub.RECIPES else Sub.MEALS) }) } }
                     hb.people.take(2).forEach { n -> rows.add { QuietRow(null, People.deckLine(n), onClick = { onOpenSub(Sub.PEOPLE) }) } }
-                }
-                if (HomeCard.BILLS !in hidden) TaskViews.billsDue(data.tasks, today).forEach { b ->
-                    rows.add {
-                        val paid = b.task.raw in paying
-                        QuietRow(
-                            null, b.name, listOfNotNull(b.amount?.let { TaskViews.money(it) }, b.task.due?.let { dueLabel(it) }).joinToString(" · "),
-                            rightColour = if (paid) Muted else Amber, textColour = if (paid) Muted else TextMain, strike = paid,
-                            lead = { TickBox(done = paid, onClick = { if (!paid) { paying = paying + b.task.raw; tick(b.task) } }) }
-                        )
-                    }
                 }
                 if (HomeCard.CHORES !in hidden) Chores.due(chores, today).firstOrNull()?.let { c ->
                     rows.add {

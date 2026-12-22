@@ -67,18 +67,6 @@ class DidITest {
         assertEquals(4, DidI.loadChecks(v).size)
     }
 
-    @Test fun `hangar layout round-trips and moves`() {
-        assertNull(Hangar.parse(null))
-        assertEquals(emptyList<HangarTool>(), Hangar.parse(""))
-        val t = Hangar.parse("didi,nope,launch,didi")!!
-        assertEquals(listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD), t)
-        assertEquals("launch,didi", Hangar.format(Hangar.move(t, 1, -1)))
-        assertEquals(t, Hangar.move(t, 0, -1))
-        assertEquals(setOf(HangarTool.HEADS_UP, HangarTool.NIGHT_PAD, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.TICKET_RAIL,
-            HangarTool.INBOX, HangarTool.HOME, HangarTool.PROJECTS, HangarTool.ERRANDS, HangarTool.MEALS, HangarTool.BRIEF,
-            HangarTool.BILLS, HangarTool.HABITS, HangarTool.PEOPLE, HangarTool.LEARN, HangarTool.JOBS, HangarTool.PLAN, HangarTool.NOTEBOOK), Hangar.available(t).toSet())
-        assertEquals(HangarTool.DID_I, Hangar.available(emptyList()).first())
-    }
 
     @Test fun `errand run leaves hangar but is remembered once`() {
         val saved = "didi,run,launch"

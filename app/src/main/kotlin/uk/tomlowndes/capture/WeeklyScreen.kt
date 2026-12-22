@@ -73,14 +73,12 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
         val uri = vault ?: return@LaunchedEffect
         // First: the last task lists read (open and ticked), so the review shows without any vault read.
         // Then: fresh lists from the task scan (cached per note), and the recap last, as it reads a few more notes.
-        // Bills switched off in Where things live: the review leaves them out too (printed-marks-v1).
-        val places = prefs?.let { p -> withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, p) }.getOrNull() } }
         if (review == null) withContext(Dispatchers.IO) { TaskSnapshot.load(ctx) }
-            ?.let { snap -> review = WeeklyReview.build(WeeklyReview.doneFrom(snap.done, today), Places.forBills(snap.open, places), today) }
+            ?.let { snap -> review = WeeklyReview.build(WeeklyReview.doneFrom(snap.done, today), snap.open, today) }
         val lists = withContext(Dispatchers.IO) {
             runCatching { VaultWriter(ctx, uri).listTaskLists().also { TaskSnapshot.save(ctx, it) } }.getOrNull()
         }
-        if (lists != null) { open = lists.open; review = WeeklyReview.build(WeeklyReview.doneFrom(lists.done, today), Places.forBills(lists.open, places), today) }
+        if (lists != null) { open = lists.open; review = WeeklyReview.build(WeeklyReview.doneFrom(lists.done, today), lists.open, today) }
         val done = review?.done ?: return@LaunchedEffect
         if (recap == null) recap = withContext(Dispatchers.IO) {
             runCatching {
@@ -230,7 +228,6 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
                 Text(
                     listOf(
                         plural(r.nextTasks.size, "task", "tasks") + " with a due date",
-                        plural(r.nextBills.size, "bill", "bills") + if (r.nextBills.isNotEmpty()) " · ${TaskViews.money(TaskViews.total(r.nextBills))}" else "",
                         plural(events, "calendar event", "calendar events")
                     ).joinToString(" · "),
                     fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)

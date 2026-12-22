@@ -122,45 +122,7 @@ class StageOneTest {
 
     // ---- Snap ----
 
-    @Test fun `snap reply becomes items`() {
-        val r = Snap.parse("""
-            {"title":"Looks like a bill","what":"Council Tax letter","steps":false,"items":[
-              {"kind":"bill","text":"Council Tax","amount":"142.00","due":"2026-12-01","repeat":"monthly","keep":true},
-              {"kind":"task","text":"Pay Council Tax £142","due":"2026-11-30","time":null,"keep":true},
-              {"kind":"task","text":"Set up Direct Debit","keep":false}]}
-        """.trimIndent())!!
-        assertEquals("Looks like a bill", r.title)
-        assertEquals(3, r.items.size)
-        val bill = r.items[0]
-        assertEquals(SnapKind.BILL, bill.kind)
-        assertEquals(BigDecimal("142.00"), bill.amount)
-        assertEquals(BillRepeat.MONTHLY, bill.repeat)
-        assertEquals(2, r.kept.size)
-        assertNull(Snap.parse("sorry, no"))
-    }
 
-    @Test fun `snap saves bills, timed tasks, steps and notes`() {
-        val v = FileVault(tmp.root)
-        val w = VaultWriter(v)
-        val r = SnapResult("Found", "Booking", listOf(
-            SnapItem(SnapKind.BILL, "Council Tax", due = LocalDate.of(2026, 12, 1), amount = BigDecimal("142"), repeat = BillRepeat.MONTHLY),
-            SnapItem(SnapKind.TASK, "Dentist", due = LocalDate.of(2026, 12, 3), time = LocalTime.of(9, 40)),
-            SnapItem(SnapKind.NOTE, "Tesco £23.40"),
-            SnapItem(SnapKind.TASK, "Skip me", keep = false),
-        ))
-        assertEquals(3, Snap.save(w, r, steps = false, parent = "", today = today))
-        val tasks = w.listQuickTasks()
-        assertTrue(tasks.any { it.raw.contains("Council Tax £142") && it.raw.contains("#bill 🔁 every month") })
-        assertTrue(tasks.any { it.raw.contains("Dentist") && it.raw.contains("09:40") })
-        assertFalse(tasks.any { it.raw.contains("Skip me") })
-        assertTrue(File(tmp.root, "${VaultWriter.INBOX}/${VaultWriter.INBOX_NOTE}").readText().contains("- Tesco £23.40"))
-
-        val list = SnapResult("2 tasks", "Garage list", listOf(SnapItem(SnapKind.TASK, "Paint to tip"), SnapItem(SnapKind.TASK, "Buy brackets")))
-        Snap.save(w, list, steps = true, parent = "Sort the garage", today = today)
-        val note = File(tmp.root, "${VaultWriter.INBOX}/${VaultWriter.TASK_FILE}").readText()
-        assertTrue(note.contains("Sort the garage"))
-        assertTrue(Regex("\\n\\s+- \\[ ] Paint to tip").containsMatchIn(note))
-    }
 
     // ---- Highlights on the slip ----
 

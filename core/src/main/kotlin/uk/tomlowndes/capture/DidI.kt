@@ -202,8 +202,7 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     MEALS("meals", "Meals", "🍽", "This week's meals and the shop", true),
     /** The morning email as a page, read or listened to (daily-brief-v1). Opens its own screen. */
     BRIEF("brief", "Daily Brief", "☀", "Your morning brief, to read or listen to", true),
-    /** Elements that can live in Hangar (where-things-live-v1). Bills left Tasks for its own page. */
-    BILLS("bills", "Bills", "£", "This month's bills, with a tick for paid", true),
+    /** Elements that can live in Hangar (where-things-live-v1). */
     HABITS("habits", "Habits", "✿", "Today's habits and your streaks", true),
     PEOPLE("people", "People", "👥", "Birthdays and who to say hi to", true),
     LEARN("learn", "Learn", "🧠", "Flashcards that are due", true),
@@ -217,7 +216,7 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
         TICKET_RAIL -> "At the desk"
         COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
-        BILLS, HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK -> "Your day"
+        HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK -> "Your day"
         else -> "Getting out"
     }
 

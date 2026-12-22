@@ -65,7 +65,7 @@ internal object TasksOpen {
 }
 
 /** The Tasks tab's views. Today is today only (daily-flow-v2); everything else with or without a date is in Later. */
-internal enum class TasksView(val label: String) { LIST("Today"), RAIL("Rail"), UPCOMING("Later"), CHORES("Chores"), BILLS("Bills") }
+internal enum class TasksView(val label: String) { LIST("Today"), RAIL("Rail"), UPCOMING("Later"), CHORES("Chores") }
 
 private val RESET_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private val ROOM_ICONS = listOf("🛁", "🍳", "🛏️", "🛋️", "🧺", "🚗", "🌱", "🏠", "🧸", "🖥️")

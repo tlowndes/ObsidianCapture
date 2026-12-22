@@ -81,7 +81,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
         val uri = vault ?: return@LaunchedEffect
         fun seed(all: List<TaskItem>) {
             tasks = all
-            if (picked.isEmpty()) picked.addAll(all.filter { it.due == today && !Deck.isBill(it) }.take(DayPlan.PICK_MAX).map { it.raw })
+            if (picked.isEmpty()) picked.addAll(all.filter { it.due == today }.take(DayPlan.PICK_MAX).map { it.raw })
         }
         // The last lists read show at once; the vault read below then refreshes them.
         withContext(Dispatchers.IO) { TaskSnapshot.load(ctx) }?.let { seed(it.open) }
@@ -224,7 +224,7 @@ fun PlanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpenBri
                 fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp, bottom = 16.dp))
         } else {
             val left = DayPlan.leftToday(all, today)
-            // What slipped before today: overdue tasks that aren't bills (Triage's job, folded in here).
+            // What slipped before today: overdue tasks (Triage's job, folded in here).
             val slipped = Triage.candidates(all, today).filter { it.due != null && it.raw !in left.map { l -> l.raw } }
             GroupLabel("What's left today")
             if (left.isEmpty()) Text("Nothing left for today. Nice one.", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(vertical = 12.dp))

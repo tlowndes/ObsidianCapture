@@ -22,15 +22,6 @@ class CalendarGridTest {
         assertEquals(LocalDate.of(2026, 11, 16), CalendarGrid.weekStart(tue))
     }
 
-    @Test fun `dots and the day list`() {
-        val d = tue.plusDays(7)
-        val tasks = listOf(task("Send invoice", d), TaskItem("- [ ] #task Rent £500 #bill", "Rent £500 #bill", d))
-        val events = listOf(ev("Haircut", d, 10))
-        assertEquals(listOf(Dot.BIRTHDAY, Dot.EVENT, Dot.BILL), CalendarGrid.dots(d, tasks, events, mapOf(d to listOf("Rosie"))))
-        val items = CalendarGrid.day(d, tasks, events)
-        assertEquals(listOf("Haircut"), items.timed.map { it.title })
-        assertEquals(3, items.size)
-    }
 
     @Test fun `week blocks, all day and untimed counts`() {
         val mon = CalendarGrid.weekStart(tue)

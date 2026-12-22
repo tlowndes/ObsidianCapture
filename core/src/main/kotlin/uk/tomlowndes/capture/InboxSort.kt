@@ -15,7 +15,7 @@ data class SenderGroup(val sender: String, val mails: List<Mail>) {
 
 /** The Inbox page's sections, in the order they show (inbox-flags-groups-v1). */
 enum class InboxSection(val label: String) {
-    IMPORTANT("★ Important"), BILLS("£ Bills"), DELIVERIES("📦 Deliveries"), NEEDS_YOU("Needs you"),
+    IMPORTANT("★ Important"), DELIVERIES("📦 Deliveries"), NEEDS_YOU("Needs you"),
     RECEIPTS("🧾 Receipts"), READ("Worth knowing"), HANDLED("Handled"), HIDDEN("Hidden")
 }
 
@@ -61,7 +61,6 @@ object InboxSort {
                 hidden(m, s) && !important(m, s, state) -> InboxSection.HIDDEN
                 !MailDigest.open(m, state, today) -> InboxSection.HANDLED
                 important(m, s, state) -> InboxSection.IMPORTANT
-                m.kind == MailKind.BILL -> InboxSection.BILLS
                 m.kind == MailKind.DELIVERY -> if (m.due != null && m.due.isBefore(today)) InboxSection.HANDLED else InboxSection.DELIVERIES
                 m.kind in MailDigest.NEEDS_YOU -> InboxSection.NEEDS_YOU
                 m.kind == MailKind.RECEIPT -> InboxSection.RECEIPTS
@@ -70,16 +69,12 @@ object InboxSort {
             out.getValue(sec).add(m)
         }
         out[InboxSection.DELIVERIES]?.sortBy { it.due ?: LocalDate.MAX }
-        out[InboxSection.BILLS]?.sortBy { it.billDue ?: it.due ?: LocalDate.MAX }
         return out
     }
 
-    /** What's left in Needs you, Important and Bills: the count the Deck and the sidebar show. */
+    /** What's left in Needs you and Important: the count the Deck and the sidebar show. */
     fun needsCount(sec: Map<InboxSection, List<Mail>>): Int =
-        listOf(InboxSection.IMPORTANT, InboxSection.BILLS, InboxSection.NEEDS_YOU).sumOf { sec[it].orEmpty().size }
-
-    /** The total of the bills that have an amount, or null when none do. */
-    fun billsTotal(bills: List<Mail>): BigDecimal? = bills.mapNotNull { it.amount }.takeIf { it.isNotEmpty() }?.fold(BigDecimal.ZERO, BigDecimal::add)
+        listOf(InboxSection.IMPORTANT, InboxSection.NEEDS_YOU).sumOf { sec[it].orEmpty().size }
 
     // ---- Settings lists ----
 
@@ -122,13 +117,9 @@ object InboxSort {
 
     // ---- Proton Calendar (route B: the box emails Tom an invite) ----
 
-    /** What "Add to Proton Calendar" adds for [m]: a bill's pay-by day, a delivery's day and slot, or the email's date. */
-    fun calendarAsk(m: Mail, bill: MailDigest.BillDraft? = null): CalendarAsk? {
+    /** What "Add to Proton Calendar" adds for [m]: a delivery's day and slot, or the email's date. */
+    fun calendarAsk(m: Mail): CalendarAsk? {
         val (title, date) = when (m.kind) {
-            MailKind.BILL -> {
-                val b = bill ?: MailDigest.billDraft(m)
-                "Pay ${b.name}" + (b.amount?.let { " " + TaskViews.money(it) } ?: "") to b.due
-            }
             MailKind.DELIVERY -> "📦 ${name(m.from)}: ${m.gist.ifEmpty { m.subject }.take(60)}" to m.due
             else -> (m.task ?: m.gist.ifEmpty { m.subject }).take(80) to m.due
         }

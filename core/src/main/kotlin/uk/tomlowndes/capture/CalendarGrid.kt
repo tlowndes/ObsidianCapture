@@ -7,7 +7,7 @@ import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
 /** A dot under a day in Month view (calendar-view-v1). */
-enum class Dot { EVENT, TASK, BILL, BIRTHDAY }
+enum class Dot { EVENT, TASK, BIRTHDAY }
 
 /** A block in Week view: a timed event or a timed task, on day [day] (0 = Monday) from [start] to [end]. */
 data class WeekBlock(val day: Int, val start: LocalTime, val end: LocalTime, val title: String, val event: CalEvent? = null, val task: TaskItem? = null)
@@ -32,14 +32,13 @@ object CalendarGrid {
         return generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
     }
 
-    /** Up to [MAX_DOTS] dots for [day]: birthdays, events, bills, then tasks. */
+    /** Up to [MAX_DOTS] dots for [day]: birthdays, events, then tasks. */
     fun dots(day: LocalDate, tasks: List<TaskItem>, events: List<CalEvent>, birthdays: Map<LocalDate, List<String>> = emptyMap()): List<Dot> {
         val out = mutableListOf<Dot>()
         repeat(birthdays[day]?.size ?: 0) { out += Dot.BIRTHDAY }
         repeat(events.count { it.on(day) }) { out += Dot.EVENT }
         val due = tasks.filter { it.due == day }
-        repeat(due.count { Deck.isBill(it) }) { out += Dot.BILL }
-        repeat(due.count { !Deck.isBill(it) }) { out += Dot.TASK }
+        repeat(due.count()) { out += Dot.TASK }
         return out.take(MAX_DOTS)
     }
 

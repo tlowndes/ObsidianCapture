@@ -11,16 +11,15 @@ import java.util.Locale
 data class WeekOptions(
     val events: Boolean = true,
     val todo: Boolean = true,
-    val bills: Boolean = true,
     /** A blank line under each day to write on. */
     val writeLine: Boolean = true,
     /** Leave out days already gone (this week only). */
     val skipPast: Boolean = true,
 )
 
-/** One day block: its events (all-day first), to-dos due that day, and bills due that day. */
-data class WeekDay(val date: LocalDate, val today: Boolean, val events: List<SlipEvent>, val tasks: List<SlipTask>, val bills: List<SlipReminder>) {
-    val empty get() = events.isEmpty() && tasks.isEmpty() && bills.isEmpty()
+/** One day block: its events (all-day first) and to-dos due that day. */
+data class WeekDay(val date: LocalDate, val today: Boolean, val events: List<SlipEvent>, val tasks: List<SlipTask>) {
+    val empty get() = events.isEmpty() && tasks.isEmpty()
     /** "THU". */
     val label: String get() = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.UK).uppercase(Locale.UK)
 }
@@ -65,12 +64,8 @@ object WeekSlip {
                         SlipEvent(it.title, if (it.start.toLocalDate() == d) it.start.format(DateTimeFormatter.ofPattern("HH:mm")) else "…", it.end.format(DateTimeFormatter.ofPattern("HH:mm")), it.location)
                     }
             val due = tasks.filter { it.due == d }
-            val todo = if (!o.todo) emptyList() else due.filter { !Deck.isBill(it) }.map { SlipTask(Tags.strip(it.text), Tags.inText(it.text).filter { t -> t != "#task" }) }
-            val bills = if (!o.bills) emptyList() else due.filter { Deck.isBill(it) }.map { t ->
-                val b = TaskViews.bill(t)
-                SlipReminder(b.name, b.amount?.let { TaskViews.money(it) } ?: "")
-            }
-            WeekDay(d, d == today, ev, todo, bills)
+            val todo = if (!o.todo) emptyList() else due.map { SlipTask(Tags.strip(it.text), Tags.inText(it.text).filter { t -> t != "#task" }) }
+            WeekDay(d, d == today, ev, todo)
         }
         val left = if (next) 7 else (mon.plusDays(6).toEpochDay() - today.toEpochDay() + 1).toInt()
         return WeekContent(mon, next, mon.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), days, o, left)

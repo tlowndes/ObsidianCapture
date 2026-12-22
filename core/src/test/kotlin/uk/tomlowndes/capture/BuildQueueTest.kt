@@ -170,21 +170,4 @@ class BuildQueueTest {
     }
 
     // ---- Bills this month ----
-    @Test fun `bills this month split paid and unpaid`() {
-        val open = listOf(
-            TaskItem("- [ ] Council tax £142 #bill 📅 2026-11-12", "Council tax £142 #bill", LocalDate.of(2026, 11, 12)),
-            TaskItem("- [ ] Gym £35 #bill 📅 2026-11-27", "Gym £35 #bill", LocalDate.of(2026, 11, 27)),
-            TaskItem("- [ ] Next month £9 #bill 📅 2026-12-02", "Next month £9 #bill", LocalDate.of(2026, 12, 2)),
-        )
-        val done = listOf(
-            TickedTask("- [x] Rent share £180 #bill 📅 2026-11-01 ✅ 2026-11-01", "Rent share £180 #bill", LocalDate.of(2026, 11, 1)),
-            TickedTask("- [x] Old £5 #bill ✅ 2026-10-01", "Old £5 #bill", LocalDate.of(2026, 10, 1)),
-        )
-        val m = TaskViews.billsMonth(open, done, today)
-        assertEquals(2, m.unpaid.size); assertEquals(1, m.paid.size)
-        assertEquals(BigDecimal("177"), m.left)
-        assertEquals(BigDecimal("142"), m.dueThisWeek)
-        assertEquals("Rent share", m.all.first().first.name)
-        assertNotNull(m.all.first().second)
-    }
 }

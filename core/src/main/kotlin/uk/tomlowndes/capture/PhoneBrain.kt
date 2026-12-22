@@ -429,7 +429,7 @@ If this is a question or a request that is not about keeping a task, an idea or 
 {"ramble": false, "reply": "one to three short sentences"}
 If he wants something kept, answer only this JSON:
 {"ramble": true, "reply": "one short sentence saying what you found",
- "tasks": [{"text": "short imperative", "tag": "#home, #work, #jobs, #learning, #bill or null", "due": "YYYY-MM-DD or null"}],
+ "tasks": [{"text": "short imperative", "tag": "#home, #work, #jobs, #learning or null", "due": "YYYY-MM-DD or null"}],
  "ideas": ["short titles"],
  "note": null, or one or two plain sentences, or {"title": "a short title", "markdown": "a tidy note"},
  "addTo": null, or {"note": "name of an existing note he asked to add this to, as he said it", "heading": "Log, or null"}}

@@ -33,8 +33,6 @@ object SlipRender {
     /** A list (shopping list slip) or shared text (Print from share), printables-v1. */
     fun drawList(d: ListDoc, now: LocalDateTime = LocalDateTime.now()): Bitmap = page { SlipLayout.list(it, LOOK, large, d, now) }
 
-    /** The Bills slip (printables-v1): left to pay, then the month's bills to pay and paid. */
-    fun drawBills(b: BillsDoc, now: LocalDateTime = LocalDateTime.now()): Bitmap = page { SlipLayout.bills(it, LOOK, large, b, now) }
 
     /** A Print summary slip (print-summary-v1): title, where it came from, then the points or paragraph. */
     fun drawSummary(d: Summary.Doc, now: LocalDateTime = LocalDateTime.now()): Bitmap = page { SlipLayout.summary(it, LOOK, large, d, now) }
