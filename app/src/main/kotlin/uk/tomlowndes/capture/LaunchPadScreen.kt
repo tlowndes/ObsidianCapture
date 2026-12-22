@@ -263,8 +263,10 @@ private fun LeftCard(
         }
         didLeft.forEachIndexed { n, s ->
             if (n > 0 || left.isNotEmpty()) HorizontalDivider(color = PadLine)
-            Row(Modifier.fillMaxWidth().clickable { onStamp(s.check) }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${s.check.emoji}  ${s.check.question}", color = PadInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().clickable { onStamp(s.check) }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmojiCell(s.check.emoji, PadSoft)
+                Text(s.check.question, color = PadInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 PadTick(false)
             }
         }
@@ -286,8 +288,9 @@ private fun LeftCard(
                 }
                 didDone.forEach { s ->
                     HorizontalDivider(color = PadLine)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${s.check.emoji}  ${s.check.name}", color = PadSoft, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        EmojiCell(s.check.emoji, PadSoft)
+                        Text(s.check.name, color = PadSoft, fontSize = 16.sp, modifier = Modifier.weight(1f))
                         Text(s.at?.format(HM).orEmpty(), color = PadSoft, fontSize = 13.sp)
                     }
                 }
@@ -303,12 +306,15 @@ private fun GrabRow(i: KitItem, done: Boolean, skipped: Boolean, night: Boolean,
     var menu by remember(i.name) { mutableStateOf(false) }
     Box {
         Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (onSkip != null) menu = true }, onClick = onTap).padding(vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(if (i.emoji == "•") i.name else "${i.emoji}  ${i.name}", color = if (done) PadSoft else PadInk, fontSize = 16.sp,
-                textDecoration = if (skipped) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f, fill = false))
-            if (night) Text("  ☾ last night", color = PassViolet, fontSize = 12.sp)
-            else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            EmojiCell(i.emoji, PadSoft)
+            // The name and its reason share all the room up to the tick, which keeps the ticks in one column.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(i.name, color = if (done) PadSoft else PadInk, fontSize = 16.sp,
+                    textDecoration = if (skipped) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f, fill = false))
+                if (night) Text("  ☾ last night", color = PassViolet, fontSize = 12.sp)
+                else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
             if (skipped) Text("Put back", color = PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) else PadTick(done)
         }
         if (onSkip != null) DropdownMenu(menu, { menu = false }) {

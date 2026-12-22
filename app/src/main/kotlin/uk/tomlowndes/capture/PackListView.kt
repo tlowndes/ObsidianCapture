@@ -249,7 +249,7 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
                 .combinedClickable(onClick = onTap, onLongClick = onEdit).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (item.emoji != "•") Text(item.emoji, fontSize = 16.sp)
+            EmojiCell(item.emoji, soft)
             Text(item.label(nights), fontSize = 16.sp, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
                 textDecoration = if (item.skipped) TextDecoration.LineThrough else null)
             end?.let { Text(it, color = soft, fontSize = 13.sp) }

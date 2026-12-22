@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -287,7 +288,7 @@ private fun KitPage(
                 }
                 pouches.forEachIndexed { i, p ->
                     if (i > 0 || lines.isNotEmpty()) HorizontalDivider(color = Outline)
-                    KitRow("${p.emoji}  ${p.name}", end = "${PackLists.count(p, lists)} ›") { onOpen(p.name) }
+                    KitRow(p.name, emoji = p.emoji, end = "${PackLists.count(p, lists)} ›") { onOpen(p.name) }
                 }
             }
         }
@@ -323,10 +324,12 @@ private fun KitLineRow(kit: String, line: KitLine, at: Int?, last: Int, onEdit: 
                 }.padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(if (line.item.emoji == "•") line.item.name else "${line.item.emoji}  ${line.item.name}", fontSize = 16.sp, modifier = Modifier.weight(1f))
+            EmojiCell(line.item.emoji, Muted)
+            Text(line.item.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
             line.label?.let {
                 Text(it, color = Amber, fontSize = 12.sp, textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(12.dp)).border(1.dp, AmberTint, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 3.dp))
+                    // No weight here: a weighted label stops short of the right edge by however much it's narrower.
+                    modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, AmberTint, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 3.dp))
             }
         }
         // Taken and charged, say: pick which of the two to change.
@@ -362,11 +365,12 @@ private fun ComesSheet(k: Kit, onDismiss: () -> Unit, onRemove: (KitTrigger) -> 
 }
 
 @Composable
-private fun KitRow(text: String, sub: String? = null, end: String? = null, add: Boolean = false, onClick: (() -> Unit)? = null) {
+private fun KitRow(text: String, emoji: String? = null, sub: String? = null, end: String? = null, add: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (emoji != null) EmojiCell(emoji, Muted)
         Column(Modifier.weight(1f)) {
             Text(text, fontSize = 16.sp, color = if (add) Primary else TextMain, fontWeight = if (add) FontWeight.SemiBold else FontWeight.Normal)
             if (sub != null) Text(sub, color = Muted, fontSize = 13.sp)

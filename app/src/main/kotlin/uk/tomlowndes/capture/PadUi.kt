@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,8 +122,19 @@ internal fun PadHeading(text: String) =
 /** An empty ring while it's to do, a green tick once it's done. */
 @Composable
 internal fun PadTick(done: Boolean) {
-    if (done) Text("✓", color = PadGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-    else Box(Modifier.size(22.dp).border(2.dp, Color(0xFF7D88A5), CircleShape))
+    // The same box either way, so ticks and rings share one column.
+    Box(Modifier.size(22.dp).let { if (done) it else it.border(2.dp, Color(0xFF7D88A5), CircleShape) }, contentAlignment = Alignment.Center) {
+        if (done) Text("✓", color = PadGreen, fontSize = 17.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** A row's emoji in a column of its own, so every name starts at the same place. No emoji shows a small dot. */
+@Composable
+internal fun EmojiCell(emoji: String, dot: Color) {
+    val width = with(LocalDensity.current) { 24.sp.toDp() }
+    Box(Modifier.width(width), contentAlignment = Alignment.Center) {
+        Text(emoji.ifBlank { "•" }, color = dot, fontSize = 16.sp, maxLines = 1, softWrap = false)
+    }
 }
 
 /** "2 grabbed": what's done, folded away. Tap to see it and undo any of it. */
