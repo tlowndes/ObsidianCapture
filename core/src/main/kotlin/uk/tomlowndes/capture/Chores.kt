@@ -60,6 +60,8 @@ object Chores {
     fun parseLine(line: String): Chore? {
         val body = LINE.matchEntire(line)?.groupValues?.get(1) ?: return null
         if (body.startsWith("[")) return null // a checkbox, not a chore
+        // Backlink lines (Mentioned by: [[Note]], …) that Obsidian or Vault Keeper add are not chores.
+        if (body.contains("[[") || body.startsWith("Mentioned by", ignoreCase = true)) return null
         val parts = body.split("·").map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return null
         var every = 7
