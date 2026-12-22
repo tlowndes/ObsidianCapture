@@ -18,7 +18,7 @@ class TriageRulesTest {
     @Test fun untaggedAndTags() {
         assertTrue(TriageRules.isUntagged("Just words, no tags"))
         assertFalse(TriageRules.isUntagged("Notes #garden here"))
-        assertEquals(setOf("garden", "budget"), TriageRules.tags("#Garden and #budget-plan"))
+        assertEquals(setOf("garden", "budget-plan"), TriageRules.tags("#Garden and #budget-plan"))
     }
 
     @Test fun metaFolderIsNotTriaged() {
