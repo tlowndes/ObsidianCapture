@@ -43,7 +43,8 @@ class FileVaultTest {
         assertEquals("Book MOT", t.text)
         w.completeTask(t)
         assertEquals(emptyList<TaskItem>(), w.listQuickTasks())
-        assertTrue(file(VaultTasks.QUICK_TASK).readText().contains("- [x] #task Book MOT"))
+        assertFalse(file(VaultTasks.QUICK_TASK).readText().contains("Book MOT"))
+        assertTrue(file(TaskArchive.pathFor(LocalDate.now())).readText().contains("- [x] #task Book MOT"))
     }
 
     @Test fun `editing a task rewrites its line and a stale line is left alone`() {

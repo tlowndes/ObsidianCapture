@@ -12,7 +12,7 @@ data class TaskItem(
 /** A ticked task; [raw] is its `- [x]` line in the note at [path], [done] its ✅ date. */
 data class TickedTask(val raw: String, val text: String, val done: LocalDate?, val path: String = VaultTasks.QUICK_TASK)
 
-/** Open tasks plus ticked ones (Quick Task's Archive first, newest first, then the rest of the vault). */
+/** Open tasks plus ticked ones (Quick Task's first, newest first, then the rest of the vault). */
 data class TaskLists(
     val open: List<TaskItem>, val done: List<TickedTask>, val quickAlert: QuickGuard.Alert? = null,
     /** Printed tasks whose `🆔` couldn't be saved on their line yet (printed-marks-v1); the app tries again next time. */
@@ -60,7 +60,10 @@ class VaultWriter(
     private val tickFile: File? = null,
 ) {
     private val taskPath = "$INBOX/$TASK_FILE"
-    private val guard = guardDir?.let { QuickGuard.Store(it) }
+    private val guard = guardDir?.let { dir ->
+        // Ticked tasks leave Quick Task, so the guard looks in the archive before calling one lost.
+        QuickGuard.Store(dir, archived = { TaskArchive.done(vault).map { it.text }.toSet() })
+    }
 
     private fun taskFile(create: Boolean): String? = when {
         vault.entry(taskPath) != null -> taskPath
@@ -222,7 +225,7 @@ class VaultWriter(
         val (open, done) = VaultScan.scan(vault, cacheFile, walkTtlMs)
         return TaskLists(
             (quick?.let { TaskNote.list(it) } ?: emptyList()) + open,
-            (quick?.let { TaskNote.listDone(it) } ?: emptyList()) + done,
+            TaskArchive.done(vault) + (quick?.let { TaskNote.listDone(it) } ?: emptyList()) + done,
             alert,
         )
     }
@@ -253,7 +256,7 @@ class VaultWriter(
     private fun untickAt(d: TickedTask, nextLine: String?) {
         if (d.path == VaultTasks.QUICK_TASK) {
             val file = taskFile(false) ?: error("Task note not found")
-            edit(file) { TaskNote.untick(it, d.raw, nextLine) }
+            TaskArchive.untick(vault, d.raw, nextLine) { edit(file, it) }
         } else {
             val path = d.path.takeIf { vault.entry(it)?.isDir == false } ?: error("Note moved in Obsidian, refreshed")
             edit(path) { VaultTasks.untickInPlace(it, d.raw, nextLine) }
@@ -269,14 +272,16 @@ class VaultWriter(
     }
 
     /**
-     * Ticks the task. In Quick Task it moves to the top of "## Archive"; in any other note it is ticked where it is.
-     * Its open sub-tasks are ticked with it (they go along to the Archive in Quick Task); Undo reopens them.
+     * Ticks the task. In Quick Task it moves to its month's note ([TaskArchive]); in any other note it is ticked where it is.
+     * Its open sub-tasks are ticked with it (they go along to the archive from Quick Task); Undo reopens them.
      * With [recurring], a task that has a 🔁 rule also leaves its next occurrence in place, like the Tasks plugin does.
      */
     fun completeTask(t: TaskItem, recurring: Boolean = true): Completion {
         val c = TaskNote.completion(t.raw, LocalDate.now(), recurring)
+        val note = noteOf(t)
         var out = c
-        edit(noteOf(t)) { out = if (isQuick(t)) TaskNote.complete(it, t.raw, c) else VaultTasks.completeInPlace(it, t.raw, c) }
+        if (isQuick(t)) out = TaskArchive.complete(vault, t.raw, c) { edit(note, it) }
+        else edit(note) { out = VaultTasks.completeInPlace(it, t.raw, c) }
         saveTicks { TickLog.add(it, TickLog.Tick(out.doneLine, System.currentTimeMillis(), out.nextLine)) }
         return out
     }
@@ -357,7 +362,9 @@ class VaultWriter(
     fun restoreTask(t: TaskItem, done: Completion?, replace: String? = null, at: Removed? = null) {
         if (isQuick(t)) {
             val file = taskFile(true) ?: return
-            edit(file) { TaskNote.restore(it, t.raw, done, replace, at) }
+            var here = false
+            edit(file) { here = done != null && done.doneLine in it; TaskNote.restore(it, t.raw, done, replace, at) }
+            if (done != null && !here) TaskArchive.forget(vault, done)
         } else {
             edit(noteOf(t)) { VaultTasks.restoreInPlace(it, t.raw, done, replace, at?.at) }
         }

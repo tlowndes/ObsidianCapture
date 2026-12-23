@@ -4,7 +4,7 @@ import java.time.LocalDate
 
 /**
  * The edits [VaultWriter] makes to the Quick Task note, as plain functions on its lines so they can be tested
- * without a phone. Open tasks live under "## Active", ticked ones under "## Archive".
+ * without a phone. Open tasks live under "## Active". Ticked ones go to [TaskArchive]; "## Archive" holds older ones.
  */
 object TaskNote {
     private val OPEN_TASK = Regex("^\\s*- \\[ \\] (.*)$")
@@ -72,8 +72,14 @@ object TaskNote {
         val i = lines.indexOf(doneLine)
         if (i < 0) error("Task changed in Obsidian, refreshed")
         // Sub-tasks ticked along with it come back with it, open again.
-        val steps = stepsUnder(lines, i).map { reopened(it) }
+        val steps = stepsUnder(lines, i)
         repeat(steps.size + 1) { lines.removeAt(i) }
+        putBack(lines, doneLine, steps, nextLine)
+    }
+
+    /** Puts [doneLine] and its [doneSteps] back as open tasks, in place of [nextLine] when that is still there. */
+    fun putBack(lines: MutableList<String>, doneLine: String, doneSteps: List<String>, nextLine: String?) {
+        val steps = doneSteps.map { reopened(it) }
         val open = reopened(doneLine)
         val at = nextLine?.let { lines.indexOf(it) } ?: -1
         if (at >= 0) {
@@ -136,27 +142,32 @@ object TaskNote {
     }
 
     /**
-     * Replaces [raw] with its next occurrence (if any) and puts the ticked line at the top of "## Archive".
-     * Without a next occurrence, its open sub-tasks are ticked too and go to the Archive with it, still nested.
-     * A repeating task keeps its sub-tasks, open, under the next occurrence.
-     * Returns [c] with where the line was and its sub-tasks before and after, for [restore].
+     * Takes [raw] out of the note, leaving its next occurrence (if any) in its place. Without a next occurrence its
+     * sub-tasks go with it, ticked too; a repeating task keeps its sub-tasks, open, under the next occurrence.
+     * Returns [c] with where the line was and its sub-tasks before and after, for [restore] and [TaskArchive].
      */
-    fun complete(lines: MutableList<String>, raw: String, c: Completion): Completion {
+    fun take(lines: MutableList<String>, raw: String, c: Completion): Completion {
         val i = lines.indexOf(raw)
         if (i < 0) error("Task changed in Obsidian, refreshed")
         val steps = if (c.nextLine == null) stepsUnder(lines, i) else emptyList()
         val doneSteps = steps.map { tickStep(it, c.doneLine) }
         repeat(steps.size + 1) { lines.removeAt(i) }
         if (c.nextLine != null) lines.add(i, c.nextLine)
+        return c.copy(at = i, steps = steps, doneSteps = doneSteps)
+    }
+
+    /** [take], with the ticked lines put at the top of "## Archive" in the same note: how it was before [TaskArchive]. */
+    fun complete(lines: MutableList<String>, raw: String, c: Completion): Completion {
+        val out = take(lines, raw, c)
         val archive = lines.archiveStart()
         if (archive >= 0) {
             var at = archive + 1
             if (at < lines.size && lines[at].isBlank()) at++
-            lines.addAll(at, listOf(c.doneLine) + doneSteps)
+            lines.addAll(at, listOf(out.doneLine) + out.doneSteps)
         } else {
-            lines.addAll(listOf("", "## Archive", "", c.doneLine) + doneSteps)
+            lines.addAll(listOf("", "## Archive", "", out.doneLine) + out.doneSteps)
         }
-        return c.copy(at = i, steps = steps, doneSteps = doneSteps)
+        return out
     }
 
     fun replace(lines: MutableList<String>, raw: String, updated: String) {

@@ -73,5 +73,8 @@ object VaultIo {
      */
     private val LOCK = Any()
 
+    /** Runs [block] with no other app write in between, for a change that spans two notes. */
+    internal fun <T> locked(block: () -> T): T = synchronized(LOCK) { block() }
+
     private fun pause(attempt: Int) { Thread.sleep(100L * (attempt + 1)) }
 }
