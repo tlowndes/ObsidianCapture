@@ -23,6 +23,15 @@ class SortNotesTest {
         assertEquals(listOf("01 - Inbox/Clip.md"), q.map { it.path })
     }
 
+    @Test fun quickTaskIsNeverQueued() {
+        val m = Mem(mutableMapOf(
+            "01 - Inbox/⚡ Quick Task.md" to "- [ ] #task Garage #home",
+            "01 - Inbox/Idea.md" to "A thought #idea",
+        ))
+        val paths = q(m, SortTab.READ_LATER).map { it.path }
+        assertEquals(listOf("01 - Inbox/Idea.md"), paths)
+    }
+
     @Test fun oldAndUntaggedTabs() {
         val v = Mem(mapOf(
             "05 - Resources/Old.md" to "---\ncreated: 2025-01-01\n---\nOld body",

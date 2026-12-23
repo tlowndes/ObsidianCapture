@@ -44,7 +44,8 @@ object SortNotes {
 
     /** The queue from a list of notes and a reader, so the rules test without a vault. */
     fun queue(all0: List<VaultNote>, read: (String) -> String?, tab: SortTab, today: LocalDate, seen: Set<String> = emptySet(), kept: Map<String, LocalDate> = emptyMap(), limit: Int = 50): List<SortItem> {
-        val notes = all0.filter { it.path !in seen && !isKeptNow(it.path, kept, today, all0, read) }
+        // Quick Task lives in the Inbox but is the task list, not a note to sort: Archive or Trash would lose it.
+        val notes = all0.filter { it.path != VaultTasks.QUICK_TASK && it.path !in seen && !isKeptNow(it.path, kept, today, all0, read) }
         val bodies = notes.associate { it.path to (read(it.path) ?: "") }
         val folderNames = notes.map { it.path.substringBeforeLast('/', "").substringAfterLast('/') }.filter { it.isNotBlank() }.toSet()
         val knownTags = bodies.values.flatMap { TriageRules.tags(it) }.toSet()
