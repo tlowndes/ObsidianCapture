@@ -68,6 +68,19 @@ class VaultIoTest {
         assertEquals("b!\n", v.text)
     }
 
+    @Test fun `an edit whose target line changed underneath is refused and writes nothing`() {
+        val v = Script(start = "- [ ] #task Take bins\n")
+        try {
+            VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { lines ->
+                TaskNote.replace(lines, "- [ ] #task Take bins out", "- [x] done")
+            }
+            fail("edit should have refused")
+        } catch (e: IllegalStateException) {
+            assertEquals("Task changed in Obsidian, refreshed", e.message)
+        }
+        assertEquals(emptyList<String>(), v.written)
+    }
+
     @Test fun `an edit that keeps losing the race says the note kept changing`() {
         val v = Script(start = "a", alwaysForeign = true)
         try {
