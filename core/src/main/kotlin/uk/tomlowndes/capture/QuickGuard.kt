@@ -59,8 +59,8 @@ object QuickGuard {
     private fun depth(line: String) = Subtasks.depth(line)
     private fun lines(text: String) = text.replace("\r\n", "\n").split("\n")
 
-    /** What looks off in [now] compared with [good]. Normal edits (new tasks, ticks, a re-worded task) don't count. */
-    fun check(good: String, now: String?): Alert {
+    /** What looks off in [now] compared with [good]. Normal edits (new tasks, ticks, a re-worded task) don't count. [archived]: the wording of tasks ticked into [TaskArchive]. */
+    fun check(good: String, now: String?, archived: () -> Set<String> = { emptySet() }): Alert {
         val before = lines(good)
         val goodOpen = TaskNote.list(before)
         if (now == null || now.isBlank()) return Alert(emptied = goodOpen.isNotEmpty())
@@ -83,7 +83,8 @@ object QuickGuard {
         val openNow = TaskNote.list(after).map { it.text }.toSet()
         val doneNow = TaskNote.listDone(after).map { it.text }.toSet() +
             after.mapNotNull { TaskNote.parseDone(it)?.text }
-        val missing = goodOpen.filter { it.text !in openNow && it.text !in doneNow }.map { it.text }
+        var missing = goodOpen.filter { it.text !in openNow && it.text !in doneNow }.map { it.text }
+        if (missing.size >= MISSING_AT) missing = archived().let { a -> missing.filter { it !in a } }
         return Alert(flattened = flat, missing = if (missing.size >= MISSING_AT) missing else emptyList())
     }
 
@@ -112,7 +113,7 @@ object QuickGuard {
     }
 
     /** The copies on this device, in [dir], newest first. */
-    class Store(private val dir: File, private val now: () -> Long = System::currentTimeMillis) {
+    class Store(private val dir: File, private val archived: () -> Set<String> = { emptySet() }, private val now: () -> Long = System::currentTimeMillis) {
         private val name = Regex("^qt-(\\d+)-(good|odd)\\.md$")
 
         fun copies(): List<Copy> = (dir.listFiles() ?: emptyArray()).mapNotNull { f ->
@@ -137,7 +138,7 @@ object QuickGuard {
             if (good == null) { if (text != null) save(text, true); return null }
             val goodText = runCatching { good.text() }.getOrNull() ?: return null
             if (text == goodText) return null
-            val a = check(goodText, text)
+            val a = check(goodText, text, archived)
             if (a.isEmpty) { text?.let { save(it, true) }; return null }
             text?.let { save(it, false) }
             return a
@@ -149,7 +150,7 @@ object QuickGuard {
             val latest = c.firstOrNull() ?: return null
             if (latest.good) return null
             val good = c.firstOrNull { it.good } ?: return null
-            return check(good.text(), latest.text()).takeUnless { it.isEmpty }
+            return check(good.text(), latest.text(), archived).takeUnless { it.isEmpty }
         }
     }
 }

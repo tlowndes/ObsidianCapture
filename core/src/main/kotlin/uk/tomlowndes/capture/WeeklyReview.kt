@@ -35,10 +35,11 @@ object WeeklyReview {
         val since = today.minusDays(6)
         val sinceMs = since.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val templates = VaultScan.templateFolders(v)
-        return v.notes { VaultTasks.skipped(it, templates) }
+        val archived = runCatching { doneFrom(TaskArchive.done(v), today) }.getOrDefault(emptyList())
+        return (archived + v.notes { VaultTasks.skipped(it, templates) }
             .filter { it.modified == 0L || it.modified >= sinceMs }
             .filter { it.path == VaultTasks.QUICK_TASK || !VaultTasks.skipped(it.path, templates) }
-            .flatMap { n -> runCatching { doneIn(VaultIo.read(v, n.path).split("\n"), n.path, since) }.getOrDefault(emptyList()) }
+            .flatMap { n -> runCatching { doneIn(VaultIo.read(v, n.path).split("\n"), n.path, since) }.getOrDefault(emptyList()) })
             .sortedByDescending { it.done }
     }
 

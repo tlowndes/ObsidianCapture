@@ -65,14 +65,25 @@ object DataViews {
 
     /**
      * Ticks or unticks [t] in its own note, the way the Tasks tab does: a `#task` gets its ✅ date (and its next
-     * occurrence when it repeats; Quick Task moves it to Archive). Returns the note's new text.
+     * occurrence when it repeats; Quick Task moves it to [TaskArchive]). Returns the note's new text.
      */
-    fun toggle(v: Vault, t: QueryTask, today: LocalDate = LocalDate.now()): String = NoteEdit.edit(v, t.path) { ls ->
+    fun toggle(v: Vault, t: QueryTask, today: LocalDate = LocalDate.now()): String {
+        if (t.path == VaultTasks.QUICK_TASK && !t.done && GLOBAL.containsMatchIn(t.raw)) {
+            TaskArchive.complete(v, t.raw, TaskNote.completion(t.raw, today, true)) { VaultIo.edit(v, t.path, change = it) }
+            return VaultIo.read(v, t.path)
+        }
+        if (t.path.startsWith("${TaskArchive.DIR}/") && t.done) {
+            TaskArchive.untick(v, t.raw, null) { VaultIo.edit(v, VaultTasks.QUICK_TASK, change = it) }
+            return VaultIo.read(v, t.path)
+        }
+        return toggleInPlace(v, t, today)
+    }
+
+    private fun toggleInPlace(v: Vault, t: QueryTask, today: LocalDate): String = NoteEdit.edit(v, t.path) { ls ->
         val i = ls.indexOf(t.raw)
         if (i < 0) error("that task changed on another device")
         if (!t.done && GLOBAL.containsMatchIn(t.raw)) {
-            val c = TaskNote.completion(t.raw, today, true)
-            if (t.path == VaultTasks.QUICK_TASK) TaskNote.complete(ls, t.raw, c) else VaultTasks.completeInPlace(ls, t.raw, c)
+            VaultTasks.completeInPlace(ls, t.raw, TaskNote.completion(t.raw, today, true))
         } else ls[i] = NoteChunks.toggleCheckbox(ls[i], today)
     }
 

@@ -14,7 +14,7 @@ Defaults below match a vault laid out as `01 - Inbox`, `03 - Projects` and `99 -
 
 | What | Where | Format |
 | --- | --- | --- |
-| Quick tasks | `01 - Inbox/⚡ Quick Task.md` | Open tasks under `## Active`, done ones under `## Archive`. A task is `- [ ] #task …`, with optional `📅 YYYY-MM-DD`, `⏱ 15m` and `🔁 every week` (Tasks-plugin markers). |
+| Quick tasks | `01 - Inbox/⚡ Quick Task.md` | Open tasks under `## Active`. Done ones move to `99 - Meta/Task archive/yyyy-mm.md`, one note per month; older ones may still be under `## Archive`. A task is `- [ ] #task …`, with optional `📅 YYYY-MM-DD`, `⏱ 15m` and `🔁 every week` (Tasks-plugin markers). |
 | Tasks in other notes | Any other note in the vault | The same `- [ ] … #task` line. Ticked in place. A task added from search goes under the note's `## Tasks`, or at the end if that heading is missing. A plain line goes at the end. |
 | Read It Later | `01 - Inbox/ReadItLater Inbox/` | One note per page, in the same shape as the Obsidian read-it-later plugin: frontmatter `status` (`unread`, `read` or `archived`) and `saved`, then `[[ReadItLater]]` and the article (or just the link if the page could not be fetched). YouTube links are saved as video notes. Archive moves the file to `ReadItLater Inbox/Archive/`. |
 | Assistant notes | `01 - Inbox/<Title>.md`, or `01 - Inbox/Capture <date>.md` | A long ramble tidied into one note (frontmatter `created`, `source: tower`, then the note, then your own words folded in a `> [!quote]- Transcript` callout). A short leftover line goes to `Capture <date>.md`. |
@@ -28,7 +28,7 @@ Defaults below match a vault laid out as `01 - Inbox`, `03 - Projects` and `99 -
 
 Task scans skip `99 - Meta`, the Read It Later inbox, dot-folders, and the vault's Templates and Templater folders. Code blocks are skipped, so a `tasks` query is not treated as a task. Only notes changed since the last look are read again.
 
-Ticking a recurring task creates the next occurrence the way the Tasks plugin does (`every day`, `every 2 weeks`, `every monday`, `every weekday`, and `when done` to count from the tick). On the phone this stays switched on. The desktop Settings screen can switch it off. Done Quick Tasks move to `## Archive` with a `✅` date. Tasks in other notes are ticked where they are. Cancelling a task (weekly review) rewrites the line as `- [-] … ❌ date` and keeps it.
+Ticking a recurring task creates the next occurrence the way the Tasks plugin does (`every day`, `every 2 weeks`, `every monday`, `every weekday`, and `when done` to count from the tick). On the phone this stays switched on. The desktop Settings screen can switch it off. Done Quick Tasks move to that month's note in `99 - Meta/Task archive/` with a `✅` date. Tasks in other notes are ticked where they are. Cancelling a task (weekly review) rewrites the line as `- [-] … ❌ date` and keeps it.
 
 ### Obsidian Sync
 
