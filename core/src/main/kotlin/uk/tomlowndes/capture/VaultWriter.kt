@@ -64,7 +64,13 @@ class VaultWriter(
 
     private fun taskFile(create: Boolean): String? = when {
         vault.entry(taskPath) != null -> taskPath
-        create -> { refuseIfMoved(); vault.create(INBOX, TASK_FILE.removeSuffix(".md"), "md") }
+        create -> {
+            refuseIfMoved()
+            vault.create(INBOX, TASK_FILE.removeSuffix(".md"), "md")
+            // Same opt-out as the note Tom has: a new Quick Task without it can be moved by the Auto Note Mover plugin.
+            VaultIo.write(vault, taskPath, QUICK_TASK_FRONTMATTER)
+            taskPath
+        }
         else -> null
     }
 
@@ -77,6 +83,8 @@ class VaultWriter(
             .firstOrNull { it.path != taskPath && it.path.substringAfterLast('/') == TASK_FILE }
         if (moved != null) error("$TASK_FILE was moved to ${moved.path.substringBeforeLast('/')}. Move it back to $INBOX, then try again")
     }
+
+    private val QUICK_TASK_FRONTMATTER = "---\nAutoNoteMover: disable\n---\n"
 
     private fun readLines(path: String): MutableList<String> = VaultIo.read(vault, path).split("\n").toMutableList()
 
