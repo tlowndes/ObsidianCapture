@@ -101,6 +101,27 @@ class VaultIoTest {
         assertEquals("\n- [ ] a\n", v.written.single())
     }
 
+    @Test fun `an edit keeps a note with two Active headings as it was, adding inside the first`() {
+        val note = "## Active\n- [ ] a #task\n\n## Active\n- [ ] a #task\n\n## Archive\n- [x] old #task\n"
+        val v = Script(start = note)
+        VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { TaskNote.insertActive(it, "- [ ] b #task") }
+        val out = v.written.single()
+        assertTrue(out.contains("## Active\n- [ ] a #task\n- [ ] b #task\n"))
+        assertEquals(2, out.split("## Active").size - 1)
+        assertTrue(out.endsWith("## Archive\n- [x] old #task\n"))
+    }
+
+    @Test fun `a broken checkbox line is kept as it is and is not shown as a task`() {
+        val broken = "- [ ✅ 2026-12-20"
+        val note = "## Active\n$broken\n- [ ] #task real\n## Archive\n"
+        val v = Script(start = note)
+        VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { TaskNote.insertActive(it, "- [ ] new #task") }
+        assertTrue(v.written.single().contains("\n$broken\n"))
+        val listed = TaskNote.list(v.written.single().split("\n"))
+        assertEquals(2, listed.size)
+        assertTrue(listed.none { it.raw.contains("✅") })
+    }
+
     /**
      * Reads come off [reads] when it isn't empty, otherwise the last thing written (or [start]).
      * The first [partials] writes store only a prefix; the first [empties] store nothing.
