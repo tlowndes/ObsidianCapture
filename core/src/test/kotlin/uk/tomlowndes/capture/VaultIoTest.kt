@@ -68,6 +68,19 @@ class VaultIoTest {
         assertEquals("b!\n", v.text)
     }
 
+    @Test fun `an edit whose target line changed underneath is refused and writes nothing`() {
+        val v = Script(start = "- [ ] #task Take bins\n")
+        try {
+            VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { lines ->
+                TaskNote.replace(lines, "- [ ] #task Take bins out", "- [x] done")
+            }
+            fail("edit should have refused")
+        } catch (e: IllegalStateException) {
+            assertEquals("Task changed in Obsidian, refreshed", e.message)
+        }
+        assertEquals(emptyList<String>(), v.written)
+    }
+
     @Test fun `an edit that keeps losing the race says the note kept changing`() {
         val v = Script(start = "a", alwaysForeign = true)
         try {
@@ -99,6 +112,27 @@ class VaultIoTest {
         val v = Script(start = "")
         VaultIo.edit(v, "Note.md", none) { it.add("- [ ] a") }
         assertEquals("\n- [ ] a\n", v.written.single())
+    }
+
+    @Test fun `an edit keeps a note with two Active headings as it was, adding inside the first`() {
+        val note = "## Active\n- [ ] a #task\n\n## Active\n- [ ] a #task\n\n## Archive\n- [x] old #task\n"
+        val v = Script(start = note)
+        VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { TaskNote.insertActive(it, "- [ ] b #task") }
+        val out = v.written.single()
+        assertTrue(out.contains("## Active\n- [ ] a #task\n- [ ] b #task\n"))
+        assertEquals(2, out.split("## Active").size - 1)
+        assertTrue(out.endsWith("## Archive\n- [x] old #task\n"))
+    }
+
+    @Test fun `a broken checkbox line is kept as it is and is not shown as a task`() {
+        val broken = "- [ ✅ 2026-12-20"
+        val note = "## Active\n$broken\n- [ ] #task real\n## Archive\n"
+        val v = Script(start = note)
+        VaultIo.edit(v, "01 - Inbox/⚡ Quick Task.md", none) { TaskNote.insertActive(it, "- [ ] new #task") }
+        assertTrue(v.written.single().contains("\n$broken\n"))
+        val listed = TaskNote.list(v.written.single().split("\n"))
+        assertEquals(2, listed.size)
+        assertTrue(listed.none { it.raw.contains("✅") })
     }
 
     /**

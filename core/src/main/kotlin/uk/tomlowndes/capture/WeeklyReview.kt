@@ -75,6 +75,10 @@ object WeeklyReview {
     }
 
     /** The task line marked cancelled, as the Tasks plugin does: `- [-] … ❌ date`. */
-    fun cancelled(raw: String, today: LocalDate): String =
-        raw.replaceFirst("- [ ]", "- [-]").let { if (it.contains("❌")) it else it.trimEnd() + " ❌ $today" }
+    fun cancelled(raw: String, today: LocalDate): String {
+        // A line without an open checkbox would come back with no checkbox at all (the replace would do nothing),
+        // so refuse rather than write a line the app and the Tasks plugin can't see.
+        require(raw.contains("- [ ]")) { "Not an open task line, so it can't be cancelled" }
+        return raw.replaceFirst("- [ ]", "- [-]").let { if (it.contains("❌")) it else it.trimEnd() + " ❌ $today" }
+    }
 }

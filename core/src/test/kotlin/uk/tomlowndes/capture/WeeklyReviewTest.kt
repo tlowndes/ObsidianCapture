@@ -36,6 +36,15 @@ class WeeklyReviewTest {
         assertEquals(LocalDate.of(2026, 10, 26), WeeklyReview.nextMonday(today))
     }
 
+    @Test fun `cancelling a line with no open checkbox is refused, not written checkbox-less`() {
+        try {
+            WeeklyReview.cancelled("#task Take bins out 📅 2026-12-20", today)
+            org.junit.Assert.fail("should refuse")
+        } catch (e: IllegalArgumentException) {
+            assertEquals("Not an open task line, so it can't be cancelled", e.message)
+        }
+    }
+
     @Test fun `drop marks cancelled and keeps the line`() {
         assertEquals("- [-] #task Fix the gate 📅 2026-10-02 ❌ 2026-10-25", WeeklyReview.cancelled("- [ ] #task Fix the gate 📅 2026-10-02", today))
     }

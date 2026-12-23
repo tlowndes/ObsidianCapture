@@ -33,13 +33,13 @@ object VaultIo {
      * Returns what is in the file afterwards: [text], or a newer version another device wrote on top.
      * [wait] runs before another try (the attempt number, starting at 0). Tests pass a no-op.
      */
-    fun write(v: Vault, path: String, text: String, wait: (Int) -> Unit = ::pause): String {
+    fun write(v: Vault, path: String, text: String, wait: (Int) -> Unit = ::pause): String = synchronized(LOCK) {
         VaultScan.touched(path)
         repeat(ATTEMPTS) { n ->
             v.writeOnce(path, text)
             val after = read(v, path)
-            if (after == text) return after
-            if (after.isNotEmpty() && !text.startsWith(after)) return after
+            if (after == text) return@synchronized after
+            if (after.isNotEmpty() && !text.startsWith(after)) return@synchronized after
             wait(n)
         }
         error("Couldn't save ${nameOf(path)}, try again")
@@ -50,21 +50,28 @@ object VaultIo {
      * Just before writing the note is read again; if it changed in the meantime (a sync landed), [change] is
      * redone on the new copy instead of writing over it. [change] can throw to stop when the bit it edits is gone.
      */
-    fun edit(v: Vault, path: String, wait: (Int) -> Unit = ::pause, change: (MutableList<String>) -> Unit) {
+    fun edit(v: Vault, path: String, wait: (Int) -> Unit = ::pause, change: (MutableList<String>) -> Unit) = synchronized(LOCK) {
         var current = readForEdit(v, path, wait)
         repeat(ATTEMPTS) {
             val lines = current.split("\n").toMutableList()
             change(lines)
             val out = lines.joinToString("\n").let { if (it.endsWith("\n")) it else it + "\n" }
-            if (out == current) return
+            if (out == current) return@synchronized
             val latest = if (current.isEmpty()) readForEdit(v, path, wait) else read(v, path)
             if (latest != current) { current = latest; return@repeat }
             val after = write(v, path, out, wait)
-            if (after == out) return
+            if (after == out) return@synchronized
             current = after
         }
         error("${nameOf(path)} kept changing on another device, try again")
     }
+
+    /**
+     * The app's own writes to notes run one at a time, so two screens can't interleave a read and a write of the same
+     * note. It can't stop Obsidian Sync, which is a separate process: a Sync write in the gap between the re-read and
+     * the write is still possible, and the read-back in [write] is what catches most of those.
+     */
+    private val LOCK = Any()
 
     private fun pause(attempt: Int) { Thread.sleep(100L * (attempt + 1)) }
 }
