@@ -317,6 +317,31 @@ fun TasksScreen(
         }
     }
 
+    // Worklog: the running timer, polled while the Tasks screen is open, and a start or stop from a linked row.
+    val wlClient = remember { SecretStore(ctx).worklogClient() }
+    var wlRunning by remember { mutableStateOf<WorklogRunning?>(null) }
+    LaunchedEffect(wlClient) {
+        val c = wlClient ?: return@LaunchedEffect
+        while (true) {
+            wlRunning = withContext(Dispatchers.IO) { runCatching { c.running() }.getOrNull() }
+            delay(30_000)
+        }
+    }
+    fun wlToggle(t: TaskItem) {
+        val c = wlClient ?: return
+        val id = WorklogLink.idOf(t.raw) ?: return
+        val stopping = wlRunning?.taskId == id
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    if (stopping) c.stop() else c.start(id)
+                    c.running()
+                }
+            }.onSuccess { wlRunning = it }
+                .onFailure { snack.showSnackbar(it.message ?: "Worklog unreachable") }
+        }
+    }
+
     fun save(t: TaskItem, text: String, due: LocalDate?, recurrence: String?, minutes: Int?, priority: Priority? = null) =
         change({ w -> TaskOps.edit(w, t, text, due, recurrence, minutes, priority) })
 
@@ -646,6 +671,11 @@ fun TasksScreen(
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
                                         if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
+                                            WorklogLink.idOf(t.raw)?.let { wid ->
+                                                wlClient?.let {
+                                                    WorklogPlay(running = wlRunning?.taskId == wid, startTs = wlRunning?.startTs ?: 0L, enabled = true) { wlToggle(t) }
+                                                }
+                                            }
                                             if (TicketRail.railId(t.raw) == null) {
                                                 Text("▤", fontSize = 16.sp, color = Muted,
                                                     modifier = Modifier.clip(CircleShape).clickable { printTickets(listOf(t)) }.padding(horizontal = 10.dp, vertical = 8.dp))
