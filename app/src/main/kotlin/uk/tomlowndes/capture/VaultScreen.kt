@@ -130,6 +130,7 @@ fun VaultScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, unread: Int, jobsOpen: Int,
     onOpenRead: () -> Unit, onOpenProjects: () -> Unit, onOpenJobs: () -> Unit, onOpenTasks: (String?) -> Unit, onEditing: (Boolean) -> Unit,
     onOpenRecipes: () -> Unit = {},
+    onFind: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     var notes by remember { mutableStateOf(if (VaultCache.tree == vault) VaultCache.notes else emptyList()) }
@@ -204,7 +205,7 @@ fun VaultScreen(
             onFolder = { folder = it }, onSearch = { searchIn = folder; startTag = null; searching = true }) { open.add(it) }
         else -> VaultHome(
             notes, tags, unread, jobsOpen, showHidden, showJobs, showRecipes,
-            onSearch = { searchIn = null; startTag = null; searching = true },
+            onSearch = { onFind() },
             onTag = { searchIn = null; startTag = it; searching = true },
             onRead = onOpenRead, onProjects = onOpenProjects, onJobs = onOpenJobs, onRecipes = onOpenRecipes, onFolder = { folder = it }, onNote = { open.add(it) },
             onToggleHidden = { showHidden = !showHidden; prefs.vaultShowHidden = showHidden },
@@ -240,7 +241,7 @@ private fun VaultHome(
                 Text("Vault", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.weight(1f))
                 Pill("${"%,d".format(notes.size)} notes")
             }
-            SearchBox("Search notes, text or #tag", onSearch)
+            SearchBox("Search everything", onSearch)
         }
         // Shortcuts: Read later, plus Jobs and Recipes when they are on in What's in the app.
         // Projects has one door, in Browse below.
