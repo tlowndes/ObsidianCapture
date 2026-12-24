@@ -163,6 +163,16 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
             delay(30_000)
         }
     }
+    // The open Worklog tasks, checked while linked. A linked task that's no longer open was marked done (or removed) in
+    // Worklog, so the row says so and offers Unlink instead of the timer.
+    var openIds by remember { mutableStateOf<Set<Long>?>(null) }
+    LaunchedEffect(client, linkId) {
+        val c = client ?: return@LaunchedEffect
+        if (linkId == null) return@LaunchedEffect
+        runCatching { withContext(Dispatchers.IO) { c.tasks() } }.onSuccess { openIds = it.map { t -> t.id }.toSet() }
+    }
+    val ids = openIds
+    val gone = linkId != null && ids != null && linkId !in ids
     val isRunning = linkId != null && running?.taskId == linkId
     LaunchedEffect(isRunning) {
         while (isRunning) { nowMs = System.currentTimeMillis(); delay(1_000) }
@@ -202,6 +212,10 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
                     Text("Change", color = Primary, fontSize = 13.sp, modifier = Modifier.clickable { tasks = null; picking = true })
                     Text("Unlink", color = Warn, fontSize = 13.sp, modifier = Modifier.clickable { onLink(null) })
                 }
+                if (gone) {
+                    Text("This Worklog task is done. Its hours are kept in Worklog.", color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("Unlink", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).clickable { onLink(null) })
+                } else {
                 val r = running
                 if (isRunning && r != null) {
                     Text(worklogElapsed(r.startTs, nowMs), color = Green, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 6.dp))
@@ -219,6 +233,7 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
                         .clickable(enabled = error == null && !busy) { toggle() }.padding(vertical = 12.dp)
                 )
                 error?.let { Text(it, color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp)) }
+                }
             }
         } else {
             Row(
