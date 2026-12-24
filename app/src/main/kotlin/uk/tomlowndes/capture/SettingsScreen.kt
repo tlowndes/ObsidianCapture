@@ -281,11 +281,16 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         }
 
+        var wlSetup by remember { mutableStateOf(false) }
+        val wlSaved = remember(wlSetup) { SecretStore(ctx).worklogClient() != null }
         RowsCard(listOf(
+            { QuietRow("⏱", "Worklog", (if (wlSaved) "Connected" else "Not set up") + " ›", onClick = { wlSetup = true }) },
             { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
             { QuietRow("🎙", prefs.assistantName, (if (brainOn && ckMasked != null) "Claude on this phone" else "Claude off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
             { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
         ))
+
+        if (wlSetup) WorklogSetupDialog(onDismiss = { wlSetup = false }, onChanged = { })
 
         SectionLabel("Behind the scenes")
         val latest = AppUpdate.release?.version ?: prefs.updateLatest?.removePrefix("v")

@@ -535,6 +535,8 @@ fun DeckScreen(
         }
         // The brief is one row (daily-flow-v2), whether or not Brief is in Hangar.
         DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+        // Worklog card above Up next (worklog-deck-card-v2). Shows once Worklog is set up.
+        if (HomeCard.WORKLOG !in hidden) WorklogDeckCard(snack)
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
