@@ -24,6 +24,7 @@ object Finder {
         FindTool("Printer", "print printer receipt", Sub.PRINT),
         FindTool("Sort notes", "sort trash inbox notes", Sub.SORT_NOTES),
         FindTool("Triage", "triage overdue", Sub.TRIAGE),
+        FindTool("Worklog", "worklog timer time track hours clock api key", null),
         FindTool("Settings", "settings reminders text size tasks what's on screen display backups", null),
     )
 
