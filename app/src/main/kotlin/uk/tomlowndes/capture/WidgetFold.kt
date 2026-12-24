@@ -14,6 +14,7 @@ object WidgetFold {
     private val FOLDED = listOf(
         NextStepWidgetReceiver::class.java, ReadWidgetReceiver::class.java, CombinedWidgetReceiver::class.java,
         DeckCaptureWidgetReceiver::class.java, ChoresWidgetReceiver::class.java, ShoppingWidgetReceiver::class.java,
+        DidWidgetReceiver::class.java, // did-off-deck-v1: out of the picker unless already on a home screen
     )
 
     fun apply(ctx: Context, prefs: AppPrefs) = runCatching {
