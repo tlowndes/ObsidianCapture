@@ -26,5 +26,10 @@ object WidgetFold {
                 else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             if (pm.getComponentEnabledSetting(name) != want) pm.setComponentEnabledSetting(name, want, PackageManager.DONT_KILL_APP)
         }
+        // did-off-deck-v1: the Did I? Quick Settings tile leaves the tile list. Android gives no way to see whether it's
+        // placed, so disabling it also takes it off the tile panel; "Show every widget" puts it back.
+        val tile = ComponentName(ctx, DidTileService::class.java)
+        val tileWant = if (prefs.allWidgets) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        if (pm.getComponentEnabledSetting(tile) != tileWant) pm.setComponentEnabledSetting(tile, tileWant, PackageManager.DONT_KILL_APP)
     }
 }
