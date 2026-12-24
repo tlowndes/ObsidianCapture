@@ -207,27 +207,10 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         // Settings tidy-v1: one short main page, the technical bits on their own pages.
         SettingsPage.MAIN -> {
         ScreenTitle("Settings")
-        SectionLabel("Vault & sync")
-        // Vault status on top: can the app see your notes?
-        val vaultName = vault?.let { Uri.decode(it.lastPathSegment ?: it.toString()).substringAfterLast(':').substringAfterLast('/') }
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
-                .border(1.dp, NextBorder, RoundedCornerShape(18.dp)).clickable(onClick = onPickVault).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
-            Column(Modifier.weight(1f)) {
-                Text(vaultName ?: "No vault chosen", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-            }
-            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-        }
-
-        SectionLabel("Everyday")
+        SectionLabel("Make it yours")
         RowsCard(listOf(
             { QuietRow("🔔", "Reminders", "›", onClick = { page = SettingsPage.REMINDERS }) },
-            { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
-            { QuietRow("⌂", "What's in the app", "›", onClick = onOpenPlaces) },
+            { QuietRow("⌂", "What's on screen", "Deck and Hangar ›", onClick = onOpenPlaces) },
             { QuietRow("✅", "Habits", "›", onClick = onOpenHabits) },
             { QuietRow("Aa", "Display", (DisplayText.CHOICES.firstOrNull { it.second == DisplayText.scale }?.first ?: "Normal") + " ›", onClick = { page = SettingsPage.DISPLAY }) },
         ))
@@ -237,7 +220,6 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             if (HomeCard.INBOX !in l.hidden) InboxSettings(vault)
         }
 
-        SectionLabel("Tasks")
         var inline by remember { mutableStateOf(prefs.subtasksInline) }
         DeckCard {
             // Swipes (multiselect-swipes-v1) have their own page: on/off and what each swipe does.
@@ -283,17 +265,29 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             }
         }
 
-        SectionLabel("Assistant")
-        RowsCard(listOf(
-            { QuietRow("🎙", prefs.assistantName, (if (brainOn && ckMasked != null) "Claude on this phone" else "Claude off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
-        ))
+        SectionLabel("Connected")
+        // Vault status on top: can the app see your notes?
+        val vaultName = vault?.let { Uri.decode(it.lastPathSegment ?: it.toString()).substringAfterLast(':').substringAfterLast('/') }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
+                .border(1.dp, NextBorder, RoundedCornerShape(18.dp)).clickable(onClick = onPickVault).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
+            Column(Modifier.weight(1f)) {
+                Text(vaultName ?: "No vault chosen", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            }
+            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        }
 
-        SectionLabel("Gadgets")
         RowsCard(listOf(
+            { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
+            { QuietRow("🎙", prefs.assistantName, (if (brainOn && ckMasked != null) "Claude on this phone" else "Claude off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
             { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
         ))
 
-        SectionLabel("Advanced")
+        SectionLabel("Behind the scenes")
         val latest = AppUpdate.release?.version ?: prefs.updateLatest?.removePrefix("v")
         val newer = latest != null && Updater.isNewer(latest, installed)
         RowsCard(listOf(
