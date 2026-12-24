@@ -43,4 +43,11 @@ object Finder {
         if (w.isEmpty()) return emptyList()
         return tasks.filter { t -> val hay = t.text.lowercase(); w.all { hay.contains(it) } }.take(limit)
     }
+
+    /** Saved pages whose title contains every word of [query]. */
+    fun saved(articles: List<SavedArticle>, query: String, limit: Int = 10): List<SavedArticle> {
+        val w = words(query)
+        if (w.isEmpty()) return emptyList()
+        return articles.filter { a -> val hay = a.title.lowercase(); w.all { hay.contains(it) } }.take(limit)
+    }
 }

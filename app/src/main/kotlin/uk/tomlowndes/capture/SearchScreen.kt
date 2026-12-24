@@ -46,19 +46,20 @@ import java.time.LocalDate
  * Tapping a tool opens its page; tapping a note adds a task or a line to it.
  */
 @Composable
-fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, onSettings: () -> Unit, onClose: () -> Unit) {
+fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, onSettings: () -> Unit, onRead: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf<List<VaultNote>?>(null) }
     var tasks by remember { mutableStateOf<List<TaskItem>>(emptyList()) }
+    var saved by remember { mutableStateOf<List<SavedArticle>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<VaultNote?>(null) }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).allNotes() to VaultWriter(ctx, uri).listTasks() } }
-            .onSuccess { notes = it.first; tasks = it.second }
+        withContext(Dispatchers.IO) { runCatching { Triple(VaultWriter(ctx, uri).allNotes(), VaultWriter(ctx, uri).listTasks(), ReadStore(ctx, uri).list()) } }
+            .onSuccess { notes = it.first; tasks = it.second; saved = it.third }
             .onFailure { notes = emptyList(); snack.showSnackbar("Couldn't read the vault: ${it.message}") }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -66,7 +67,8 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
     val tools = remember(query) { Finder.tools(query) }
     val taskHits = remember(tasks, query) { Finder.tasks(tasks, query) }
     val noteHits = remember(notes, query) { NoteSearch.match(notes.orEmpty(), query, limit = 10) }
-    val nothing = query.isNotBlank() && tools.isEmpty() && taskHits.isEmpty() && noteHits.isEmpty()
+    val savedHits = remember(saved, query) { Finder.saved(saved, query) }
+    val nothing = query.isNotBlank() && tools.isEmpty() && taskHits.isEmpty() && noteHits.isEmpty() && savedHits.isEmpty()
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         ScreenTitle("Search", notes?.let { "${it.size} notes" } ?: if (vault == null) "Pick your vault in Settings" else "Reading the vault…") {
@@ -101,6 +103,16 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                         NoteSearch.folder(n.path).takeIf { it.isNotEmpty() }?.let {
                             Text(it, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                }
+            }
+            if (savedHits.isNotEmpty()) {
+                item { GroupLabel("Saved to read", Muted) }
+                items(savedHits, key = { "s" + it.ref.toString() }) { a ->
+                    Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
+                        .clickable { onRead() }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Text(a.title, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${a.words / 200 + 1} min read", fontSize = 12.sp, color = Muted)
                     }
                 }
             }

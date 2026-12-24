@@ -234,7 +234,7 @@ private fun VaultHome(
     var asking by remember { mutableStateOf<String?>(null) }
     var quietOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
-    val recent = remember(notes, showHidden) { VaultBrowse.recent(notes, 3, showHidden) }
+    val recent = remember(notes, showHidden) { VaultBrowse.recent(notes, 4, showHidden) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,6 +242,15 @@ private fun VaultHome(
                 Pill("${"%,d".format(notes.size)} notes")
             }
             SearchBox("Search everything", onSearch)
+            // Latest first (rest-v1-6): the note you were last in, then the few before it.
+            recent.firstOrNull()?.let { n ->
+                SectionLabel("Carry on")
+                NoteRow(n, showFolder = true, preview = false) { onNote(n.path) }
+            }
+            if (recent.size > 1) SectionLabel("Recent")
+        }
+        if (recent.size > 1) {
+            items(recent.drop(1), key = { "r-" + it.path }) { n -> NoteRow(n, showFolder = true, preview = false) { onNote(n.path) } }
         }
         // Shortcuts: Read later, plus Jobs and Recipes when they are on in What's in the app.
         // Projects has one door, in Browse below.
@@ -295,10 +304,6 @@ private fun VaultHome(
                     }
                 }
             }
-        }
-        if (recent.isNotEmpty()) {
-            item { SectionLabel("Recent") }
-            items(recent, key = { "r-" + it.path }) { n -> NoteRow(n, showFolder = true, preview = false) { onNote(n.path) } }
         }
         item { SectionLabel("All folders", if (foldersOpen) "Hide ›" else "Show ›") { foldersOpen = !foldersOpen } }
         if (foldersOpen) {

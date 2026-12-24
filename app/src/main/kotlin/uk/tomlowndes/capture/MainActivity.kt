@@ -496,7 +496,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     vault, prefs, snack, onStart = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onDeck = { trail = Trail(Spot(Tab.DECK)) }
                 ) { back() }
-                sub == Sub.FIND -> SearchScreen(vault, snack, onOpen = { show(it) }, onSettings = { go(Spot(trail.here.tab, settings = true)) }) { back() }
+                sub == Sub.FIND -> SearchScreen(vault, snack, onOpen = { show(it) }, onSettings = { go(Spot(trail.here.tab, settings = true)) }, onRead = { go(Spot(Tab.READ)) }) { back() }
                 sub == Sub.HABITS -> HabitsScreen(vault, snack) { back() }
                 sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { show(Sub.MIGRATE) }) { back() }
                 sub == Sub.JOBS -> JobsScreen(vault, prefs, snack) { back() }
