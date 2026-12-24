@@ -153,13 +153,13 @@ class WorklogClient(address: String, private val token: String) {
             val uri = runCatching { URI(if (explicit) a else "http://$a") }.getOrNull() ?: return null
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
             val local = isLocal(host)
-            val https = when (uri.scheme) {
+            // No scheme typed: public names get https, local names http. An explicit scheme is kept, except
+            // that http to a public name is refused.
+            val useHttps = if (!explicit) !local else when (uri.scheme) {
                 "https" -> true
                 "http" -> if (!local) return null else false
                 else -> return null
             }
-            val defaultHttps = !explicit && !local
-            val useHttps = if (explicit) https else defaultHttps
             val port = if (uri.port != -1) uri.port else if (useHttps) 443 else 3000
             return Target(useHttps, host, port)
         }
