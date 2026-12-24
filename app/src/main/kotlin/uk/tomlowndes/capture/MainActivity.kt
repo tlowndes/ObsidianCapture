@@ -524,7 +524,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { back() }) { i -> startFocus(i.name, null, null, i.minutes) }
                 settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { show(Sub.PLACES) }, onOpenHabits = { show(Sub.HABITS) }, onOpenPrint = { show(Sub.PRINT) })
                 tab == Tab.DECK -> DeckScreen(
-                    vault, prefs, snack, deckRev, onEditDeck = { editDeck = true }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
+                    vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) }
                 ) { go(Spot(tab, settings = true)) }
@@ -574,7 +574,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Surface2,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
             HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
-                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT })
+                onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT },
+                onEdit = { hangarOpen = false; show(Sub.PLACES) })
             }
         }
     }

@@ -120,7 +120,7 @@ internal fun loadAround(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<Han
 @Composable
 fun HangarScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpen: (HangarTool) -> Unit,
-    needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {},
+    needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {}, onEdit: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -196,7 +196,7 @@ fun HangarScreen(
             Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "⌂ Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).padding(start = if (aside) 0.dp else 4.dp))
             if (tools != null) Text(if (aside) "Done" else "Edit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
+                modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else if (onEdit != null) onEdit() else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         val list = tools
         when {
