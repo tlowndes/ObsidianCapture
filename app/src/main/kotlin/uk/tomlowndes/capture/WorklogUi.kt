@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The ▶ on a linked task row. Shows ▶ when stopped; when running, the live time, and tapping it stops. */
@@ -130,22 +132,40 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
     if (setup) {
         var url by remember { mutableStateOf(secrets.worklogUrl ?: "") }
         var token by remember { mutableStateOf("") }
+        var checking by remember { mutableStateOf(false) }
+        var setupError by remember { mutableStateOf<String?>(null) }
+        val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = { setup = false },
             title = { Text("Worklog") },
             text = {
                 Column {
-                    OutlinedTextField(url, { url = it }, label = { Text("Address, e.g. http://nas:3000") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                    OutlinedTextField(url, { url = it }, label = { Text("Address, e.g. nas:3000") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                     OutlinedTextField(token, { token = it }, label = { Text("API token") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                    setupError?.let { Text(it, color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp)) }
                 }
             },
             confirmButton = {
-                Text("Save", color = Primary, modifier = Modifier.clickable {
-                    secrets.worklogUrl = url
-                    if (token.isNotBlank()) secrets.worklogToken = token
-                    client = secrets.worklogClient()
-                    tasks = null
-                    setup = false
+                Text(if (checking) "Checking…" else "Save", color = Primary, modifier = Modifier.clickable(enabled = !checking) {
+                    // Test first: save only when Worklog answers with this key. The message says which part failed.
+                    checking = true
+                    setupError = null
+                    scope.launch {
+                        val key = token.ifBlank { secrets.worklogToken.orEmpty() }
+                        val result = withContext(Dispatchers.IO) {
+                            if (WorklogClient.parse(url) == null) "Check the Worklog address, e.g. nas:3000"
+                            else if (key.isBlank()) "Paste the API key"
+                            else WorklogClient(url, key).test()
+                        }
+                        checking = false
+                        if (result == "Connected") {
+                            secrets.worklogUrl = url.trim()
+                            if (token.isNotBlank()) secrets.worklogToken = token
+                            client = secrets.worklogClient()
+                            tasks = null
+                            setup = false
+                        } else setupError = result
+                    }
                 })
             },
             dismissButton = { Text("Cancel", color = Muted, modifier = Modifier.clickable { setup = false }) }
