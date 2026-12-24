@@ -64,6 +64,7 @@ internal fun EditTaskSheet(
     var repeat by remember(t.raw) { mutableStateOf(t.recurrence) }
     var priority by remember(t.raw) { mutableStateOf(Priority.of(t)) }
     var picking by remember { mutableStateOf(false) }
+    var linkId by remember(t.raw) { mutableStateOf(WorklogLink.idOf(t.raw)) }
     val today = LocalDate.now()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -105,6 +106,7 @@ internal fun EditTaskSheet(
             RepeatPicker(repeat, due, inlineCustom = true) { repeat = it }
             TagRow(tags, Tags.inText(text)) { tag -> text = Tags.toggle(text, tag) }
             PlaceRow(vault, text, { text = it })
+            WorklogRow(linkId) { linkId = it }
             if (steps != null) SubtaskEditor(steps, onSnack)
             if (onBreakDown != null) Text(
                 "🌶 Break it down", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
@@ -142,7 +144,7 @@ internal fun EditTaskSheet(
                 "Save", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(CircleShape)
                     .background(if (text.isBlank()) Primary.copy(alpha = 0.4f) else Primary)
-                    .clickable(enabled = text.isNotBlank()) { onSave(text.trim(), due, repeat, minutes, priority) }
+                    .clickable(enabled = text.isNotBlank()) { onSave(WorklogLink.with(text.trim(), linkId), due, repeat, minutes, priority) }
                     .padding(vertical = 14.dp)
             )
         }

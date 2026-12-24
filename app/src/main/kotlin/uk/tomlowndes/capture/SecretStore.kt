@@ -31,6 +31,27 @@ class SecretStore(ctx: Context) {
             if (v.isNullOrBlank()) p.edit().remove(GH_KEY).apply() else p.edit().putString(GH_KEY, encrypt(v.trim())).apply()
         }
 
+    /** Worklog address (e.g. http://nas:3000). Not secret, kept with the other prefs. */
+    var worklogUrl: String?
+        get() = p.getString(WL_URL_KEY, null)?.takeIf { it.isNotBlank() }
+        set(v) {
+            if (v.isNullOrBlank()) p.edit().remove(WL_URL_KEY).apply() else p.edit().putString(WL_URL_KEY, v.trim()).apply()
+        }
+
+    /** Worklog personal API token. Encrypted like the others; the app only needs it to start and stop timers. */
+    var worklogToken: String?
+        get() = p.getString(WL_TOKEN_KEY, null)?.let { runCatching { decrypt(it) }.getOrNull() }
+        set(v) {
+            if (v.isNullOrBlank()) p.edit().remove(WL_TOKEN_KEY).apply() else p.edit().putString(WL_TOKEN_KEY, encrypt(v.trim())).apply()
+        }
+
+    /** A Worklog client when both the address and token are set, otherwise null (Worklog isn't set up). */
+    fun worklogClient(): WorklogClient? {
+        val u = worklogUrl ?: return null
+        val t = worklogToken ?: return null
+        return WorklogClient(u, t)
+    }
+
     /** Bearer token for the Jarvis voice server on the Oracle box. Encrypted like the others. */
     var jarvisToken: String?
         get() = p.getString(JARVIS_KEY, null)?.let { runCatching { decrypt(it) }.getOrNull() }
@@ -75,6 +96,8 @@ class SecretStore(ctx: Context) {
         const val GH_KEY = "github_token"
         const val JARVIS_KEY = "jarvis_token"
         const val HA_KEY = "ha_token"
+        const val WL_URL_KEY = "worklog_url"
+        const val WL_TOKEN_KEY = "worklog_token"
         const val ALIAS = "flight-deck-claude"
         const val TRANSFORM = "AES/GCM/NoPadding"
     }

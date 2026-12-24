@@ -41,7 +41,7 @@ object TaskNote {
     fun parse(line: String): TaskItem? {
         val body = OPEN_TASK.matchEntire(line.trimEnd())?.groupValues?.get(1) ?: return null
         val text = TaskRules.cleanText(body)
-        return TaskItem(line, text.ifBlank { body.trim() }, TaskRules.due(body), TaskRules.recurrence(body))
+        return TaskItem(line, WorklogLink.strip(text.ifBlank { body.trim() }), TaskRules.due(body), TaskRules.recurrence(body))
     }
 
     /** A ticked `- [x]` line, or null. */
