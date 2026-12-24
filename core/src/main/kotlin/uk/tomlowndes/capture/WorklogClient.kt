@@ -71,27 +71,35 @@ class WorklogClient(address: String, private val token: String) {
         e.message ?: "Worklog unreachable"
     }
 
+    /** One answer from the server: its status, body, content type and any redirect target. */
+    private class Reply(val code: Int, val body: String, val type: String, val location: String?)
+
     private fun get(path: String): JSONObject = JSONObject(call("GET", path, null))
 
     private fun call(method: String, path: String, json: String?): String {
         val t = target ?: throw WorklogError("Check the Worklog address")
-        val (code, body) = try {
+        val r = try {
             if (t.https) https(t, method, path, json) else plain(t, method, path, json)
         } catch (e: WorklogError) {
             throw e
         } catch (e: Exception) {
             throw WorklogError("Worklog unreachable. On home Wi-Fi or Tailscale?")
         }
-        return when (code) {
-            in 200..299 -> body
-            401, 403 -> throw WorklogError("Worklog turned the key down. Check the API key is right and not revoked.")
-            else -> throw WorklogError("Worklog answered $code")
+        return when {
+            r.code in 300..399 -> throw WorklogError("That address redirects. Use the final address Worklog is at, with https:// if it's a public one.")
+            r.code == 401 || r.code == 403 -> throw WorklogError("Worklog turned the key down. Check the API key is right and not revoked.")
+            r.code !in 200..299 -> throw WorklogError("Worklog answered ${r.code}")
+            // A login or web page in front of Worklog (for example a Cloudflare Access sign-in) isn't Worklog.
+            !r.type.contains("json") -> throw WorklogError("That address gave a web page, not Worklog. Check the address, and whether a sign-in page is in front of it.")
+            else -> r.body
         }
     }
 
-    private fun https(t: Target, method: String, path: String, json: String?): Pair<Int, String> {
+    private fun https(t: Target, method: String, path: String, json: String?): Reply {
         val c = URL("https://${t.host}:${t.port}$path").openConnection() as HttpURLConnection
         try {
+            // Never follow a redirect: the token must not go on to another host.
+            c.instanceFollowRedirects = false
             c.requestMethod = method; c.connectTimeout = TIMEOUT_MS; c.readTimeout = TIMEOUT_MS
             c.setRequestProperty("Authorization", "Bearer $token")
             c.setRequestProperty("Accept", "application/json")
@@ -102,14 +110,14 @@ class WorklogClient(address: String, private val token: String) {
             }
             val code = c.responseCode
             val body = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
-            return code to body
+            return Reply(code, body, c.contentType.orEmpty(), c.getHeaderField("Location"))
         } finally {
             c.disconnect()
         }
     }
 
     /** HTTP/1.0 on a socket, so the answer comes whole and ends when the connection closes. */
-    private fun plain(t: Target, method: String, path: String, json: String?): Pair<Int, String> {
+    private fun plain(t: Target, method: String, path: String, json: String?): Reply {
         val bytes = json?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
         Socket().use { sock ->
             sock.connect(InetSocketAddress(t.host, t.port), TIMEOUT_MS)
@@ -125,22 +133,46 @@ class WorklogClient(address: String, private val token: String) {
             val head = text.substringBefore("\r\n\r\n")
             val code = head.lineSequence().firstOrNull()?.split(" ")?.getOrNull(1)?.toIntOrNull()
                 ?: throw WorklogError("Worklog unreachable. On home Wi-Fi or Tailscale?")
-            return code to text.substringAfter("\r\n\r\n", "")
+            val headers = head.lines().drop(1).associate { l -> l.substringBefore(":").lowercase() to l.substringAfter(":", "").trim() }
+            return Reply(code, text.substringAfter("\r\n\r\n", ""), headers["content-type"].orEmpty(), headers["location"])
         }
     }
 
     companion object {
         private const val TIMEOUT_MS = 5_000
 
-        /** Reads "nas:3000", "http://nas", "https://worklog.example.com" and the like. Null if it isn't usable. */
+        /**
+         * Reads "nas:3000", "worklog.example.com", "https://worklog.example.com" and the like. Null if it isn't usable.
+         * With no scheme, a public name gets https (port 443) and a local one gets http (Worklog's port 3000). An explicit
+         * http:// to a public name is refused, so the token never goes over plain HTTP to the internet.
+         */
         fun parse(address: String): Target? {
             val a = address.trim().trimEnd('/')
             if (a.isEmpty()) return null
-            val uri = runCatching { URI(if ("://" in a) a else "http://$a") }.getOrNull() ?: return null
-            val https = when (uri.scheme) { "https" -> true; "http" -> false; else -> return null }
+            val explicit = "://" in a
+            val uri = runCatching { URI(if (explicit) a else "http://$a") }.getOrNull() ?: return null
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
-            val port = if (uri.port != -1) uri.port else if (https) 443 else 3000
-            return Target(https, host, port)
+            val local = isLocal(host)
+            val https = when (uri.scheme) {
+                "https" -> true
+                "http" -> if (!local) return null else false
+                else -> return null
+            }
+            val defaultHttps = !explicit && !local
+            val useHttps = if (explicit) https else defaultHttps
+            val port = if (uri.port != -1) uri.port else if (useHttps) 443 else 3000
+            return Target(useHttps, host, port)
+        }
+
+        /** Home-network and Tailscale names: single words (nas), .local, .lan, .home.arpa, and private or Tailscale IPs. */
+        fun isLocal(host: String): Boolean {
+            val h = host.lowercase()
+            if (h == "localhost" || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home.arpa") || '.' !in h) return true
+            val octets = h.split('.').mapNotNull { it.toIntOrNull() }
+            if (octets.size != 4) return false
+            val (a, b) = octets[0] to octets[1]
+            return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 127) ||
+                (a == 100 && b in 64..127) || (a == 169 && b == 254)
         }
     }
 }
