@@ -18,6 +18,8 @@ enum class HomeCard(val label: String) {
     MEALS("Meals tile"), PEOPLE("People tile"), LEARN("Learn tile"),
     // The morning email as a card at the top (daily-brief-v1).
     BRIEF("Daily Brief"),
+    // The Worklog card above Up next (worklog-deck-card-v2). Shows once Worklog is set up.
+    WORKLOG("Worklog"),
     // Vault shortcut, off until switched on in What's in the app. Not drawn as a Deck card.
     RECIPES("Recipes")
 }
