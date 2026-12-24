@@ -131,7 +131,7 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
         ) { Text("⏱ Set up Worklog", fontSize = 14.sp, color = Primary) }
     } else {
         val r = running
-        val title = r?.let { run -> tasks?.firstOrNull { it.id == run.taskId }?.title ?: "Running task" }
+        val title: String = r?.let { run -> tasks?.firstOrNull { it.id == run.taskId }?.title ?: "Running task" } ?: ""
         val last = tasks?.firstOrNull { it.id == lastTask }
         if (error != null && tasks == null) {
             // Unreachable and nothing to show yet: one muted line.
