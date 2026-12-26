@@ -253,6 +253,14 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
             Text(item.label(nights), fontSize = 16.sp, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
                 textDecoration = if (item.skipped) TextDecoration.LineThrough else null)
             end?.let { Text(it, color = soft, fontSize = 13.sp) }
+            if (!editing && !item.skipped && (end == null || done)) {
+                SkipSlot(
+                    show = !done, onSkip = onSkip,
+                    ink = if (plain) Muted else PadSoft,
+                    line = if (plain) Outline else PadLine,
+                    fill = if (plain) Surface2 else PadSkipFill,
+                )
+            } else if (!editing) SkipSlot(show = false, onSkip = null, ink = if (plain) Muted else PadSoft, line = if (plain) Outline else PadLine, fill = if (plain) Surface2 else PadSkipFill)
             when {
                 editing -> Text("›", color = soft, fontSize = 16.sp)
                 item.skipped -> Text("Put back", color = if (plain) Amber else PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

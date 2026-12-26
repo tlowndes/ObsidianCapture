@@ -72,7 +72,7 @@ object LaunchPad {
     private val ITEM = Regex("^\\s*[-*]\\s+(?!\\[)(.+?)\\s*$")
 
     fun item(text: String, reason: String? = null): KitItem? {
-        val t = text.trim()
+        val t = Md.plainWiki(text.trim())
         if (t.isEmpty()) return null
         val first = t.substringBefore(" ")
         val hasEmoji = t.contains(" ") && !first.first().isLetterOrDigit()
@@ -86,7 +86,7 @@ object LaunchPad {
         val wear = mutableListOf<KitItem>()
         var useWhen: MutableList<KitTrigger>? = null
         var section = ""
-        text.split("\n").forEach { line ->
+        Md.stripGenerated(text).split("\n").forEach { line ->
             if (line.startsWith("## ")) {
                 section = line.removePrefix("## ").trim().lowercase(Locale.UK)
                 if (section == "use when" && useWhen == null) useWhen = mutableListOf()

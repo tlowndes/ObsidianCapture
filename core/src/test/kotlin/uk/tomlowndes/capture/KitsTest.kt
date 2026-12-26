@@ -182,4 +182,52 @@ class KitsTest {
         val none = Trip(null, null, null, null, null, 0, null)
         assertEquals("Heading out", LaunchPad.headline(none, LaunchPad.timing(none, by)))
     }
+
+    @Test fun `index and moc notes are not kits, and generated backlinks are ignored`() {
+        val v = FileVault(tmp.root)
+        Kits.loadAll(v)
+        VaultIo.write(v, v.create(Kits.DIR, "Kits", "md"), """
+            ---
+            type: moc
+            ---
+            # Kits
+            ```dataviewjs
+            dv.list(dv.pages('"99 - Meta/Kits"').file.link)
+            ```
+        """.trimIndent() + "\n")
+        VaultIo.write(v, v.create(Kits.DIR, "Index", "md"), "---\ntype: moc\n---\n# Index\n")
+        VaultIo.write(v, v.create(Kits.DIR, "Empty", "md"), "# Empty\n\nJust a note.\n")
+        val pocket = Kits.parse("Pocket", Kits.POCKET_STARTER + """
+
+            <!-- auto-backlinks:start -->
+            ## Related
+            - Mentions: [[Pocket]] done?
+            <!-- auto-backlinks:end -->
+        """.trimIndent() + "\n")
+        assertEquals(listOf("Keys", "Wallet", "Phone", "Headphones"), pocket.always.map { it.name })
+        assertTrue(pocket.wear.none { it.name.contains("Mentions") || it.name.contains("[[") })
+        val kits = Kits.loadAll(v)
+        assertEquals(listOf("Pocket", "Backpack"), kits.map { it.name })
+        assertTrue(kits.none { it.name.equals("Kits", true) || it.name.equals("Index", true) || it.name.equals("Empty", true) })
+    }
+
+    @Test fun `work bag parses, gets a briefcase emoji, and sorts after Backpack`() {
+        val work = Kits.parse(Kits.WORK_BAG, Kits.WORK_BAG_STARTER)
+        assertEquals("💼", work.emoji)
+        assertEquals(listOf(KitTrigger(KitRule.Kind.EVENT, "work")), work.useWhen)
+        assertEquals(listOf("Laptop", "Charger", "ID badge"), work.always.map { it.name })
+        assertEquals("work", Kits.comes(work))
+        val untitled = Kits.parse(Kits.WORK_BAG, "## Use when\n- event work\n\n## Always\n- 💻 Laptop\n")
+        assertEquals("💼", untitled.emoji)
+        val v = FileVault(tmp.root)
+        Kits.loadAll(v)
+        VaultIo.write(v, v.create(Kits.DIR, "Work bag", "md"), Kits.WORK_BAG_STARTER)
+        VaultIo.write(v, v.create(Kits.DIR, "Gym bag", "md"), "# 🏋️ Gym bag\n\n## Use when\n- event gym\n\n## Always\n- 🧴 Towel\n")
+        assertEquals(listOf("Pocket", "Backpack", "Work bag", "Gym bag"), Kits.loadAll(v).map { it.name })
+        val kits = Kits.loadAll(v)
+        assertEquals(listOf("Pocket"), Kits.active(kits, trip()).map { it.name })
+        assertEquals(listOf("Pocket", "Backpack", "Work bag"), Kits.active(kits, trip("Work · studio day")).map { it.name })
+        val night = NightPad.items(kits, trip("Work", rain = 80))
+        assertTrue(night.any { it.kit == "Work bag" && it.item.name == "Laptop" })
+    }
 }

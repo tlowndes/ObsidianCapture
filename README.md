@@ -1,6 +1,6 @@
 # Flight Deck
 
-Flight Deck (v2.0) is a personal capture and daily-planning app that writes straight into an Obsidian vault. The notes stay ordinary markdown, so Obsidian, and whatever syncs the vault, remain the source of truth. It needs no Obsidian plugin.
+Flight Deck (v2.0.1) is a personal capture and daily-planning app that writes straight into an Obsidian vault. The notes stay ordinary markdown, so Obsidian, and whatever syncs the vault, remain the source of truth. It needs no Obsidian plugin.
 
 The phone app is labelled **Flight Deck**. It is the daily home screen: what to do next, what is due, what to read, and the small loops (focus, habits, weather, calendar, jobs) that otherwise live in separate apps. A Windows desktop app in `desktop/` (window title **Flight Deck**) shares the same vault, with its own Deck, tasks, projects, reading and quick capture.
 
@@ -164,7 +164,7 @@ Open this folder in Android Studio, let it sync, then Run on a phone, or build t
 ./gradlew :desktop:packageMsi             # Windows MSI (run on Windows)
 ```
 
-Debug builds are signed with the committed `app/debug.keystore` (store and key password `android`, alias `androiddebugkey`), so a build from any machine or from CI installs over any other. The version both apps show is `captureVersion` in `gradle.properties` (currently 2.0). The MSI version is that plus `.0`, because an MSI version needs three numbers. Bump `versionCode` in `app/build.gradle.kts` for an Android release as well.
+Debug builds are signed with the committed `app/debug.keystore` (store and key password `android`, alias `androiddebugkey`), so a build from any machine or from CI installs over any other. The version both apps show is `captureVersion` in `gradle.properties` (currently 2.0.1). A two-part version such as `2.0` becomes MSI `2.0.0`; a three-part version such as `2.0.1` is used as-is, because an MSI version needs three numbers. Bump `versionCode` in `app/build.gradle.kts` for an Android release as well.
 
 The unit tests cover the note formats the app reads and writes (tasks and recurrence, project notes, Read It Later, habits, jobs, sorting, the calendar, weather and the weekly review), so a change that would mangle a note fails here first.
 

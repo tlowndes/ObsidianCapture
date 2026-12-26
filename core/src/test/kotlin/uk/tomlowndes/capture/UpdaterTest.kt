@@ -16,8 +16,12 @@ class UpdaterTest {
         assertTrue(Updater.isNewer("v1.10", "1.9"))
         assertTrue(Updater.isNewer("v2.0", "1.9.3"))
         assertTrue(Updater.isNewer("v1.7.1", "1.7"))
+        assertTrue(Updater.isNewer("v2.0.1", "2.0"))
+        assertTrue(Updater.isNewer("v2.0.1", "2.0.0"))
         assertFalse(Updater.isNewer("v1.7", "1.7"))
         assertFalse(Updater.isNewer("v1.7", "1.7.0"))
+        assertFalse(Updater.isNewer("v2.0", "2.0.1"))
+        assertFalse(Updater.isNewer("v2.0.1", "2.0.1"))
         assertFalse(Updater.isNewer("v1.6", "1.7"))
         assertFalse(Updater.isNewer("habits-test", "1.7"))
     }

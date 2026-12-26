@@ -63,7 +63,7 @@ object PackLists {
         }
 
     fun parse(name: String, text: String, path: String? = null): PackList {
-        val lines = text.replace("\r\n", "\n").split("\n")
+        val lines = Md.stripGenerated(text).replace("\r\n", "\n").split("\n")
         val end = Md.fmEnd(lines)
         val fm = if (end > 0) lines.subList(1, end) else emptyList()
         fun get(k: String) = Md.fmGet(lines, k)
@@ -230,7 +230,8 @@ object PackLists {
         val all = v.list(Kits.DIR).filter { !it.isDir && it.name.endsWith(".md") }.mapNotNull { e ->
             val p = join(Kits.DIR, e.name)
             val text = VaultIo.read(v, p)
-            if (isList(text)) parse(Kits.cleanName(e.name.removeSuffix(".md")), text, p) else null
+            val name = Kits.cleanName(e.name.removeSuffix(".md"))
+            if (Kits.isIndex(name, text) || !isList(text)) null else parse(name, text, p)
         }
         return Kits.dedupe(all, { it.name }, { it.path }).sortedWith(
             compareBy<PackList> { order(it.name) }.thenBy { it.name.lowercase(Locale.UK) })
