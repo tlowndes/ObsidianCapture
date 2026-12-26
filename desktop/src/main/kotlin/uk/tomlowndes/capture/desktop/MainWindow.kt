@@ -20,6 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
@@ -98,8 +108,7 @@ fun MainWindow(state: AppState) {
                 Tab.WEEKLY -> WeeklyPane(state)
                 Tab.ROUTINES -> RoutinesPane(state)
                 Tab.JOBS -> JobsPane(state)
-                // Capture matches the phone: Add, Read later, or Tower. It opens on Add. Tower is one of the three, not the page underneath.
-                Tab.JARVIS -> CapturePage(state)
+                Tab.JARVIS -> { state.quickVisible = true; DeckPane(state) }
                 else -> Unit
             }
             SnackbarHost(state.snack, Modifier.align(Alignment.BottomEnd).padding(24.dp).widthIn(max = 460.dp)) { data ->
@@ -144,27 +153,40 @@ private fun Sidebar(state: AppState) {
     Column(Modifier.width(220.dp).fillMaxHeight().background(SideBg).padding(horizontal = 12.dp, vertical = 18.dp)) {
         Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp)) {
             Text("Flight Deck", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            Text(state.prefs.vault?.absolutePath ?: "No vault picked", fontSize = 12.sp, color = Muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            HeadlessSync.sidebarLine()?.let { (line, good) ->
-                Text(line, fontSize = 12.sp, color = if (good) TaskGreen else Amber, modifier = Modifier.padding(top = 3.dp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text("v${DesktopUpdate.installed}", fontSize = 12.sp, color = Faint)
         }
-        // The phone's four destinations plus Settings (fold-doors-v1).
-        NavItem(state, Tab.DECK, "◎", "Deck")
-        NavItem(state, Tab.JARVIS, "＋", "Capture") { Text("Ctrl N", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
-        NavItem(state, Tab.TASKS, "✓", "Tasks", also = TASK_VIEWS.toSet()) { if (state.overdue > 0) Count(state.overdue, warn = true, text = "${state.overdue} overdue") }
-        NavItem(state, Tab.VAULT, "🗂", "Vault", also = VAULT_ALSO)
-        // Hangar under Vault, on every page: the PC's version of the phone's Hangar (hangar-windows-v1).
-        SidebarHangar(state)
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Surface1)
+                .border(1.dp, Outline, RoundedCornerShape(12.dp)).hand().clickable { state.tab = Tab.FIND }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.Search, null, tint = Muted, modifier = Modifier.size(16.dp).padding(end = 8.dp))
+            Text("Search…", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+            Text("Ctrl K", fontSize = 11.sp, color = Faint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(AmberTint)
+                .hand().clickable { state.quickVisible = true }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.Add, null, tint = Amber, modifier = Modifier.size(16.dp).padding(end = 8.dp))
+            Text("Quick capture", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Amber, modifier = Modifier.weight(1f))
+            Text("Ctrl N", fontSize = 11.sp, color = Faint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+        }
+        NavItem(state, Tab.DECK, Icons.Outlined.Home, "Deck")
+        NavItem(state, Tab.TASKS, Icons.Outlined.Check, "Tasks", also = TASK_VIEWS.toSet())
+        NavItem(state, Tab.VAULT, Icons.Outlined.Inventory2, "Vault", also = VAULT_ALSO)
+        NavItem(state, Tab.HANGAR, Icons.Outlined.GridView, "Hangar")
         state.routine?.let { r ->
-            NavItem(state, Tab.ROUTINES, "⏱", r.routine.name) { Text("${r.step + 1}/${r.routine.steps.size}", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
+            NavItem(state, Tab.ROUTINES, Icons.Outlined.Check, r.routine.name) { Text("${r.step + 1}/${r.routine.steps.size}", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
         }
         Spacer(Modifier.weight(1f))
-        NavItem(state, Tab.SETTINGS, "⚙", "Settings") { if (DesktopUpdate.waiting()) Box(Modifier.size(8.dp).clip(CircleShape).background(Primary)) }
-        Text("🔍 Ctrl K finds a note", fontSize = 12.sp, color = Faint, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 4.dp)
-            .clip(RoundedCornerShape(8.dp)).hand().clickable { state.tab = Tab.FIND })
+        HeadlessSync.sidebarLine()?.let { (line, good) ->
+            Text(line, fontSize = 12.sp, color = if (good) TaskGreen else Amber, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        NavItem(state, Tab.SETTINGS, Icons.Outlined.Settings, "Settings") { if (DesktopUpdate.waiting()) Box(Modifier.size(8.dp).clip(CircleShape).background(Primary)) }
         var showTip by remember { mutableStateOf(state.prefs.captureTip) }
         if (showTip || state.hotkeyFailed) Column(
             Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))
@@ -191,12 +213,12 @@ private fun Sidebar(state: AppState) {
 @Composable
 private fun Rail(state: AppState) {
     @Composable
-    fun RailIcon(icon: String, on: Boolean, dot: Boolean = false, onClick: () -> Unit) {
+    fun RailIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, dot: Boolean = false, onClick: () -> Unit) {
         Box(
             Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) PrimaryTint else Color.Transparent).hand().clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Text(icon, fontSize = 15.sp, color = if (on) Primary else Muted)
+            Icon(icon, null, tint = if (on) Primary else Muted, modifier = Modifier.size(18.dp))
             if (dot) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(7.dp).clip(CircleShape).background(TaskGreen))
         }
     }
@@ -204,53 +226,28 @@ private fun Rail(state: AppState) {
         Modifier.width(NARROW_RAIL_WIDTH).fillMaxHeight().background(SideBg).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        RailIcon("☰", state.railOpen) { state.railOpen = !state.railOpen }
-        RailIcon("◎", state.tab == Tab.DECK) { state.tab = Tab.DECK }
-        RailIcon("＋", state.tab == Tab.JARVIS) { state.tab = Tab.JARVIS }
-        RailIcon("✓", state.tab in TASK_VIEWS, dot = state.overdue > 0) { state.taskNote = null; state.tab = Tab.TASKS }
-        RailIcon("🗂", state.tab in VAULT_ALSO) { state.tab = Tab.VAULT }
-        state.hangar?.let { h ->
-            Box(Modifier.width(28.dp).height(1.dp).background(Divider))
-            h.tools.take(SIDE_SLOTS).forEach { t -> RailIcon(t.icon, false, dot = t in h.needs) { openDeskTool(state, t) } }
-            RailIcon("⌂", state.tab == Tab.HANGAR && state.hangarTool == null) { state.hangarTool = null; state.tab = Tab.HANGAR }
-        }
+        RailIcon(Icons.Outlined.Menu, state.railOpen) { state.railOpen = !state.railOpen }
+        RailIcon(Icons.Outlined.Home, state.tab == Tab.DECK) { state.tab = Tab.DECK }
+        RailIcon(Icons.Outlined.Add, false) { state.quickVisible = true }
+        RailIcon(Icons.Outlined.Check, state.tab in TASK_VIEWS) { state.taskNote = null; state.tab = Tab.TASKS }
+        RailIcon(Icons.Outlined.Inventory2, state.tab in VAULT_ALSO) { state.tab = Tab.VAULT }
+        RailIcon(Icons.Outlined.GridView, state.tab == Tab.HANGAR) { state.hangarTool = null; state.tab = Tab.HANGAR }
         Spacer(Modifier.weight(1f))
-        RailIcon("⚙", state.tab == Tab.SETTINGS, dot = DesktopUpdate.waiting()) { state.tab = Tab.SETTINGS }
+        RailIcon(Icons.Outlined.Settings, state.tab == Tab.SETTINGS, dot = DesktopUpdate.waiting()) { state.tab = Tab.SETTINGS }
     }
 }
 
 @Composable
-private fun NavItem(state: AppState, tab: Tab, icon: String, name: String, also: Set<Tab> = emptySet(), trailing: @Composable () -> Unit = {}) {
+private fun NavItem(state: AppState, tab: Tab, icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, also: Set<Tab> = emptySet(), trailing: @Composable () -> Unit = {}) {
     val on = state.tab == tab || state.tab in also
     Row(
         Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) PrimaryTint else Color.Transparent)
             .hand().clickable { if (tab == Tab.TASKS && state.tab != Tab.TASKS) state.taskNote = null; state.tab = tab }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(icon, fontSize = 15.sp, color = if (on) Primary else Muted, modifier = Modifier.width(20.dp))
+        Icon(icon, name, tint = if (on) Primary else Muted, modifier = Modifier.size(18.dp))
         Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted, modifier = Modifier.weight(1f))
         trailing()
-    }
-}
-
-/** Capture, lined up with the phone: Add, Read later, or Tower. A normal visit starts on Add. */
-@Composable
-private fun CapturePage(state: AppState) {
-    var mode by remember { mutableStateOf(0) }
-    Column(Modifier.fillMaxSize()) {
-        Pill(listOf("Add", "Read later", state.prefs.assistantName), mode, Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp).width(360.dp)) { mode = it }
-        if (mode == 2) Box(Modifier.weight(1f)) { JarvisPane(state) }
-        else Row(
-            Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
-                .border(1.dp, Outline, RoundedCornerShape(14.dp)).hand().clickable {
-                    state.quickAsLink = mode == 1
-                    state.quickVisible = true
-                }.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(if (mode == 1) "Save a link…" else "Add…", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
-            Kbd("Ctrl"); Kbd("N")
-        }
     }
 }
 

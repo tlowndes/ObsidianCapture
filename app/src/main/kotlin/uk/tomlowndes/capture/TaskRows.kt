@@ -283,7 +283,6 @@ internal fun TickedRow(d: TickedTask, onUntick: () -> Unit) {
 
 private val DoneFill = Color(0xFF2C5A47)
 private val DoneMark = Color(0xFFBFEEDD)
-private val Faint = Color(0xFF5C6478)
 
 /** Flag colours (priority-flags-v1): text and tint for each priority. */
 internal fun priorityColours(p: Priority): Pair<Color, Color> =

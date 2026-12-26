@@ -18,8 +18,10 @@ enum class HomeCard(val label: String) {
     MEALS("Meals tile"), PEOPLE("People tile"), LEARN("Learn tile"),
     // The morning email as a card at the top (daily-brief-v1).
     BRIEF("Daily Brief"),
-    // Vault shortcut, off until switched on in What's in the app. Not drawn as a Deck card.
-    RECIPES("Recipes")
+    // Vault shortcut, off until switched on in What's on screen. Not drawn as a Deck card.
+    RECIPES("Recipes"),
+    // Ticket Rail on the Deck (v2): Off hides it; empty rails hide themselves.
+    RAIL("Ticket Rail")
 }
 
 /**

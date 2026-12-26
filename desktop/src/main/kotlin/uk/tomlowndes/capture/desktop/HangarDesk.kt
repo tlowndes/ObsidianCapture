@@ -110,7 +110,7 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
     // Where things live (where-things-live-v1): the one-off move, if the phone hasn't made it yet.
     runCatching { DeskPlaces.moveOnce(v); DeskPlaces.cutOnce(v) }
     val all = DeckConfig.loadHangar(v)?.takeIf { it.isNotEmpty() } ?: DESK_FALLBACK
-    val tools = all - PHONE_ONLY
+    val tools = all - PHONE_ONLY - HangarTool.PLAN
     val today = LocalDate.now()
     val now = LocalDateTime.now()
     val needs = mutableSetOf<HangarTool>()

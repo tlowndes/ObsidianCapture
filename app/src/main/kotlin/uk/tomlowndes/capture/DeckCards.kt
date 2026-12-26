@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -95,20 +96,43 @@ internal fun DeckSheet(onDismiss: () -> Unit, full: Boolean = false, content: @C
 }
 
 @Composable
-internal fun DeckHeader(onOpenSettings: () -> Unit, onPrint: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text("Flight Deck", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
-        Row {
-            // Daily Slip: today's printout for the pocket thermal printer.
-            // Hangar moved to the dock above the bottom bar (hangar-dock-v1).
-            // Spoken labels for the emoji buttons (care-welcome-v1).
-            // Search left the Deck header, and the brief has its own row, so it isn't here twice (daily-flow-v2).
-            if (onPrint != null) IconButton(onClick = onPrint, modifier = Modifier.semantics { contentDescription = "Daily Slip" }) { Text("🧾", fontSize = 19.sp, modifier = Modifier.clearAndSetSemantics { }) }
+internal fun DeckHeader(
+    onOpenSettings: () -> Unit, onPrint: (() -> Unit)?, onFind: () -> Unit = {},
+    energy: Energy = Energy.MED, onEnergy: (Energy) -> Unit = {},
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK),
+                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Faint
+                )
+                Text("Deck", fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.semantics { heading() })
+            }
+            EnergyPill(energy, onEnergy)
+            IconButton(onClick = onFind) { Icon(Icons.Outlined.Search, "Search", tint = Muted) }
             IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings", tint = Muted) }
         }
+        if (onPrint != null) Text(
+            "Daily Slip", fontSize = 12.sp, color = Faint,
+            modifier = Modifier.padding(top = 2.dp).clip(CircleShape).clickable(onClick = onPrint).padding(vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+internal fun EnergyPill(selected: Energy, onSelect: (Energy) -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).background(Surface1).border(1.dp, Outline, CircleShape)
+            .clickable {
+                val next = Energy.values()[(selected.ordinal + 1) % Energy.values().size]
+                onSelect(next)
+            }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
+        Text(selected.label, color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

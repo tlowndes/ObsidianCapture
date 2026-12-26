@@ -33,6 +33,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,11 +87,16 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, onHangar: () -> Unit, o
                 if (t == Tab.VAULT) Box(
                     Modifier.size(52.dp).clip(CircleShape).background(Primary).clickable(onClick = onAdd).semantics { contentDescription = "Add" },
                     contentAlignment = Alignment.Center
-                ) { Text("＋", fontSize = 26.sp, color = OnPrimary, fontWeight = FontWeight.SemiBold) }
+                ) { Icon(Icons.Outlined.Add, null, tint = OnPrimary, modifier = Modifier.size(26.dp)) }
                 val on = t == selected
+                val icon = when (t) {
+                    Tab.DECK -> Icons.Outlined.Home
+                    Tab.TASKS -> Icons.Outlined.Check
+                    else -> Icons.Outlined.Inventory2
+                }
                 Column(Modifier.combinedClickable(onLongClick = if (t == Tab.TASKS) onPeek else null) { onSelect(t) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                        Text(t.icon, fontSize = 18.sp, color = if (on) Primary else Muted)
+                        Icon(icon, t.label, tint = if (on) Primary else Muted, modifier = Modifier.size(20.dp))
                     }
                     Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted)
                 }
@@ -92,7 +104,7 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, onHangar: () -> Unit, o
             Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                    Text("⌂", fontSize = 18.sp, color = if (hangarOpen) Primary else Muted)
+                    Icon(Icons.Outlined.GridView, "Hangar", tint = if (hangarOpen) Primary else Muted, modifier = Modifier.size(20.dp))
                 }
                 Text("Hangar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (hangarOpen) Primary else Muted)
             }

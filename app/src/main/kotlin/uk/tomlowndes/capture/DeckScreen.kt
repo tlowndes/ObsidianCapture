@@ -112,6 +112,7 @@ fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
+    onFind: () -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -442,9 +443,9 @@ fun DeckScreen(
                     // Steps came off the Deck (deck-ticket-rail-hero-v1); they're still in Habits.
                 }
                 home?.let { hb ->
-                    hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
+                    if (HomeCard.MEALS !in hidden) hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
                         onClick = { onOpenSub(if (m.recipe != null) Sub.RECIPES else Sub.MEALS) }) } }
-                    hb.people.take(2).forEach { n -> rows.add { QuietRow(null, People.deckLine(n), onClick = { onOpenSub(Sub.PEOPLE) }) } }
+                    if (HomeCard.PEOPLE !in hidden) hb.people.take(2).forEach { n -> rows.add { QuietRow(null, People.deckLine(n), onClick = { onOpenSub(Sub.PEOPLE) }) } }
                 }
                 if (HomeCard.CHORES !in hidden) Chores.due(chores, today).firstOrNull()?.let { c ->
                     rows.add {
@@ -492,26 +493,40 @@ fun DeckScreen(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); viewport = it.boundsInRoot() }
             .verticalScroll(scroll).padding(horizontal = 18.dp)
     ) {
-        DeckHeader(onOpenSettings = onOpenSettings,
-            // The Daily Slip button only once a printer is paired (care-welcome-v1); Settings › Printer pairs one.
-            onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null)
+        DeckHeader(
+            onOpenSettings = onOpenSettings,
+            onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null,
+            onFind = onFind,
+            energy = energy, onEnergy = { energy = it; prefs.energy = it },
+        )
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
-        SubLine(
-            if (sky == null) "${today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${greeting()}, $OWNER"
-            else "${today.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))} · ${sky.parts.firstOrNull()?.icon ?: "⛅"} " +
-                "${if (sky.tomorrow) "tomorrow " else ""}${sky.high}°, ${sky.headline.replaceFirstChar { it.lowercase() }}",
-            onClick = if (sky == null) null else ({ showStrip = !showStrip; prefs.weatherStrip = showStrip })
-        ) {
-            EnergyChip(energy) { energy = it; prefs.energy = it }
+        if (sky != null || travel != null) {
+            val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
+                    .border(1.dp, Outline, RoundedCornerShape(14.dp))
+                    .clickable(enabled = sky != null) { showStrip = !showStrip; prefs.weatherStrip = showStrip }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    listOfNotNull(
+                        sky?.let { "${it.high}°  ${it.headline.replaceFirstChar { c -> c.lowercase() }}" },
+                    ).joinToString("").ifEmpty { "Weather" },
+                    fontSize = 14.sp, color = TextMain, modifier = Modifier.weight(1f)
+                )
+                if (leave != null) Text("Leave $leave", fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            }
         }
         UpdateBanner()
         CapBanner(prefs, vault, refresh)
         ServerCopyChip(onClick = onOpenSettings)
         NowLine(nowItems, nowIdx) { nowIdx++ }
-        // The forecast is in the date line; tapping it opens the day's strip here.
         if (sky != null && showStrip) Box(Modifier.padding(bottom = 10.dp)) { WeatherCard(sky, null, true) { showStrip = false; prefs.weatherStrip = false } }
 
-        // What needs you comes to you (daily-flow-v2): leaving soon, then a check to answer or a med to reorder.
+        // Daily Brief only while it is on (v2). Off hides it everywhere.
+        if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
+        // Launch Pad strip near leave-by.
         LeavingCard(vault, prefs, refresh, onShowing = { leaving = it }) { onOpenTool(HangarTool.LAUNCH_PAD) }
         DeckNeeds(vault, prefs, snack, refresh, onOpenTool)
         // One thing at the top (daily-flow-v2): pick what matters, then Now, then what follows it.
@@ -533,13 +548,11 @@ fun DeckScreen(
             SectionLabel("Then", "All ›") { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
             RowsCard(then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
         }
-        // The brief is one row (daily-flow-v2), whether or not Brief is in Hangar.
-        DailyBriefCard(vault, prefs, weather, refresh) { onOpenSub(Sub.BRIEF) }
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
-        // Ticket Rail lives on the Deck now, not in Hangar (declutter-v1).
-        DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
+        // Ticket Rail: Off hides it, and an empty rail hides itself.
+        if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->

@@ -106,7 +106,7 @@ internal object PhonePlaces {
     }
 }
 
-/** Settings › What's in the app: every element with one word for where it is; tap it to change (settings-cleanup-v1). */
+/** Settings › What's on screen: every element with one word for where it is; tap it to change (settings-cleanup-v1). */
 @Composable
 fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -121,7 +121,7 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("What's in the app", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("What's on screen", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Text("Tap anything to switch it off or move it.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         val s = state

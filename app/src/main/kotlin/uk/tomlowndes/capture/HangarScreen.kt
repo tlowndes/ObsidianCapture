@@ -142,7 +142,6 @@ fun HangarScreen(
     /** The order before the last drag, for Undo (hangar-dock-v2). */
     var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    val kitChips = rememberKitChips(vault, reload)
 
     fun save(shown: List<HangarTool>) {
         val t = Hangar.fromPhone(shown, Hangar.parse(prefs.hangarTools).orEmpty())
@@ -193,9 +192,9 @@ fun HangarScreen(
         val aside = editing || adding
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (aside) IconButton(onClick = { editing = false; adding = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "⌂ Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).padding(start = if (aside) 0.dp else 4.dp))
-            if (tools != null) Text(if (aside) "Done" else "Edit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            if (tools != null) Text(if (aside) "Done" else "Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else if (onEdit != null) onEdit() else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         val list = tools
@@ -235,7 +234,8 @@ fun HangarScreen(
                         },
                         onOpen = { t -> if (t.ready) onOpen(t) })
                 }
-                HangarKitChips(kitChips, onOpenKit)
+                Text("Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 16.dp).clip(CircleShape).clickable { onEdit?.invoke() ?: run { editing = true } }.padding(horizontal = 4.dp, vertical = 8.dp))
                 Box(Modifier.height(28.dp))
             }
         }

@@ -290,4 +290,48 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
 
     /** The Full read as (chapter index, line) pairs, in order. */
     fun fullQueue(d: BriefDoc): List<Pair<Int, String>> = d.chapters.flatMapIndexed { i, c -> c.lines.map { i to it } }
+
+    /** One spoken script for the Listen view: chapters in order, or the short lines when there is no audio. */
+    fun listenScript(d: BriefDoc): List<String> {
+        val spoken = d.chapters.flatMap { it.lines }.map { it.trim() }.filter { it.isNotEmpty() }
+        if (spoken.isNotEmpty()) return spoken
+        if (d.shortLines.isNotEmpty()) return d.shortLines
+        return listOfNotNull(d.opening.takeIf { it.isNotBlank() })
+    }
+
+    /** Up to three calm picks for the Read view. */
+    fun calmPicks(d: BriefDoc): List<BriefThing> = d.things.take(3)
+
+    /** The tiny first step under a pick: the "First step:" clause, or the whole why line. */
+    fun firstStep(t: BriefThing): String {
+        val why = t.why.trim()
+        val cut = why.indexOf("First step:", ignoreCase = true)
+        return if (cut >= 0) why.substring(cut).trim() else why
+    }
+
+    /** Two or three clean links for the Read view, tracking queries stripped for display. */
+    fun calmLinks(d: BriefDoc, max: Int = 3): List<BriefNews> = d.news.take(max).map { it.copy(url = cleanUrl(it.url), line = cleanDisplay(it.line)) }
+
+    /** A URL with tracking parameters removed, so a long share link reads as the page itself. */
+    fun cleanUrl(url: String): String {
+        val raw = url.trim()
+        if (raw.isEmpty()) return raw
+        val q = raw.indexOf('?')
+        if (q < 0) return raw.substringBefore('#')
+        val base = raw.substring(0, q)
+        val kept = raw.substring(q + 1).substringBefore('#').split('&').filter { p ->
+            val key = p.substringBefore('=').lowercase()
+            key.isNotEmpty() && key !in TRACKING && !key.startsWith("utm_")
+        }
+        return if (kept.isEmpty()) base else "$base?${kept.joinToString("&")}"
+    }
+
+    /** Display text with long tracking URLs swapped for the cleaned page. */
+    fun cleanDisplay(text: String): String = URL.replace(text) { cleanUrl(it.value) }
+
+    private val URL = Regex("https?://\\S+")
+    private val TRACKING = setOf(
+        "fbclid", "gclid", "gclsrc", "dclid", "msclkid", "mc_cid", "mc_eid", "igshid",
+        "si", "ref", "ref_src", "ref_url", "spm", "yclid", "_hsenc", "_hsmi", "mkt_tok",
+    )
 }
