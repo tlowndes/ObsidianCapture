@@ -1,6 +1,8 @@
 package uk.tomlowndes.capture
 
+import java.time.DayOfWeek
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -17,7 +19,7 @@ enum class KitGroup { BAG, CHARGE, WEAR }
  * under Charge or Wear add to those groups.
  */
 data class KitRule(val kind: Kind, val arg: String, val items: List<KitItem>, val group: KitGroup = KitGroup.BAG) {
-    enum class Kind { RAIN, COLD, EVENT, LONG }
+    enum class Kind { RAIN, COLD, EVENT, LONG, WEEKDAY }
 }
 
 /**
@@ -31,11 +33,15 @@ data class Kit(
     val useWhen: List<KitTrigger>? = null,
 )
 
-/** What Launch Pad knows about the trip: the next event today, the travel line if there is one, and the weather. */
+/** What Launch Pad knows about the trip: the next event, the travel line if there is one, the weather, and the day being packed for. */
 data class Trip(
     val title: String?, val start: LocalDateTime?, val end: LocalDateTime?,
     val leaveBy: LocalDateTime?, val driveMinutes: Int?, val rainChance: Int, val low: Int?,
-)
+    val date: LocalDate? = null,
+) {
+    /** The day this trip is for: [date] when set, otherwise the event's day. */
+    fun packingDate(): LocalDate? = date ?: start?.toLocalDate()
+}
 
 /** Where you stand against the leave-by time. */
 data class Timing(val minutesLeft: Long?, val lateBy: Long, val arriveAt: LocalTime?)
@@ -52,7 +58,7 @@ object LaunchPad {
         # Launch Pad kit
 
         Always takes these. Under When, each line is a rule, a ·, then what to add.
-        Rules: rain, cold, event <word in the title>, long <hours>.
+        Rules: rain, cold, event <word in the title>, long <hours>, weekday.
         Night Pad uses Charge and Wear the evening before. Both take plain items and rules.
 
         ## Always
@@ -110,16 +116,20 @@ object LaunchPad {
         if (!body.contains("·")) return null
         val head = body.substringBefore("·").trim().lowercase(Locale.UK)
         val word = head.substringBefore(" ")
-        val arg = head.substringAfter(" ", "").trim()
+        val arg = if (word == "weekday") "" else head.substringAfter(" ", "").trim()
         val kind = when (word) {
             "rain" -> KitRule.Kind.RAIN
             "cold" -> KitRule.Kind.COLD
             "event" -> KitRule.Kind.EVENT
             "long" -> KitRule.Kind.LONG
+            "weekday" -> KitRule.Kind.WEEKDAY
             else -> return null
         }
         if (kind == KitRule.Kind.EVENT && arg.isEmpty()) return null
-        val reason = when (kind) { KitRule.Kind.RAIN -> "rain"; KitRule.Kind.COLD -> "cold"; KitRule.Kind.EVENT -> arg; KitRule.Kind.LONG -> "long trip" }
+        val reason = when (kind) {
+            KitRule.Kind.RAIN -> "rain"; KitRule.Kind.COLD -> "cold"; KitRule.Kind.EVENT -> arg
+            KitRule.Kind.LONG -> "long trip"; KitRule.Kind.WEEKDAY -> "weekday"
+        }
         val items = body.substringAfter("·").split(",").mapNotNull { item(it, reason) }
         return if (items.isEmpty()) null else KitRule(kind, arg, items)
     }
@@ -132,6 +142,7 @@ object LaunchPad {
             val hours = r.arg.toLongOrNull() ?: 4
             t.start != null && t.end != null && Duration.between(t.start, t.end).toMinutes() >= hours * 60
         }
+        KitRule.Kind.WEEKDAY -> t.packingDate()?.dayOfWeek?.let { it >= DayOfWeek.MONDAY && it <= DayOfWeek.FRIDAY } == true
     }
 
     /** Today's list: Always first, then whatever the rules add. No item appears twice. */

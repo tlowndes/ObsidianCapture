@@ -62,7 +62,7 @@ object NightLoader {
     /** Tomorrow's first event from the calendar alone: no travel or weather lookup, so it is instant. */
     fun quick(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
         val e = NightPad.firstTomorrow(TripLoader.events(ctx, v), now)
-        return Trip(e?.title, e?.start, e?.end, null, null, 0, null)
+        return Trip(e?.title, e?.start, e?.end, null, null, 0, null, now.toLocalDate().plusDays(1))
     }
 
     fun load(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
@@ -71,7 +71,7 @@ object NightLoader {
         // The travel line looks at one day from a start time, so ask it about tomorrow from midnight.
         val travel = e?.let { runCatching { TravelFetch.line(ctx, events, it.start.toLocalDate().atStartOfDay()) }.getOrNull() }?.takeIf { it.event == e }
         val w = runCatching { WeatherFetch.forDay(ctx, now.toLocalDate().plusDays(1)) }.getOrNull()
-        return Trip(e?.title, e?.start, e?.end, travel?.leaveBy, travel?.minutes, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low)
+        return Trip(e?.title, e?.start, e?.end, travel?.leaveBy, travel?.minutes, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low, now.toLocalDate().plusDays(1))
     }
 }
 

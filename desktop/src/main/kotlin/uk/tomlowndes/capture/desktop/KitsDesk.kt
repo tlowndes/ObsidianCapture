@@ -183,7 +183,7 @@ private fun EntryRow(text: String, sub: String? = null, onEdit: (() -> Unit)? = 
 }
 
 private val WHEN = listOf<Pair<KitRule.Kind?, String>>(null to "Always", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain",
-    KitRule.Kind.COLD to "Cold", KitRule.Kind.EVENT to "Event says…")
+    KitRule.Kind.COLD to "Cold", KitRule.Kind.EVENT to "Event says…", KitRule.Kind.WEEKDAY to "Weekday")
 
 private fun cleanArg(kind: KitRule.Kind?, arg: String) = when (kind) {
     KitRule.Kind.EVENT -> arg.trim().lowercase()
@@ -246,7 +246,7 @@ private fun TriggerForm(onBack: () -> Unit, onAdd: (KitTrigger) -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             WHEN.drop(1).forEach { (kd, label) -> Chip(label, selected = kd == kind, small = true) { kind = kd!!; arg = if (kd == KitRule.Kind.LONG) "4" else "" } }
         }
-        if (kind != KitRule.Kind.RAIN) Field(arg, { arg = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
+        if (kind != KitRule.Kind.RAIN && kind != KitRule.Kind.WEEKDAY) Field(arg, { arg = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
             placeholder = when (kind) { KitRule.Kind.EVENT -> "Word in the event title, e.g. work"; KitRule.Kind.LONG -> "Hours out or more"; else -> "Low of (°C) or less, blank for 5" })
         Box(Modifier.padding(top = 16.dp)) {
             DialogButtons(onBack) { PrimaryButton("Add", enabled = ok) { onAdd(KitTrigger(kind, clean)) } }
