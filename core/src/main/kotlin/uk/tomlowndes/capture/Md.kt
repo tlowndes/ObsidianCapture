@@ -35,6 +35,35 @@ object Md {
         lines.add(end, "$key: $value")
     }
 
+    private val AUTO_BACKLINKS = Regex(
+        "<!--\\s*auto-backlinks:start\\s*-->.*?<!--\\s*auto-backlinks:end\\s*-->",
+        setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+    )
+    private val WIKI = Regex("\\[\\[([^]|\\n]+)(?:\\|([^]\\n]+))?]]")
+
+    /**
+     * Drops Vault Keeper's auto-backlinks block and a trailing `## Related` section, so kit and Did I?
+     * parsers never treat those generated lines as items.
+     */
+    fun stripGenerated(text: String): String {
+        val stripped = AUTO_BACKLINKS.replace(text.replace("\r\n", "\n"), "")
+        val lines = stripped.split("\n").toMutableList()
+        val i = lines.indexOfFirst { it.trim().equals("## Related", ignoreCase = true) }
+        if (i >= 0) {
+            var e = i + 1
+            while (e < lines.size && !lines[e].startsWith("## ")) e++
+            repeat(e - i) { lines.removeAt(i) }
+        }
+        return lines.joinToString("\n")
+    }
+
+    /** `[[Note]]` or `[[Note|label]]` as the label (or the note name). */
+    fun plainWiki(s: String): String = WIKI.replace(s) { m -> m.groupValues[2].ifBlank { m.groupValues[1] }.trim() }
+
+    /** True when YAML frontmatter has `type: moc`. */
+    fun isMoc(text: String): Boolean =
+        fmGet(text.replace("\r\n", "\n").split("\n"), "type")?.equals("moc", ignoreCase = true) == true
+
     /** Heading line index for `## name` (ignoring emoji and case), or -1. */
     fun headingIndex(lines: List<String>, name: String): Int {
         val want = norm(name)

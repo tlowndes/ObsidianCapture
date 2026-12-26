@@ -212,7 +212,7 @@ private fun ListRow(plain: Boolean, item: PackItem, nights: Int, lists: List<Pac
         if (item.skipped) Text("skipped", color = Muted, fontSize = 12.sp)
         else if (item.perDay) Text("1/day", color = Amber, fontSize = 12.sp)
         child?.let { Text("${PackLists.count(it, lists)} ›", color = Muted, fontSize = 12.sp) }
-        TextAction(if (item.skipped) "↺" else "⤼", Muted, onClick = onSkip)
+        SkipChip(if (item.skipped) "Put back" else "Skip", Muted, onSkip)
         TextAction("✎", Muted, onClick = onEdit)
     } else Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).hand().clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,8 +223,8 @@ private fun ListRow(plain: Boolean, item: PackItem, nights: Int, lists: List<Pac
         if (item.skipped) Text("SKIPPED", color = PassAmber, fontSize = 10.sp)
         else if (item.perDay) Text("1/day", color = PassAmber, fontSize = 12.sp)
         child?.let { Text("${PackLists.count(it, lists)} ›", color = PassInk.copy(alpha = 0.6f), fontSize = 12.sp) }
+        SkipChip(if (item.skipped) "Put back" else "Skip", PassInk.copy(alpha = 0.7f), onSkip)
         Text(if (item.skipped) "–" else if (done) "✓" else "—", color = PassInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        TextAction(if (item.skipped) "↺" else "⤼", PassInk.copy(alpha = 0.6f), onClick = onSkip)
         TextAction("✎", PassInk.copy(alpha = 0.6f), onClick = onEdit)
     }
 }
@@ -253,3 +253,13 @@ private fun printList(state: AppState, p: PackList, lists: List<PackList>, today
 internal val PassBg = Color(0xFFE7ECF5)
 internal val PassInk = Color(0xFF0D1630)
 internal val PassAmber = Color(0xFFB26B00)
+
+@Composable
+private fun SkipChip(label: String, ink: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(999.dp)
+    Text(
+        label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(shape).border(1.dp, ink.copy(alpha = 0.35f), shape).hand().clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}

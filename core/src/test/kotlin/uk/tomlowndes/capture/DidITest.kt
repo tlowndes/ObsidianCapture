@@ -20,6 +20,24 @@ class DidITest {
         assertEquals(DidCheck("🔥", "Hob", "Is the hob off?"), c[2])
     }
 
+    @Test fun `auto-backlinks and a Related section are not checks`() {
+        val text = DidI.STARTER + """
+
+            <!-- auto-backlinks:start -->
+            ## Related
+            - Mentions: [[Did I]] done?
+            <!-- auto-backlinks:end -->
+        """.trimIndent() + "\n"
+        val c = DidI.checks(text)
+        assertEquals(listOf("Meds", "Door", "Hob"), c.map { it.name })
+        assertTrue(c.none { it.name.contains("Mentions") || it.question.contains("[[") })
+        val lines = text.split("\n").toMutableList()
+        DidI.addCheck(lines, DidCheck("🪟", "Windows", "Windows shut?"))
+        val saved = lines.joinToString("\n")
+        assertTrue(saved.indexOf("Windows") < saved.indexOf("## Related"))
+        assertEquals(listOf("Meds", "Door", "Hob", "Windows"), DidI.checks(saved).map { it.name })
+    }
+
     @Test fun `a check without an emoji or question still reads`() {
         val c = DidI.checks("- Plugs\n- 🪟 Windows\n- [ ] not a check")
         assertEquals(listOf(DidCheck("✓", "Plugs"), DidCheck("🪟", "Windows")), c)

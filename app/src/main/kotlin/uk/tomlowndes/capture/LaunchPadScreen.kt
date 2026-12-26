@@ -270,6 +270,7 @@ private fun LeftCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 EmojiCell(s.check.emoji, PadSoft)
                 Text(s.check.question, color = PadInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                SkipSlot(show = false, onSkip = null)
                 PadTick(false)
             }
         }
@@ -319,9 +320,8 @@ private fun GrabRow(i: KitItem, done: Boolean, skipped: Boolean, night: Boolean,
                 if (night) Text("  ☾ last night", color = PassViolet, fontSize = 12.sp)
                 else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
+            SkipSlot(show = onSkip != null && !done && !skipped, onSkip = onSkip)
             if (skipped) Text("Put back", color = PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) else PadTick(done)
-            if (onSkip != null && !done && !skipped) Text("Skip", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onSkip).padding(horizontal = 8.dp, vertical = 8.dp))
         }
         if (onSkip != null) DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text("Skip today") }, onClick = { menu = false; onSkip() })

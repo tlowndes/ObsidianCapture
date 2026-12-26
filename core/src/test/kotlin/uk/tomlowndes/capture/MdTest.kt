@@ -2,6 +2,7 @@ package uk.tomlowndes.capture
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MdTest {
@@ -72,5 +73,27 @@ class MdTest {
         assertEquals(8..10, Md.sectionRange(ls, "Do this first"))
         assertEquals(12..12, Md.sectionRange(ls, "Wind down"))
         assertNull(Md.sectionRange(ls, "Nope"))
+    }
+
+    @Test fun `strips auto-backlinks and a Related section`() {
+        val raw = """
+            # Pocket
+
+            ## Always
+            - 🔑 Keys
+
+            <!-- auto-backlinks:start -->
+            ## Related
+            - Mentions: [[Pocket]]
+            <!-- auto-backlinks:end -->
+        """.trimIndent()
+        val clean = Md.stripGenerated(raw)
+        assertTrue(!clean.contains("auto-backlinks"))
+        assertTrue(!clean.contains("## Related"))
+        assertTrue(!clean.contains("Mentions:"))
+        assertTrue(clean.contains("- 🔑 Keys"))
+        assertEquals("Keys", Md.plainWiki("[[Keys]]"))
+        assertEquals("door", Md.plainWiki("[[Did I|door]]"))
+        assertTrue(Md.isMoc("---\ntype: moc\n---\n# Kits\n"))
     }
 }

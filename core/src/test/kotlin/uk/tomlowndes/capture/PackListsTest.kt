@@ -102,4 +102,27 @@ class PackListsTest {
         VaultIo.write(v, v.create(Kits.DIR, "Pocket", "md"), "# 👖 Pocket\n\n## Always\n- 📱 Phone\n")
         assertEquals(listOf("Phone"), Kits.loadAll(v).first().always.map { it.name })
     }
+
+    @Test fun `packing and check lists ignore moc notes, auto-backlinks and Related`() {
+        val noisy = PackLists.PACKING_STARTER + """
+
+            <!-- auto-backlinks:start -->
+            ## Related
+            - Mentions: [[Packing]]
+            - [ ] 📝 Mentions: [[Packing]] done?
+            <!-- auto-backlinks:end -->
+        """.trimIndent() + "\n"
+        val p = PackLists.parse("Packing", noisy)
+        assertTrue(p.sections.none { it.title.equals("Related", true) })
+        assertTrue(p.items.none { it.name.contains("Mentions") || it.name.contains("[[") })
+        val v = FileVault(tmp.root)
+        PackLists.loadAll(v)
+        VaultIo.write(v, v.create(Kits.DIR, "Kits", "md"), "---\ntype: moc\n---\n# Kits\n")
+        VaultIo.write(v, Kits.path("Packing"), noisy)
+        VaultIo.write(v, Kits.path("Go bag"), PackLists.GO_BAG_STARTER + "\n## Related\n- Mentions: [[Go bag]]\n- [ ] 📝 Fake check\n")
+        val lists = PackLists.loadAll(v)
+        assertTrue(lists.none { it.name.equals("Kits", true) })
+        assertTrue(lists.first { it.name == "Packing" }.items.none { it.name.contains("Mentions") })
+        assertTrue(PackLists.parse("Go bag", VaultIo.read(v, Kits.path("Go bag"))!!).items.none { it.name.contains("Fake") })
+    }
 }

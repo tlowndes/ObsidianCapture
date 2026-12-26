@@ -47,12 +47,12 @@ object DidI {
 
     // ---- checks ----
 
-    fun checks(text: String): List<DidCheck> = text.split("\n").mapNotNull { line ->
+    fun checks(text: String): List<DidCheck> = Md.stripGenerated(text).split("\n").mapNotNull { line ->
         val whole = CHECK_LINE.matchEntire(line)?.groupValues?.get(1) ?: return@mapNotNull null
         // A Home Did I? link is the last part, starting "ha ".
         val parts = whole.split("·").map { it.trim() }
         val link = parts.drop(1).lastOrNull()?.let { HaLink.parse(it) }
-        val body = (if (link != null) parts.dropLast(1) else parts).joinToString(" · ")
+        val body = Md.plainWiki((if (link != null) parts.dropLast(1) else parts).joinToString(" · "))
         val main = body.substringBefore("·").trim()
         val question = body.substringAfter("·", "").trim()
         val first = main.substringBefore(" ")
@@ -70,7 +70,8 @@ object DidI {
     /** Adds [c] after the last check line, or at the end. Does nothing if a check with that name is there. */
     fun addCheck(lines: MutableList<String>, c: DidCheck) {
         if (checks(lines.joinToString("\n")).any { it.name.equals(c.name, ignoreCase = true) }) return
-        val last = lines.indexOfLast { CHECK_LINE.matches(it) }
+        val generatedAt = lines.indexOfFirst { it.contains("auto-backlinks:start") || it.trim().equals("## Related", true) }
+        val last = (if (generatedAt >= 0) lines.subList(0, generatedAt) else lines).indexOfLast { CHECK_LINE.matches(it) }
         if (last >= 0) { lines.add(last + 1, checkLine(c)); return }
         while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeAt(lines.lastIndex)
         lines.addAll(listOf("", checkLine(c)))
