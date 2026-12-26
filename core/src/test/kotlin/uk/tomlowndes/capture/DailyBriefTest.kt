@@ -139,6 +139,20 @@ class DailyBriefTest {
         assertEquals("news", DailyBrief.chapterKey("The TL;DR"))
     }
 
+    @Test fun `listen script is one list, and tracking urls clean for display`() {
+        val d = DailyBrief.parse(BOX_NOTE)!!
+        assertEquals(listOf("Morning Tom.", "One bit of news."), DailyBrief.listenScript(d))
+        assertEquals(3, DailyBrief.calmPicks(d).size)
+        assertEquals("First step: open it.", DailyBrief.firstStep(d.things[0]))
+        assertEquals("https://example.com/a", DailyBrief.cleanUrl("https://example.com/a?utm_source=mail&utm_campaign=x&fbclid=abc"))
+        assertEquals("https://example.com/a?id=2", DailyBrief.cleanUrl("https://example.com/a?id=2&utm_medium=email"))
+        val news = DailyBrief.calmLinks(d.copy(news = listOf(
+            BriefNews("Design", "Calm type", "https://ia.net/topics/typography?utm_source=tldr", "Read later https://ia.net/topics/typography?utm_source=tldr"),
+        )))
+        assertEquals("https://ia.net/topics/typography", news.single().url)
+        assertEquals("Read later https://ia.net/topics/typography", news.single().line)
+    }
+
     /** Exactly what box/brief/brief.py writes (a dry run on a small vault), so the two never drift apart. */
     @Test fun `the box script's note parses`() {
         val d = DailyBrief.parse(BOX_NOTE)!!

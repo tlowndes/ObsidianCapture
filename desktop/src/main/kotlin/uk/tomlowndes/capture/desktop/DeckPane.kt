@@ -125,6 +125,7 @@ private data class DeckData(
     val journalDone: Boolean = false,
     val chores: List<uk.tomlowndes.capture.Chore> = emptyList(),
     val passages: List<uk.tomlowndes.capture.Passage> = emptyList(),
+    val recent: List<uk.tomlowndes.capture.VaultNote> = emptyList(),
 )
 
 /** Flight Deck on Windows: the phone's home cards in two columns, from the same vault and card settings. */
@@ -140,6 +141,7 @@ fun DeckPane(state: AppState) {
     var planning by remember { mutableStateOf<Boolean?>(null) }
     var splitting by remember { mutableStateOf<TaskItem?>(null) }
     var stuck by remember { mutableStateOf(false) }
+    var energy by remember { mutableStateOf("Med") }
     var leftSet by remember {
         mutableStateOf(state.prefs.deckLeft?.mapNotNull { n -> HomeCard.values().firstOrNull { it.name == n } }?.toSet() ?: LEFT)
     }
@@ -200,6 +202,7 @@ fun DeckPane(state: AppState) {
                 journalDone = runCatching { Journal.written(v, LocalDate.now()) }.getOrDefault(false),
                 chores = runCatching { uk.tomlowndes.capture.Chores.load(v) }.getOrDefault(emptyList()),
                 passages = runCatching { uk.tomlowndes.capture.Highlights.forDay(v, LocalDate.now()) }.getOrDefault(emptyList()),
+                recent = runCatching { state.writer()!!.allNotes().sortedByDescending { it.modified }.take(4) }.getOrDefault(emptyList()),
             )
         } ?: return@launch
         dataLoaded = true
@@ -258,10 +261,11 @@ fun DeckPane(state: AppState) {
         state.io { f(v) }
     }
 
-    // Stuck? (tidy-v1): Next step picks a short task instead.
-    val next = Deck.nextStep(data.tasks, later, if (stuck) SHORT_MIN else null)
-    val top = Deck.topTasks(data.tasks, 2, later)
+    // Same Now / Then / Late queue as the phone (v2). Late tasks never jump the queue.
     val today = LocalDate.now()
+    val queue = uk.tomlowndes.capture.DayQueue.of(data.tasks, data.dayDone.picks(today), today, later, if (stuck) SHORT_MIN else null)
+    val next = queue.now
+    val top = queue.then.take(2)
     val visible = data.layout.visible(lowEnergy = false)
 
     @Composable
@@ -271,6 +275,7 @@ fun DeckPane(state: AppState) {
                 next, state.focus,
                 onStart = { t, m -> state.focus = FocusRun(t, m, System.currentTimeMillis() + m * 60_000L) },
                 onLater = { t -> later = later + t.raw; state.prefs.laterToday = later },
+                onDone = { t -> tick(t) },
                 onPause = { r -> state.focus = if (r.pausedLeft != null) r.copy(endsAt = System.currentTimeMillis() + r.pausedLeft, pausedLeft = null) else r.copy(pausedLeft = r.left()) },
                 onFinish = { finishFocus(it) },
                 onAnswer = { r, done -> state.focus = null; if (done && r.task.raw.isNotEmpty()) tick(r.task) },
@@ -398,59 +403,103 @@ fun DeckPane(state: AppState) {
             .onPreviewKeyEvent { e -> if (e.key == Key.Escape && e.type == KeyEventType.KeyDown && drag.card != null) { drag.stop(); true } else false }
     ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 26.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                H1("Flight Deck", 28)
-                Text(
-                    "${today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${greeting()}, $OWNER",
-                    color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
-                )
+                Text(today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)).uppercase(Locale.UK), color = Faint, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                H1("Deck", 28)
             }
-            // The morning briefing is the Daily Brief now (daily-brief-v1): this opens its page in Hangar.
-            BriefDeckButton(state)
-            Text("🧾", fontSize = 17.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable { state.slipOpen = true }.padding(8.dp))
-            Text("⟳", fontSize = 18.sp, color = Muted, modifier = Modifier.clip(CircleShape).hand().clickable { state.changed() }.padding(8.dp))
+            weather?.takeIf { HomeCard.WEATHER !in data.layout.hidden }?.let { w ->
+                Text("${w.high}° ${w.headline}", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(end = 10.dp)
+                    .clip(CircleShape).background(Surface1).border(1.dp, Outline, CircleShape)
+                    .hand().clickable { showStrip = !showStrip; state.prefs.weatherStrip = showStrip }
+                    .padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+            Row(Modifier.clip(CircleShape).background(Surface1).border(1.dp, Outline, CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf("Low", "Med", "High").forEach { e ->
+                    val on = energy == e
+                    Text(e, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) OnPrimary else Muted,
+                        modifier = Modifier.clip(CircleShape).background(if (on) Primary else Color.Transparent).hand().clickable { energy = e }.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+            }
         }
+        if (HomeCard.BRIEF !in data.layout.hidden) Box(Modifier.padding(top = 12.dp)) { BriefDeckButton(state) }
         UpdateBanner(state)
         CapBannerDesk(state)
-        // Talk me through it (wellbeing-v1): a task that has waited 3+ days.
-        if (hasClaude(state)) uk.tomlowndes.capture.TalkThrough.stuck(data.tasks, today, uk.tomlowndes.capture.TalkThrough.readSnoozed(snoozed))?.let { t ->
-            StuckNudgeDesk(t, uk.tomlowndes.capture.TalkThrough.waited(t, today) ?: 3, onTalk = { talking = t }) {
-                snoozed = uk.tomlowndes.capture.TalkThrough.snooze(snoozed, t, today); state.prefs.talkSnoozed = snoozed
-            }
-        }
-        helps?.let { p ->
-            HelpsCardDesk(p, onAll = { helpsOpen = true }) { helps = null; state.prefs.helpsClosed = p.month.toString() }
-        }
         NowBar(nowItems, nowIndex) { nowIndex++ }
-        // Same top order as the phone: Launch Pad only near leave-by, then Calendar. Next step stays the first card below.
-        Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LeavePadRow(data.events, state.hangar?.tools.orEmpty().contains(uk.tomlowndes.capture.HangarTool.LAUNCH_PAD)) {
-                state.hangarTool = uk.tomlowndes.capture.HangarTool.LAUNCH_PAD; state.tab = Tab.HANGAR
+        if (showStrip) weather?.let { Box(Modifier.padding(bottom = 12.dp, top = 8.dp)) { WeatherCard(it, showStrip) { showStrip = false; state.prefs.weatherStrip = false } } }
+
+        val thenShow = if (energy == "High") 3 else 2
+        val queueLeft: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NextStepCard(
+                    next, state.focus,
+                    onStart = { t, m -> state.focus = FocusRun(t, m, System.currentTimeMillis() + m * 60_000L) },
+                    onLater = { t -> later = later + t.raw; state.prefs.laterToday = later },
+                    onDone = { t -> tick(t) },
+                    onPause = { r -> state.focus = if (r.pausedLeft != null) r.copy(endsAt = System.currentTimeMillis() + r.pausedLeft, pausedLeft = null) else r.copy(pausedLeft = r.left()) },
+                    onFinish = { finishFocus(it) },
+                    onAnswer = { r, done -> state.focus = null; if (done && r.task.raw.isNotEmpty()) tick(r.task) },
+                    stuck = stuck, onSplit = { splitting = it }, onStuck = { stuck = !stuck },
+                )
+                if (top.isNotEmpty()) {
+                    Text("THEN", fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold)
+                    TopTasksCard(top.take(thenShow), ::tick) { state.tab = Tab.TASKS }
+                }
+                if (queue.slipped > 0) Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(WarnTint).border(1.dp, OverdueLine, RoundedCornerShape(14.dp))
+                        .hand().clickable { state.tab = Tab.TASKS }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Warn))
+                    Text("Late · ${queue.slipped} item${if (queue.slipped == 1) "" else "s"}", fontSize = 14.sp, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                    Text("Show ›", fontSize = 13.sp, color = Warn, fontWeight = FontWeight.SemiBold)
+                }
             }
-            CalendarRow(data.events) { state.tab = Tab.UPCOMING }
         }
-        // The forecast first, full width (deck-ticket-rail-hero-v1). The due / focus / habits pills and the Kits row left
-        // the Deck (declutter-v1): Tasks › Today has the progress line, kits live in Launch Pad.
-        if (HomeCard.WEATHER !in data.layout.hidden) Box(Modifier.padding(bottom = 14.dp)) {
-            val w = weather
-            if (w != null) WeatherCard(w, showStrip) { showStrip = !showStrip; state.prefs.weatherStrip = showStrip }
-            else if (state.prefs.weatherLatLon == null) RowCard("📍 Weather", "Set your town ›") { state.tab = Tab.SETTINGS }
+        val queueRight: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val todays = data.events.filter { it.on(today) }
+                if (HomeCard.TODAY !in data.layout.hidden && todays.isNotEmpty()) DeckCard {
+                    CardHead("Also today", "Calendar")
+                    TodayRows(data.events, earlierOpen, onToggleEarlier = { earlierOpen = !earlierOpen; state.prefs.earlierOpenOn = if (earlierOpen) today.toString() else "" })
+                }
+                LeavePadRow(data.events, state.hangar?.tools.orEmpty().contains(uk.tomlowndes.capture.HangarTool.LAUNCH_PAD)) {
+                    state.hangarTool = uk.tomlowndes.capture.HangarTool.LAUNCH_PAD; state.tab = Tab.HANGAR
+                }
+                if (data.recent.isNotEmpty()) DeckCard {
+                    CardHead("Recent in vault", "Vault ›") { state.tab = Tab.VAULT }
+                    data.recent.forEach { n ->
+                        Line()
+                        Row(Modifier.fillMaxWidth().hand().clickable { state.openInObsidian(n.path) }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(n.path.substringAfterLast('/').removeSuffix(".md"), fontSize = 13.5.sp, color = TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("›", color = Muted)
+                        }
+                    }
+                }
+            }
         }
-        // Ticket Rail is the Deck's main card now, not a Hangar row (windows-catchup-v2).
-        if (dataLoaded) DeskRailCard(state, data.tasks)
+        if (isNarrow()) Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            queueLeft(); queueRight()
+        } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.weight(1.15f)) { queueLeft() }
+            Box(Modifier.weight(1f)) { queueRight() }
+        }
+        if (dataLoaded && HomeCard.RAIL !in data.layout.hidden) Box(Modifier.padding(top = 14.dp)) { DeskRailCard(state, data.tasks) }
         val pickUp = { runCatching { keys.requestFocus() }; Unit }
-        val leftColumn: @Composable (Modifier) -> Unit = { m -> DeckDragColumn(m, leftCards, true, drag, pickUp, ::drop) { Show(it) } }
+        val restLeft = leftCards.filter { it != HomeCard.NEXT_STEP && it != HomeCard.TOP_TASKS && it != HomeCard.TODAY }
+        val restRight = rightCards.filter { it != HomeCard.NEXT_STEP && it != HomeCard.TOP_TASKS && it != HomeCard.TODAY }
+        val leftColumn: @Composable (Modifier) -> Unit = { m -> DeckDragColumn(m, restLeft, true, drag, pickUp, ::drop) { Show(it) } }
         val rightColumn: @Composable (Modifier) -> Unit = { m ->
             Column(m.onGloballyPositioned { drag.split = it.positionInRoot().x }) {
-                DeckDragColumn(Modifier.fillMaxWidth(), rightCards, false, drag, pickUp, ::drop) { Show(it) }
+                DeckDragColumn(Modifier.fillMaxWidth(), restRight, false, drag, pickUp, ::drop) { Show(it) }
             }
         }
-        // Narrow mode (windows-narrow-v1): one column, your left cards then your right ones.
-        if (isNarrow()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            leftColumn(Modifier.fillMaxWidth()); rightColumn(Modifier.fillMaxWidth())
-        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-            leftColumn(Modifier.weight(1f)); rightColumn(Modifier.weight(1f))
+        if (restLeft.isNotEmpty() || restRight.isNotEmpty()) {
+            if (isNarrow()) Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                leftColumn(Modifier.fillMaxWidth()); rightColumn(Modifier.fillMaxWidth())
+            } else Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                leftColumn(Modifier.weight(1f)); rightColumn(Modifier.weight(1f))
+            }
         }
     }
     drag.card?.let { c -> LiftedCard(drag, origin) { Show(c) } }
@@ -557,6 +606,7 @@ private fun clock(ms: Long): String {
 private fun NextStepCard(
     t: TaskItem?, run: FocusRun?,
     onStart: (TaskItem, Int) -> Unit, onLater: (TaskItem) -> Unit,
+    onDone: (TaskItem) -> Unit = {},
     onPause: (FocusRun) -> Unit, onFinish: (FocusRun) -> Unit, onAnswer: (FocusRun, Boolean) -> Unit,
     stuck: Boolean = false, onSplit: (TaskItem) -> Unit = {}, onStuck: () -> Unit = {},
 ) {
@@ -587,7 +637,7 @@ private fun NextStepCard(
                 }
                 return@Column
             }
-            MonoLabel(if (stuck) "Next step · something short" else "Next step")
+            MonoLabel(if (stuck) "Now · something short" else "Now")
             if (t == null) {
                 Text("✓ All clear", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.padding(top = 6.dp))
                 if (stuck) DeckButton("Any length", primary = false, modifier = Modifier.padding(top = 12.dp)) { onStuck() }
@@ -601,9 +651,8 @@ private fun NextStepCard(
             val meta = listOfNotNull(TaskViews.tags(t).firstOrNull()?.let { "#$it" }, t.due?.let { duePhrase(it) }, mins?.let { "about $it min" }).joinToString(" · ")
             Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DeckButton("Start ${mins ?: SHORT_MIN} min", primary = true) { onStart(t, mins ?: SHORT_MIN) }
-                DeckButton("🌶 Split", primary = false) { onSplit(t) }
-                DeckButton(if (stuck) "Any length" else "Stuck?", primary = false) { onStuck() }
+                DeckButton("Start focus", primary = true) { onStart(t, mins ?: SHORT_MIN) }
+                DeckButton("Done", primary = false) { onDone(t) }
                 DeckButton("Later", primary = false) { onLater(t) }
             }
         }

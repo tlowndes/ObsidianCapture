@@ -44,6 +44,7 @@ import uk.tomlowndes.capture.dayChip
 @Composable
 fun FindPane(state: AppState) {
     var notes by remember { mutableStateOf<List<VaultNote>?>(null) }
+    var tasks by remember { mutableStateOf<List<uk.tomlowndes.capture.TaskItem>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<VaultNote?>(null) }
     // Narrow mode shows the list or the note, one at a time.
@@ -51,21 +52,39 @@ fun FindPane(state: AppState) {
     val narrow = isNarrow()
     val focus = remember { FocusRequester() }
 
-    LaunchedEffect(state.vault, state.changes) { notes = state.io("Couldn't read the vault") { state.writer()!!.allNotes() } }
+    LaunchedEffect(state.vault, state.changes) {
+        notes = state.io("Couldn't read the vault") { state.writer()!!.allNotes() }
+        tasks = state.io { state.writer()!!.listTasks() }.orEmpty()
+    }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     val results = notes?.let { NoteSearch.match(it, query) }.orEmpty()
+    val taskHits = remember(tasks, query) {
+        val w = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (w.isEmpty()) emptyList() else tasks.filter { t -> w.all { t.text.lowercase().contains(it) } }.take(12)
+    }
     LaunchedEffect(results.firstOrNull()) { if (picked == null || picked !in results) picked = results.firstOrNull() }
 
     Row(Modifier.fillMaxSize()) {
         if (!narrow || !detailOpen) Column(Modifier.listPane(440.dp).padding(horizontal = 24.dp, vertical = 26.dp)) {
-            H1("Find a note", 26)
-            Sub("Search by name or folder, then add a task or a line to it.", Modifier.padding(top = 4.dp, bottom = 14.dp))
+            H1("Search", 26)
+            Sub("Notes, tasks, and tools. Ctrl K from anywhere.", Modifier.padding(top = 4.dp, bottom = 14.dp))
             Field(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus).padding(bottom = 12.dp)
-                .onKeys(enter = { picked = results.firstOrNull(); detailOpen = true }), "🔍  Note name", shape = RoundedCornerShape(999.dp))
+                .onKeys(enter = { picked = results.firstOrNull(); detailOpen = true }), "Search tasks, notes, tools…", shape = RoundedCornerShape(999.dp))
             if (notes == null) Sub("Reading the vault…")
             uk.tomlowndes.capture.NoteIndex.privateHint(query)?.let { Sub(it.replace("Open it from Hangar.", "Open it from Hangar on the phone."), Modifier.padding(bottom = 8.dp)) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (taskHits.isNotEmpty()) item { Text("TASKS", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) }
+                items(taskHits, key = { "t" + it.raw }) { t ->
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
+                            .hand().clickable { state.taskNote = t.path; state.tab = Tab.TASKS }.padding(horizontal = 12.dp, vertical = 9.dp)
+                    ) {
+                        Text(t.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        t.due?.let { Text(it.toString(), fontSize = 12.sp, color = Muted) }
+                    }
+                }
+                if (results.isNotEmpty()) item { Text("NOTES", fontSize = 11.sp, color = Faint, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) }
                 items(results, key = { it.path }) { n ->
                     val on = n == picked
                     val shape = RoundedCornerShape(12.dp)

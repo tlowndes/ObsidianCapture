@@ -1,6 +1,6 @@
 # Flight Deck
 
-Flight Deck (v1.7) is a personal capture and daily-planning app that writes straight into an Obsidian vault. The notes stay ordinary markdown, so Obsidian, and whatever syncs the vault, remain the source of truth. It needs no Obsidian plugin.
+Flight Deck (v2.0) is a personal capture and daily-planning app that writes straight into an Obsidian vault. The notes stay ordinary markdown, so Obsidian, and whatever syncs the vault, remain the source of truth. It needs no Obsidian plugin.
 
 The phone app is labelled **Flight Deck**. It is the daily home screen: what to do next, what is due, what to read, and the small loops (focus, habits, weather, calendar, jobs) that otherwise live in separate apps. A Windows desktop app in `desktop/` (window title **Flight Deck**) shares the same vault, with its own Deck, tasks, projects, reading and quick capture.
 
@@ -41,57 +41,41 @@ Every write is a read-modify-write of the part the app owns, so edits made in Ob
 
 ## Android
 
-Four tabs: **Deck**, **Capture**, **Tasks**, **Vault**. Read later and Projects open from chips at the top of Vault. The gear and the search icon are on Deck. Minimum Android 10.
+Four destinations: **Deck**, **Tasks**, **Vault**, **Hangar**, with **＋** in the middle for Quick Capture. Read later and Projects open from Vault. Search and Settings sit on the Deck and Tasks top bars. Minimum Android 10.
 
 ### Deck
 
-The home screen. A Low / Med / High energy chip (it resets to Med each morning) changes the day: Low moves **Stuck? Pick one.** to the top and prefers tasks of 15 minutes or less; High shows three top tasks instead of two. Pills along the top open Tasks (how many are due today or overdue), Focus (minutes logged today) and Habits.
+The home screen. A Low / Med / High energy pill (it resets to Med each morning) changes the day: Low prefers tasks of 15 minutes or less; High shows three Then tasks instead of two.
 
-Cards, in an order you can rearrange, and any of which you can hide, under Settings › Cards on home. Projects, Jobs, Inbox, Spent this month, From your reading and Routines start switched off. A Deck saved before that is asked once, "A quieter Deck?", and keeps any card you pick:
+The day is a Now / Then / Late queue. Late tasks wait in a collapsed Late pill and never jump Now.
 
-- **Next step**: the earliest dated task that is not a bill and was not put off with Later today. Start opens Focus. Later hides it until tomorrow.
-- **Weather & travel**: today's forecast from Open-Meteo, using the phone's coarse location (no API key, cached for an hour). Tap for a Morning / Afternoon / Evening strip. If today's next timed Proton event has a place, a drive time from OpenStreetMap and OSRM is shown, with a leave-by time.
-- **Today**: today's events from the Proton calendars linked in Settings. The one happening now is highlighted. Hidden when there is nothing on.
-- **Bills**: `#bill` tasks due in the next seven days, with a `£` amount when the line has one. Marking one paid ticks the task.
-- **Projects**: the active project, when there is one. Opens Projects.
-- **Top tasks**: the next dated tasks after the next step. Tick them here.
-- **Habits**: today's ticks, streaks, and a water bar (+250 ml).
-- **Stuck? Pick one.**: on a low-energy day, a few quick items from the stuck menu. Otherwise a row that opens the full screen.
-- **Read it later**: the unread count.
-- **Jobs**: open applications and the next follow-up date.
+- **Daily Brief**: a quiet optional pill while Daily Brief is on in What's on screen. Off hides it everywhere.
+- **Launch Pad**: a contextual strip near leave-by.
+- **Now**: the current task, with Start focus, Done and Later.
+- **Then**: the short queue after Now.
+- **Late**: overdue tasks, folded until you open them.
+- **Also today**: calendar, meals and people, each honouring its Off switch.
+- **Ticket Rail**: shown only while it is on and not empty.
 
-The header shows the date and a time-of-day greeting (the name in the greeting is Tom).
+Weather sits under the header, with leave-by when the next event has a place.
 
 ### Capture
 
-Three modes, and it reopens on the last one used:
+Quick Capture is three modes:
 
-- **Task**: adds to Quick Task, with Today / Tomorrow / a picked date, a time estimate (5, 15, 30, 60 or 120 minutes) and a repeat (daily, weekly, monthly, or a custom rule).
+- **Task**: adds to Quick Task, with Today / Tomorrow / a picked date, a time estimate and a repeat.
 - **Read later**: fetches the page and saves a full article, or the link alone if the fetch fails.
-- **Assistant** (the name is Tower unless you change it in Settings): hold to talk or type. One assistant does the chat, the ramble sorting, research, breaking a task into steps, and print summaries. Hold the mic and slide up onto the 🔒 to keep recording hands-free. A long ramble comes back as tasks, ideas and a tidied note, and a **Check and save** line appears. Nothing is written until you save. You can drop items or edit the note there. Tasks go to Quick Task, ideas become projects with `type: idea`, and the note goes to the inbox. Save writes them together: a failure removes what that attempt wrote, and if some of it is already in the vault a second Save does not add it again.
+- **Note**: one line on `01 - Inbox/Inbox.md`.
 
-### Assistant
+There is no chat tab. Claude, when you turn it on in Settings, is used for the Daily Brief, print summaries and similar background jobs.
 
-Hold the big button to talk, let go to send (slide off to cancel). Settings › the assistant's name is a text field; blank goes back to Tower. **Claude from the phone** is off until you add a Claude API key and turn it on. It costs money. While it is on, every assistant job on the phone (chat, sorting, research, Break it down, print summaries, the day's brief, key findings) calls Claude directly, and error messages do not ask about Tailscale. Key findings, from the Vault note or from a message like "key findings for …", asks for Long (a few short paragraphs, the default) or Short (a few one-line bullets) before anything is written, then shows them to check. Links are only ones already in the article. On Windows the same action uses the server. Nano on the phone, then the Oracle server, are used only when that switch is off.
+### Daily Brief
 
-When the switch is off, a recording can go to `POST /voice` on the
-Oracle box over Tailscale, with a bearer token. That server hands it to the Claude CLI and answers with what it heard, the reply and an
-`audio_url`, which the app fetches with the same token and plays. A Done line shows when `GET /done` reports a
-finished background job. The server address and token are under Settings › Advanced › Server. The token is kept in Android secure storage,
-never in the vault or the repo. Type `demo` as the address to try it with no server (a recording over 15 seconds,
-or typed text of 25 words or more, comes back with a demo note to check). Typed messages go to `POST /text` as JSON
-`{"text", "worker", "voice"}` and get the same reply. Either reply may carry `"sorted": {"tasks", "ideas", "note"}`,
-where `note` is a line or `{"title", "markdown"}`.
-
-To test against something real before the Oracle side is ready, run the fake server on a PC that's on the tailnet:
-`python tools/fake-jarvis/fake_jarvis.py --token test-token`, then `tailscale serve --bg 8765`, and put that PC's
-`*.ts.net` name and `test-token` into Settings › Advanced › Server. It plays your own recording back.
-
-The real server for the Oracle box is in `tools/jarvis-server` (setup steps in its README). That server does not edit the vault. Anything it thinks should be kept comes back as Check and save. Copy that folder onto the box to pick the rule up. The copy already running there stays as it is until you do. Settings › Vault & sync › Server fallback is off unless you turn it on.
+The 60-second brief lives in `99 - Meta/Daily Brief.md`. Read shows a calm opener, weather and hard stop, up to three picks with a tiny first step, and two or three clean links. Listen plays one script with a transcript. Tracking queries are stripped from links for display. The older `Briefing.md` flow is retired in the app.
 
 ### Tasks
 
-Every open `#task` in the vault: Quick Task first, then the rest. Groups are Overdue, Today, This week (tomorrow included) and Later (undated included). Filter by the tags you use most, by Work (`#work`, `#jobs`) or Personal, by 15 minutes or under, or by search. Tick, reschedule or remove, each with Undo. Today's rows can start a Focus timer. The due-date sheet also sets or clears the `⏱` estimate.
+Every open `#task` in the vault. Views are **Today**, **Later** and **Chores**, matching the Deck queue. Late tasks wait behind the Late line. Tick targets are generous. Tick, reschedule or remove, each with Undo.
 
 ### Read
 
@@ -107,7 +91,7 @@ Folder notes under the projects folder, grouped Active, Paused, Ideas, and Done 
 - **Hangar** (the ⌂ on Deck, or long-press the app icon): a sheet that pulls up over the Deck, with your tools as tiles. Small tools for getting out the door, so Deck itself never grows. A Right now card on top shows the one thing that needs you, and you can do it there. The tools you add are listed underneath with their status. Edit reorders or hides them, and Pin puts a tool on the home screen as its own icon. When you need to leave within half an hour, Right now shows the leave-by time first.
 - **Did I?** (in Hangar): a "Cleared to leave" pass for checks like meds, door and hob. Start checks asks one question at a time, and each yes logs the time with Undo. Log shows today's stamps. Checks live in `99 - Meta/Did I checks.md` (emoji, name, then an optional question after a ·), and each day is logged in `99 - Meta/Did I/YYYY-MM-DD.md`. There's a home-screen widget you tick from, and a Quick Settings tile that stamps one check (Door by default; tap "Quick tile" in Did I? to change it).
 - **Home Did I?** (in Did I?, with Sensory Dial's Home Assistant connection): tap "Link to the house" to let a lock, door sensor or smart plug answer a check, e.g. the door is `locked` or the hob plug is under 5 W. Linked checks show the house's live answer on the pass, and one that comes true today is logged at the time HA says it changed, marked `· auto` (`- 08:39 · Door · auto`). Pick your HA person, and if a linked check is still not done after you've left home, it buzzes once. The link is kept on the check's line: `- 🔥 Hob · Is the hob off? · ha sensor.hob_plug_power < 5`. It checks every 15 minutes in the background and whenever Did I? opens.
-- **Launch Pad** (in Hangar, or tap a `flightdeck://launch` NFC tag by the door): the leave-the-house pass for your next event today, with the leave-by time from the travel line and the weather. Only what's left shows: tick it off with the big button, and done things fold into the last line. Tap the page's name to switch to a kit (Pocket, Packing, Car and so on); ⋯ has Print, Not going and Start again. Running late keeps only the essentials and says when you'll arrive. Your Did I? checks are the last lines of the list. The kit is `99 - Meta/Launch Pad kit.md`: an Always list plus When rules (`rain`, `cold`, `event <word>`, `long <hours>`) that add items for the day.
+- **Launch Pad** (in Hangar, or tap a `flightdeck://launch` NFC tag by the door): the leave-the-house checklist for your next event today. Kit chips at the top toggle kits; there is no sideways swipe. Packed items fold, and a tap undoes one item. **Edit kits** is its own screen.
 - **Heads Up** (in Hangar): buzzes at 10, 5 and 1 minute before a leave-by time, a calendar event or the end of Focus, each with its own vibration. Pick the stages and quiet hours (21:00 to 07:00) in its settings. A Focus buzz opens a switch view with what's next, a one-line "Where I was" note (saved to `99 - Meta/Where I was.md`) and one "5 more min". It can also buzz at 21:00 to open Night Pad.
 - **Night Pad** (in Hangar, or `flightdeck://night`): the evening version of Launch Pad. It reads tomorrow's first event and forecast and takes you through Charge, Bag and Wear one at a time, from the Charge and Wear sections and the When rules in `99 - Meta/Launch Pad kit.md` (older kits get those sections added once). When it's done it offers an alarm that leaves you an hour (or 30, 45 or 90 minutes) before the leave-by time, set in your clock app. Bag items ticked at night show as ☾ packed last night in the next morning's Launch Pad. From 19:00 it's Hangar's Right now card.
 - **Pocket Pass** (in Hangar, Finding things): the codes you always hunt for, like your NHS number, car reg, Wi-Fi password, gym door code and booking refs. Copy puts a code on the clipboard (marked sensitive). Tap a code to show it full screen, and a Wi-Fi code shows a join QR. 🔒 codes stay dotted until tapped (switch on Fingerprint for 🔒 codes to ask for a fingerprint or the screen lock first), and a booking with a 📅 date goes after that day. Codes live in `99 - Meta/Pocket Pass.md`, which is left out of Flight Deck's search so they never reach Claude. Refill, Last Seen and the Did I? logs are kept out the same way; a search that would have found one says to open it from Hangar.
@@ -125,12 +109,13 @@ Folder notes under the projects folder, grouped Active, Paused, Ideas, and Done 
 - **Weekly review**: the last seven days: tasks done, overdue tasks to move to next Monday, one long-overdue task to drop, the notes waiting in `01 - Inbox` (Open in Obsidian, File into a project, or ✓ to stop showing one; ticks are kept in `capture-config.json`), Migrate when a new month has begun, and next week's tasks and bills. Also opened from the Sunday reminder.
 - **Shut down** (the evening line on Deck, or the 21:00 nudge): what's left today and anything that slipped before (Tomorrow, a date, or drop), then the evening check-in, then Night Pad for tomorrow when it's in Hangar. Each step is skipped when there's nothing to do.
 - **Jobs**: open applications by follow-up date, closed ones (Rejected, Withdrawn) underneath. Add a job, or change status and the next date. Statuses are Shortlisted, Applied, Interview, Offer, Rejected and Withdrawn.
-- **Search** (the magnifying glass on Deck): find any note by name or folder, then add a task or a plain line to it.
+- **Search** (the magnifying glass on Deck and Tasks): one search across notes, tasks, tools and settings.
+- **What's on screen** (Settings, or Customise in Hangar): one place to switch Deck cards and Hangar tools on or off.
 - **Daily Slip** (the receipt on Deck): today's printout for a Bluetooth pocket thermal printer (built for the Phomemo M02 Pro, 48 mm at 300 dpi; any BLE printer that takes ESC/POS raster should work). It shows the day, the weather, today's Proton events with a month grid, overdue, today's and tomorrow's to-dos with blank lines, and a daily sudoku. Each part has a switch, the preview updates as you go, and the printer is picked once from a scan. Nothing is written to the vault.
 
 ### Share sheet
 
-The app is in the Android share sheet. A shared link, or a link with only a short caption, is fetched and saved to Read It Later, then the app closes. Any other shared text (a note, a reply, a paragraph) is put in Capture's assistant box, ready to send.
+The app is in the Android share sheet. A shared link, or a link with only a short caption, is fetched and saved to Read It Later, then the app closes. Any other shared text opens Quick Capture as a Note.
 
 ### Widgets
 
@@ -144,23 +129,23 @@ Scheduled with WorkManager (they survive a reboot, and may fire a few minutes la
 
 Compose Desktop, installed per user from an MSI named Flight Deck (called Vault Capture up to 1.34; the same upgrade code means it replaces the old install, and Start with Windows is moved across on first start). The window is titled Flight Deck and uses the phone's colours. Closing it leaves the app in the system tray. A second launch brings the running window forward. Start with Windows is a Settings switch.
 
-The sidebar is the phone's four: Deck, Capture (a box that opens quick capture, Ctrl+N, with Tower below), Tasks (Today · Upcoming) and Vault (chips for Projects, Read later, Inbox, Home and People), plus Settings. Ctrl+K finds a note. Hangar tools are phone only for now. Ctrl+R re-reads the vault.
+The sidebar is four destinations: **Deck**, **Tasks**, **Vault** and **Hangar**, plus Settings. Ctrl+K opens search. Ctrl+N opens Quick Capture (Task, Read later, Note). Ctrl+R re-reads the vault.
 
 - **Tasks**: the same vault-wide `#task` list, grouped Overdue, Today, Tomorrow, This week, Later and No date, or in note order. Add a task in the box; a typed date such as `fri` or `25 oct` is taken as the due date. Tick, reschedule or remove, with Undo.
-- **Deck**: the phone's home cards in two columns, in the order and with the cards switched off in `capture-config.json`. Left: Next step (Start runs a focus timer in the card, Finish writes the focus log and asks if it's done; Later hides it until tomorrow), Bills, Top tasks and Habits. Right: Weather (the town from Settings; click for the day strip), Projects and Read it later. Today, Stuck? and Jobs stay on the phone.
+- **Deck**: the same Now / Then / Late queue as the phone, in two columns. Late tasks do not jump Now. Weather and energy sit in the header. Also today, Launch Pad and recent vault notes sit on the right.
 - **Projects**: the phone's quiet list (Active, Paused, Ideas, Done folded) beside the open project. The status icon or ⚙ opens a menu for status, Work or Personal, and type. The detail has the tickable next step, the summary, the GitHub line (with the token from Settings), and Log, Changelog, Decisions and Links tabs. Photos come from a file, a drop or the clipboard.
 - **Read later**: the inbox beside the reader. J and K move through the list, E archives, M marks read. Hover a paragraph and click to highlight it. Reading position is remembered.
 - **Find a note**: search, then add a task or a line.
 - **Quick capture**: a small always-on-top window from the global shortcut (Ctrl+Shift+Space by default; the other choices are in Settings). A link on the clipboard opens it in link mode, with a preview of the page. A task can have Today, Tomorrow or a picked date, a time estimate, and a repeat (Daily, Weekly, Monthly, or Custom… in a panel beside it). Escape or a click away dismisses it. Windows keeps Win+Space for switching keyboard language, so the shortcuts leave the Win key alone.
 
-The assistant, the calendar, jobs and reminders are on the phone. The Windows app has the same assistant, talking to the server. Both apps write the same notes, so a task captured on Windows shows up on Deck.
+Both apps write the same notes, so a task captured on Windows shows up on Deck.
 
 ## Setup
 
 1. Install the Android app or the Windows MSI (or run either from a debug build).
 2. Pick the vault root, the folder that contains `.obsidian`. On Android the welcome screen asks on first run; change it later in Settings › Vault.
 3. Optional, Android only, all on the Settings screen:
-   - **Assistant**: the name, and Claude from the phone if you want it (see Assistant above). The server address and token, if you still use the Oracle box, are under Advanced. The token and the Claude key are encrypted with the Android Keystore.
+   - **Claude**: optional, for the Daily Brief and similar jobs. The key is encrypted with the Android Keystore.
    - **GitHub token** (`github_pat_…`) for the activity line on a project, stored the same way. Read access to the linked repos is enough.
    - **Proton Calendar.** In Proton Calendar on the web: Settings › Share › Share with anyone, Full view, then paste the `.ics` link. Name it and pick a colour. Links are saved in `99 - Meta/capture-config.json` and fetched read-only. Deck keeps the next seven days and refreshes every 30 minutes while it is open.
    - **Reminders**, the times above.
@@ -179,7 +164,7 @@ Open this folder in Android Studio, let it sync, then Run on a phone, or build t
 ./gradlew :desktop:packageMsi             # Windows MSI (run on Windows)
 ```
 
-Debug builds are signed with the committed `app/debug.keystore` (store and key password `android`, alias `androiddebugkey`), so a build from any machine or from CI installs over any other. The version both apps show is `captureVersion` in `gradle.properties` (currently 1.7). The MSI version is that plus `.0`, because an MSI version needs three numbers. Bump `versionCode` in `app/build.gradle.kts` for an Android release as well.
+Debug builds are signed with the committed `app/debug.keystore` (store and key password `android`, alias `androiddebugkey`), so a build from any machine or from CI installs over any other. The version both apps show is `captureVersion` in `gradle.properties` (currently 2.0). The MSI version is that plus `.0`, because an MSI version needs three numbers. Bump `versionCode` in `app/build.gradle.kts` for an Android release as well.
 
 The unit tests cover the note formats the app reads and writes (tasks and recurrence, project notes, Read It Later, habits, jobs, sorting, the calendar, weather and the weekly review), so a change that would mangle a note fails here first.
 

@@ -47,11 +47,11 @@ import kotlinx.coroutines.delay
 
 // Shared pieces of Launch Pad, Night Pad and their kits (launch-pad-declutter-v1).
 
-internal val PadInk = Color(0xFF0D1630)
-internal val PadSoft = Color(0xFF4D5875)
-internal val PadLine = Color(0xFFCFD5E3)
-internal val PadAmber = Color(0xFF8A5200)
-internal val PadGreen = Color(0xFF1D7A4C)
+internal val PadInk = Color(0xFFF2F0EB)
+internal val PadSoft = Color(0xFF989FA9)
+internal val PadLine = Color(0x14FFFFFF)
+internal val PadAmber = Color(0xFFE2A857)
+internal val PadGreen = Color(0xFF6FC495)
 
 /** One line in a pad's ⋯ menu. */
 internal data class PadAction(val label: String, val onClick: () -> Unit)
@@ -112,7 +112,7 @@ internal fun PadSwitcher(heading: String, places: List<PadPlace>, current: Strin
 /** The light card the lists sit on. */
 @Composable
 internal fun PadCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(TextMain).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
 
 /** A small heading inside a [PadCard]. */
 @Composable
@@ -123,7 +123,7 @@ internal fun PadHeading(text: String) =
 @Composable
 internal fun PadTick(done: Boolean) {
     // The same box either way, so ticks and rings share one column.
-    Box(Modifier.size(22.dp).let { if (done) it else it.border(2.dp, Color(0xFF7D88A5), CircleShape) }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(22.dp).let { if (done) it else it.border(2.dp, Muted, CircleShape) }, contentAlignment = Alignment.Center) {
         if (done) Text("✓", color = PadGreen, fontSize = 17.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
     }
 }

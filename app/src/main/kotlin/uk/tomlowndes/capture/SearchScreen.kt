@@ -28,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +56,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
     var saved by remember { mutableStateOf<List<SavedArticle>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<VaultNote?>(null) }
+    var chip by remember { mutableStateOf("All") }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(vault) {
@@ -79,11 +82,19 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
             modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(20.dp),
             label = { Text("Tasks, notes, tools or settings") }, singleLine = true, colors = fieldColors()
         )
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("All", "Notes", "Tasks", "Tools").forEach { c ->
+                val on = chip == c
+                Text(c, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) OnPrimary else Muted,
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) Primary else Surface1)
+                        .clickable { chip = c }.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
         if (nothing) Text("Nothing matches. Try one word.", color = Muted, modifier = Modifier.padding(top = 20.dp))
         // Private notes stay out of search (care-welcome-v1); say where they are instead.
         NoteIndex.privateHint(query)?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)) }
         LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (taskHits.isNotEmpty()) {
+            if (taskHits.isNotEmpty() && (chip == "All" || chip == "Tasks")) {
                 item { GroupLabel("Tasks", Muted) }
                 items(taskHits, key = { "t" + it.raw }) { t ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -92,7 +103,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                     }
                 }
             }
-            if (noteHits.isNotEmpty()) {
+            if (noteHits.isNotEmpty() && (chip == "All" || chip == "Notes")) {
                 item { GroupLabel("Notes", Muted) }
                 items(noteHits, key = { "n" + it.path }) { n ->
                     Column(
@@ -106,7 +117,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                     }
                 }
             }
-            if (savedHits.isNotEmpty()) {
+            if (savedHits.isNotEmpty() && (chip == "All" || chip == "Notes")) {
                 item { GroupLabel("Saved to read", Muted) }
                 items(savedHits, key = { "s" + it.ref.toString() }) { a ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
@@ -116,7 +127,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                     }
                 }
             }
-            if (tools.isNotEmpty()) {
+            if (tools.isNotEmpty() && (chip == "All" || chip == "Tools")) {
                 item { GroupLabel("Tools and settings", Muted) }
                 items(tools, key = { "o" + it.label }) { t ->
                     Row(

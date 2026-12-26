@@ -63,6 +63,7 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
         rail = withContext(Dispatchers.IO) { runCatching { DeckRail.load(ctx, uri) }.getOrNull() }
     }
     val r = rail ?: return
+    if (r.tickets.isEmpty() && r.toPrint.isEmpty()) return
 
     fun printRun() {
         val uri = vault ?: return

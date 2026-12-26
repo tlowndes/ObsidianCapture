@@ -90,7 +90,7 @@ object BriefPlayer {
 
     private fun rebuild() {
         val d = doc ?: return
-        queue = if (full) DailyBrief.fullQueue(d) else d.shortLines.map { -1 to it }
+        queue = DailyBrief.listenScript(d).map { -1 to it }
     }
 
     private fun speakFrom(i: Int) {
@@ -154,6 +154,25 @@ object BriefPlayer {
     fun setSpeed(ctx: Context, s: Float) {
         speed = s; AppPrefs(ctx).briefSpeed = s
         if (playing) speakFrom(index.coerceAtLeast(0)) else changed()
+    }
+
+    /** Jump roughly [seconds] in the single Listen script. */
+    fun skip(seconds: Int) {
+        if (queue.isEmpty()) return
+        val dir = if (seconds >= 0) 1 else -1
+        var left = kotlin.math.abs(seconds)
+        var i = index.coerceAtLeast(0)
+        while (left > 0 && i in queue.indices) {
+            left -= DailyBrief.seconds(listOf(queue[i].second)).coerceAtLeast(1)
+            i += dir
+        }
+        speakFrom(i.coerceIn(0, queue.lastIndex))
+    }
+
+    fun cycleSpeed() {
+        val ctx = app ?: return
+        val next = SPEEDS[(SPEEDS.indexOf(speed).coerceAtLeast(0) + 1) % SPEEDS.size]
+        setSpeed(ctx, next)
     }
 
     private fun changed() { app?.let { if (playing || index >= 0) BriefService.update(it) } }

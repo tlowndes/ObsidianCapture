@@ -40,50 +40,51 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// ---- design tokens (Flight Deck navy, mirror mockups/flight-deck-v6-home.html) ----
-internal val Bg = Color(0xFF0F131C)
-internal val Surface1 = Color(0xFF161B27)
-internal val Surface2 = Color(0xFF1E2534)
-internal val Outline = Color(0xFF2A3245)
-internal val Primary = Color(0xFF7AA2FF)
-internal val OnPrimary = Color(0xFF0D1630)
-internal val TextMain = Color(0xFFE8ECF5)
-internal val Muted = Color(0xFFA3ABBF)
-internal val Green = Color(0xFF5FD39A)
-internal val Amber = Color(0xFFF5C06A)
-internal val Warn = Color(0xFFFF8A80)
+// ---- design tokens (Flight Deck v2: warm charcoal, amber focus) ----
+internal val Bg = Color(0xFF111316)
+internal val Surface1 = Color(0xFF181B20)
+internal val Surface2 = Color(0xFF20242B)
+internal val Outline = Color(0x14FFFFFF)
+internal val Primary = Color(0xFFE2A857)
+internal val OnPrimary = Color(0xFF1A1408)
+internal val TextMain = Color(0xFFF2F0EB)
+internal val Muted = Color(0xFF989FA9)
+internal val Faint = Color(0xFF646C77)
+internal val Green = Color(0xFF6FC495)
+internal val Amber = Color(0xFFE2A857)
+internal val Warn = Color(0xFFD98A7C)
 internal val Purple = Color(0xFFB39DFF)
 internal val Teal = Color(0xFF5FC8D3)
 internal val WorkEdge = Amber
 internal val PersonalEdge = Primary
-internal val NavBg = Color(0xFF121724)
-internal val PrimaryTint = Color(0xFF1F2A48)
-internal val TaskTint = Color(0xFF16352C)
-internal val LinkTint = Color(0xFF142C40)
-internal val TagTint = Color(0xFF2A2250)
-internal val OverdueTint = Color(0xFF3A1D22)
-internal val AmberTint = Color(0xFF3A2F17)
+internal val NavBg = Color(0xFF111316)
+internal val PrimaryTint = Color(0xFF2A2418)
+internal val TaskTint = Color(0xFF1A2A22)
+internal val LinkTint = Color(0xFF1C2428)
+internal val TagTint = Color(0xFF24202A)
+internal val OverdueTint = Color(0xFF2A1E1C)
+internal val AmberTint = Color(0xFF2A2418)
 /** Night Pad (hangar-phase2): violet, so night and morning passes look different at a glance. */
 internal val Violet = Color(0xFFB9A2FF)
-internal val VioletTint = Color(0xFF1A1838)
+internal val VioletTint = Color(0xFF1C1A24)
 /** Colours that Hangar tools and Deck cards share. */
 internal val Coral = Color(0xFFFF9E7A)
 internal val Pink = Color(0xFFFF8AC0)
-internal val PinkTint = Color(0xFF2A1622)
+internal val PinkTint = Color(0xFF2A1C22)
 /** Day to day (hangar-phase3): Cool-off ice, Refill lime and Errand Run orange. */
 internal val Ice = Color(0xFF7AD3FF)
 internal val Lime = Color(0xFFC6E06A)
 internal val Sand = Color(0xFFE0C49A)
 internal val Orange = Color(0xFFFFB36B)
-internal val NextBg = Color(0xFF1A2238)
-internal val NextBorder = Color(0xFF2D3D66)
-internal val OverdueLine = Color(0xFF5A2D33)
-internal val WeatherBg = Color(0xFF141D2E)
-internal val WeatherBorder = Color(0xFF2A3D5C)
-internal val WeatherLabel = Color(0xFF7FB8FF)
-internal val WeatherSlot = Color(0xFF101827)
-internal val WeatherSlotBorder = Color(0xFF22314B)
-internal val WeatherSlotWet = Color(0xFF2F4F7A)
+internal val NextBg = Color(0xFF1C1A16)
+internal val NextBorder = Color(0xFF3A3224)
+internal val OverdueLine = Color(0xFF4A322E)
+internal val WeatherBg = Color(0xFF181B20)
+internal val WeatherBorder = Color(0x14FFFFFF)
+internal val WeatherLabel = Color(0xFFE2A857)
+internal val WeatherSlot = Color(0xFF20242B)
+internal val WeatherSlotBorder = Color(0x14FFFFFF)
+internal val WeatherSlotWet = Color(0xFF2A3A32)
 
 @Composable
 fun CaptureTheme(content: @Composable () -> Unit) {
@@ -102,7 +103,7 @@ fun CaptureTheme(content: @Composable () -> Unit) {
             surfaceVariant = Surface1, onSurfaceVariant = Muted,
             secondaryContainer = Surface2, onSecondaryContainer = Primary,
             outline = Outline, outlineVariant = Outline,
-            inverseSurface = Color(0xFFE3E9F7), inverseOnSurface = Color(0xFF141A2B),
+            inverseSurface = Color(0xFFF2F0EB), inverseOnSurface = Color(0xFF111316),
         ),
         content = content
     )
@@ -132,7 +133,7 @@ internal val ColourRole.colour: Color get() = when (this) {
 internal fun Logo() {
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF9DBBFF), Color(0xFF3F62D6)))),
+            .background(Brush.linearGradient(listOf(Color(0xFFE2A857), Color(0xFFB8863A)))),
         contentAlignment = Alignment.Center
     ) {
         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(70.dp))

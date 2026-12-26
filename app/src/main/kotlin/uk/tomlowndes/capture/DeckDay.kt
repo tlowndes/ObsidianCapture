@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -58,10 +59,10 @@ internal fun taskMeta(t: TaskItem, about: Boolean = true): String = listOfNotNul
 internal fun HeroCard(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
+        modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF221E16), Surface1)))
             .border(1.dp, NextBorder, shape).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
-        Text(label.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
+        Text(label.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
         content()
     }
 }
@@ -155,13 +156,9 @@ internal fun NowHero(
         if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
         val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            HeroButton("▶ Start ${mins}m", primary = true) { onStart(t, mins) }
-            HeroButton("✓ Done") { onDone(t) }
-            HeroButton("Not now") { onNotNow(t) }
-        }
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuietLink("🌶 Split it up") { onSplit(t) }
-            QuietLink("Stuck?", onStuck)
+            HeroButton("Start focus", Modifier.weight(1.3f), primary = true) { onStart(t, mins) }
+            HeroButton("Done", Modifier.weight(1f)) { onDone(t) }
+            HeroButton("Later", Modifier.weight(1f)) { onNotNow(t) }
         }
     }
 }
@@ -182,11 +179,17 @@ internal fun ThenRow(t: TaskItem, onTick: () -> Unit) {
     }
 }
 
-/** Late tasks as one quiet line, on the Deck and at the top of Tasks. */
+/** Late tasks as one quiet clay pill, on the Deck and at the top of Tasks. */
 @Composable
 internal fun SlippedRow(n: Int, modifier: Modifier = Modifier, onSort: () -> Unit) {
     if (n == 0) return
-    Box(modifier) {
-        RowsCard(listOf { QuietRow("🕘", "$n slipped from earlier", "Sort ›", rightColour = Primary, onClick = onSort) })
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OverdueTint).border(1.dp, OverdueLine, RoundedCornerShape(14.dp))
+            .clickable(onClick = onSort).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(Warn))
+        Text("Late · $n item${if (n == 1) "" else "s"}", fontSize = 14.sp, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
+        Text("Show ›", fontSize = 13.sp, color = Warn, fontWeight = FontWeight.SemiBold)
     }
 }

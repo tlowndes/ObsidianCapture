@@ -81,13 +81,13 @@ private fun asUrl(text: String) = if (Regex("^https?://", RegexOption.IGNORE_CAS
 @Composable
 internal fun AddSheet(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, scope: CoroutineScope,
-    onTower: () -> Unit, onSnap: () -> Unit, onClose: () -> Unit,
+    onSnap: () -> Unit = {}, onClose: () -> Unit, startNote: Boolean = false,
 ) {
     val ctx = LocalContext.current
     // Anything typed and not added is still here next time.
     var text by remember { mutableStateOf(prefs.draft(DRAFT)) }
     var link by remember { mutableStateOf(false) }
-    var kindPick by remember { mutableStateOf(LogKind.TASK) }
+    var kindPick by remember { mutableStateOf(if (startNote) LogKind.NOTE else LogKind.TASK) }
     var kinds by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
     // "＋ Add on this day" from Month view starts with that date picked.
@@ -259,44 +259,44 @@ internal fun AddSheet(
         LaunchedEffect(Unit) { delay(120); runCatching { focus.requestFocus() }; keyboard?.show() }
         Column(Modifier.padding(horizontal = 16.dp).imePadding()) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(Bg).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Task" to LogKind.TASK, "Read later" to LogKind.TASK, "Note" to LogKind.NOTE).forEachIndexed { i, (label, k) ->
+                        val on = if (i == 1) asLink else !asLink && kindPick == k
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) Surface2 else Color.Transparent)
+                                .clickable {
+                                    if (i == 1) { link = true; kindPick = LogKind.TASK } else { link = false; kindPick = k }
+                                }.padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) TextMain else Muted) }
+                    }
+                }
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(16.dp),
-                    placeholder = { Text(placeholder(kind, asLink)) }, maxLines = 5,
+                    placeholder = { Text(if (asLink) "Paste a link" else if (kindPick == LogKind.NOTE) "A thought, a quote, anything" else "What needs doing?") }, maxLines = 5,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = fieldColors()
                 )
+                Text("OPTIONAL DETAILS", fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 Row(
-                    Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+                    Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AddChip(if (asLink) "🔗 Link" else "${if (kind == LogKind.TASK) "✓" else kind.mark} ${kind.label.replaceFirstChar { it.uppercase() }}", on = true) { kinds = !kinds }
                     if (!asLink && kind != LogKind.NOTE) {
                         if (shownDue != null) AddChip(dayChip(shownDue, today), on = true) { picking = true }
                         else {
                             AddChip("Today", on = false) { due = today }
                             AddChip("Tomorrow", on = false) { due = today.plusDays(1) }
                         }
-                        if (kind == LogKind.EVENT) evTime?.let { t -> AddChip(t.format(HM), on = true) { details = true } }
-                        else shownMinutes?.let { m -> AddChip(TaskRules.minutesLabel(m), on = true) { details = true } }
-                        // Print now stays on between tasks, so it shows here rather than printing as a surprise.
-                        if (kind == LogKind.TASK && printNow) AddChip("▤ Print", on = true) { printNow = false; prefs.capturePrintNow = false }
+                        shownMinutes?.let { m -> AddChip(TaskRules.minutesLabel(m), on = true) { details = true } }
                     }
-                    AddChip(if (details) "－ Details" else "＋ Details", on = false) { details = !details }
-                }
-                if (kinds) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    fun pick(k: LogKind) {
-                        text = RapidLog.mark(text).let { (mark, rest, _) -> if (mark != null) rest else text }
-                        kindPick = k; link = false; kinds = false
-                        // An event is mostly its details, so they open with it.
-                        if (k == LogKind.EVENT) details = true
-                    }
-                    CAPTURE_KINDS.forEach { k ->
-                        AddChip("${if (k == LogKind.TASK) "✓" else k.mark} ${k.label.replaceFirstChar { it.uppercase() }}", on = !asLink && k == kind) { pick(k) }
-                    }
-                    AddChip("🔗 Link", on = asLink) { kindPick = LogKind.TASK; link = true; kinds = false }
+                    AddChip(if (details) "Fewer" else "More", on = false) { details = !details }
                 }
                 if (details) {
                     val tags: @Composable () -> Unit = { TagRow(tagData, (picked + typedTags).distinct(), compact = true, onToggle = ::toggleTag) }
@@ -362,17 +362,25 @@ internal fun AddSheet(
                     fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundTool("🎙", "Talk to ${prefs.assistantName}") {
-                    // What's typed goes along, unless Tower already has something half written.
-                    if (text.isNotBlank() && prefs.draft("capture").isBlank()) { prefs.setDraft("capture", text); prefs.setDraft(DRAFT, "") } else prefs.setDraft(DRAFT, text)
-                    onClose(); onTower()
-                }
-                RoundTool("📷", "Snap or scan") { close(); onSnap() }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Bg).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Destination", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
                 Text(
-                    when { busy -> "Adding…"; asLink -> "Save"; else -> "Add" },
+                    when { asLink -> "Read later"; kindPick == LogKind.NOTE -> "Inbox note"; else -> "Tasks · Today's queue" },
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextMain
+                )
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Cancel", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { close() }.padding(vertical = 13.dp)
+                )
+                Text(
+                    when { busy -> "Saving…"; asLink -> "Save link"; kindPick == LogKind.NOTE -> "Save note"; else -> "Save task" },
                     color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clip(CircleShape).background(if (canAdd) Primary else Primary.copy(alpha = 0.4f))
+                    modifier = Modifier.weight(1.4f).clip(RoundedCornerShape(14.dp)).background(if (canAdd) Primary else Primary.copy(alpha = 0.4f))
                         .clickable(enabled = canAdd) { submit() }.padding(vertical = 13.dp)
                 )
             }

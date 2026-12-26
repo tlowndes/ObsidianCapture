@@ -86,11 +86,15 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     val haptics = LocalHapticFeedback.current
     var trip by remember { mutableStateOf<Trip?>(null) }
     var kit by remember { mutableStateOf<List<Kit>?>(null) }
+    var kitsOn by remember { mutableStateOf(prefs.launchKitsOn) }
+    var kitsOff by remember { mutableStateOf(prefs.launchKitsOff) }
     var ticked by remember { mutableStateOf(prefs.nightTicks) }
     var ready by remember { mutableIntStateOf(prefs.nightReady) }
     var printing by remember { mutableStateOf<ListDoc?>(null) }
 
     var reload by remember { mutableIntStateOf(0) }
+    var editingKits by remember { mutableStateOf(false) }
+    var packedOpen by remember { mutableStateOf(false) }
     LaunchedEffect(vault, reload) {
         val uri = vault ?: return@LaunchedEffect
         runCatching { VaultMirror.load<List<Kit>>(ctx, uri, { kit = it; if (trip == null) trip = NightLoader.quick(ctx, appVault(ctx, uri)) }) { v -> Kits.loadAll(v) } }
@@ -103,7 +107,13 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
 
     val t = trip
     val k = kit
-    val items = if (t != null && k != null) NightPad.items(k, t) else emptyList()
+    val active = if (t != null && k != null) Kits.active(k, t, kitsOn, kitsOff) else emptyList()
+    val items = if (t != null) NightPad.items(active, t) else emptyList()
+    fun toggleKit(kit: Kit, on: Boolean) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (on) { kitsOn = kitsOn - kit.name; kitsOff = kitsOff + kit.name } else { kitsOff = kitsOff - kit.name; kitsOn = kitsOn + kit.name }
+        prefs.launchKitsOn = kitsOn; prefs.launchKitsOff = kitsOff
+    }
     fun tick(i: NightItem) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         ticked = ticked + i.item.name; prefs.nightTicks = ticked
@@ -115,11 +125,19 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
         when {
             vault == null -> { PadHeader("Night Pad", onBack); Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp)) }
             t == null || k == null -> { PadHeader("Night Pad", onBack); Text("Loading tomorrow…", color = Muted, modifier = Modifier.padding(top = 12.dp)) }
-            // Kits sit behind the page's name, as on Launch Pad (launch-pad-declutter-v1).
-            else -> KitsView(vault, snack, pad = "Night Pad", homeTitle = "Tonight", homeIcon = "☾", homeState = "${items.count { it.item.name in ticked }} of ${items.size}",
-                homeMenu = listOf(PadAction("🧾 Print") { printing = NightPad.printDoc(items, ticked, t, LocalDate.now().plusDays(1)) }),
-                onBack = onBack, onChanged = { reload++ }) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 20.dp)) { when {
+            editingKits -> KitsView(vault, snack, start = k.firstOrNull()?.name, pad = "Night Pad", homeTitle = "Edit kits", homeIcon = "", homeState = "",
+                homeMenu = emptyList(), onBack = { editingKits = false }, onChanged = { reload++ }) {
+                Text("Pick a kit to edit.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            }
+            else -> {
+            PadHeader("Night Pad", onBack, menu = listOf(PadAction("Print") { printing = NightPad.printDoc(items, ticked, t, LocalDate.now().plusDays(1)) }))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Text("Edit kits", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(CircleShape).clickable { editingKits = true }.padding(horizontal = 8.dp, vertical = 6.dp))
+            }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 20.dp)) {
+            KitChips(k, active) { kit, on -> toggleKit(kit, on) }
+            when {
             next == null && items.isNotEmpty() -> {
                 ReadyPass(t, items)
                 Spacer(Modifier.height(14.dp))
@@ -131,17 +149,25 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 val bag = items.count { it.group == KitGroup.BAG }
                 if (bag > 0) Text("Launch Pad will start with ${if (bag == 1) "this 1" else "these $bag"} already packed.", color = Muted, fontSize = 13.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                PackedFold(items.filter { it.item.name in ticked }, packedOpen, { packedOpen = !packedOpen }) { i ->
+                    ticked = ticked - i.item.name; prefs.nightTicks = ticked
+                    if (i.group == KitGroup.BAG) prefs.nightBag = prefs.nightBag - i.item.name
+                }
                 StartAgain { ticked = emptySet(); prefs.nightTicks = ticked; prefs.nightBag = emptySet() }
             }
             else -> {
                 NightPass(t)
                 Spacer(Modifier.height(12.dp))
                 listOf(KitGroup.CHARGE, KitGroup.BAG, KitGroup.WEAR).forEach { g ->
-                    val rows = items.filter { it.group == g }
+                    val rows = items.filter { it.group == g && it.item.name !in ticked }
                     if (rows.isNotEmpty()) {
                         GroupLabel(groupName(g), color = Violet)
-                        Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) { rows.forEach { i -> NightRow(i, i.item.name in ticked) { tick(i) } } }
+                        Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) { rows.forEach { i -> NightRow(i, false) { tick(i) } } }
                     }
+                }
+                PackedFold(items.filter { it.item.name in ticked }, packedOpen, { packedOpen = !packedOpen }) { i ->
+                    ticked = ticked - i.item.name; prefs.nightTicks = ticked
+                    if (i.group == KitGroup.BAG) prefs.nightBag = prefs.nightBag - i.item.name
                 }
                 if (next != null) Big("Next: ${verb(next)}", Violet) { tick(next) }
                 if (ticked.isNotEmpty()) StartAgain { ticked = emptySet(); prefs.nightTicks = ticked; prefs.nightBag = emptySet() }
@@ -254,6 +280,23 @@ private fun WakeCard(wake: LocalDateTime, ready: Int, onChange: () -> Unit, onSe
                 .border(1.dp, Outline, CircleShape).clickable(onClick = onChange).padding(vertical = 10.dp))
             Text("Set alarm", color = NightInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
                 .clip(CircleShape).background(Violet).clickable(onClick = onSet).padding(vertical = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun PackedFold(done: List<NightItem>, open: Boolean, onFold: () -> Unit, onUndo: (NightItem) -> Unit) {
+    if (done.isEmpty()) return
+    Column(Modifier.padding(top = 8.dp, bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onFold).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Packed · ${done.size}", fontSize = 14.sp, color = Green, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(if (open) "Hide" else "Tap to undo", fontSize = 13.sp, color = Muted)
+        }
+        if (open) done.forEach { i ->
+            Row(Modifier.fillMaxWidth().clickable { onUndo(i) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(i.item.name, fontSize = 15.sp, color = Muted, modifier = Modifier.weight(1f))
+                Text("Undo", fontSize = 13.sp, color = Amber, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
