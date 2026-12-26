@@ -43,8 +43,9 @@ compose.desktop {
             // Was "Vault Capture" up to 1.34. The upgradeUuid below is what makes the MSI upgrade
             // the old install; the name only changes the exe, install folder, shortcuts and Installed apps.
             packageName = "Flight Deck"
-            // MSI versions need three numbers.
-            packageVersion = providers.gradleProperty("captureVersion").get() + ".0"
+            // MSI versions need three numbers. 2.0 becomes 2.0.0; 2.0.1 is already three parts.
+            val rawVersion = providers.gradleProperty("captureVersion").get()
+            packageVersion = if (rawVersion.count { it == '.' } == 1) "$rawVersion.0" else rawVersion
             description = "Flight Deck: tasks and quick capture for an Obsidian vault"
             vendor = "Tom Lowndes"
             // java.prefs for settings, java.net.http not needed; jdk.unsupported for JNA.
