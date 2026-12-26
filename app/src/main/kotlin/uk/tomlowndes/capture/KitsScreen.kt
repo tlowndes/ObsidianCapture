@@ -383,7 +383,7 @@ private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize
 /** When an item comes: Always or a rule kind. The word or hours go in the box under it. */
 private enum class When(val label: String, val kind: KitRule.Kind?) {
     ALWAYS("Always", null), LONG("Out long", KitRule.Kind.LONG), RAIN("Rain", KitRule.Kind.RAIN),
-    COLD("Cold", KitRule.Kind.COLD), EVENT("Event says…", KitRule.Kind.EVENT)
+    COLD("Cold", KitRule.Kind.COLD), EVENT("Event says…", KitRule.Kind.EVENT), WEEKDAY("Weekday", KitRule.Kind.WEEKDAY)
 }
 
 private fun whenOf(kind: KitRule.Kind?) = When.entries.first { it.kind == kind }
@@ -458,16 +458,16 @@ private fun TriggerSheet(onDismiss: () -> Unit, onAdd: (KitTrigger) -> Unit) {
         KitRule.Kind.EVENT -> arg.trim().lowercase()
         KitRule.Kind.LONG -> arg.trim().toIntOrNull()?.coerceIn(1, 24)?.toString() ?: ""
         KitRule.Kind.COLD -> arg.trim().toIntOrNull()?.toString() ?: ""
-        KitRule.Kind.RAIN -> ""
+        KitRule.Kind.RAIN, KitRule.Kind.WEEKDAY -> ""
     }
     val ok = (kind != KitRule.Kind.EVENT && kind != KitRule.Kind.LONG) || clean.isNotEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("Bring this kit when…", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Choices(listOf(KitRule.Kind.EVENT to "Event says…", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain", KitRule.Kind.COLD to "Cold"), kind) {
+            Choices(listOf(KitRule.Kind.EVENT to "Event says…", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain", KitRule.Kind.COLD to "Cold", KitRule.Kind.WEEKDAY to "Weekday"), kind) {
                 kind = it; arg = if (it == KitRule.Kind.LONG) "4" else ""
             }
-            if (kind != KitRule.Kind.RAIN) OutlinedTextField(
+            if (kind != KitRule.Kind.RAIN && kind != KitRule.Kind.WEEKDAY) OutlinedTextField(
                 arg, { arg = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                 label = { Text(when (kind) { KitRule.Kind.EVENT -> "Word in the event title, e.g. work"; KitRule.Kind.LONG -> "Hours out or more"; else -> "Low of (°C) or less, blank for 5" }) },

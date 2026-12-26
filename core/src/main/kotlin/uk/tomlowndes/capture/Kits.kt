@@ -36,7 +36,7 @@ object Kits {
         # 👖 Pocket
 
         Always takes these. Under When, each line is a rule, a ·, then what to add.
-        Rules: rain, cold, event <word in the title>, long <hours>.
+        Rules: rain, cold, event <word in the title>, long <hours>, weekday.
         Night Pad uses Charge and Wear the evening before. Edit it in Flight Deck or here.
 
         ## Always
@@ -79,6 +79,7 @@ object Kits {
         Night Pad packs it the evening before. Edit it in Flight Deck or here.
 
         ## Use when
+        - weekday
         - event work
 
         ## Always
@@ -121,7 +122,7 @@ object Kits {
     fun hasKitContent(k: Kit): Boolean =
         k.always.isNotEmpty() || k.rules.isNotEmpty() || k.charge.isNotEmpty() || k.wear.isNotEmpty() || k.useWhen != null
 
-    /** A Use when line: `event work`, `long 4`, `rain`, `cold 3`. */
+    /** A Use when line: `event work`, `long 4`, `rain`, `cold 3`, `weekday`. */
     fun trigger(body: String): KitTrigger? {
         val head = body.trim().lowercase(Locale.UK)
         val word = head.substringBefore(" ")
@@ -131,10 +132,11 @@ object Kits {
             "cold" -> KitRule.Kind.COLD
             "event" -> KitRule.Kind.EVENT
             "long" -> KitRule.Kind.LONG
+            "weekday" -> KitRule.Kind.WEEKDAY
             else -> return null
         }
         if (kind == KitRule.Kind.EVENT && arg.isEmpty()) return null
-        return KitTrigger(kind, arg)
+        return KitTrigger(kind, if (kind == KitRule.Kind.WEEKDAY) "" else arg)
     }
 
     fun head(kind: KitRule.Kind, arg: String): String = when (kind) {
@@ -142,6 +144,7 @@ object Kits {
         KitRule.Kind.COLD -> if (arg.isEmpty()) "cold" else "cold $arg"
         KitRule.Kind.EVENT -> "event $arg"
         KitRule.Kind.LONG -> "long ${arg.ifEmpty { "4" }}"
+        KitRule.Kind.WEEKDAY -> "weekday"
     }
 
     fun reason(kind: KitRule.Kind, arg: String): String = when (kind) {
@@ -149,6 +152,7 @@ object Kits {
         KitRule.Kind.COLD -> "cold"
         KitRule.Kind.EVENT -> arg
         KitRule.Kind.LONG -> "long trip"
+        KitRule.Kind.WEEKDAY -> "weekday"
     }
 
     /** Words for a rule or trigger on the Kits page. */
@@ -157,6 +161,7 @@ object Kits {
         KitRule.Kind.COLD -> "Low of ${arg.toIntOrNull() ?: 5}° or less"
         KitRule.Kind.EVENT -> "Event says \"$arg\""
         KitRule.Kind.LONG -> "Out ${arg.ifEmpty { "4" }} hours or more"
+        KitRule.Kind.WEEKDAY -> "Monday to Friday"
     }
 
     /** A rule in a couple of words, for the small labels: "rain", "gym", "out 4h+". */

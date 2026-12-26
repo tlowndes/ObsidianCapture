@@ -252,7 +252,7 @@ private fun TomorrowStep(
         withContext(Dispatchers.IO) { runCatching { appVault(ctx, uri).let { v -> Kits.loadAll(v) to NightLoader.quick(ctx, v) } } }
             .onSuccess { kits = it.first; trip = it.second }
         withContext(Dispatchers.IO) { runCatching { NightLoader.load(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
-        if (trip == null) trip = Trip(null, null, null, null, null, 0, null)
+        if (trip == null) trip = Trip(null, null, null, null, null, 0, null, tomorrow)
     }
     val t = trip
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

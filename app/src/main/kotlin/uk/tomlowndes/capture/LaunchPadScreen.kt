@@ -75,7 +75,7 @@ object TripLoader {
     fun quick(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
         val skip = AppPrefs(ctx).launchSkip
         val e = LaunchPad.nextEvent(events(ctx, v).filter { it.start.toString() != skip }, now)
-        return Trip(e?.title, e?.start, e?.end, null, null, 0, null)
+        return Trip(e?.title, e?.start, e?.end, null, null, 0, null, now.toLocalDate())
     }
 
     fun load(ctx: Context, v: Vault, now: LocalDateTime = LocalDateTime.now()): Trip {
@@ -84,7 +84,7 @@ object TripLoader {
         val travel = runCatching { TravelFetch.line(ctx, events, now) }.getOrNull()?.takeIf { it.event.start.toString() != skip }
         val e = travel?.event ?: LaunchPad.nextEvent(events.filter { it.start.toString() != skip }, now)
         val w = runCatching { WeatherFetch.today(ctx) }.getOrNull()
-        return Trip(e?.title, e?.start, e?.end, travel?.leaveBy, travel?.minutes, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low)
+        return Trip(e?.title, e?.start, e?.end, travel?.leaveBy, travel?.minutes, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low, now.toLocalDate())
     }
 }
 
