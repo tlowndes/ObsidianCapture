@@ -73,7 +73,7 @@ internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.REFILL, HangarTool.PROJECTS -> Color(0xFFC6E06A)
     HangarTool.MEALS -> Color(0xFFE0C49A)
     HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
-    HangarTool.TICKET_RAIL -> Color(0xFFE9D9B4)
+    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST -> Color(0xFFE9D9B4)
     HangarTool.BRIEF -> Amber
     HangarTool.HABITS -> TaskGreen
     HangarTool.PEOPLE -> Color(0xFFFF8AC0)
@@ -90,8 +90,8 @@ class DeskHangar(
     val rail: Int? = null, val all: List<HangarTool> = tools,
 )
 
-/** Tools that can't be used on a PC: Heads Up buzzes you on the phone. Hidden on Windows, kept in the shared order. */
-internal val PHONE_ONLY = setOf(HangarTool.HEADS_UP)
+/** Tools that can't be used on a PC: Heads Up buzzes you on the phone, and Receipt Quest prints from it. Hidden on Windows, kept in the shared order. */
+internal val PHONE_ONLY = setOf(HangarTool.HEADS_UP, HangarTool.RECEIPT_QUEST)
 
 /** Puts Windows' new order of [shown] back into [all], leaving each phone-only tool in its place. */
 internal fun withPhoneOnly(all: List<HangarTool>, shown: List<HangarTool>): List<HangarTool> {

@@ -284,16 +284,21 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             val app = AppPrefs(ctx)
             val withTickets = mode == SlipMode.DAILY && day == today && vault != null && app.ticketsWithSlip
             var tickets = 0
+            // Receipt Quest (receipt-quest-v1): today's quest goes straight under the slip.
+            val quest = if (mode == SlipMode.DAILY && day == today && vault != null) runCatching { QuestPrint.forSlip(ctx, vault!!, today) }.getOrNull() else null
             val r = runCatching {
+                val top = if (quest != null) withContext(Dispatchers.Default) { TicketRender.stack(bmp, quest.second) } else bmp
                 val run = if (withTickets) runCatching { TicketPrint.morning(ctx, vault!!, today) }.getOrDefault(emptyList()) else emptyList()
-                if (run.isNotEmpty()) tickets = TicketPrint.print(ctx, vault!!, run, before = bmp) { status = it }
+                if (run.isNotEmpty()) tickets = TicketPrint.print(ctx, vault!!, run, before = top) { status = it }
                 else {
-                    val job = withContext(Dispatchers.Default) { SlipRender.job(bmp) }
+                    val job = withContext(Dispatchers.Default) { SlipRender.job(top) }
                     withContext(Dispatchers.IO) { SlipPrinter.print(ctx, pr, job) { pc -> status = "Printing on ${pr.name} · $pc%" } }
                 }
             }
+            if (r.isSuccess && quest != null) runCatching { QuestPrint.printed(ctx, vault!!, quest.first) }
             busy = false
-            status = r.fold({ if (tickets > 0) "Printed on ${pr.name}, with $tickets ticket${if (tickets == 1) "" else "s"} for the rail." else "Printed on ${pr.name}." }, { it.message ?: "Printing failed" })
+            val extras = listOfNotNull("today's quest".takeIf { quest != null }, "$tickets ticket${if (tickets == 1) "" else "s"} for the rail".takeIf { tickets > 0 })
+            status = r.fold({ "Printed on ${pr.name}" + (if (extras.isEmpty()) "." else ", with ${extras.joinToString(" and ")}.") }, { it.message ?: "Printing failed" })
             if (r.isSuccess && tickets > 0) TicketMarks.warning?.let { status = it }
             if (r.isFailure || (tickets > 0 && TicketMarks.warning != null)) snack.showSnackbar(status!!)
         }

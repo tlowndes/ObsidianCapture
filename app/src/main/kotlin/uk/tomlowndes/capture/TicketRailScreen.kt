@@ -225,7 +225,7 @@ object TicketClear {
 }
 
 /** Opens Google's ready-made QR scanner (no camera permission needed). Returns the code's text, or null. */
-private suspend fun scanCode(ctx: Context): String? = suspendCancellableCoroutine { k ->
+internal suspend fun scanCode(ctx: Context): String? = suspendCancellableCoroutine { k ->
     val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
     GmsBarcodeScanning.getClient(ctx, opts).startScan()
         .addOnSuccessListener { if (k.isActive) k.resume(it.rawValue) }
