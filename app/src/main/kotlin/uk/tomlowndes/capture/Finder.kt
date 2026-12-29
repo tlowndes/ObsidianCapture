@@ -12,6 +12,7 @@ object Finder {
         FindTool("Night Pad", "tonight charge wear bedtime", Sub.NIGHT_PAD),
         FindTool("Did I?", "did i check habit done", Sub.DID_I),
         FindTool("Ticket Rail", "rail print ticket printed skip", Sub.TICKET_RAIL),
+        FindTool("Receipt Quest", "side quest print receipt daily", Sub.RECEIPT_QUEST),
         FindTool("Errands", "errand shop places map", Sub.ERRANDS),
         FindTool("Meals", "meal food recipe cook", Sub.MEALS),
         FindTool("Habits", "habit streak", Sub.HABITS),

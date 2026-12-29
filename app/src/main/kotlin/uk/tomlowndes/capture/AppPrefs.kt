@@ -152,6 +152,11 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getBoolean("tickets_with_slip", true)
         set(v) { p.edit().putBoolean("tickets_with_slip", v).apply() }
 
+    /** Receipt Quest: print today's quest under the Daily Slip. */
+    var questWithSlip: Boolean
+        get() = p.getBoolean("quest_with_slip", true)
+        set(v) { p.edit().putBoolean("quest_with_slip", v).apply() }
+
     /** Capture: the Print now switch on a new task (rail-in-tasks-v2). */
     var capturePrintNow: Boolean
         get() = p.getBoolean("capture_print_now", false)

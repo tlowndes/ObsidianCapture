@@ -64,7 +64,7 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
             <!-- flightdeck://launch, ://night, ://cool, ://refill, ://run, ://did, ://hangar: from an NFC tag by the door or a link (hangar-phase1);
-                 flightdeck://clear/<id> from a printed ticket's QR (ticket-rail-v1). MainActivity.readOpenRequest routes by host. -->
+                 flightdeck://clear/<id> from a printed ticket's QR (ticket-rail-v1); flightdeck://quest/<date> from a quest slip (receipt-quest-v1). MainActivity.readOpenRequest routes by host. -->
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
                 <category android:name="android.intent.category.DEFAULT" />

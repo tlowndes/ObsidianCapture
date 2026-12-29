@@ -33,10 +33,10 @@ object TicketRender {
 
     private val mono = Typeface.MONOSPACE
     private val monoBold = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-    private fun paint(size: Float, face: Typeface = mono) =
+    internal fun paint(size: Float, face: Typeface = mono) =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; typeface = face; color = 0xFF000000.toInt() }
-    private val ink = Paint().apply { color = 0xFF000000.toInt(); style = Paint.Style.FILL }
-    private fun stroke(w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = w }
+    internal val ink = Paint().apply { color = 0xFF000000.toInt(); style = Paint.Style.FILL }
+    internal fun stroke(w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = w }
 
     /** How long [t] prints, in dots: its content, or [MIN_HEIGHT] when that's shorter. */
     fun heightOf(t: Ticket): Int {
@@ -133,7 +133,7 @@ object TicketRender {
     }
 
     /** Wrapped text from [y], at most [lines] lines; returns the y under it. */
-    private fun text(c: Canvas, s: String, p: TextPaint, y: Float, lines: Int, x: Float = M): Float {
+    internal fun text(c: Canvas, s: String, p: TextPaint, y: Float, lines: Int, x: Float = M): Float {
         val w = (W - M - x).toInt()
         val l = StaticLayout.Builder.obtain(s, 0, s.length, p, w).setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setLineSpacing(0f, 1.05f).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
@@ -155,7 +155,7 @@ object TicketRender {
         }
     }
 
-    private fun qr(c: Canvas, m: Array<BooleanArray>, x: Float, y: Float, size: Float) {
+    internal fun qr(c: Canvas, m: Array<BooleanArray>, x: Float, y: Float, size: Float) {
         val cell = size / m.size
         for (r in m.indices) for (k in m[r].indices) if (m[r][k]) {
             c.drawRect(x + k * cell, y + r * cell, x + (k + 1) * cell + 0.5f, y + (r + 1) * cell + 0.5f, ink)
