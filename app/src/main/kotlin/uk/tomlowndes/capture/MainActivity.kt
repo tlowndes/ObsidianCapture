@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES, FIND }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES, FIND, DRINKS }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -177,6 +177,7 @@ class MainActivity : ComponentActivity() {
 
     private fun readOpenRequest(i: Intent?) {
         if (i?.getStringExtra("tab") == "RAIL") { openRequest = Tab.DECK to "rail"; return }
+        if (i?.getStringExtra("tab") == "DRINKS") { openRequest = Tab.DECK to "drinks"; return }
         if (i?.getStringExtra("tab") == "RECEIPT_QUEST") { openRequest = Tab.DECK to "quest"; return }
         if (i?.getStringExtra("tab") == "BRIEF") { openRequest = Tab.DECK to "brief"; return }
         if (i?.getStringExtra("tab") == "FOCUS") { openRequest = Tab.DECK to "focus"; return }
@@ -294,6 +295,7 @@ private fun subFor(slot: String?) = when (slot) {
     "heads", "heads_switch" -> Sub.HEADS_UP
     "rail" -> Sub.TICKET_RAIL
     "quest" -> Sub.RECEIPT_QUEST
+    "drinks" -> Sub.DRINKS
     "night" -> Sub.NIGHT_PAD
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
@@ -400,6 +402,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.SORT_NOTES -> show(Sub.SORT_NOTES)
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
             HangarTool.RECEIPT_QUEST -> show(Sub.RECEIPT_QUEST)
+            HangarTool.DRINKS -> show(Sub.DRINKS)
             HangarTool.NIGHT_PAD -> show(Sub.NIGHT_PAD)
             HangarTool.COOL_OFF -> show(Sub.COOL_OFF)
             HangarTool.REFILL -> show(Sub.REFILL)
@@ -498,6 +501,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { show(Sub.ERRANDS) }) { back() }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; back() }
                 sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { back() }
+                sub == Sub.DRINKS -> DrinksScreen(vault, snack) { back() }
                 sub == Sub.RECEIPT_QUEST -> ReceiptQuestScreen(vault, prefs, snack, QuestInbox.pending, onScanHandled = { QuestInbox.pending = null }) { back() }
                 sub == Sub.FOCUS -> FocusScreen(
                     vault, prefs, snack, onStart = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
