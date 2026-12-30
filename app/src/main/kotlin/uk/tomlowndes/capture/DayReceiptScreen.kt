@@ -2,8 +2,12 @@ package uk.tomlowndes.capture
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -98,9 +104,7 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onB
         val shown = looking ?: receipt
         if (shown == null) { if (failed == null) Text("Ringing it up…", color = Muted, modifier = Modifier.padding(4.dp)); return@Column }
         ReceiptPaper(shown.lines)
-        Text("Done", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(CircleShape).background(Primary)
-                .clickable { if (looking != null) looking = null else onBack() }.padding(vertical = 13.dp))
+        ReceiptButtons(shown.lines, snack) { if (looking != null) looking = null else onBack() }
         if (looking != null) return@Column
 
         Text(if (switches) "Hide the switches" else "What's on it", color = Primary, fontSize = 14.sp,
@@ -156,4 +160,46 @@ private fun ReceiptSwitch(label: String, on: Boolean, set: (Boolean) -> Unit) {
         Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp)
         Switch(on, set)
     }
+}
+
+/** Print, Share and Done. Printing only happens when asked. */
+@Composable
+internal fun ReceiptButtons(lines: List<String>, snack: SnackbarHostState, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var status by remember(lines) { mutableStateOf<String?>(null) }
+
+    fun print() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val r = runCatching { DayReceiptRender.print(ctx, lines) { status = it } }
+            busy = false
+            status = r.fold({ "Printed" }, { it.message ?: "Printing failed" })
+            if (r.isFailure) snack.showSnackbar(status!!)
+        }
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got ->
+        if (got.values.all { it }) print() else status = "Flight Deck needs Nearby devices to reach the printer."
+    }
+
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReceiptButton(if (busy) "Working…" else "🖨 Print", true, Modifier.weight(1f)) {
+            if (SlipPrinter.allowed(ctx)) print() else ask.launch(SlipPrinter.permissions)
+        }
+        ReceiptButton("Share", false, Modifier.weight(1f)) {
+            scope.launch { runCatching { DayReceiptRender.share(ctx, lines) }.onFailure { snack.showSnackbar("Couldn't share it: ${it.message}") } }
+        }
+        ReceiptButton("Done", false, Modifier.weight(1f), onDone)
+    }
+    status?.let { Text(it, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
+}
+
+@Composable
+private fun ReceiptButton(text: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Text(text, color = if (filled) OnPrimary else TextMain, fontWeight = if (filled) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier.clip(CircleShape).background(if (filled) Primary else Color.Transparent)
+            .border(1.dp, if (filled) Primary else Outline, CircleShape).clickable(onClick = onClick).padding(vertical = 13.dp))
 }
