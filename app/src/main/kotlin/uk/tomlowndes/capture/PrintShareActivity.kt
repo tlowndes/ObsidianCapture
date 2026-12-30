@@ -2,6 +2,8 @@ package uk.tomlowndes.capture
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +51,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Print from share (printables-v1, frame 2): "🧾 Print slip" in the Android share sheet. Shared text prints as
- * plain text, one tick box per line, or a Jarvis summary, on the printer saved in Daily Slip.
+ * plain text, one tick box per line, or a Jarvis summary, and a shared picture prints in black and white
+ * (print-picture-v1), on the printer saved in Daily Slip.
  */
 class PrintShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,8 +62,60 @@ class PrintShareActivity : ComponentActivity() {
         val from = referrer?.host?.let { pkg ->
             runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
         }
+        val picture = sharedPicture(intent)
         SlipText.load(this)
-        setContent { CaptureTheme { PrintShareScreen(text, subject, from) { finish() } } }
+        setContent {
+            CaptureTheme {
+                if (picture != null) PrintPictureScreen(picture, from) { finish() }
+                else PrintShareScreen(text, subject, from) { finish() }
+            }
+        }
+    }
+
+    private fun sharedPicture(i: Intent): Uri? {
+        if (i.type?.startsWith("image/") != true) return null
+        @Suppress("DEPRECATION")
+        return if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+    }
+}
+
+@Composable
+private fun PrintPictureScreen(uri: Uri, from: String?, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val snack = remember { SnackbarHostState() }
+    var paper by remember { mutableStateOf<Bitmap?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(uri) {
+        withContext(Dispatchers.IO) { runCatching { PictureRender.slip(ctx.applicationContext, uri) } }
+            .fold({ paper = it }, { problem = it.message ?: "Couldn't open that picture." })
+    }
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, containerColor = Bg) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+            PrintShareHeader(from?.let { "Shared from $it" } ?: "Shared picture", onDone)
+            val failed = problem
+            if (failed != null) { Text(failed, color = Muted); return@Column }
+            SlipPreview(paper)
+            SlipPrintButton(paper, snack, Modifier.padding(top = 10.dp, bottom = 28.dp))
+        }
+    }
+}
+
+@Composable
+private fun PrintShareHeader(sub: String, onDone: () -> Unit) {
+    Text("‹ Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onDone))
+    Text("Print slip", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+    Text(sub, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+}
+
+/** The slip as it will come out, on a strip of white paper. */
+@Composable
+private fun SlipPreview(b: Bitmap?) {
+    Box(
+        Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 120.dp).clip(RoundedCornerShape(6.dp)).background(Color.White).padding(vertical = 10.dp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        if (b != null) Image(b.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f), contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
     }
 }
 
@@ -77,24 +133,15 @@ private fun PrintShareScreen(text: String, subject: String?, from: String?, onDo
     }
     Scaffold(snackbarHost = { SnackbarHost(snack) }, containerColor = Bg) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            Text("‹ Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onDone))
-            Text("Print slip", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-            Text(from?.let { "Shared from $it" } ?: "Shared text", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
-            if (text.isBlank()) { Text("Nothing to print: only text can be shared here.", color = Muted); return@Column }
+            PrintShareHeader(from?.let { "Shared from $it" } ?: "Shared text", onDone)
+            if (text.isBlank()) { Text("Nothing to print: share some text or a picture.", color = Muted); return@Column }
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Title") },
                 shape = RoundedCornerShape(14.dp), colors = fieldColors())
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ShareAs.values().forEach { a -> AppChip(how == a, { how = a }, { Text(a.label) }, RoundedCornerShape(99.dp)) }
             }
             if (how != ShareAs.SUMMARY) {
-                Box(
-                    Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 120.dp).clip(RoundedCornerShape(6.dp)).background(Color.White).padding(vertical = 10.dp),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    val b = paper
-                    if (b != null) Image(b.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f), contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
-                }
+                SlipPreview(paper)
                 SlipPrintButton(paper, snack, Modifier.padding(top = 10.dp, bottom = 28.dp))
             }
         }

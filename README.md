@@ -119,6 +119,8 @@ Folder notes under the projects folder, grouped Active, Paused, Ideas, and Done 
 
 The app is in the Android share sheet. A shared link, or a link with only a short caption, is fetched and saved to Read It Later, then the app closes. Any other shared text opens Quick Capture as a Note.
 
+**Print slip** is a second entry in the share sheet and prints straight to the pocket printer picked in Daily Slip. Shared text prints as it is, as tick boxes, or as a summary. A shared picture (PNG, JPEG and the like) has its white border trimmed, is scaled to the paper's width and prints in black and white, with photos dithered. Share one picture at a time.
+
 ### Widgets
 
 The widget picker shows **Today's tasks**, **Quick capture** (add a task or save a link in a small sheet) and **Did I?**. Next step, Read It Later, Tasks & Read It Later, Capture, Chores and Shopping leave the picker unless one is already on a home screen; Settings › Show every widget puts them back.
