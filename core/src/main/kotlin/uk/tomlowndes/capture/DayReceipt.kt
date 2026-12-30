@@ -238,8 +238,8 @@ object ReceiptBook {
     /** Every saved receipt, newest first. */
     fun all(v: Vault): List<SavedReceipt> {
         if (v.entry(DIR) == null) return emptyList()
-        return v.list(DIR).filter { MONTH_NOTE.matches(nameOf(it.path)) }
-            .flatMap { parse(v.read(it.path).orEmpty()) }
+        return v.list(DIR).filter { !it.isDir && MONTH_NOTE.matches(it.name) }
+            .flatMap { parse(v.read("$DIR/${it.name}").orEmpty()) }
             .sortedWith(compareByDescending<SavedReceipt> { it.date }.thenBy { it.week })
     }
 
