@@ -50,8 +50,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val PaperSheet = Color(0xFFF7F4EC)
-private val PaperInk = Color(0xFF161410)
+private val ReceiptSheet = Color(0xFFF7F4EC)
+private val ReceiptInk = Color(0xFF161410)
 
 /** Gathering today's receipt from the vault and saving it. */
 internal object DayReceipts {
@@ -142,12 +142,12 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onB
 /** The receipt on screen, its text sized so a full line just fits. */
 @Composable
 internal fun ReceiptPaper(lines: List<String>) {
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(PaperSheet).padding(horizontal = 14.dp, vertical = 16.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(ReceiptSheet).padding(horizontal = 14.dp, vertical = 16.dp)) {
         // A monospace character is about 0.6 of its text size wide.
         val size = with(LocalDensity.current) { (maxWidth / (DayReceipt.WIDTH * 0.62f)).toSp() }
         Column(Modifier.fillMaxWidth()) {
             lines.forEach {
-                Text(it.ifEmpty { " " }, color = PaperInk, fontFamily = FontFamily.Monospace, fontSize = size, lineHeight = size * 1.45f,
+                Text(it.ifEmpty { " " }, color = ReceiptInk, fontFamily = FontFamily.Monospace, fontSize = size, lineHeight = size * 1.45f,
                     fontWeight = if (DayReceipt.bold(it)) FontWeight.Bold else FontWeight.Normal, softWrap = false)
             }
         }
