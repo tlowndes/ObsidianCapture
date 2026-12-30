@@ -9,7 +9,10 @@ import java.net.URI
 import java.net.URL
 
 /** One Worklog task as the app needs it: its id, and the client and sub-client names for the picker. */
-data class WorklogTask(val id: Long, val title: String, val client: String)
+data class WorklogTask(val id: Long, val title: String, val client: String, val status: String = "todo")
+
+/** A Worklog client or sub-client for the picker, named "Parent › Child". */
+data class WorklogClientOption(val id: Long, val name: String)
 
 /** What Worklog says is running now, if anything. */
 data class WorklogRunning(val taskId: Long, val startTs: Long)
@@ -43,9 +46,43 @@ class WorklogClient(address: String, private val token: String) {
                     val cid = t.optLong("client_id", 0).takeIf { it > 0 }
                     val parentName = cid?.let { parents[it] }?.let { names[it] }
                     val client = listOfNotNull(parentName, cid?.let { names[it] }).joinToString(" › ")
-                    WorklogTask(t.getLong("id"), t.getString("title"), client)
+                    WorklogTask(t.getLong("id"), t.getString("title"), client, t.getString("status"))
                 }
         }
+    }
+
+    /** Clients and sub-clients, for the Add task picker. */
+    fun clients(): List<WorklogClientOption> {
+        val arr = get("/api/state").getJSONArray("clients")
+        val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+        val byId = all.associateBy { it.getLong("id") }
+        return all.map { c ->
+            val parent = c.optLong("parent_id", 0).takeIf { it > 0 }?.let { byId[it]?.getString("name") }
+            WorklogClientOption(c.getLong("id"), listOfNotNull(parent, c.getString("name")).joinToString(" › "))
+        }
+    }
+
+    /** Adds a task (to do) under [clientId], or with no client. Returns its id. */
+    fun createTask(title: String, clientId: Long?): Long {
+        val body = JSONObject().put("title", title).put("status", "todo")
+        if (clientId != null) body.put("client_id", clientId)
+        return JSONObject(call("POST", "/api/tasks", body.toString())).getLong("id")
+    }
+
+    /** Sets a task to todo, doing or done. Marking it done stops its timer; its hours are kept. */
+    fun setStatus(taskId: Long, status: String) { call("POST", "/api/tasks/$taskId/status", JSONObject().put("status", status).toString()) }
+
+    /** Milliseconds of time logged between [from] and [to] (epoch ms), across all tasks, including a running timer. */
+    fun loggedMs(from: Long, to: Long): Long {
+        val arr = org.json.JSONArray(call("GET", "/api/entries?from=$from&to=$to", null))
+        var total = 0L
+        for (i in 0 until arr.length()) {
+            val e = arr.getJSONObject(i)
+            val start = e.getLong("start_ts")
+            val end = if (e.isNull("end_ts")) to else e.getLong("end_ts")
+            total += (minOf(end, to) - maxOf(start, from)).coerceAtLeast(0)
+        }
+        return total
     }
 
     /** The timer running now, if any. */

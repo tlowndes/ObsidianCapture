@@ -548,6 +548,8 @@ fun DeckScreen(
             SectionLabel("Then", "All ›") { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
             RowsCard(then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
         }
+        // Worklog card above Up next (worklog-deck-card-v2). Shows once Worklog is set up.
+        if (HomeCard.WORKLOG !in hidden) WorklogDeckCard(snack)
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
