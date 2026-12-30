@@ -15,6 +15,7 @@ class ShutDownTest {
     @Test fun alwaysEndsOnTomorrow() {
         assertEquals(listOf(ShutStep.LEFT, ShutStep.CHECK_IN, ShutStep.TOMORROW), ShutDown.steps(tue, false))
         assertEquals(listOf(ShutStep.LEFT, ShutStep.TOMORROW), ShutDown.steps(tue, true))
+        assertEquals(listOf(ShutStep.LEFT, ShutStep.TOMORROW, ShutStep.RECEIPT), ShutDown.steps(tue, true, receipt = true))
         assertEquals(listOf(ShutStep.LEFT, ShutStep.CHECK_IN, ShutStep.WEEK, ShutStep.TOMORROW), ShutDown.steps(sun, false))
     }
 
