@@ -80,8 +80,8 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                 runCatching {
                     val w = VaultWriter(ctx, uri)
                     when (c) {
-                        MigrateChoice.CARRY -> w.rescheduleTask(t, null)
-                        MigrateChoice.SCHEDULE -> w.rescheduleTask(t, date)
+                        MigrateChoice.CARRY -> w.rescheduleTask(t, null).also { MovedLog.note(ctx, t, null) }
+                        MigrateChoice.SCHEDULE -> w.rescheduleTask(t, date).also { MovedLog.note(ctx, t, date) }
                         MigrateChoice.DROP -> w.cancelTask(t, today)
                     }
                 }
