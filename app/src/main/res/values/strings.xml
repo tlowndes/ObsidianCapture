@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_drinks_desc">Water, coffee and Monster. One tap adds one.</string>
     <string name="widget_did_desc">Did I? checks for today. Tap one when it\'s done.</string>
     <string name="shortcut_hangar">Hangar</string>
     <string name="shortcut_did">Did I?</string>

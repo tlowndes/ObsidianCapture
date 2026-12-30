@@ -16,6 +16,7 @@ object Finder {
         FindTool("Errands", "errand shop places map", Sub.ERRANDS),
         FindTool("Meals", "meal food recipe cook", Sub.MEALS),
         FindTool("Habits", "habit streak", Sub.HABITS),
+        FindTool("Drinks", "water coffee monster tea caffeine drink", Sub.DRINKS),
         FindTool("Chores", "chore room home", Sub.CHORES),
         FindTool("People", "birthday people contact", Sub.PEOPLE),
         FindTool("Inbox", "mail email proton", Sub.INBOX),
