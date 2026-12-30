@@ -72,7 +72,7 @@ internal object DayReceipts {
  * each part and the earlier ones underneath.
  */
 @Composable
-fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: () -> Unit) {
+fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inStep: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val day = remember { DayReceipt.dayOf(LocalDateTime.now()) }
     var options by remember { mutableStateOf(prefs.receiptOptions) }
@@ -82,6 +82,7 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onB
     var looking by remember { mutableStateOf<SavedReceipt?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
     var switches by remember { mutableStateOf(false) }
+    var offered by remember { mutableStateOf(prefs.receiptInShutDown) }
 
     LaunchedEffect(vault, options) {
         val uri = vault ?: return@LaunchedEffect
@@ -94,8 +95,9 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onB
             .onFailure { failed = it.message ?: "Couldn't make your receipt" }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // As a step in Shut down it sits under that screen's header and side padding.
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (inStep) 0.dp else 18.dp)) {
+        if (!inStep) Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (looking != null) looking = null else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
             Text("Day Receipt", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
         }
@@ -120,10 +122,11 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onB
                 ReceiptSwitch("Moved tasks", options.moved) { set(options.copy(moved = it)) }
                 ReceiptSwitch("Mood", options.mood) { set(options.copy(mood = it)) }
                 ReceiptSwitch("Total word", options.total) { set(options.copy(total = it)) }
+                ReceiptSwitch("Offer at the end of Shut down", offered) { offered = it; prefs.receiptInShutDown = it }
             }
         }
 
-        if (past.isNotEmpty()) {
+        if (!inStep && past.isNotEmpty()) {
             Text("EARLIER", color = Muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 6.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
                 past.take(60).forEach { r ->

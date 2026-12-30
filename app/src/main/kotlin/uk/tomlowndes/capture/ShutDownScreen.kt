@@ -92,7 +92,9 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
         fresh.onSuccess { lists = it }.onFailure { if (lists == null) lists = TaskLists(emptyList(), emptyList()) }
     }
 
-    val steps = ShutDown.steps(today, checkedIn)
+    // The Day Receipt is the last, optional step (switched off on the receipt itself).
+    val offerReceipt = remember { prefs.receiptInShutDown }
+    val steps = ShutDown.steps(today, checkedIn, offerReceipt)
     val at = steps.indexOf(step)
     fun next() { steps.getOrNull(at + 1)?.let { step = it } }
     fun previous() { if (at > 0) step = steps[at - 1] else onBack() }
@@ -139,7 +141,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                     // Noted in the vault too, so Windows stops asking.
                     DeckConfig.markShutDown(appVault(ctx, uri), today, pick?.let { DayQueue.key(it) })
                 }
-            }.onSuccess { prefs.shutDownOn = today.toString(); onBack() }
+            }.onSuccess { prefs.shutDownOn = today.toString(); saving = false; if (offerReceipt) step = ShutStep.RECEIPT else onBack() }
                 .onFailure { saving = false; snack.showSnackbar("Couldn't save that: ${it.message ?: "try again"}") }
         }
     }
@@ -176,6 +178,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 vault, prefs, today.plusDays(1), l.open, first ?: ShutDown.firstPick(l.open, emptyList(), today.plusDays(1)), saving,
                 onPick = { first = it }
             ) { finish(it) }
+            ShutStep.RECEIPT -> DayReceiptScreen(vault, prefs, snack, inStep = true) { onBack() }
         }
     }
 }

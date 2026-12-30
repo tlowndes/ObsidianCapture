@@ -5,8 +5,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The steps of Shut down. It always starts with what's left and ends on tomorrow. */
-enum class ShutStep { LEFT, CHECK_IN, WEEK, TOMORROW }
+/** The steps of Shut down. It always starts with what's left; tomorrow is the last one that changes anything. */
+enum class ShutStep { LEFT, CHECK_IN, WEEK, TOMORROW, RECEIPT }
 
 /** Where one leftover goes: a day, no date at all, or dropped. */
 data class ShutMove(val to: LocalDate?, val drop: Boolean = false)
@@ -15,10 +15,13 @@ data class ShutMove(val to: LocalDate?, val drop: Boolean = false)
 object ShutDown {
     private val DAY = DateTimeFormatter.ofPattern("EEE d", Locale.UK)
 
-    /** The check-in is left out once it's written, and the week's review is a step on Sundays. */
-    fun steps(today: LocalDate, checkedIn: Boolean): List<ShutStep> = listOfNotNull(
+    /**
+     * The check-in is left out once it's written, and the week's review is a step on Sundays. The Day Receipt comes
+     * after tomorrow when [receipt] is on.
+     */
+    fun steps(today: LocalDate, checkedIn: Boolean, receipt: Boolean = false): List<ShutStep> = listOfNotNull(
         ShutStep.LEFT, ShutStep.CHECK_IN.takeIf { !checkedIn },
-        ShutStep.WEEK.takeIf { today.dayOfWeek == DayOfWeek.SUNDAY }, ShutStep.TOMORROW,
+        ShutStep.WEEK.takeIf { today.dayOfWeek == DayOfWeek.SUNDAY }, ShutStep.TOMORROW, ShutStep.RECEIPT.takeIf { receipt },
     )
 
     /** Today's open tasks. Late ones are [DayQueue.slipped] and have their own line. */

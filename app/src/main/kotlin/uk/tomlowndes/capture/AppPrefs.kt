@@ -162,6 +162,11 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getStringSet("moved_log", emptySet()).orEmpty().toSet()
         set(v) { p.edit().putStringSet("moved_log", v).apply() }
 
+    /** Day Receipt: the last step of Shut down. */
+    var receiptInShutDown: Boolean
+        get() = p.getBoolean("receipt_in_shutdown", true)
+        set(v) { p.edit().putBoolean("receipt_in_shutdown", v).apply() }
+
     /** Day Receipt: which parts are on. Mood starts off. */
     var receiptOptions: ReceiptOptions
         get() = ReceiptOptions(
