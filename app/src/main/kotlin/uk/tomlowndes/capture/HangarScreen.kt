@@ -77,7 +77,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
     HangarTool.ERRAND_RUN -> Orange
-    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST -> Paper
+    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Paper
     HangarTool.INBOX -> Primary
     HangarTool.HOME -> Coral
     HangarTool.PROJECTS -> Lime
@@ -416,7 +416,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.RECEIPT_QUEST -> "RECEIPT_QUEST"; HangarTool.DRINKS -> "DRINKS"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.RECEIPT_QUEST -> "RECEIPT_QUEST"; HangarTool.DRINKS -> "DRINKS"; HangarTool.DAY_RECEIPT -> "DAY_RECEIPT"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

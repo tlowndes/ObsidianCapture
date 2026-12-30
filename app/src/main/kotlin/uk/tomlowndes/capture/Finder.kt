@@ -15,6 +15,7 @@ object Finder {
         FindTool("Receipt Quest", "side quest print receipt daily", Sub.RECEIPT_QUEST),
         FindTool("Errands", "errand shop places map", Sub.ERRANDS),
         FindTool("Meals", "meal food recipe cook", Sub.MEALS),
+        FindTool("Day Receipt", "receipt today print total", Sub.DAY_RECEIPT),
         FindTool("Habits", "habit streak", Sub.HABITS),
         FindTool("Drinks", "water coffee monster tea caffeine drink", Sub.DRINKS),
         FindTool("Chores", "chore room home", Sub.CHORES),

@@ -23,6 +23,7 @@ Defaults below match a vault laid out as `01 - Inbox`, `03 - Projects` and `99 -
 | Habits and Drinks | `99 - Meta/Habits.md` | A habit list, a water goal, a `## Drinks` list (once edited), and a dated log table. Edit the list in Obsidian. Created with starter habits if it is missing. |
 | Stuck menu | `99 - Meta/Stuck menu.md` | `## Quick`, `## Medium`, `## Long`, each line `- ☕ Make a proper coffee · 5 min`. Created with starters if missing. |
 | Focus log | `99 - Meta/Focus log.md` | `- YYYY-MM-DD HH:mm · task · N min`. |
+| Day receipts | `99 - Meta/Day receipts/yyyy-mm.md` | A heading per day with the receipt in a code block. `Total words.md` beside it holds the words for TOTAL. |
 | Job applications | `02 - Area/Work/Job Hunt/Applications/` | One note per application, `type: application`, from `99 - Meta/Templates/(TEMPLATE) Application.md` when that template is present. |
 | Home layout and calendars | `99 - Meta/capture-config.json` | Card order, hidden cards, and Proton ICS links. Other keys in the file are left alone. Synced with the vault, so the phone and any other device that reads this file share them. |
 

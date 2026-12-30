@@ -57,6 +57,7 @@ enum class Element(
     REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
     RECEIPT_QUEST("quest", "Receipt Quest", "★", "Tools", HangarTool.RECEIPT_QUEST),
     DRINKS("drinks", "Drinks", "🥤", "Tools", HangarTool.DRINKS),
+    DAY_RECEIPT("receipt", "Day Receipt", "🧾", "Tools", HangarTool.DAY_RECEIPT),
     NOTEBOOK("notebook", "Notebook guide", "📓", "Tools", HangarTool.NOTEBOOK),
     RAIL("rail", "Ticket Rail", "▤", "Day", HangarTool.TICKET_RAIL, HomeCard.RAIL);
 

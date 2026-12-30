@@ -116,7 +116,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 val w = VaultWriter(ctx, uri)
                 left.forEach { t ->
                     val m = moves[t.raw] ?: ShutMove(today.plusDays(1))
-                    runCatching { if (m.drop) w.cancelTask(t, today) else w.rescheduleTask(t, m.to) }.onFailure { failed = it }
+                    runCatching { if (m.drop) w.cancelTask(t, today) else { w.rescheduleTask(t, m.to); MovedLog.note(ctx, t, m.to) } }.onFailure { failed = it }
                 }
                 // Read back before moving on, so tomorrow's step already has what was moved.
                 runCatching { w.listTaskLists().also { TaskSnapshot.save(ctx, it) } }.onSuccess { lists = it }
@@ -135,7 +135,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             withContext(Dispatchers.IO) {
                 runCatching {
                     val tomorrow = today.plusDays(1)
-                    if (pick != null && pick.due != tomorrow) VaultWriter(ctx, uri).rescheduleTask(pick, tomorrow)
+                    if (pick != null && pick.due != tomorrow) { VaultWriter(ctx, uri).rescheduleTask(pick, tomorrow); MovedLog.note(ctx, pick, tomorrow) }
                     // Noted in the vault too, so Windows stops asking.
                     DeckConfig.markShutDown(appVault(ctx, uri), today, pick?.let { DayQueue.key(it) })
                 }

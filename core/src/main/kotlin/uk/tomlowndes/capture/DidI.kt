@@ -201,6 +201,8 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     RECEIPT_QUEST("quest", "Receipt Quest", "★", "Print one small side quest a day", true),
     /** Water, coffee and Monster, one tap each; counts live in the Habits note (drinks-v1). */
     DRINKS("drinks", "Drinks", "🥤", "Count water, coffee and Monster in one tap", true),
+    /** The day as a till receipt (day-receipt-v1). */
+    DAY_RECEIPT("receipt", "Day Receipt", "🧾", "What you did today, as a till receipt", true),
     /** Moved off the Deck into Hangar (hangar-dock-v2). They open the app's own screens. */
     INBOX("inbox", "Inbox", "✉", "Email that needs you, from the box", true),
     HOME("home", "Home", "🏠", "Chores by room, when they need doing", true),
@@ -220,7 +222,7 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
 
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
-        TICKET_RAIL, RECEIPT_QUEST -> "At the desk"
+        TICKET_RAIL, RECEIPT_QUEST, DAY_RECEIPT -> "At the desk"
         COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
         HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK, DRINKS -> "Your day"

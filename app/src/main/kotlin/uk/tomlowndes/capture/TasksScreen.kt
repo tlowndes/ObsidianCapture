@@ -355,6 +355,7 @@ fun TasksScreen(
     /** Gives [t] a new due date (null clears it), with Undo. */
     fun move(t: TaskItem, due: LocalDate?) {
         if (due == t.due) return
+        MovedLog.note(ctx, t, due)
         change({ w -> TaskOps.move(w, t, due) })
     }
 
