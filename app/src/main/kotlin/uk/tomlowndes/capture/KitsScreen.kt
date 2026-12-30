@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,7 +73,7 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
 
 /**
  * Launch Pad or Night Pad with its kits (launch-pad-declutter-v1). The page's name is the switcher: tap it for every
- * kit, or swipe. Each kit is one list, edited in the app and saved straight to its note; ⋯ holds the rest.
+ * kit. Each kit is one list, edited in the app and saved straight to its note; ⋯ holds the rest.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -141,21 +139,11 @@ internal fun KitsView(
     val k = all.firstOrNull { it.name == pick } ?: all.first()
 
     // Pages: the pad itself, then each kit and list. A pouch only has a page while it's open.
+    // v2: no horizontal swiping; tap a chip or Edit kits to change page.
     val order: List<String?> = listOf<String?>(null) + all.map { it.name } + lists.filter { it.inside == null || it.name == pick }.map { it.name }
-    val pager = rememberPagerState(initialPage = order.indexOf(pick).coerceAtLeast(0)) { order.size }
-    val pages by rememberUpdatedState(order)
-    // A swipe picks the page it lands on; a pick from anywhere else turns to that page.
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.drop(1).collect { i -> if (i in pages.indices && pages[i] != pick) pick = pages[i] }
-    }
-    LaunchedEffect(pick, order) {
-        // A kit just made isn't in the list until the reload, so wait for it.
-        val target = order.indexOf(pick)
-        if (target >= 0 && target != pager.currentPage) pager.scrollToPage(target)
-    }
 
     val today = LocalDate.now()
-    val pageKey = order.getOrNull(pager.currentPage)
+    val pageKey = pick
     val pageList = pageKey?.let { n -> lists.firstOrNull { it.name == n } }
     val pageKit = pageKey?.let { n -> all.firstOrNull { it.name == n } }
     // A pouch goes back to what it was opened from: the list that links it, else the bag it's in.
@@ -170,7 +158,7 @@ internal fun KitsView(
             else -> homeTitle
         },
         onBack = { if (parent != null) pick = parent else onBack() },
-        onSwitch = { switching = true },
+        onSwitch = null,
         menu = when {
             pageList != null -> buildList {
                 val plain = pageList.name in plainKits
@@ -194,19 +182,14 @@ internal fun KitsView(
         },
     )
 
-    // Swiping a list's rows (skip) must not turn the page, so list pages leave the pager alone (kits-swipe).
-    HorizontalPager(pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pageList == null) { index ->
-        val key = order.getOrNull(index)
-        val shownList = key?.let { n -> lists.firstOrNull { it.name == n } }
-        val shownKit = key?.let { n -> all.firstOrNull { it.name == n } }
-        when {
-            key == null -> home()
-            shownList != null -> PackListView(shownList, lists, plain = shownList.name in plainKits, ask = ask.takeIf { shownList.name == pageKey },
-                onAsked = { ask = null }, onPrint = { printing = it }, onOpen = { pick = it }, save = ::saveLists)
-            shownKit != null -> KitPage(shownKit, lists.filter { it.inside.equals(shownKit.name, true) }, lists,
-                onComes = { comesFor = true }, onOpen = { pick = it }, onEdit = { slot, item -> edit = ItemEdit(slot, item) },
-                onMove = { from, to -> save(Kits.moveAlways(shownKit, from, to)) })
-        }
+    when {
+        pageKey == null -> home()
+        pageList != null -> PackListView(pageList, lists, plain = pageList.name in plainKits, ask = ask,
+            onAsked = { ask = null }, onPrint = { printing = it }, onOpen = { pick = it }, save = ::saveLists)
+        pageKit != null -> KitPage(pageKit, lists.filter { it.inside.equals(pageKit.name, true) }, lists,
+            onComes = { comesFor = true }, onOpen = { pick = it }, onEdit = { slot, item -> edit = ItemEdit(slot, item) },
+            onMove = { from, to -> save(Kits.moveAlways(pageKit, from, to)) })
+        else -> home()
     }
 
     if (switching) PadSwitcher(
@@ -400,7 +383,7 @@ private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize
 /** When an item comes: Always or a rule kind. The word or hours go in the box under it. */
 private enum class When(val label: String, val kind: KitRule.Kind?) {
     ALWAYS("Always", null), LONG("Out long", KitRule.Kind.LONG), RAIN("Rain", KitRule.Kind.RAIN),
-    COLD("Cold", KitRule.Kind.COLD), EVENT("Event says…", KitRule.Kind.EVENT)
+    COLD("Cold", KitRule.Kind.COLD), EVENT("Event says…", KitRule.Kind.EVENT), WEEKDAY("Weekday", KitRule.Kind.WEEKDAY)
 }
 
 private fun whenOf(kind: KitRule.Kind?) = When.entries.first { it.kind == kind }
@@ -475,16 +458,16 @@ private fun TriggerSheet(onDismiss: () -> Unit, onAdd: (KitTrigger) -> Unit) {
         KitRule.Kind.EVENT -> arg.trim().lowercase()
         KitRule.Kind.LONG -> arg.trim().toIntOrNull()?.coerceIn(1, 24)?.toString() ?: ""
         KitRule.Kind.COLD -> arg.trim().toIntOrNull()?.toString() ?: ""
-        KitRule.Kind.RAIN -> ""
+        KitRule.Kind.RAIN, KitRule.Kind.WEEKDAY -> ""
     }
     val ok = (kind != KitRule.Kind.EVENT && kind != KitRule.Kind.LONG) || clean.isNotEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("Bring this kit when…", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Choices(listOf(KitRule.Kind.EVENT to "Event says…", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain", KitRule.Kind.COLD to "Cold"), kind) {
+            Choices(listOf(KitRule.Kind.EVENT to "Event says…", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain", KitRule.Kind.COLD to "Cold", KitRule.Kind.WEEKDAY to "Weekday"), kind) {
                 kind = it; arg = if (it == KitRule.Kind.LONG) "4" else ""
             }
-            if (kind != KitRule.Kind.RAIN) OutlinedTextField(
+            if (kind != KitRule.Kind.RAIN && kind != KitRule.Kind.WEEKDAY) OutlinedTextField(
                 arg, { arg = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                 label = { Text(when (kind) { KitRule.Kind.EVENT -> "Word in the event title, e.g. work"; KitRule.Kind.LONG -> "Hours out or more"; else -> "Low of (°C) or less, blank for 5" }) },

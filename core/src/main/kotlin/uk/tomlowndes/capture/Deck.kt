@@ -20,8 +20,10 @@ enum class HomeCard(val label: String) {
     BRIEF("Daily Brief"),
     // The Worklog card above Up next (worklog-deck-card-v2). Shows once Worklog is set up.
     WORKLOG("Worklog"),
-    // Vault shortcut, off until switched on in What's in the app. Not drawn as a Deck card.
-    RECIPES("Recipes")
+    // Vault shortcut, off until switched on in What's on screen. Not drawn as a Deck card.
+    RECIPES("Recipes"),
+    // Ticket Rail on the Deck (v2): Off hides it; empty rails hide themselves.
+    RAIL("Ticket Rail")
 }
 
 /**

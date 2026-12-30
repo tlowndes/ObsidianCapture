@@ -47,12 +47,12 @@ object DidI {
 
     // ---- checks ----
 
-    fun checks(text: String): List<DidCheck> = text.split("\n").mapNotNull { line ->
+    fun checks(text: String): List<DidCheck> = Md.stripGenerated(text).split("\n").mapNotNull { line ->
         val whole = CHECK_LINE.matchEntire(line)?.groupValues?.get(1) ?: return@mapNotNull null
         // A Home Did I? link is the last part, starting "ha ".
         val parts = whole.split("·").map { it.trim() }
         val link = parts.drop(1).lastOrNull()?.let { HaLink.parse(it) }
-        val body = (if (link != null) parts.dropLast(1) else parts).joinToString(" · ")
+        val body = Md.plainWiki((if (link != null) parts.dropLast(1) else parts).joinToString(" · "))
         val main = body.substringBefore("·").trim()
         val question = body.substringAfter("·", "").trim()
         val first = main.substringBefore(" ")
@@ -70,7 +70,8 @@ object DidI {
     /** Adds [c] after the last check line, or at the end. Does nothing if a check with that name is there. */
     fun addCheck(lines: MutableList<String>, c: DidCheck) {
         if (checks(lines.joinToString("\n")).any { it.name.equals(c.name, ignoreCase = true) }) return
-        val last = lines.indexOfLast { CHECK_LINE.matches(it) }
+        val generatedAt = lines.indexOfFirst { it.contains("auto-backlinks:start") || it.trim().equals("## Related", true) }
+        val last = (if (generatedAt >= 0) lines.subList(0, generatedAt) else lines).indexOfLast { CHECK_LINE.matches(it) }
         if (last >= 0) { lines.add(last + 1, checkLine(c)); return }
         while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeAt(lines.lastIndex)
         lines.addAll(listOf("", checkLine(c)))
@@ -196,6 +197,12 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     ERRAND_RUN("run", "Errand Run", "⇢", "Every errand stop in one run, nearest first", true),
     /** At the desk, not getting out: Hangar lists it in its own group (ticket-rail-v1). */
     TICKET_RAIL("rail", "Ticket Rail", "▤", "Print tasks as tickets for a rail by your desk", true),
+    /** One side quest a day on the pocket printer (receipt-quest-v1). */
+    RECEIPT_QUEST("quest", "Receipt Quest", "★", "Print one small side quest a day", true),
+    /** Water, coffee and Monster, one tap each; counts live in the Habits note (drinks-v1). */
+    DRINKS("drinks", "Drinks", "🥤", "Count water, coffee and Monster in one tap", true),
+    /** The day as a till receipt (day-receipt-v1). */
+    DAY_RECEIPT("receipt", "Day Receipt", "🧾", "What you did today, as a till receipt", true),
     /** Moved off the Deck into Hangar (hangar-dock-v2). They open the app's own screens. */
     INBOX("inbox", "Inbox", "✉", "Email that needs you, from the box", true),
     HOME("home", "Home", "🏠", "Chores by room, when they need doing", true),
@@ -215,10 +222,10 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
 
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
-        TICKET_RAIL -> "At the desk"
+        TICKET_RAIL, RECEIPT_QUEST, DAY_RECEIPT -> "At the desk"
         COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
         INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
-        HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK -> "Your day"
+        HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK, DRINKS -> "Your day"
         else -> "Getting out"
     }
 

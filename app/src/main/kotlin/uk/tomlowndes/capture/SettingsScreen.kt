@@ -286,7 +286,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         RowsCard(listOf(
             { QuietRow("⏱", "Worklog", (if (wlSaved) "Connected" else "Not set up") + " ›", onClick = { wlSetup = true }) },
             { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
-            { QuietRow("🎙", prefs.assistantName, (if (brainOn && ckMasked != null) "Claude on this phone" else "Claude off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
+            { QuietRow("✦", "Claude", (if (brainOn && ckMasked != null) "On this phone" else "Off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
             { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
         ))
 
@@ -329,16 +329,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             CalendarSection(vault)
         }
         SettingsPage.JARVIS -> {
-            SubPageTitle(prefs.assistantName, back)
-        var nameDraft by remember { mutableStateOf(prefs.assistantName) }
-        SettingRow("Name", "Shown on buttons, in messages, and when replies are read out. Blank goes back to Tower.") { }
-        OutlinedTextField(
-            nameDraft,
-            { nameDraft = it.take(AssistantName.MAX + 8); prefs.assistantName = it },
-            singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors(),
-            placeholder = { Text(AssistantName.DEFAULT) }
-        )
-        Text("Up to ${AssistantName.MAX} letters. It is ${prefs.assistantName} just now.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            SubPageTitle("Claude", back)
         GroupLabel("Claude from the phone")
         SettingRow("Use Claude", if (ckMasked == null) "Off until you add a key and turn this on. It costs money."
             else "Chat, sorting, research, steps and summaries. Off until you turn it on. It costs money.") {
@@ -355,28 +346,8 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Text(prefs.brainSpend.label(), fontSize = 13.sp, color = Muted, fontFamily = FontFamily.Monospace)
         }
         CapSettings(prefs, vault)
-        Spacer(Modifier.height(8.dp))
-        GroupLabel("Voice")
-        SettingRow("Phone speech-to-text", "The phone hears you, so talking does not need the server") { AppSwitch(phSpeech) { phSpeech = it; prefs.phoneSpeech = it } }
-        SettingRow("Phone voice", "The phone reads replies. Off uses the server's voice, which is slower.") { AppSwitch(phVoice) { phVoice = it; prefs.phoneVoice = it } }
-        SettingRow("Play replies aloud", "When you talk. Typed messages stay quiet.") { AppSwitch(jvSpeak) { jvSpeak = it; prefs.jarvisSpeak = it } }
-        Text("Playback speed", fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
-        PillSwitch(Jarvis.SPEEDS.map(Jarvis::speedLabel), Jarvis.SPEEDS.indexOfFirst { it == jvSpeed }.coerceAtLeast(0)) {
-            jvSpeed = Jarvis.SPEEDS[it]; prefs.jarvisSpeed = jvSpeed
-        }
-        Spacer(Modifier.height(8.dp))
-        GroupLabel("When Claude is off")
-        SettingRow("On-phone model", "Free, and works offline. " + if (nanoOn) PhoneNano.label(nanoState) else "Off") {
-            AppSwitch(nanoOn) { nanoOn = it; prefs.nanoBrain = it }
-        }
-        SettingRow("Send hard questions to the server", "Only when Claude from the phone is off") {
-            AppSwitch(nanoToBox) { nanoToBox = it; prefs.nanoToBox = it }
-        }
-        Text(
-            "One assistant either way. Nano and the server are fallbacks, not extra people." +
-                if (nanoState == PhoneNano.State.GETTING_READY) " Nano is still getting ready." else "",
-            fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 4.dp)
-        )
+        Text("Used for the Daily Brief, print summaries and similar jobs. Capture itself is Task, Read later and Note.",
+            fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         }
         SettingsPage.UPDATES -> {
             SubPageTitle("Updates", back)
@@ -418,26 +389,6 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         }
         SettingsPage.ADVANCED -> {
             SubPageTitle("Server", back)
-        GroupLabel("Oracle box")
-        PathField("Address", prefs.jarvisAddress) { prefs.jarvisAddress = it; jvPing = null }
-        Text("Tailscale name, like oracle.something.ts.net. Type demo to try without a server.",
-            fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 4.dp))
-        SettingRow("Token", jvMasked?.let { "$it · kept in secure storage" } ?: "Not set") {
-            TextButton(onClick = { editingJv = true }) { Text(if (jvMasked == null) "Add" else "Change", color = Primary) }
-        }
-        SettingRow("Test connection", jvPing?.message ?: if (jvTesting) "Checking…" else "Uses the address and token") {
-            TextButton(onClick = {
-                jvTesting = true; jvPing = null
-                scope.launch {
-                    jvPing = withContext(Dispatchers.IO) { Jarvis.ping(prefs.jarvisAddress, secrets.jarvisToken.orEmpty()) }
-                    jvTesting = false
-                }
-            }, enabled = !jvTesting) { Text("Test", color = Primary) }
-        }
-        if (!phVoice) SettingRow("Server voice", "Used when the phone voice is off") {
-            TextButton(onClick = { jvPickVoice = true }) { Text((jvVoiceLabel.ifBlank { "Server default" }) + " ›", color = Muted) }
-        }
-        Text("Used only when Claude from the phone is off. One assistant either way.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
         var fallbackOn by remember { mutableStateOf(prefs.serverFallback) }
         var staleMin by remember { mutableStateOf(prefs.fallbackStaleMin) }
         var checking by remember { mutableStateOf(false) }

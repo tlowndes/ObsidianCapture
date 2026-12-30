@@ -87,6 +87,7 @@ fun TasksScreen(
     onOpenTriage: () -> Unit = {},
     onOpenGuardBackups: () -> Unit = {},
     onAddOn: (LocalDate) -> Unit = {},
+    onFind: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -354,6 +355,7 @@ fun TasksScreen(
     /** Gives [t] a new due date (null clears it), with Undo. */
     fun move(t: TaskItem, due: LocalDate?) {
         if (due == t.due) return
+        MovedLog.note(ctx, t, due)
         change({ w -> TaskOps.move(w, t, due) })
     }
 
@@ -487,8 +489,8 @@ fun TasksScreen(
                         .border(1.dp, Color(0xFF4A3B1E), RoundedCornerShape(999.dp)).clickable { reshuffling = true }
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                    Icon(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, "Search", tint = Muted)
+                IconButton(onClick = onFind) {
+                    Icon(Icons.Outlined.Search, "Search", tint = Muted)
                 }
             }
         }

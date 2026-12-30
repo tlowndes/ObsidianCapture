@@ -50,7 +50,7 @@ data class HabitDay(val date: LocalDate, val waterMl: Int, val done: Set<String>
     fun toggle(h: Habit) = copy(done = if (h.name in done) done - h.name else done + h.name)
 }
 
-data class HabitsNote(val all: List<Habit>, val days: Map<LocalDate, HabitDay>) {
+data class HabitsNote(val all: List<Habit>, val days: Map<LocalDate, HabitDay>, val drinks: DrinkList = Drinks.DEFAULT) {
     fun day(d: LocalDate) = days[d] ?: HabitDay(d, 0, emptySet())
 
     val active get() = all.filter { !it.paused }
@@ -123,7 +123,7 @@ data class HabitsNote(val all: List<Habit>, val days: Map<LocalDate, HabitDay>) 
  * `99 - Meta/Habits.md`: the habit list under `## Habits`, the water goal under `## Water`, and a dated table
  * under `## Log` (`| Date | Water ml | Done |`). Each list line is `- 🧘 Stretch · Mon Wed Fri` or
  * `- ☕ Coffee · counter 2 cups +1 max`, so it can be edited in Obsidian or from Manage habits.
- * Other counters log as `Name=N` in the Done column.
+ * Other counters log as `Name=N` in the Done column. The drink tracker's list is under `## Drinks` ([Drinks]).
  */
 object Habits {
     const val PATH = "${FlightNotes.DIR}/Habits.md"
@@ -222,7 +222,7 @@ object Habits {
             val counts = cells.mapNotNull { c -> COUNT.matchEntire(c)?.let { it.groupValues[1].trim() to it.groupValues[2].toInt() } }.toMap()
             HabitDay(date, m.groupValues[2].toIntOrNull() ?: 0, cells.filter { !COUNT.matches(it) }.toSet(), counts)
         }.associateBy { it.date }
-        return HabitsNote(habits, days)
+        return HabitsNote(habits, days, Drinks.parse(section(lines, "Drinks")))
     }
 
     private fun bounds(lines: List<String>, name: String): IntRange? {
@@ -307,6 +307,7 @@ object Habits {
     fun text(n: HabitsNote, lastDays: Int = 14): String {
         val lines = "# Habits\n\n## Water\ngoal: ${n.waterGoalMl} ml\n\n## Log\n| Date | Water ml | Done |\n|---|---|---|\n".split("\n").toMutableList()
         setList(lines, n.all)
+        if (n.drinks != Drinks.DEFAULT) Drinks.write(lines, n.drinks)
         val order = n.all.map { it.name }
         n.days.values.sortedBy { it.date }.takeLast(lastDays).forEach { setDay(lines, it, order) }
         return lines.joinToString("\n")
@@ -333,7 +334,33 @@ object Habits {
     /** Saves the habit list from Manage habits. */
     fun save(v: Vault, list: List<Habit>, renames: Map<String, String> = emptyMap()) {
         ensure(v)
-        VaultIo.edit(v, PATH) { lines -> setList(lines, list, renames) }
+        VaultIo.edit(v, PATH) { lines ->
+            val drinks = parse(lines.joinToString("\n")).drinks
+            setList(lines, list, renames)
+            // A renamed counter that is also a drink keeps one name in both lists.
+            val moved = drinks.copy(drinks = drinks.drinks.map { d -> renames[d.name]?.takeIf { !d.water }?.let { d.copy(name = it) } ?: d })
+            if (moved != drinks) Drinks.write(lines, moved)
+        }
+    }
+
+    /** Renames a drink's past counts, and the habit counter of the same name if there is one. */
+    fun renameCounter(lines: MutableList<String>, renames: Map<String, String>) {
+        bounds(lines, "Habits")?.let { b ->
+            for (i in b.first + 1..b.last) {
+                val item = Regex("^\\s*[-*]\\s+(.+)$").matchEntire(lines[i])?.groupValues?.get(1)?.trim() ?: continue
+                val h = parseLine(item)
+                val to = renames[h.name]?.takeIf { h.counter && !h.water } ?: continue
+                lines[i] = "- ${line(h.copy(name = to))}"
+            }
+        }
+        val log = bounds(lines, "Log") ?: return
+        val order = parse(lines.joinToString("\n")).all.map { it.name }
+        for (i in log) {
+            if (!ROW.matches(lines[i].trim())) continue
+            val day = parse("## Log\n${lines[i]}").days.values.firstOrNull() ?: continue
+            if (day.counts.keys.none { it in renames }) continue
+            lines[i] = row(day.copy(counts = day.counts.mapKeys { renames[it.key] ?: it.key }), order)
+        }
     }
 
     fun litres(ml: Int) = if (ml % 1000 == 0) "${ml / 1000}" else "%.2f".format(java.util.Locale.UK, ml / 1000.0).trimEnd('0').trimEnd('.')

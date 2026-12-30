@@ -152,6 +152,35 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
         get() = p.getBoolean("tickets_with_slip", true)
         set(v) { p.edit().putBoolean("tickets_with_slip", v).apply() }
 
+    /** Receipt Quest: print today's quest under the Daily Slip. */
+    var questWithSlip: Boolean
+        get() = p.getBoolean("quest_with_slip", true)
+        set(v) { p.edit().putBoolean("quest_with_slip", v).apply() }
+
+    /** Day Receipt: tasks put off, as "day|to|task", kept for a fortnight. */
+    var movedLog: Set<String>
+        get() = p.getStringSet("moved_log", emptySet()).orEmpty().toSet()
+        set(v) { p.edit().putStringSet("moved_log", v).apply() }
+
+    /** Day Receipt: the last step of Shut down. */
+    var receiptInShutDown: Boolean
+        get() = p.getBoolean("receipt_in_shutdown", true)
+        set(v) { p.edit().putBoolean("receipt_in_shutdown", v).apply() }
+
+    /** Day Receipt: which parts are on. Mood starts off. */
+    var receiptOptions: ReceiptOptions
+        get() = ReceiptOptions(
+            tasks = p.getBoolean("receipt_tasks", true), names = p.getBoolean("receipt_names", true),
+            quests = p.getBoolean("receipt_quests", true), focus = p.getBoolean("receipt_focus", true),
+            drinks = p.getBoolean("receipt_drinks", true), moved = p.getBoolean("receipt_moved", true),
+            mood = p.getBoolean("receipt_mood", false), total = p.getBoolean("receipt_total", true),
+        )
+        set(o) {
+            p.edit().putBoolean("receipt_tasks", o.tasks).putBoolean("receipt_names", o.names).putBoolean("receipt_quests", o.quests)
+                .putBoolean("receipt_focus", o.focus).putBoolean("receipt_drinks", o.drinks).putBoolean("receipt_moved", o.moved)
+                .putBoolean("receipt_mood", o.mood).putBoolean("receipt_total", o.total).apply()
+        }
+
     /** Capture: the Print now switch on a new task (rail-in-tasks-v2). */
     var capturePrintNow: Boolean
         get() = p.getBoolean("capture_print_now", false)

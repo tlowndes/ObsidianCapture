@@ -24,7 +24,7 @@ enum class Element(
     SPEND("spend", "Spent this month", "🧾", "Money", card = HomeCard.SPEND),
 
     CHORES("chores", "Home chores", "🏠", "Home", HangarTool.HOME, HomeCard.CHORES),
-    MEALS("meals", "Meals", "🍽", "Home", HangarTool.MEALS),
+    MEALS("meals", "Meals", "🍽", "Home", HangarTool.MEALS, HomeCard.MEALS),
     RECIPES("recipes", "Recipes", "🍳", "Home", card = HomeCard.RECIPES),
     ERRANDS("errands", "Errands", "📍", "Home", HangarTool.ERRANDS),
     INBOX("inbox", "Inbox", "✉", "Home", HangarTool.INBOX, HomeCard.INBOX),
@@ -55,7 +55,11 @@ enum class Element(
     HEADS_UP("heads", "Heads Up", "◔", "Tools", HangarTool.HEADS_UP),
     COOL_OFF("cool", "Cool-off", "❄", "Tools", HangarTool.COOL_OFF),
     REFILL("refill", "Refill", "✚", "Tools", HangarTool.REFILL),
-    NOTEBOOK("notebook", "Notebook guide", "📓", "Tools", HangarTool.NOTEBOOK);
+    RECEIPT_QUEST("quest", "Receipt Quest", "★", "Tools", HangarTool.RECEIPT_QUEST),
+    DRINKS("drinks", "Drinks", "🥤", "Tools", HangarTool.DRINKS),
+    DAY_RECEIPT("receipt", "Day Receipt", "🧾", "Tools", HangarTool.DAY_RECEIPT),
+    NOTEBOOK("notebook", "Notebook guide", "📓", "Tools", HangarTool.NOTEBOOK),
+    RAIL("rail", "Ticket Rail", "▤", "Day", HangarTool.TICKET_RAIL, HomeCard.RAIL);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */
     val hangarOk get() = tool != null
@@ -184,7 +188,7 @@ object Places {
     /** The five tools Hangar keeps after the cut (declutter-v1), in this order. */
     val KEPT = listOf(HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.PLAN, HangarTool.DID_I, HangarTool.ERRANDS)
 
-    /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's in the app. */
+    /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's on screen. */
     val CUT = listOf(
         HangarTool.BRIEF, HangarTool.MEALS, HangarTool.NIGHT_PAD,
         HangarTool.COOL_OFF, HangarTool.REFILL,
@@ -199,7 +203,7 @@ object Places {
 
     /**
      * The one-off Hangar cut (declutter-v1): Hangar is down to [KEPT]; the [CUT] tools are Off and the [MOVED_OUT] ones
-     * only leave Hangar. Nothing is deleted, and each can be put back in Settings › What's in the app. More stops
+     * only leave Hangar. Nothing is deleted, and each can be put back in Settings › What's on screen. More stops
      * repeating Hangar. Ticket Rail has left Hangar for its Deck card and the Rail view in Tasks.
      */
     fun decluttered(s: PlaceState): PlaceState {

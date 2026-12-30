@@ -28,6 +28,7 @@ object Kits {
     const val DIR = "${FlightNotes.DIR}/Kits"
     const val POCKET = "Pocket"
     const val BACKPACK = "Backpack"
+    const val WORK_BAG = "Work bag"
 
     fun path(name: String) = "$DIR/$name.md"
 
@@ -35,7 +36,7 @@ object Kits {
         # 👖 Pocket
 
         Always takes these. Under When, each line is a rule, a ·, then what to add.
-        Rules: rain, cold, event <word in the title>, long <hours>.
+        Rules: rain, cold, event <word in the title>, long <hours>, weekday.
         Night Pad uses Charge and Wear the evening before. Edit it in Flight Deck or here.
 
         ## Always
@@ -71,18 +72,57 @@ object Kits {
         - 🔋 Power bank
     """.trimIndent() + "\n"
 
+    val WORK_BAG_STARTER = """
+        # 💼 Work bag
+
+        Comes along when a Use when line fits the day, or when you tap it on Launch Pad.
+        Night Pad packs it the evening before. Edit it in Flight Deck or here.
+
+        ## Use when
+        - weekday
+        - event work
+
+        ## Always
+        - 💻 Laptop
+        - 🔌 Charger
+        - 🪪 ID badge
+
+        ## When
+        - rain · ☂️ Umbrella
+        - long 4 · 🍎 Snack, 🔋 Power bank
+
+        ## Charge
+        - 💻 Laptop
+        - 🔌 Charger
+        - 🔋 Power bank
+    """.trimIndent() + "\n"
+
     private val TITLE = Regex("^#\\s+(.+?)\\s*$")
 
     /** A kit note's text as a [Kit]. The name comes from the file; the emoji from the # title, if it has one. */
     fun parse(name: String, text: String, path: String? = null): Kit {
-        val k = LaunchPad.kit(text)
-        val title = text.lines().firstNotNullOfOrNull { TITLE.matchEntire(it)?.groupValues?.get(1) }
+        val clean = Md.stripGenerated(text)
+        val k = LaunchPad.kit(clean)
+        val title = clean.lines().firstNotNullOfOrNull { TITLE.matchEntire(it)?.groupValues?.get(1) }
         val emoji = title?.substringBefore(" ")?.takeIf { title.contains(" ") && !it.first().isLetterOrDigit() }
-            ?: if (name.equals(POCKET, true)) "👖" else "🎒"
+            ?: defaultEmoji(name)
         return k.copy(name = name, emoji = emoji, path = path)
     }
 
-    /** A Use when line: `event work`, `long 4`, `rain`, `cold 3`. */
+    fun defaultEmoji(name: String): String = when {
+        name.equals(POCKET, true) -> "👖"
+        name.equals(WORK_BAG, true) -> "💼"
+        else -> "🎒"
+    }
+
+    /** Folder index / MOC notes such as `Kits.md` or `type: moc`, which are not kits. */
+    fun isIndex(name: String, text: String): Boolean =
+        name.equals("Kits", true) || Md.isMoc(text)
+
+    fun hasKitContent(k: Kit): Boolean =
+        k.always.isNotEmpty() || k.rules.isNotEmpty() || k.charge.isNotEmpty() || k.wear.isNotEmpty() || k.useWhen != null
+
+    /** A Use when line: `event work`, `long 4`, `rain`, `cold 3`, `weekday`. */
     fun trigger(body: String): KitTrigger? {
         val head = body.trim().lowercase(Locale.UK)
         val word = head.substringBefore(" ")
@@ -92,10 +132,11 @@ object Kits {
             "cold" -> KitRule.Kind.COLD
             "event" -> KitRule.Kind.EVENT
             "long" -> KitRule.Kind.LONG
+            "weekday" -> KitRule.Kind.WEEKDAY
             else -> return null
         }
         if (kind == KitRule.Kind.EVENT && arg.isEmpty()) return null
-        return KitTrigger(kind, arg)
+        return KitTrigger(kind, if (kind == KitRule.Kind.WEEKDAY) "" else arg)
     }
 
     fun head(kind: KitRule.Kind, arg: String): String = when (kind) {
@@ -103,6 +144,7 @@ object Kits {
         KitRule.Kind.COLD -> if (arg.isEmpty()) "cold" else "cold $arg"
         KitRule.Kind.EVENT -> "event $arg"
         KitRule.Kind.LONG -> "long ${arg.ifEmpty { "4" }}"
+        KitRule.Kind.WEEKDAY -> "weekday"
     }
 
     fun reason(kind: KitRule.Kind, arg: String): String = when (kind) {
@@ -110,6 +152,7 @@ object Kits {
         KitRule.Kind.COLD -> "cold"
         KitRule.Kind.EVENT -> arg
         KitRule.Kind.LONG -> "long trip"
+        KitRule.Kind.WEEKDAY -> "weekday"
     }
 
     /** Words for a rule or trigger on the Kits page. */
@@ -118,6 +161,7 @@ object Kits {
         KitRule.Kind.COLD -> "Low of ${arg.toIntOrNull() ?: 5}° or less"
         KitRule.Kind.EVENT -> "Event says \"$arg\""
         KitRule.Kind.LONG -> "Out ${arg.ifEmpty { "4" }} hours or more"
+        KitRule.Kind.WEEKDAY -> "Monday to Friday"
     }
 
     /** A rule in a couple of words, for the small labels: "rain", "gym", "out 4h+". */
@@ -179,10 +223,19 @@ object Kits {
             .mapNotNull { e ->
                 val p = join(DIR, e.name)
                 val text = VaultIo.read(v, p)
-                if (PackLists.isList(text)) null else parse(cleanName(e.name.removeSuffix(".md")), text, p)
+                val name = cleanName(e.name.removeSuffix(".md"))
+                if (PackLists.isList(text) || isIndex(name, text)) null
+                else parse(name, text, p).takeIf { hasKitContent(it) }
             }
         return dedupe(all, { it.name }, { it.path })
-            .sortedWith(compareBy<Kit> { !it.name.equals(POCKET, true) }.thenBy { it.name.lowercase(Locale.UK) })
+            .sortedWith(compareBy<Kit> { kitOrder(it.name) }.thenBy { it.name.lowercase(Locale.UK) })
+    }
+
+    private fun kitOrder(name: String) = when {
+        name.equals(POCKET, true) -> 0
+        name.equals(BACKPACK, true) -> 1
+        name.equals(WORK_BAG, true) -> 2
+        else -> 3
     }
 
     private val CLASH = Regex("\\s*\\(# ?Name clash[^)]*\\)\\s*$", RegexOption.IGNORE_CASE)
@@ -198,7 +251,14 @@ object Kits {
 
     /** Makes the Kits folder once, moving the old single kit note into it. Never runs again once a kit exists. */
     fun ensure(v: Vault) {
-        if (v.entry(DIR) != null && v.list(DIR).any { !it.isDir && it.name.endsWith(".md") && !PackLists.isList(VaultIo.read(v, join(DIR, it.name))) }) return
+        if (v.entry(DIR) != null && v.list(DIR).any { e ->
+                if (e.isDir || !e.name.endsWith(".md")) false
+                else {
+                    val text = VaultIo.read(v, join(DIR, e.name))
+                    val name = cleanName(e.name.removeSuffix(".md"))
+                    !PackLists.isList(text) && !isIndex(name, text)
+                }
+            }) return
         v.mkdirs(DIR)
         val old = if (v.entry(LaunchPad.KIT) != null) VaultIo.read(v, LaunchPad.KIT) else null
         val pocket = old?.let { o -> retitle(NightPad.upgrade(o) ?: o, "👖 $POCKET") } ?: POCKET_STARTER

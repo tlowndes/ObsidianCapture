@@ -92,7 +92,7 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
                     val w = VaultWriter(ctx, uri)
                     when (move) {
                         TriageMove.TODAY -> w.rescheduleTask(t, today)
-                        TriageMove.LATER -> w.rescheduleTask(t, date)
+                        TriageMove.LATER -> w.rescheduleTask(t, date).also { MovedLog.note(ctx, t, date) }
                         TriageMove.DROP -> { w.cancelTask(t, today); null }
                     }
                 }

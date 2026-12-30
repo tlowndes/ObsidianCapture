@@ -92,7 +92,7 @@ internal object DeskBriefPlayer {
 
     private fun rebuild() {
         val d = doc ?: return
-        queue = if (full) DailyBrief.fullQueue(d) else d.shortLines.map { -1 to it }
+        queue = DailyBrief.listenScript(d).map { -1 to it }
     }
 
     /** SAPI's rate runs -10..10; 0 is normal. */
@@ -288,7 +288,7 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
     @Composable fun Hl(key: String, content: @Composable () -> Unit) {
         Column(if (nowKey == key) Modifier.clip(RoundedCornerShape(14.dp)).background(Primary.copy(alpha = 0.08f)).border(1.dp, Color(0xFF2F4170), RoundedCornerShape(14.dp)).padding(horizontal = 8.dp).padding(bottom = 8.dp) else Modifier) { content() }
     }
-    if (d.opening.isNotBlank()) Text(d.opening, fontSize = 15.sp, lineHeight = 22.sp, color = Color(0xFFCFD6E6), modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+    if (d.opening.isNotBlank()) Text(DailyBrief.cleanDisplay(d.opening), fontSize = 15.sp, lineHeight = 22.sp, color = TextMain, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
     if (d.stats.isNotEmpty()) DeskStats(d.stats)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
         Column(Modifier.weight(1f)) {
@@ -356,7 +356,7 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                         Text(buildAnnotatedString {
                             withStyle(SpanStyle(color = TextMain, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)) { append(n.title) }
                             if (n.line.isNotBlank()) append(" · ${n.line}")
-                        }, fontSize = 13.sp, color = Muted, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 6.dp).hand().clickable { state.browse(n.url) })
+                        }, fontSize = 13.sp, color = Muted, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 6.dp).hand().clickable { state.browse(DailyBrief.cleanUrl(n.url)) })
                     }
                 }
             }

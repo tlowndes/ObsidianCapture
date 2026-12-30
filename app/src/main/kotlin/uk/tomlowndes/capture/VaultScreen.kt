@@ -123,7 +123,7 @@ internal fun agoLabel(millis: Long, now: Long = System.currentTimeMillis()): Str
 /**
  * Vault tab: every note, by folder or by search, rendered to read, with quick edits (tap a block to change it,
  * tick checkboxes, change tags). Read later is a shortcut. Projects opens from Browse. Jobs and Recipes are shortcuts
- * only when they are on in Settings › What's in the app.
+ * only when they are on in Settings › What's on screen.
  */
 @Composable
 fun VaultScreen(
@@ -252,7 +252,7 @@ private fun VaultHome(
         if (recent.size > 1) {
             items(recent.drop(1), key = { "r-" + it.path }) { n -> NoteRow(n, showFolder = true, preview = false) { onNote(n.path) } }
         }
-        // Shortcuts: Read later, plus Jobs and Recipes when they are on in What's in the app.
+        // Shortcuts: Read later, plus Jobs and Recipes when they are on in What's on screen.
         // Projects has one door, in Browse below.
         item {
             val extras = (if (showJobs) 1 else 0) + (if (showRecipes) 1 else 0)
@@ -1049,8 +1049,6 @@ private fun NoteTagSheet(current: List<String>, known: List<Pair<String, Int>>, 
 }
 
 // ---------------------------------------------------------------- query blocks
-
-private val Faint = Color(0xFF5C6478)
 
 /**
  * A ```tasks or ```dataview block, run against the vault index ([DataViews]) and shown as a card. Ticks write to

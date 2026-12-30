@@ -38,6 +38,14 @@ class PlacesTest {
         assertEquals(Lives.OFF, off.place(Element.DID_I))
     }
 
+    @Test fun `Meals Off hides the Deck meals row`() {
+        val off = start.with(Element.MEALS, Lives.OFF)
+        assertTrue(HomeCard.MEALS in off.layout.hidden)
+        assertEquals(Lives.OFF, off.place(Element.MEALS))
+        val on = off.with(Element.MEALS, Lives.BOTH)
+        assertFalse(HomeCard.MEALS in on.layout.hidden)
+    }
+
     @Test fun `Upcoming switches its Tasks view`() {
         val off = start.with(Element.UPCOMING, Lives.OFF)
         assertTrue("UPCOMING" in off.viewsOff)

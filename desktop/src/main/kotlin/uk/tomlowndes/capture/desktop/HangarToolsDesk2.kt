@@ -90,7 +90,7 @@ internal fun LaunchPadDesk(state: AppState, v: Vault) {
         val events = runCatching { DesktopCalendar.load(v).second }.getOrDefault(emptyList())
         val e = LaunchPad.nextEvent(events, now)
         val w = runCatching { DesktopWeather.today(state.prefs) }.getOrNull()
-        val trip = Trip(e?.title, e?.start, e?.end, null, null, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low)
+        val trip = Trip(e?.title, e?.start, e?.end, null, null, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low, now.toLocalDate())
         trip to Kits.loadAll(v)
     } ?: return
     val (trip, kits) = data
@@ -149,7 +149,7 @@ internal fun NightPadDesk(state: AppState, v: Vault) {
         val events = runCatching { DesktopCalendar.load(v).second }.getOrDefault(emptyList())
         val e = NightPad.firstTomorrow(events, now)
         val w = runCatching { DesktopWeather.forDay(state.prefs, now.toLocalDate().plusDays(1)) }.getOrNull()
-        val trip = Trip(e?.title, e?.start, e?.end, null, null, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low)
+        val trip = Trip(e?.title, e?.start, e?.end, null, null, w?.parts?.maxOfOrNull { it.rain } ?: 0, w?.low, now.toLocalDate().plusDays(1))
         trip to NightPad.items(Kits.loadAll(v), trip)
     } ?: return
     val (trip, items) = data

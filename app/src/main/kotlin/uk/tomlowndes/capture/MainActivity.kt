@@ -66,15 +66,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES, FIND }
+enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
 
 enum class Tab(val label: String, val icon: String) {
-    DECK("Deck", "◎"), CAPTURE("Tower", "🎙"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
+    DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
 
     companion object {
         /**
          * The bottom bar, with ＋ in the middle and Hangar at the end. Read later and Projects open from chips in
-         * Vault, so they have no button of their own. CAPTURE is the Tower page, opened from 🎙 on the ＋ sheet.
+         * Vault, so they have no button of their own. CAPTURE opens Quick Capture (Task, Read later, Note).
          */
         val NAV = listOf(DECK, TASKS, VAULT)
     }
@@ -164,19 +164,22 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Shared text that isn't just a link (a Gemini reply, a note) lands in Tower, ready to send.
+     * Shared text that isn't just a link (a Gemini reply, a note) lands in Quick Capture as a Note.
      * Returns false for a link, which still goes to Read It Later.
      */
     private fun toCapture(i: Intent): Boolean {
         val text = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         if (ShareIntent.isPage(text)) return false
-        prefs.setDraft("capture", ShareIntent.captureDraft(prefs.draft("capture"), text))
-        openRequest = Tab.CAPTURE to TOWER
+        prefs.setDraft("add", ShareIntent.captureDraft(prefs.draft("add"), text))
+        openRequest = Tab.CAPTURE to NOTE
         return true
     }
 
     private fun readOpenRequest(i: Intent?) {
         if (i?.getStringExtra("tab") == "RAIL") { openRequest = Tab.DECK to "rail"; return }
+        if (i?.getStringExtra("tab") == "DAY_RECEIPT") { openRequest = Tab.DECK to "receipt"; return }
+        if (i?.getStringExtra("tab") == "DRINKS") { openRequest = Tab.DECK to "drinks"; return }
+        if (i?.getStringExtra("tab") == "RECEIPT_QUEST") { openRequest = Tab.DECK to "quest"; return }
         if (i?.getStringExtra("tab") == "BRIEF") { openRequest = Tab.DECK to "brief"; return }
         if (i?.getStringExtra("tab") == "FOCUS") { openRequest = Tab.DECK to "focus"; return }
         if (i?.getStringExtra("tab") == "WEEKLY") { openRequest = Tab.DECK to "weekly"; return }
@@ -200,6 +203,8 @@ class MainActivity : ComponentActivity() {
             when (i.data?.host) {
                 "clear" -> { TicketInbox.pending = TicketRail.parseLink(i.data.toString()); openRequest = Tab.DECK to "rail" }
                 "rail" -> openRequest = Tab.DECK to "rail"
+                // flightdeck://quest/<date>: a Receipt Quest slip (receipt-quest-v1).
+                "quest" -> { QuestInbox.pending = ReceiptQuest.parseLink(i.data.toString()); openRequest = Tab.DECK to "quest" }
                 "launch" -> openRequest = Tab.DECK to "launch"
                 "night" -> openRequest = Tab.DECK to "night"
                 "cool", "refill", "run" -> openRequest = Tab.DECK to i.data?.host
@@ -260,15 +265,15 @@ internal data class Spot(
     val idea: String? = null, val article: ReadRef? = null,
 )
 
-/** With [Tab.CAPTURE]: open Tower. Without it (the ＋ widget), the request is for the ＋ sheet. */
-private const val TOWER = "tower"
+/** With [Tab.CAPTURE]: open Quick Capture as a Note. Without it (the ＋ widget), the request is for the ＋ sheet. */
+private const val NOTE = "note"
 
-private fun wantsAdd(r: Pair<Tab, String?>?) = r != null && r.first == Tab.CAPTURE && r.second == null
+private fun wantsAdd(r: Pair<Tab, String?>?) = r != null && r.first == Tab.CAPTURE && (r.second == null || r.second == NOTE)
 
-/** The tab a request lands on: a shared picture and the ＋ sheet open over the Deck, not over Tower. */
+/** The tab a request lands on: a shared picture and the ＋ sheet open over the Deck. */
 private fun tabFor(r: Pair<Tab, String?>?): Tab = when {
     r == null -> Tab.DECK
-    r.first == Tab.CAPTURE && r.second != TOWER -> Tab.DECK
+    r.first == Tab.CAPTURE -> Tab.DECK
     else -> r.first
 }
 
@@ -290,6 +295,9 @@ private fun subFor(slot: String?) = when (slot) {
     "launch" -> Sub.LAUNCH_PAD
     "heads", "heads_switch" -> Sub.HEADS_UP
     "rail" -> Sub.TICKET_RAIL
+    "quest" -> Sub.RECEIPT_QUEST
+    "drinks" -> Sub.DRINKS
+    "receipt" -> Sub.DAY_RECEIPT
     "night" -> Sub.NIGHT_PAD
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
@@ -316,6 +324,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     fun back() { trail = trail.back() }
     // The ＋ sheet (daily-flow-v2) opens over any screen.
     var adding by remember { mutableStateOf(wantsAdd(request)) }
+    var captureNote by remember { mutableStateOf(request?.second == NOTE) }
     // Settings straight to Quick Task backups (from the Tasks guard sheet); cleared when Settings closes.
     var settingsBackups by remember { mutableStateOf(false) }
     LaunchedEffect(settings) { if (!settings) settingsBackups = false }
@@ -394,6 +403,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.HEADS_UP -> { headsSwitch = false; show(Sub.HEADS_UP) }
             HangarTool.SORT_NOTES -> show(Sub.SORT_NOTES)
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
+            HangarTool.RECEIPT_QUEST -> show(Sub.RECEIPT_QUEST)
+            HangarTool.DRINKS -> show(Sub.DRINKS)
+            HangarTool.DAY_RECEIPT -> show(Sub.DAY_RECEIPT)
             HangarTool.NIGHT_PAD -> show(Sub.NIGHT_PAD)
             HangarTool.COOL_OFF -> show(Sub.COOL_OFF)
             HangarTool.REFILL -> show(Sub.REFILL)
@@ -427,7 +439,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     LaunchedEffect(request) {
         if (wantsAdd(request)) {
             // Opens over whatever is showing.
-            hangarOpen = false; adding = true
+            hangarOpen = false; adding = true; captureNote = request?.second == NOTE
             onRequestHandled()
         } else request?.let {
             adding = false
@@ -492,6 +504,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { show(Sub.ERRANDS) }) { back() }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; back() }
                 sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { back() }
+                sub == Sub.DAY_RECEIPT -> DayReceiptScreen(vault, prefs, snack) { back() }
+                sub == Sub.DRINKS -> DrinksScreen(vault, snack) { back() }
+                sub == Sub.RECEIPT_QUEST -> ReceiptQuestScreen(vault, prefs, snack, QuestInbox.pending, onScanHandled = { QuestInbox.pending = null }) { back() }
                 sub == Sub.FOCUS -> FocusScreen(
                     vault, prefs, snack, onStart = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onDeck = { trail = Trail(Spot(Tab.DECK)) }
@@ -526,15 +541,22 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
-                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) }
+                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
+                    onFind = { show(Sub.FIND) },
                 ) { go(Spot(tab, settings = true)) }
-                tab == Tab.CAPTURE -> CaptureScreen(vault, prefs, snack, onPrintToday = { show(Sub.PRINT) }) { go(Spot(tab, settings = true)) }
+                tab == Tab.CAPTURE -> DeckScreen(
+                    vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
+                    onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
+                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
+                    onFind = { show(Sub.FIND) },
+                ) { go(Spot(tab, settings = true)) }
                 tab == Tab.TASKS -> TasksScreen(
                     vault, prefs, snack, tasksNote, onClearNote = { tasksNote = null },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw, t.path, m) }, onOpenSettings = { go(Spot(tab, settings = true)) },
                     onOpenTriage = { show(Sub.TRIAGE) },
                     onOpenGuardBackups = { settingsBackups = true; go(Spot(tab, settings = true)) },
                     onAddOn = { d -> CapturePreset.date = d; adding = true },
+                    onFind = { show(Sub.FIND) },
                 )
                 tab == Tab.VAULT -> VaultScreen(
                     vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = { go(Spot(Tab.PROJECTS)) },
@@ -558,9 +580,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         if (peek) TaskPeekSheet(vault, snack, onAll = { tasksNote = null; go(Spot(Tab.TASKS)) }, onDismiss = { peek = false })
         if (adding) AddSheet(
             vault, prefs, snack, scope,
-            onTower = { go(Spot(Tab.CAPTURE)) },
             onSnap = { show(Sub.SNAP) },
-            onClose = { adding = false }
+            onClose = { adding = false; captureNote = false },
+            startNote = captureNote,
         )
         if (editDeck) {
             ModalBottomSheet(onDismissRequest = { editDeck = false; deckRev++ }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Surface2,

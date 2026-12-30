@@ -230,9 +230,12 @@ object TicketRail {
     }
 
     /** The QR for [id] as rows of dark (true) modules, with no quiet zone. */
-    fun qr(id: String): Array<BooleanArray> {
+    fun qr(id: String): Array<BooleanArray> = qrOf(link(id))
+
+    /** The QR for any [text], as [qr] gives it. */
+    fun qrOf(text: String): Array<BooleanArray> {
         val m = QRCodeWriter().encode(
-            link(id), BarcodeFormat.QR_CODE, 0, 0,
+            text, BarcodeFormat.QR_CODE, 0, 0,
             mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
         )
         return Array(m.height) { y -> BooleanArray(m.width) { x -> m.get(x, y) } }

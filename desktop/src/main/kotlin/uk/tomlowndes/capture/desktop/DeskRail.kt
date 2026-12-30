@@ -42,6 +42,7 @@ internal fun DeskRailCard(state: AppState, open: List<TaskItem>) {
     val tasks = open
     val rail = TicketRail.onRail(tasks).sortedBy { it.due ?: LocalDate.MAX }
     val toPrint = TicketRail.morningRun(tasks, today)
+    if (rail.isEmpty() && toPrint.isEmpty()) return
     val printer = state.prefs.printerAddress != null
     fun openRail() { state.taskNote = null; state.tab = Tab.RAIL }
     fun clear(t: TaskItem) = state.scope.launch {

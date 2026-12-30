@@ -41,10 +41,13 @@ import kotlinx.coroutines.withContext
 
 private val ROW = 52.dp
 
-/** Cards the phone Deck no longer shows (Read later and Jobs open from Vault chips instead). Desktop still has them. */
-val PHONE_GONE = listOf(HomeCard.READ_LATER, HomeCard.JOBS, HomeCard.RECIPES)
+/** Cards the phone Deck no longer shows. Desktop still has some of them. Hidden and retired cards stay off Edit the Deck. */
+val PHONE_GONE = listOf(
+    HomeCard.READ_LATER, HomeCard.JOBS, HomeCard.RECIPES, HomeCard.PROJECTS, HomeCard.INBOX,
+    HomeCard.LEARN, HomeCard.MEALS, HomeCard.PEOPLE, HomeCard.HABITS, HomeCard.SPEND,
+)
 
-/** Deck edit: drag ≡ to reorder. Showing and hiding lives in Settings › What's in the app. */
+/** Deck edit: drag ≡ to reorder. Showing and hiding lives in Settings › What's on screen. */
 @Composable
 fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -71,7 +74,7 @@ fun CardsScreen(vault: Uri?, snack: SnackbarHostState, inSheet: Boolean = false,
 
     Column((if (inSheet) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         ScreenTitle(if (inSheet) "Edit Deck" else "Cards on home") { TextButton(onClick = onBack) { Text(if (inSheet) "Done" else "Close", color = Muted) } }
-        Text("Hold ≡ and drag to reorder. To show or hide something, use Settings › What's in the app.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+        Text("Hold ≡ and drag to reorder. To show or hide something, use Settings › What's on screen.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
         val l = layout ?: return@Column
         // Phone-only cards sit at the end of the order and aren't listed, so drag indices still match.
         val lastShown = l.order.count { it !in PHONE_GONE } - 1

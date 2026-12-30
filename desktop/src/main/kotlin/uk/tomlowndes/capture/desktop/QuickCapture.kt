@@ -118,6 +118,7 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     var link by remember { mutableStateOf(state.quickAsLink) }
+    var note by remember { mutableStateOf(false) }
     var jarvisMode by remember { mutableStateOf(false) }
     // Save to Inspiration (inspiration-save-v1): a link and/or a pasted picture into 01 - Inbox/Inspiration.
     var insp by remember { mutableStateOf(false) }
@@ -271,7 +272,13 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
         if (busy || text.isEmpty() || state.vault == null) return
         busy = true
         scope.launch {
-            if (link) {
+            if (note) {
+                val line = "- " + text.replace("\n", " ")
+                val ok = state.io("Couldn't save the note") { state.writer()!!.appendInbox(listOf(line)) } != null
+                close()
+                if (ok) state.notify("Note logged", text)
+                state.changed()
+            } else if (link) {
                 if (!isBareUrl(text)) { busy = false; state.notify("Not a link", "Paste a link starting with http"); return@launch }
                 val vault = state.vault!!
                 val got = preview?.takeIf { previewFor == text }
@@ -315,18 +322,8 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                 Text("Pick your vault in Flight Deck first.", color = Muted)
                 return@Column
             }
-            Pill(listOf("✓ Task", "🔗 Link", "✦ Inspiration", "🎙 ${state.prefs.assistantName}"), if (jarvisMode) 3 else if (insp) 2 else if (link) 1 else 0, Modifier.width(470.dp).padding(bottom = 12.dp)) {
-                jarvisMode = it == 3; insp = it == 2; link = it == 1; if (!jarvisMode) focus.requestFocus()
-            }
-            if (jarvisMode) { QuickJarvis(state); return@Column }
-            if (insp) {
-                QuickInspiration(
-                    value = value, onValue = { value = it }, focus = focus, img = inspImg, onDropImg = { inspImg = null },
-                    meta = inspMeta.takeIf { inspMetaFor == text }, rules = inspRules, words = inspWords, onWords = { inspWords = it },
-                    dup = inspDup, onOpen = { p -> state.openInObsidian(p); close() }, busy = busy, onSave = ::save,
-                    onTab = { insp = false; link = false; focus.requestFocus() },
-                )
-                return@Column
+            Pill(listOf("Task", "Read later", "Note"), if (note) 2 else if (link) 1 else 0, Modifier.width(360.dp).padding(bottom = 12.dp)) {
+                jarvisMode = false; insp = false; note = it == 2; link = it == 1; focus.requestFocus()
             }
             if (snapImg != null) {
                 SnapPanel(state, snap, snapFailed, onChange = { snap = it }, onSave = ::saveSnapNow) {
@@ -358,10 +355,15 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                             enter = ::save,
                             // Tab finishes a #tag being typed; otherwise it switches Task and Link.
                             // Tab finishes a #tag; otherwise it moves Task → Link → Inspiration.
-                            tab = { if (suggestions.isNotEmpty()) completeTag(suggestions.first()) else if (link) { link = false; insp = true } else link = true }
+                            tab = {
+                                if (suggestions.isNotEmpty()) completeTag(suggestions.first())
+                                else if (note) { note = false; link = false }
+                                else if (link) { link = false; note = true }
+                                else link = true
+                            }
                         ),
                     decorationBox = { inner ->
-                        Box { if (value.text.isEmpty()) Text(if (link) "Paste a link…" else "Add a task… (end with a date like “fri”)", color = Muted, fontSize = 17.sp); inner() }
+                        Box { if (value.text.isEmpty()) Text(if (link) "Paste a link…" else if (note) "A thought, a quote, anything" else "Add a task… (end with a date like “fri”)", color = Muted, fontSize = 17.sp); inner() }
                     }
                 )
                 if (!link && typed != null && picked == null) Text("📅 " + dayChip(typed), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextMain,
@@ -376,7 +378,7 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                     if (i == 0) Kbd("Tab")
                 }
             }
-            if (!link) TaskOptions(
+            if (!link && !note) TaskOptions(
                 due, picked, minutes, repeat, side,
                 onDay = { d -> picked = if (picked == d) null else d; if (side == Side.DATE) side = null; focus.requestFocus() },
                 onPickDate = { side = if (side == Side.DATE) null else Side.DATE },
@@ -408,7 +410,7 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (link) "Saves the page as a full article note (a recipe goes to Recipes)" else "Saves to ⚡ Quick Task · Tab switches to Link · Ctrl V pastes an image",
+                    if (link) "Saves the page as a full article note (a recipe goes to Recipes)" else if (note) "Goes to Inbox.md" else "Saves to ⚡ Quick Task · Tab switches mode · Ctrl V pastes an image",
                     fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -417,7 +419,7 @@ private fun QuickCapture(state: AppState, close: () -> Unit, resize: (side: Bool
                 }
             }
         }
-        if (!link && side != null) Column(
+        if (!link && !note && side != null) Column(
             Modifier.width(400.dp).clip(shape).background(Popup).border(1.dp, Outline, shape).padding(18.dp)
         ) {
             if (side == Side.REPEAT) {

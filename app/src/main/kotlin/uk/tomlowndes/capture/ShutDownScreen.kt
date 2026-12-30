@@ -92,7 +92,9 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
         fresh.onSuccess { lists = it }.onFailure { if (lists == null) lists = TaskLists(emptyList(), emptyList()) }
     }
 
-    val steps = ShutDown.steps(today, checkedIn)
+    // The Day Receipt is the last, optional step (switched off on the receipt itself).
+    val offerReceipt = remember { prefs.receiptInShutDown }
+    val steps = ShutDown.steps(today, checkedIn, offerReceipt)
     val at = steps.indexOf(step)
     fun next() { steps.getOrNull(at + 1)?.let { step = it } }
     fun previous() { if (at > 0) step = steps[at - 1] else onBack() }
@@ -116,7 +118,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 val w = VaultWriter(ctx, uri)
                 left.forEach { t ->
                     val m = moves[t.raw] ?: ShutMove(today.plusDays(1))
-                    runCatching { if (m.drop) w.cancelTask(t, today) else w.rescheduleTask(t, m.to) }.onFailure { failed = it }
+                    runCatching { if (m.drop) w.cancelTask(t, today) else { w.rescheduleTask(t, m.to); MovedLog.note(ctx, t, m.to) } }.onFailure { failed = it }
                 }
                 // Read back before moving on, so tomorrow's step already has what was moved.
                 runCatching { w.listTaskLists().also { TaskSnapshot.save(ctx, it) } }.onSuccess { lists = it }
@@ -135,11 +137,11 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             withContext(Dispatchers.IO) {
                 runCatching {
                     val tomorrow = today.plusDays(1)
-                    if (pick != null && pick.due != tomorrow) VaultWriter(ctx, uri).rescheduleTask(pick, tomorrow)
+                    if (pick != null && pick.due != tomorrow) { VaultWriter(ctx, uri).rescheduleTask(pick, tomorrow); MovedLog.note(ctx, pick, tomorrow) }
                     // Noted in the vault too, so Windows stops asking.
                     DeckConfig.markShutDown(appVault(ctx, uri), today, pick?.let { DayQueue.key(it) })
                 }
-            }.onSuccess { prefs.shutDownOn = today.toString(); onBack() }
+            }.onSuccess { prefs.shutDownOn = today.toString(); saving = false; if (offerReceipt) step = ShutStep.RECEIPT else onBack() }
                 .onFailure { saving = false; snack.showSnackbar("Couldn't save that: ${it.message ?: "try again"}") }
         }
     }
@@ -176,6 +178,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 vault, prefs, today.plusDays(1), l.open, first ?: ShutDown.firstPick(l.open, emptyList(), today.plusDays(1)), saving,
                 onPick = { first = it }
             ) { finish(it) }
+            ShutStep.RECEIPT -> DayReceiptScreen(vault, prefs, snack, inStep = true) { onBack() }
         }
     }
 }
@@ -252,7 +255,7 @@ private fun TomorrowStep(
         withContext(Dispatchers.IO) { runCatching { appVault(ctx, uri).let { v -> Kits.loadAll(v) to NightLoader.quick(ctx, v) } } }
             .onSuccess { kits = it.first; trip = it.second }
         withContext(Dispatchers.IO) { runCatching { NightLoader.load(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
-        if (trip == null) trip = Trip(null, null, null, null, null, 0, null)
+        if (trip == null) trip = Trip(null, null, null, null, null, 0, null, tomorrow)
     }
     val t = trip
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

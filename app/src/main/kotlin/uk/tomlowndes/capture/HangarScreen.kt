@@ -77,7 +77,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
     HangarTool.ERRAND_RUN -> Orange
-    HangarTool.TICKET_RAIL -> Paper
+    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Paper
     HangarTool.INBOX -> Primary
     HangarTool.HOME -> Coral
     HangarTool.PROJECTS -> Lime
@@ -85,6 +85,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.MEALS -> Sand
     HangarTool.BRIEF -> Amber
     HangarTool.HABITS -> Green
+    HangarTool.DRINKS -> Primary
     HangarTool.PEOPLE -> Pink
     HangarTool.LEARN -> Violet
     HangarTool.JOBS -> Teal
@@ -138,11 +139,11 @@ fun HangarScreen(
     /** Tomorrow's trip and tonight's Night Pad list, when Night Pad is added. */
     var night by remember { mutableStateOf<Pair<Trip, List<NightItem>>?>(null) }
     var day by remember { mutableStateOf<DayStatus?>(null) }
+    var drinks by remember { mutableStateOf<HabitsNote?>(null) }
     var around by remember { mutableStateOf<AroundStatus?>(null) }
     /** The order before the last drag, for Undo (hangar-dock-v2). */
     var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    val kitChips = rememberKitChips(vault, reload)
 
     fun save(shown: List<HangarTool>) {
         val t = Hangar.fromPhone(shown, Hangar.parse(prefs.hangarTools).orEmpty())
@@ -157,6 +158,8 @@ fun HangarScreen(
         val uri = vault ?: return@LaunchedEffect
         if (tools?.contains(HangarTool.DID_I) == true)
             did = runCatching { VaultMirror.load(ctx, uri, { did = it }) { v -> DidI.today(v) } }.getOrNull()
+        if (tools?.contains(HangarTool.DRINKS) == true)
+            drinks = runCatching { VaultMirror.load(ctx, uri, { drinks = it }) { v -> Habits.load(v) } }.getOrNull()
         if (tools?.contains(HangarTool.LAUNCH_PAD) == true)
             trip = withContext(Dispatchers.IO) { runCatching { TripLoader.load(ctx, appVault(ctx, uri)) }.getOrNull() }
         if (tools?.contains(HangarTool.NIGHT_PAD) == true)
@@ -193,9 +196,9 @@ fun HangarScreen(
         val aside = editing || adding
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (aside) IconButton(onClick = { editing = false; adding = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "⌂ Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).padding(start = if (aside) 0.dp else 4.dp))
-            if (tools != null) Text(if (aside) "Done" else "Edit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            if (tools != null) Text(if (aside) "Done" else "Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else if (onEdit != null) onEdit() else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         val list = tools
@@ -226,7 +229,7 @@ fun HangarScreen(
                 }
                 // Tiles in your order. Long-press one and drag it to rearrange.
                 Box(Modifier.padding(top = 12.dp)) {
-                    HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around) },
+                    HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around, drinks) },
                         spare = { _, mod -> SpareTile("＋", "Add a tool", mod) { adding = true } }, spareCount = 1,
                         onMoved = { from, to ->
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -235,7 +238,8 @@ fun HangarScreen(
                         },
                         onOpen = { t -> if (t.ready) onOpen(t) })
                 }
-                HangarKitChips(kitChips, onOpenKit)
+                Text("Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 16.dp).clip(CircleShape).clickable { onEdit?.invoke() ?: run { editing = true } }.padding(horizontal = 4.dp, vertical = 8.dp))
                 Box(Modifier.height(28.dp))
             }
         }
@@ -259,8 +263,10 @@ internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
 private fun statusOf(
     t: HangarTool, did: List<DidStatus>?, trip: Trip?, prefs: AppPrefs, rail: RailStatus? = null,
     night: Pair<Trip, List<NightItem>>? = null, day: DayStatus? = null,
-    around: AroundStatus? = null,
+    around: AroundStatus? = null, drinks: HabitsNote? = null,
 ): Pair<String, String> = when {
+    t == HangarTool.DRINKS && drinks == null -> "Loading…" to ""
+    t == HangarTool.DRINKS -> drinks!!.drinks.drinks.take(3).joinToString(" ") { "${it.emoji.ifEmpty { it.name.take(1) }}${Drinks.count(drinks, it, LocalDate.now())}" }.let { it to it }
     !t.ready -> "Coming in the next update" to "soon"
     t == HangarTool.BRIEF -> "Read or listen to today's" to ""
     t.group == "Around home" && around == null -> "Loading…" to ""
@@ -410,7 +416,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.RECEIPT_QUEST -> "RECEIPT_QUEST"; HangarTool.DRINKS -> "DRINKS"; HangarTool.DAY_RECEIPT -> "DAY_RECEIPT"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

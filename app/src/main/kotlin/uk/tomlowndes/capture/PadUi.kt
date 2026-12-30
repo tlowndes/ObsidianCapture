@@ -52,6 +52,7 @@ internal val PadSoft = Color(0xFF4D5875)
 internal val PadLine = Color(0xFFCFD5E3)
 internal val PadAmber = Color(0xFF8A5200)
 internal val PadGreen = Color(0xFF1D7A4C)
+internal val PadSkipFill = Color(0xFFF4F6FB)
 
 /** One line in a pad's ⋯ menu. */
 internal data class PadAction(val label: String, val onClick: () -> Unit)
@@ -125,6 +126,25 @@ internal fun PadTick(done: Boolean) {
     // The same box either way, so ticks and rings share one column.
     Box(Modifier.size(22.dp).let { if (done) it else it.border(2.dp, Color(0xFF7D88A5), CircleShape) }, contentAlignment = Alignment.Center) {
         if (done) Text("✓", color = PadGreen, fontSize = 17.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Quiet Skip pill. Same slot on every checklist row so ticks stay in one column. */
+internal val SkipSlotWidth = 58.dp
+
+@Composable
+internal fun SkipChip(onClick: () -> Unit, ink: Color = PadSoft, line: Color = PadLine, fill: Color = PadSkipFill) {
+    Text(
+        "Skip", color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(fill).border(1.dp, line, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp)
+    )
+}
+
+@Composable
+internal fun SkipSlot(show: Boolean, onSkip: (() -> Unit)?, ink: Color = PadSoft, line: Color = PadLine, fill: Color = PadSkipFill) {
+    Box(Modifier.width(SkipSlotWidth), contentAlignment = Alignment.CenterEnd) {
+        if (show && onSkip != null) SkipChip(onSkip, ink, line, fill)
     }
 }
 

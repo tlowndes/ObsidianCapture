@@ -182,4 +182,159 @@ class KitsTest {
         val none = Trip(null, null, null, null, null, 0, null)
         assertEquals("Heading out", LaunchPad.headline(none, LaunchPad.timing(none, by)))
     }
+
+    @Test fun `index and moc notes are not kits, and generated backlinks are ignored`() {
+        val v = FileVault(tmp.root)
+        Kits.loadAll(v)
+        VaultIo.write(v, v.create(Kits.DIR, "Kits", "md"), """
+            ---
+            type: moc
+            ---
+            # Kits
+            ```dataviewjs
+            dv.list(dv.pages('"99 - Meta/Kits"').file.link)
+            ```
+        """.trimIndent() + "\n")
+        VaultIo.write(v, v.create(Kits.DIR, "Index", "md"), "---\ntype: moc\n---\n# Index\n")
+        VaultIo.write(v, v.create(Kits.DIR, "Empty", "md"), "# Empty\n\nJust a note.\n")
+        val pocket = Kits.parse("Pocket", Kits.POCKET_STARTER + """
+
+            <!-- auto-backlinks:start -->
+            ## Related
+            - Mentions: [[Pocket]] done?
+            <!-- auto-backlinks:end -->
+        """.trimIndent() + "\n")
+        assertEquals(listOf("Keys", "Wallet", "Phone", "Headphones"), pocket.always.map { it.name })
+        assertTrue(pocket.wear.none { it.name.contains("Mentions") || it.name.contains("[[") })
+        val kits = Kits.loadAll(v)
+        assertEquals(listOf("Pocket", "Backpack"), kits.map { it.name })
+        assertTrue(kits.none { it.name.equals("Kits", true) || it.name.equals("Index", true) || it.name.equals("Empty", true) })
+    }
+
+    @Test fun `work bag parses, gets a briefcase emoji, and sorts after Backpack`() {
+        val work = Kits.parse(Kits.WORK_BAG, Kits.WORK_BAG_STARTER)
+        assertEquals("💼", work.emoji)
+        assertEquals(listOf(KitTrigger(KitRule.Kind.WEEKDAY), KitTrigger(KitRule.Kind.EVENT, "work")), work.useWhen)
+        assertEquals(listOf("Laptop", "Charger", "ID badge"), work.always.map { it.name })
+        assertEquals("weekday, work", Kits.comes(work))
+        val untitled = Kits.parse(Kits.WORK_BAG, "## Use when\n- event work\n\n## Always\n- 💻 Laptop\n")
+        assertEquals("💼", untitled.emoji)
+        val v = FileVault(tmp.root)
+        Kits.loadAll(v)
+        VaultIo.write(v, v.create(Kits.DIR, "Work bag", "md"), Kits.WORK_BAG_STARTER)
+        VaultIo.write(v, v.create(Kits.DIR, "Gym bag", "md"), "# 🏋️ Gym bag\n\n## Use when\n- event gym\n\n## Always\n- 🧴 Towel\n")
+        assertEquals(listOf("Pocket", "Backpack", "Work bag", "Gym bag"), Kits.loadAll(v).map { it.name })
+        val kits = Kits.loadAll(v)
+        // Tuesday 24 Nov 2026: Work bag comes from weekday even without a work event.
+        assertEquals(listOf("Pocket", "Work bag"), Kits.active(kits, trip()).map { it.name })
+        assertEquals(listOf("Pocket", "Backpack", "Work bag"), Kits.active(kits, trip("Work · studio day")).map { it.name })
+        val night = NightPad.items(kits, trip("Work", rain = 80))
+        assertTrue(night.any { it.kit == "Work bag" && it.item.name == "Laptop" })
+    }
+
+    @Test fun `weekday parses under Use when and When, and round trips cleanly`() {
+        val text = """
+            # 💼 Work bag
+
+            ## Use when
+            - weekday
+            - event work
+
+            ## Always
+            - 💻 Laptop
+
+            ## When
+            - weekday · 🪪 ID badge
+            - rain · ☂️ Umbrella
+        """.trimIndent() + "\n"
+        val k = Kits.parse(Kits.WORK_BAG, text)
+        assertEquals(listOf(KitTrigger(KitRule.Kind.WEEKDAY), KitTrigger(KitRule.Kind.EVENT, "work")), k.useWhen)
+        assertEquals(KitRule.Kind.WEEKDAY, k.rules.first().kind)
+        assertEquals("", k.rules.first().arg)
+        assertEquals(listOf("ID badge"), k.rules.first().items.map { it.name })
+        assertEquals("weekday", k.rules.first().items.single().reason)
+        assertEquals("Monday to Friday", Kits.words(KitRule.Kind.WEEKDAY, ""))
+        assertEquals("weekday", Kits.brief(KitRule.Kind.WEEKDAY, "ignored"))
+        val rendered = Kits.render(k, text)
+        assertTrue(rendered.contains("## Use when\n- weekday\n- event work"))
+        assertTrue(rendered.contains("- weekday · 🪪 ID badge"))
+        val back = Kits.parse(Kits.WORK_BAG, rendered)
+        assertEquals(k.useWhen, back.useWhen)
+        assertEquals(k.rules.map { it.kind to it.arg to it.items.map { i -> i.name } }, back.rules.map { it.kind to it.arg to it.items.map { i -> i.name } })
+        assertEquals(KitTrigger(KitRule.Kind.WEEKDAY), Kits.trigger("weekday"))
+        assertEquals(KitTrigger(KitRule.Kind.WEEKDAY), Kits.trigger("Weekday"))
+        val whenRule = LaunchPad.rule("weekday · 🪪 ID badge")
+        assertEquals(KitRule.Kind.WEEKDAY, whenRule?.kind)
+        assertEquals("", whenRule?.arg)
+    }
+
+    @Test fun `launch pad brings a weekday kit Monday to Friday and leaves it at the weekend`() {
+        val pocket = Kits.parse(Kits.POCKET, Kits.POCKET_STARTER)
+        val work = Kits.parse(Kits.WORK_BAG, """
+            # 💼 Work bag
+
+            ## Use when
+            - weekday
+
+            ## Always
+            - 💻 Laptop
+        """.trimIndent() + "\n")
+        val kits = listOf(pocket, work)
+        // 23 Nov 2026 is Monday.
+        val monday = java.time.LocalDate.of(2026, 11, 23)
+        (0..6).forEach { i ->
+            val day = monday.plusDays(i.toLong())
+            val t = Trip("Dentist", day.atTime(9, 0), day.atTime(10, 0), null, null, 0, 9, day)
+            val names = Kits.active(kits, t).map { it.name }
+            if (day.dayOfWeek.value in 1..5) {
+                assertEquals("$day", listOf("Pocket", "Work bag"), names)
+                assertEquals("weekday", Kits.packs(Kits.active(kits, t), t)[1].why)
+                assertTrue(LaunchPad.itemsFor(work.copy(always = emptyList(), rules = listOf(KitRule(KitRule.Kind.WEEKDAY, "", listOf(KitItem("🪪", "ID badge"))))), t).any { it.name == "ID badge" })
+            } else {
+                assertEquals("$day", listOf("Pocket"), names)
+                assertFalse(Kits.auto(work, t))
+            }
+        }
+        // No event: weekday still uses the packing date.
+        val friday = Trip(null, null, null, null, null, 0, null, monday.plusDays(4))
+        val saturday = Trip(null, null, null, null, null, 0, null, monday.plusDays(5))
+        assertTrue(Kits.auto(work, friday))
+        assertFalse(Kits.auto(work, saturday))
+    }
+
+    @Test fun `night pad packs a weekday kit Sunday to Thursday nights for the next weekday`() {
+        val pocket = Kits.parse(Kits.POCKET, Kits.POCKET_STARTER)
+        val work = Kits.parse(Kits.WORK_BAG, """
+            # 💼 Work bag
+
+            ## Use when
+            - weekday
+
+            ## Always
+            - 💻 Laptop
+
+            ## Charge
+            - 💻 Laptop
+        """.trimIndent() + "\n")
+        val kits = listOf(pocket, work)
+        // Sunday 22 Nov 2026 night packs Monday; Friday 27 Nov night packs Saturday.
+        val sundayNight = java.time.LocalDate.of(2026, 11, 22)
+        (0..6).forEach { i ->
+            val tonight = sundayNight.plusDays(i.toLong())
+            val tomorrow = tonight.plusDays(1)
+            val t = Trip("Standup", tomorrow.atTime(9, 0), tomorrow.atTime(9, 30), null, null, 0, 9, tomorrow)
+            val packed = NightPad.items(kits, t).any { it.kit == "Work bag" && it.item.name == "Laptop" }
+            val weekdayTomorrow = tomorrow.dayOfWeek.value in 1..5
+            assertEquals("$tonight night for $tomorrow", weekdayTomorrow, packed)
+            assertEquals(weekdayTomorrow, Kits.auto(work, t))
+        }
+        // Friday night with no event still stays off; Sunday night with no event still packs.
+        val fridayNight = Trip(null, null, null, null, null, 0, null, sundayNight.plusDays(6))
+        val sundayNightTrip = Trip(null, null, null, null, null, 0, null, sundayNight.plusDays(1))
+        assertFalse(Kits.auto(work, fridayNight))
+        assertTrue(Kits.auto(work, sundayNightTrip))
+        val sundayCharge = NightPad.items(kits, sundayNightTrip)
+        assertTrue(sundayCharge.any { it.group == KitGroup.CHARGE && it.kit == "Work bag" && it.item.name == "Laptop" })
+        assertTrue(sundayCharge.none { it.group == KitGroup.BAG && it.kit == "Work bag" })
+    }
 }
