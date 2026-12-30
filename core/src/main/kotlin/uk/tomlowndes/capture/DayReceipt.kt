@@ -120,6 +120,62 @@ object DayReceipt {
         }
     }
 
+    // ---- the week ----
+
+    private const val BAR = 14
+    private val DM = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
+
+    fun weekSize(w: WeekTotals): DaySize {
+        val points = w.tasksDone + w.quests + w.focusMin / 30
+        return when { points < 8 -> DaySize.QUIET; points >= 35 -> DaySize.BIG; else -> DaySize.NORMAL }
+    }
+
+    /** The busiest day, or failing that the drink there was most of. Null for an empty week. */
+    fun itemOfWeek(w: WeekTotals, o: ReceiptOptions): String? {
+        val best = w.perDay.maxByOrNull { it.second }?.takeIf { o.tasks && it.second > 0 }
+        if (best != null) {
+            val day = best.first.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.UK).uppercase(Locale.UK)
+            return "$day, ${best.second} ${if (best.second == 1) "TASK" else "TASKS"}"
+        }
+        return w.drinks.maxByOrNull { it.count }?.takeIf { o.drinks }?.let { "${it.name.uppercase(Locale.UK)}, ${it.count} OF THEM" }
+    }
+
+    /** The weekly receipt. [w] runs from Monday, so midweek it's the week so far. */
+    fun buildWeek(w: WeekTotals, o: ReceiptOptions, number: Int, total: String): List<String> {
+        val sunday = w.from.plusDays(6)
+        val first = if (w.from.month == sunday.month) "${w.from.dayOfMonth}" else w.from.format(DM)
+        val work = buildList {
+            if (o.tasks && w.tasksDone > 0) add(count(w.tasksDone, if (w.tasksDone == 1) "TASK DONE" else "TASKS DONE"))
+            if (o.quests && w.quests > 0) addAll(edges(count(w.quests, if (w.quests == 1) "SIDE QUEST" else "SIDE QUESTS"), "DONE"))
+            if (o.focus && w.focusMin > 0) add("${Recaps.hours(w.focusMin)} FOCUS")
+        }
+        val drinks = if (!o.drinks || w.drinks.isEmpty()) emptyList() else listOf("DRINKS") + w.drinks.flatMap { p ->
+            val left = count(p.count, p.name.uppercase(Locale.UK))
+            if (p.litres == null) listOf(left) else edges(left, p.litres)
+        }
+        val most = w.perDay.maxOfOrNull { it.second } ?: 0
+        val bars = if (!o.tasks || most == 0) emptyList() else listOf("TASKS DONE BY DAY") + w.perDay.map { (d, n) ->
+            val length = if (most <= BAR) n else if (n == 0) 0 else maxOf(1, n * BAR / most)
+            val name = d.dayOfWeek.name.take(3)
+            if (n == 0) name else "$name  " + "█".repeat(length).padEnd(BAR) + " " + n.toString().padStart(3)
+        }
+        val item = itemOfWeek(w, o)?.let { listOf("ITEM OF THE WEEK", "   " + cut(it, WIDTH - 3)) }.orEmpty()
+        val sections = listOf(work, drinks, bars, item).filter { it.isNotEmpty() }
+
+        return buildList {
+            add(centre("FLIGHT DECK"))
+            add(centre("WEEKLY RECEIPT"))
+            add(centre("$first - ${sunday.format(DM)} ${sunday.year}".uppercase(Locale.UK)))
+            add(centre("Receipt no. %04d".format(Locale.UK, number)))
+            add(RULE)
+            if (sections.isEmpty()) { add(centre("Nothing rung up this week")); add(RULE) }
+            sections.forEach { addAll(it); add(RULE) }
+            if (o.total) { addAll(edges("TOTAL", total)); add("") }
+            add(centre("Served by: yourself"))
+            add(centre("Thank you, come again"))
+        }
+    }
+
     /** The lines drawn heavier, on screen and on paper. */
     fun bold(line: String) = line.trim().let { it == "FLIGHT DECK" || it == "WEEKLY RECEIPT" || it.startsWith("TOTAL ") || it == "TOTAL" }
 
@@ -262,6 +318,19 @@ object ReceiptBook {
             VaultIo.write(v, v.create(DIR, "Total words", "md"), DayReceipt.STARTER_WORDS)
         }
         return VaultIo.read(v, WORDS)
+    }
+
+    /** Builds the week's receipt and saves it over any earlier copy for that week. */
+    fun makeWeek(v: Vault, w: WeekTotals, o: ReceiptOptions): SavedReceipt {
+        val saved = all(v)
+        val size = DayReceipt.weekSize(w)
+        val list = DayReceipt.words(wordsText(v), size)
+        val kept = saved.firstOrNull { it.date == w.from && it.week }?.total?.takeIf { it in list }
+        val previous = saved.firstOrNull { it.week && it.date.isBefore(w.from) }?.total
+        val word = kept ?: DayReceipt.pickWord(list, previous, w.from, size)
+        val r = SavedReceipt(w.from, true, DayReceipt.buildWeek(w, o, number(saved, w.from, true), word))
+        save(v, r)
+        return r
     }
 
     /** Builds [d]'s receipt and saves it over any earlier copy for that day. */

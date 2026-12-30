@@ -10,14 +10,40 @@ data class Recap(
     val best get() = perDay.maxByOrNull { it.second }?.takeIf { it.second > 0 }
 }
 
+/** Monday to [to]: the weekly receipt's numbers, counted the same way as the review's. */
+data class WeekTotals(
+    val from: LocalDate, val to: LocalDate, val perDay: List<Pair<LocalDate, Int>>, val quests: Int, val focusMin: Int,
+    val drinks: List<Poured>,
+) {
+    val tasksDone get() = perDay.sumOf { it.second }
+}
+
 object Recaps {
+    fun perDay(done: List<DoneTask>, days: List<LocalDate>) = days.map { d -> d to done.count { it.done == d } }
+
+    fun focusMinutes(focus: List<FocusSession>, from: LocalDate, to: LocalDate) =
+        focus.filter { !it.at.toLocalDate().isBefore(from) && !it.at.toLocalDate().isAfter(to) }.sumOf { it.minutes }
+
+    /** The week holding [today], from Monday up to [today]. On a Sunday it's the same seven days [build] covers. */
+    fun week(done: List<DoneTask>, focus: List<FocusSession>, quests: List<QuestDay>, habits: HabitsNote, today: LocalDate): WeekTotals {
+        val from = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val days = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
+        val drinks = habits.drinks.drinks.mapNotNull { d ->
+            val n = days.sumOf { Drinks.count(habits, d, it) }
+            val ml = days.sumOf { habits.day(it).waterMl }
+            if (n <= 0) null else Poured(d.name, n, if (d.water) "${Habits.litres(ml)} L" else null)
+        }
+        val finished = quests.count { q -> q.state == QuestState.DONE && q.doneAt?.toLocalDate() in days }
+        return WeekTotals(from, today, perDay(done, days), finished, focusMinutes(focus, from, today), drinks)
+    }
+
     fun build(
         done: List<DoneTask>, focus: List<FocusSession>, habits: HabitsNote?, jobs: List<Job>, today: LocalDate,
     ): Recap {
         val from = today.minusDays(6)
         val days = (0L..6L).map { from.plusDays(it) }
-        val perDay = days.map { d -> d to done.count { it.done == d } }
-        val focusMin = focus.filter { !it.at.toLocalDate().isBefore(from) && !it.at.toLocalDate().isAfter(today) }.sumOf { it.minutes }
+        val perDay = perDay(done, days)
+        val focusMin = focusMinutes(focus, from, today)
         val hit = habits?.let { n ->
             val pairs = days.filter { !it.isAfter(today) }.map { n.progress(it) }
             val total = pairs.sumOf { it.second }

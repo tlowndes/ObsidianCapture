@@ -65,6 +65,17 @@ internal object DayReceipts {
         )
         return ReceiptBook.make(v, data, o)
     }
+
+    /** The week so far, Monday to [day]. */
+    fun makeWeek(ctx: Context, uri: Uri, day: LocalDate, o: ReceiptOptions): SavedReceipt {
+        val v = appVault(ctx, uri)
+        val lists = VaultWriter(ctx, uri).listTaskLists()
+        val from = day.minusDays(6)
+        val totals = Recaps.week(
+            WeeklyReview.doneFrom(lists.done, day), FlightNotes.loadSince(v, from), ReceiptQuest.loadLog(v), Habits.load(v), day,
+        )
+        return ReceiptBook.makeWeek(v, totals, o)
+    }
 }
 
 /**
@@ -80,16 +91,18 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inS
     var past by remember { mutableStateOf<List<SavedReceipt>>(emptyList()) }
     /** An earlier receipt being looked at; today's when null. */
     var looking by remember { mutableStateOf<SavedReceipt?>(null) }
+    var weekly by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<String?>(null) }
     var switches by remember { mutableStateOf(false) }
     var offered by remember { mutableStateOf(prefs.receiptInShutDown) }
 
-    LaunchedEffect(vault, options) {
+    LaunchedEffect(vault, options, weekly) {
         val uri = vault ?: return@LaunchedEffect
+        receipt = null
         runCatching {
             withContext(Dispatchers.IO) {
-                val r = DayReceipts.make(ctx, uri, day, options)
-                r to ReceiptBook.all(appVault(ctx, uri)).filterNot { it.date == day && !it.week }
+                val r = if (weekly) DayReceipts.makeWeek(ctx, uri, day, options) else DayReceipts.make(ctx, uri, day, options)
+                r to ReceiptBook.all(appVault(ctx, uri)).filterNot { it.date == r.date && it.week == r.week }
             }
         }.onSuccess { receipt = it.first; past = it.second; failed = null }
             .onFailure { failed = it.message ?: "Couldn't make your receipt" }
@@ -99,9 +112,21 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inS
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (inStep) 0.dp else 18.dp)) {
         if (!inStep) Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (looking != null) looking = null else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Day Receipt", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
+            Text(if (looking?.week ?: weekly) "Weekly Receipt" else "Day Receipt", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
         }
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
+        if (looking == null) {
+            if (day.dayOfWeek == java.time.DayOfWeek.SUNDAY) Text("It's Sunday, so your weekly receipt is ready too.", color = Muted, fontSize = 13.sp,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to "Today", true to "This week").forEach { (week, label) ->
+                    val on = weekly == week
+                    Text(label, color = if (on) Primary else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Surface1)
+                            .clickable { weekly = week }.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+            }
+        }
         failed?.let { Text(it, color = Muted, modifier = Modifier.padding(4.dp)) }
         val shown = looking ?: receipt
         if (shown == null) { if (failed == null) Text("Ringing it up…", color = Muted, modifier = Modifier.padding(4.dp)); return@Column }
