@@ -446,7 +446,7 @@ private fun SearchBox(hint: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("🔍", fontSize = 14.sp)
-        Text(hint, fontSize = 15.sp, color = Muted)
+        Text(hint, fontSize = 14.sp, color = Muted)
     }
 }
 
