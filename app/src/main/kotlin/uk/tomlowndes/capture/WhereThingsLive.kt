@@ -96,7 +96,7 @@ internal object PhonePlaces {
     /** Once per vault, after the cut: Projects goes on Hangar and the Deck (see [Places.withProjects]). */
     fun projectsOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
         val json = appVault(ctx, uri).read(DeckConfig.PATH)
-        if (Places.projectsAdded(json) || !Places.cut(json)) return
+        if (Places.projectsAdded(json)) return
         save(ctx, uri, prefs, Places.withProjects(load(ctx, uri, prefs)), projects = true)
     }
 

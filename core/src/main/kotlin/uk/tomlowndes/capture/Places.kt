@@ -278,7 +278,11 @@ object Places {
     fun projectsAdded(json: String?): Boolean = parse(json).optBoolean(PROJECTS_ADDED, false)
 
     /** Projects arrives on the Deck (Hangar + Deck), once. Taking it off later sticks. */
-    fun withProjects(s: PlaceState): PlaceState = s.copy(hangar = (s.hangar + HangarTool.PROJECTS).distinct(), tiles = (listOf(HangarTool.PROJECTS) + s.tiles).distinct())
+    fun withProjects(s: PlaceState): PlaceState = s.copy(
+        hangar = (s.hangar + HangarTool.PROJECTS).distinct(),
+        tiles = (listOf(HangarTool.PROJECTS) + s.tiles).distinct(),
+        layout = s.layout.copy(toolCards = (s.layout.toolCards + HangarTool.PROJECTS).distinct()),
+    )
 
     /** True once Daily Brief has been switched back on (see [withBrief]) for this vault. */
     fun briefBack(json: String?): Boolean = parse(json).optBoolean(BRIEF_BACK, false)
