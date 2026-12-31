@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,15 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,35 +102,24 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inS
 
     // As a step in Shut down it sits under that screen's header and side padding.
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (inStep) 0.dp else 18.dp)) {
-        if (!inStep) Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (looking != null) looking = null else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (looking?.week ?: weekly) "Weekly Receipt" else "Day Receipt", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
-        }
-        if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
+        if (!inStep) PageHead(if (looking?.week ?: weekly) "Weekly Receipt" else "Day Receipt", { if (looking != null) looking = null else onBack() })
+        if (vault == null) { NoVault(); return@Column }
         if (looking == null) {
             if (day.dayOfWeek == java.time.DayOfWeek.SUNDAY) Text("It's Sunday, so your weekly receipt is ready too.", color = Muted, fontSize = TextSmall,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false to "Today", true to "This week").forEach { (week, label) ->
-                    val on = weekly == week
-                    Text(label, color = if (on) Primary else Muted, fontSize = TextSmall, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Surface1)
-                            .clickable { weekly = week }.padding(horizontal = 16.dp, vertical = 8.dp))
-                }
-            }
+            Segments(listOf("Today", "This week"), if (weekly) 1 else 0, Modifier.padding(bottom = 12.dp)) { weekly = it == 1 }
         }
-        failed?.let { Text(it, color = Muted, modifier = Modifier.padding(4.dp)) }
+        failed?.let { EmptyState("Couldn't make your receipt", it) }
         val shown = looking ?: receipt
-        if (shown == null) { if (failed == null) Text("Ringing it up…", color = Muted, modifier = Modifier.padding(4.dp)); return@Column }
+        if (shown == null) { if (failed == null) LoadingLine("Ringing it up…"); return@Column }
         ReceiptPaper(shown.lines)
         ReceiptButtons(shown.lines, snack) { if (looking != null) looking = null else onBack() }
         if (looking != null) return@Column
 
-        Text(if (switches) "Hide the switches" else "What's on it", color = Primary, fontSize = TextLink,
-            modifier = Modifier.padding(top = 14.dp).clickable { switches = !switches }.padding(4.dp))
+        AddLink(if (switches) "Hide the switches" else "What's on it", Modifier.padding(top = 8.dp)) { switches = !switches }
         if (switches) {
             fun set(o: ReceiptOptions) { options = o; prefs.receiptOptions = o }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 4.dp)) {
+            Column(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).padding(horizontal = 16.dp, vertical = 6.dp)) {
                 ReceiptSwitch("Tasks done", options.tasks) { set(options.copy(tasks = it)) }
                 ReceiptSwitch("Task names", options.names) { set(options.copy(names = it)) }
                 ReceiptSwitch("Side quest", options.quests) { set(options.copy(quests = it)) }
@@ -152,15 +133,10 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inS
         }
 
         if (!inStep && past.isNotEmpty()) {
-            Text("EARLIER", color = Muted, fontSize = TextCaption, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 6.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
-                past.take(60).forEach { r ->
-                    Row(Modifier.fillMaxWidth().clickable { looking = r }.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                        Text((if (r.week) "Week of " else "") + r.date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)),
-                            modifier = Modifier.weight(1f))
-                        Text(r.total.orEmpty(), color = Muted, fontSize = TextSmall)
-                    }
-                }
+            SectionLabel("Earlier")
+            past.take(60).forEach { r ->
+                LineRow((if (r.week) "Week of " else "") + r.date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)), onClick = { looking = r },
+                    trailing = { Text(r.total.orEmpty(), color = Muted, fontSize = TextSmall) })
             }
         }
         Text(" ", modifier = Modifier.padding(bottom = 60.dp))
@@ -186,7 +162,7 @@ internal fun ReceiptPaper(lines: List<String>) {
 private fun ReceiptSwitch(label: String, on: Boolean, set: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), fontSize = TextLink)
-        Switch(on, set)
+        AppSwitch(on, set)
     }
 }
 
@@ -213,7 +189,7 @@ internal fun ReceiptButtons(lines: List<String>, snack: SnackbarHostState, onDon
     }
 
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ReceiptButton(if (busy) "Working…" else "🖨 Print", true, Modifier.weight(1f)) {
+        ReceiptButton(if (busy) "Working…" else "🖨 Print", true, Modifier.weight(2f)) {
             if (SlipPrinter.allowed(ctx)) print() else ask.launch(SlipPrinter.permissions)
         }
         ReceiptButton("Share", false, Modifier.weight(1f)) {
@@ -226,8 +202,5 @@ internal fun ReceiptButtons(lines: List<String>, snack: SnackbarHostState, onDon
 
 @Composable
 private fun ReceiptButton(text: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(text, color = if (filled) OnPrimary else TextMain, fontWeight = if (filled) FontWeight.Bold else FontWeight.Medium, fontSize = TextLink,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        modifier = modifier.clip(CircleShape).background(if (filled) Primary else Color.Transparent)
-            .border(1.dp, if (filled) Primary else Outline, CircleShape).clickable(onClick = onClick).padding(vertical = 13.dp))
+    WideButton(text, modifier, filled, colour = if (filled) Primary else TextMain, onClick = onClick)
 }

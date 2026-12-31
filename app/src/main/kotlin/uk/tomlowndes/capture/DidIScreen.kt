@@ -3,13 +3,11 @@ package uk.tomlowndes.capture
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,12 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -42,14 +35,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,8 +48,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val PassInk = OnPrimary
-private val PassRule = Color(0xFFB7BFD2)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 private enum class DidMode { PASS, FLOW, LOG }
@@ -124,43 +113,31 @@ fun DidIScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
     LaunchedEffect(mode, open.isEmpty()) { if (mode == DidMode.FLOW && open.isEmpty()) { mode = DidMode.PASS; skipped = emptySet() } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (mode != DidMode.PASS) mode = DidMode.PASS else onBack() }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted)
-            }
-            Text(if (mode == DidMode.LOG) "Today's log" else "Did I?", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Green, modifier = Modifier.weight(1f))
-            if (mode == DidMode.PASS) Text("Log", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable { mode = DidMode.LOG }.padding(horizontal = 12.dp, vertical = 8.dp))
-        }
+        PageHead(
+            if (mode == DidMode.LOG) "Today's log" else "Did I?", { if (mode != DidMode.PASS) mode = DidMode.PASS else onBack() },
+            sub = if (mode == DidMode.PASS && status.isNotEmpty()) DidI.progress(status) else null, back = if (mode == DidMode.PASS) LocalBackTo.current else "Did I?",
+        ) { if (mode == DidMode.PASS) HeadAction("Log") { mode = DidMode.LOG } }
         when {
-            vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            vault == null -> NoVault()
             mode == DidMode.FLOW -> open.firstOrNull()?.let { s ->
                 Flow(s, done = status.count { it.at != null }, total = status.size,
                     onSkip = { skipped = skipped + s.check.name }, onYes = { yes(s.check) })
             }
             mode == DidMode.LOG -> Log(stamps)
             else -> {
-                Pass(today, status, live) { yes(it) }
+                if (status.isEmpty()) EmptyState("No checks yet", "Add the things you go back to check, like the door or your meds.")
+                status.forEach { CheckRow(it, live) { yes(it.check) } }
                 val left = status.count { it.at == null }
-                Spacer(Modifier.height(14.dp))
-                if (left > 0) BigButton("Start checks · $left left", Green) { skipped = emptySet(); mode = DidMode.FLOW }
-                else Text("Cleared. Every check is stamped for today.", color = Green, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("＋ Add a check", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { adding = true }.padding(vertical = 8.dp))
-                    val tile = status.map { it.check.name }
-                    if (tile.isNotEmpty()) {
-                        val cur = tile.firstOrNull { it.equals(prefs.didTile, true) } ?: tile.first()
-                        Text("Quick tile: $cur", color = Muted, fontSize = TextSmall, modifier = Modifier.clickable {
-                            prefs.didTile = tile[(tile.indexOf(cur) + 1) % tile.size]; reload++
-                        }.padding(vertical = 8.dp))
-                    }
+                if (left > 0) WideButton("Start checks · $left left", Modifier.padding(top = 14.dp)) { skipped = emptySet(); mode = DidMode.FLOW }
+                else if (status.isNotEmpty()) Text("Cleared. Every check is stamped for today.", color = Green, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+                AddLink("＋ Add a check", Modifier.padding(top = 6.dp)) { adding = true }
+                AddLink("🏠 Link to the house") { if (HaApi.setup(ctx) == null) connecting = true else linking = true }
+                val tile = status.map { it.check.name }
+                if (tile.isNotEmpty()) {
+                    val cur = tile.firstOrNull { it.equals(prefs.didTile, true) } ?: tile.first()
+                    AddLink("Quick tile: $cur") { prefs.didTile = tile[(tile.indexOf(cur) + 1) % tile.size]; reload++ }
                 }
-                Text("🏠 Link to the house", color = Primary, fontSize = TextBody, modifier = Modifier.clickable {
-                    if (HaApi.setup(ctx) == null) connecting = true else linking = true
-                }.padding(vertical = 8.dp))
-                Text("Checks live in ${DidI.CHECKS}, and each day's log in ${DidI.LOG_DIR}. Linked checks are answered by Home Assistant and logged as auto.",
-                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
+                PageNote("Checks live in ${DidI.CHECKS}, and each day's log in ${DidI.LOG_DIR}. Linked checks are answered by Home Assistant and logged as auto.")
             }
         }
     }
@@ -190,47 +167,18 @@ fun DidIScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
     }
 }
 
-/** The boarding pass: each check with its stamp time, or a dash. Tapping an open line stamps it. */
+/** One check: when it was done, or not yet, with the house's own answer when it's linked. Tapping an open one stamps it. */
 @Composable
-private fun Pass(today: LocalDate, status: List<DidStatus>, live: Map<String, HaState>?, onStamp: (DidCheck) -> Unit) {
-    val cleared = status.isNotEmpty() && status.all { it.at != null }
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(18.dp)).background(TextMain)
-            .then(if (cleared) Modifier.border(3.dp, Green, RoundedCornerShape(18.dp)) else Modifier).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (cleared) "CLEARED TO LEAVE" else "DID I?", color = PassInk, fontWeight = FontWeight.Bold, fontSize = TextBody, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption)
-        }
-        Rule()
-        if (status.isEmpty()) Text("No checks yet. Add one below.", color = PassInk, fontSize = TextSmall)
-        status.forEach { s ->
-            val done = s.at != null
-            val link = s.check.link
-            val st = link?.let { live?.get(it.entity) }
-            val house = link?.let { HomeDidI.answer(it, st) }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = !done) { onStamp(s.check) }.padding(vertical = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${s.check.emoji}  ${s.check.name.uppercase(Locale.UK)}", color = PassInk.copy(alpha = if (done || house == true) 1f else 0.5f), fontSize = TextBody,
-                        modifier = Modifier.weight(1f))
-                    Text(when { done -> "${s.at!!.format(HM)} ✓"; house == true -> "house ✓"; else -> "— tap" },
-                        color = PassInk.copy(alpha = if (done || house == true) 1f else 0.5f), fontSize = TextBody,
-                        fontWeight = FontWeight.Bold)
-                }
-                // The house's live answer under a linked check: "🏠 Locked", "🏠 1400 W · not done".
-                if (link != null) Text("🏠 " + (if (live == null) "asking the house…" else HomeDidI.words(st) + if (house == false) " · not done" else ""),
-                    color = if (house == false) Color(0xFFB3261E) else PassInk.copy(alpha = 0.6f), fontSize = TextCaption,
-                    modifier = Modifier.padding(start = 26.dp))
-            }
-        }
-        Rule()
-        Text(DidI.progress(status).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption)
-    }
+private fun CheckRow(s: DidStatus, live: Map<String, HaState>?, onStamp: () -> Unit) {
+    val link = s.check.link
+    val st = link?.let { live?.get(it.entity) }
+    val house = link?.let { HomeDidI.answer(it, st) }
+    // The house's live answer under a linked check: "🏠 Locked", "🏠 1400 W · not done".
+    val said = if (link == null) null else "🏠 " + (if (live == null) "asking the house…" else HomeDidI.words(st) + if (house == false) " · not done" else "")
+    LineRow("${s.check.emoji}  ${s.check.name}", listOfNotNull(s.at?.let { "Done today at ${it.format(HM)}" } ?: if (house == true) "The house says yes" else "Not yet", said).joinToString(" · "),
+        subColour = if (house == false) Warn else Muted, onClick = if (s.at == null) onStamp else null,
+        lead = { TickBox(s.at != null, { if (s.at == null) onStamp() }) })
 }
-
-@Composable
-private fun Rule() = Box(Modifier.fillMaxWidth().height(2.dp).background(PassRule))
 
 /** One question, full width, with Skip and Yes. */
 @Composable
@@ -245,33 +193,20 @@ private fun Flow(s: DidStatus, done: Int, total: Int, onSkip: () -> Unit, onYes:
             Text("Look at it now, then tap.", color = Muted, fontSize = TextBody)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Skip", color = TextMain, fontSize = TextBody, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).clip(CircleShape)
-                .border(1.dp, Outline, CircleShape).clickable(onClick = onSkip).padding(vertical = 16.dp))
-            Text("Yes, done", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
-                .clip(CircleShape).background(Green).clickable(onClick = onYes).padding(vertical = 16.dp))
+            WideButton("Skip", Modifier.weight(1f), primary = false, onClick = onSkip)
+            WideButton("Yes, done", Modifier.weight(1f), onClick = onYes)
         }
     }
 }
 
 @Composable
 private fun Log(stamps: List<DidStamp>) {
-    Text(if (stamps.isEmpty()) "Nothing logged yet today." else "Yes, you did.", fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)), color = Muted, fontSize = TextSmall, modifier = Modifier.padding(bottom = 12.dp))
-    if (stamps.isNotEmpty()) ListCard {
-        stamps.sortedByDescending { it.time }.forEachIndexed { i, s ->
-            if (i > 0) HorizontalDivider(color = Outline)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(s.time.format(HM), color = Muted, fontSize = TextSmall, modifier = Modifier.padding(end = 14.dp))
-                Text(s.name, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-            }
-        }
+    if (stamps.isEmpty()) { EmptyState("Nothing logged yet today"); return }
+    Text("Yes, you did. " + LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)), color = Muted, fontSize = TextSmall, modifier = Modifier.padding(bottom = 6.dp))
+    stamps.sortedByDescending { it.time }.forEach { s ->
+        LineRow(s.name, trailing = { Text(s.time.format(HM), color = Muted, fontSize = TextLink) })
     }
 }
-
-@Composable
-private fun BigButton(label: String, bg: Color, onClick: () -> Unit) =
-    Text(label, color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).background(bg).clickable(onClick = onClick).padding(vertical = 15.dp))
 
 @Composable
 private fun AddCheckDialog(onDismiss: () -> Unit, onAdd: (DidCheck) -> Unit) {

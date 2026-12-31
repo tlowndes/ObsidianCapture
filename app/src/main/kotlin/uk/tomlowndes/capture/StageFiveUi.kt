@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
@@ -28,14 +27,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -75,13 +71,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
-
-@Composable
-private fun BackTitle(title: String, sub: String?, onBack: () -> Unit) {
-    Text("‹ Deck", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-    Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-    sub?.let { Text(it, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }
-}
 
 /** A one-field dialog for "＋ Gift idea", "＋ Note" and new names. */
 @Composable
@@ -187,7 +176,7 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
                     modifier = Modifier.weight(1f).clickable { typingYear = true }.padding(vertical = 6.dp))
                 StepCell("+1") { bump(1) }; StepCell("+10") { bump(10) }
             }
-            Text(People.pickerPreview(month, dayShown, y, today), fontSize = TextBody, color = Color(0xFFCDD8F5),
+            Text(People.pickerPreview(month, dayShown, y, today), fontSize = TextBody, color = TextMain,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).background(PrimaryTint, RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp))
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p.birthday != null) SheetButton("Remove", Modifier.weight(1f)) { onDone("") }
@@ -210,9 +199,9 @@ private fun PickLabel(text: String) =
 private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(text, fontSize = TextSmall, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-        color = if (on) Primary else if (enabled) TextMain else Color(0xFF3A4152),
+        color = if (on) Primary else if (enabled) TextMain else ChipOff,
         modifier = modifier.clip(shape).then(if (on) Modifier.background(PrimaryTint) else Modifier)
-            .border(1.dp, if (on) Primary else if (enabled) Outline else Color(0xFF1F2533), shape)
+            .border(1.dp, if (on) Primary else if (enabled) Outline else Surface2, shape)
             .clickable(enabled = enabled, onClick = onClick).padding(vertical = 7.dp))
 }
 
@@ -354,38 +343,35 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        BackTitle("Errands", errands?.let { "${it.sumOf { e -> e.items.size }} to do at ${it.size} places" }, onBack)
-        SharedPill(vault)
+        PageHead("Errands", onBack, sub = errands?.let { "${it.sumOf { e -> e.items.size }} to do at ${it.size} place${if (it.size == 1) "" else "s"}" }) { SharedPill(vault) }
+        if (vault == null) { NoVault(); return@Column }
         errands?.let { es ->
-            if (es.isEmpty()) Text("Add @tesco or @b&q to any task and it shows here.", fontSize = TextBody, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
-            ListCard(Modifier.padding(top = 6.dp)) {
-                Column {
-                    es.forEachIndexed { i, e ->
-                        if (i > 0) HorizontalDivider(color = Outline)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(e.place?.let { "${e.tag} · ${it.label}" } ?: e.tag, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (e.place != null) TextMain else Muted)
-                                Text(Errands.summary(e, 6), fontSize = TextCaption, color = Muted)
-                            }
-                            Text("${e.items.size}", fontSize = TextBody, color = Muted)
-                        }
-                    }
+            if (es.isEmpty()) EmptyState("No errands", "Add @tesco or @b&q to any task and it shows here.")
+            es.firstOrNull()?.let { e ->
+                HeroCard("Next stop") {
+                    HeroTitle(e.place?.label ?: e.tag)
+                    Text("${e.items.size} to do · ${e.tag}", fontSize = TextSmall, color = Muted)
+                    Text(Errands.summary(e, 6), fontSize = TextBody, modifier = Modifier.padding(top = 8.dp))
                 }
             }
-        }
-        GroupLabel("Places")
-        ListCard(Modifier.padding(top = 6.dp)) {
-            Column {
-                if (places.isEmpty()) Text("No places yet. Search for a shop, pick it on the map, or add where you are.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(14.dp))
-                places.forEachIndexed { i, p ->
-                    if (i > 0) HorizontalDivider(color = Outline)
-                    QuietRow("📍", "${p.tag} · ${p.label}", "${p.radius} m · edit", onClick = {
-                        follow = false; editing = PlaceDraft(p, p.label, p.tag, p.lat, p.lon, p.radius)
-                    })
+            if (es.size > 1) {
+                SectionLabel("Then")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    es.drop(1).forEach { e -> RowSurface(e.place?.label ?: e.tag, Errands.summary(e, 6), icon = "🛍", link = "${e.items.size} to do", linkColour = Muted) }
                 }
             }
+        } ?: LoadingLine()
+        SectionLabel("Places")
+        if (places.isEmpty()) Text("No places yet. Search for a shop, pick it on the map, or add where you are.", fontSize = TextSmall, color = Muted)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            places.forEach { p ->
+                val n = errands?.firstOrNull { it.tag == p.tag }?.items?.size ?: 0
+                RowSurface(p.label, "${if (n > 0) "$n to do" else "Nothing to do"} · ${p.tag} · ${p.radius} m", icon = "📍", link = "Edit ›", onClick = {
+                    follow = false; editing = PlaceDraft(p, p.label, p.tag, p.lat, p.lon, p.radius)
+                })
+            }
         }
-        Text("＋ Add place", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { adding = true }.padding(vertical = 14.dp))
+        AddLink("＋ Add place", Modifier.padding(vertical = 4.dp)) { adding = true }
         DeckCard {
             Box(Modifier.padding(horizontal = 14.dp)) {
                 SettingRow("Nudge me when I arrive", "Once per visit · no location history kept") {
@@ -398,7 +384,7 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Shopping list items go under ${ErrandNudges.shopTag(ctx)}. Windows shows this list but doesn't nudge.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(vertical = 14.dp))
+        PageNote("Shopping list items go under ${ErrandNudges.shopTag(ctx)}. Windows shows this list but doesn't nudge.")
     }
     if (adding) AddPlaceSheet(
         onSearch = { adding = false; searching = true },

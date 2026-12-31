@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,11 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,7 +73,7 @@ private val HOW_OFTEN = listOf(3 to "Every 3 days", 7 to "Weekly", 14 to "Fortni
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
+internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState, hero: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf<String?>(null) }
@@ -85,6 +81,8 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
     var folded by remember { mutableStateOf(setOf<String>()) }
     var editingRoom by remember { mutableStateOf<ChoreRoom?>(null) }
     var addingRoom by remember { mutableStateOf(false) }
+    /** A job being changed, with its room (hold a job). */
+    var editingJob by remember { mutableStateOf<Pair<String, Chore>?>(null) }
     var addingJob by remember { mutableStateOf<ChoreRoom?>(null) }
     val today = LocalDate.now()
 
@@ -112,14 +110,28 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
         }
     }
 
+    fun toggle(room: String, c: Chore) {
+        val next = if (c.ticked) c.copy(ticked = false) else c.copy(ticked = true, done = today, by = null)
+        write(if (c.ticked) null else "${c.name} done", undo = !c.ticked) { Chores.editedIn(it, room, c.name, next) }
+    }
+
     val rooms = text?.let { Chores.rooms(it) } ?: emptyList()
     val dueCount = rooms.sumOf { r -> r.chores.count { !it.ticked && it.fill(today) >= Chores.DUE } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        if (hero && text != null) {
+            val where = rooms.filter { r -> r.chores.any { !it.ticked && it.fill(today) >= Chores.DUE } }.map { it.name }
+            HeroCard(if (dueCount == 0) "All done" else "Needs doing", Modifier.padding(bottom = 10.dp), labelColour = if (dueCount == 0) Green else Primary) {
+                HeroTitle(if (dueCount == 0) "Nothing needs doing" else "$dueCount job${if (dueCount == 1) "" else "s"}")
+                if (where.isNotEmpty()) Text(if (where.size == 1) where[0] else where.dropLast(1).joinToString(", ") + " and " + where.last(), fontSize = TextSmall, color = Muted)
+            }
+        }
         Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AppChip(!dueOnly, { dueOnly = false }, { Text("All rooms") })
             AppChip(dueOnly, { dueOnly = true }, { Text("Needs doing · $dueCount") })
         }
-        if (text == null) Text("Reading Chores.md…", color = Muted, fontSize = TextSmall)
+        if (text == null) LoadingLine("Reading Chores.md…")
+        if (text != null && rooms.isEmpty()) EmptyState("No rooms yet", "Add a room and the jobs in it. Each job fills up as it gets due.")
+        if (hero && rooms.isNotEmpty()) SectionLabel("Rooms")
         rooms.forEach { room ->
             val jobs = if (dueOnly) room.chores.filter { !it.ticked && it.fill(today) >= Chores.DUE } else room.chores
             if (dueOnly && jobs.isEmpty()) return@forEach
@@ -149,24 +161,15 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                 jobs.forEach { c ->
                     HorizontalDivider(color = Outline)
                     Row(
-                        Modifier.fillMaxWidth().clickable {
-                            val next = if (c.ticked) c.copy(ticked = false) else c.copy(ticked = true, done = today, by = null)
-                            write(if (c.ticked) null else "${c.name} done", undo = !c.ticked) { Chores.editedIn(it, room.name, c.name, next) }
-                        }.padding(horizontal = 16.dp, vertical = 13.dp),
+                        Modifier.fillMaxWidth().combinedClickable(onLongClick = { editingJob = room.name to c }) { toggle(room.name, c) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            Modifier.size(22.dp).clip(CircleShape).background(if (c.ticked) Green else Color.Transparent)
-                                .border(2.dp, if (c.ticked) Green else Muted, CircleShape)
-                        )
-                        Text(
-                            c.label, fontSize = TextBody, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            textDecoration = if (c.ticked) TextDecoration.LineThrough else null, modifier = Modifier.padding(start = 10.dp).weight(1f)
-                        )
-                        Text(
-                            if (c.ticked && c.done == today) "done today" else if (c.every == 1) "every day" else "every ${c.every} days",
-                            fontSize = TextSmall, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
-                        )
+                        TickBox(c.ticked, { toggle(room.name, c) })
+                        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                            Text(c.label, fontSize = TextBody, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (c.ticked) TextDecoration.LineThrough else null)
+                            Text((if (c.every == 1) "every day" else "every ${c.every} days") + " · " + c.ageLabel(today).replace(" · every ${c.every}", ""), fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         val fill = if (c.ticked) 0.0 else c.fill(today)
                         Box(Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Surface2)) {
                             Box(Modifier.fillMaxWidth(fill.coerceIn(0.0, 1.0).toFloat()).height(5.dp).background(choreColour(fill)))
@@ -180,12 +183,8 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                 }
             }
         }
-        Text(
-            "＋ Add room", fontSize = TextBody, color = Primary, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(CardShape).border(1.dp, Outline, CardShape)
-                .clickable { addingRoom = true }.padding(12.dp)
-        )
-        if (rooms.isNotEmpty()) Text("Hold a room to rename it or change its jobs.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
+        AddLink("＋ Add room") { addingRoom = true }
+        if (rooms.isNotEmpty()) Text("Tap a job = done today · hold = edit. Hold a room to rename it or change its jobs.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
     }
 
     if (addingRoom || editingRoom != null) RoomSheet(
@@ -198,9 +197,18 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
         addingRoom = false; editingRoom = null
     }
     addingJob?.let { room ->
-        JobSheet(room.name, onDismiss = { addingJob = null }) { c ->
+        JobSheet(room.name, null, onDismiss = { addingJob = null }) { c ->
             write("${c.name} added to ${room.name}") { Chores.editedIn(it, room.name, null, c.copy(done = today)) }
             addingJob = null
+        }
+    }
+    editingJob?.let { (room, old) ->
+        JobSheet(room, old, onDismiss = { editingJob = null }, onRemove = {
+            editingJob = null
+            write("${old.name} removed", undo = true) { Chores.editedIn(it, room, old.name, null) }
+        }) { c ->
+            editingJob = null
+            write { Chores.editedIn(it, room, old.name, old.copy(name = c.name, emoji = c.emoji, every = c.every)) }
         }
     }
 }
@@ -241,22 +249,25 @@ private fun RoomSheet(room: ChoreRoom?, onDismiss: () -> Unit, onDelete: (() -> 
     }
 }
 
-/** ＋ Add job: a name and how often. */
+/** ＋ Add job, or hold one to change it: a name and how often. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun JobSheet(room: String, onDismiss: () -> Unit, onSave: (Chore) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var every by remember { mutableStateOf(7) }
+private fun JobSheet(room: String, old: Chore?, onDismiss: () -> Unit, onRemove: (() -> Unit)? = null, onSave: (Chore) -> Unit) {
+    var name by remember { mutableStateOf(old?.label.orEmpty()) }
+    var every by remember { mutableStateOf((old?.every ?: 7).toString()) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface2) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("Add a job to $room", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            Text(if (old == null) "Add a job to $room" else "Edit job", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
             MiniLabel("Job"); CompactField(name, { name = it }, "Clean the shower")
-            MiniSection("How often") { HOW_OFTEN.forEach { (d, l) -> MiniChip(l, every == d) { every = d } } }
+            MiniSection("How often") { HOW_OFTEN.forEach { (d, l) -> MiniChip(l, every == d.toString()) { every = d.toString() } } }
+            Spacer(Modifier.height(8.dp))
+            MiniLabel("Or every how many days"); CompactField(every, { every = it.filter(Char::isDigit).take(3) }, "7")
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RoomButton("Cancel", false, Modifier.weight(1f), TextMain, onDismiss)
-                RoomButton("Add job", true, Modifier.weight(1f)) {
+                if (onRemove != null) RoomButton("Remove", false, Modifier.weight(1f), Warn, onRemove)
+                else RoomButton("Cancel", false, Modifier.weight(1f), TextMain, onDismiss)
+                RoomButton(if (old == null) "Add job" else "Save", true, Modifier.weight(1f)) {
                     val (emoji, label) = Chores.splitEmoji(name.trim())
-                    if (label.isNotEmpty()) onSave(Chore(label, emoji, every))
+                    if (label.isNotEmpty()) onSave(Chore(label, emoji, every.toIntOrNull()?.coerceIn(1, 365) ?: 7))
                 }
             }
         }
@@ -265,10 +276,5 @@ private fun JobSheet(room: String, onDismiss: () -> Unit, onSave: (Chore) -> Uni
 
 @Composable
 private fun RoomButton(label: String, primary: Boolean, modifier: Modifier, colour: Color = TextMain, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(999.dp)
-    Text(
-        label, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (primary) Bg else colour,
-        modifier = modifier.clip(shape).background(if (primary) Primary else Color.Transparent).border(1.dp, if (primary) Primary else Outline, shape)
-            .clickable(onClick = onClick).padding(vertical = 12.dp)
-    )
+    WideButton(label, modifier, primary, colour = if (primary) Primary else colour, onClick = onClick)
 }
