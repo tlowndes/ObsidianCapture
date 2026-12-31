@@ -99,15 +99,17 @@ internal fun DeckSheet(onDismiss: () -> Unit, full: Boolean = false, content: @C
 internal fun DeckHeader(
     onOpenSettings: () -> Unit, onPrint: (() -> Unit)?, onFind: () -> Unit = {},
     energy: Energy = Energy.MED, onEnergy: (Energy) -> Unit = {},
+    sub: String? = null, onSub: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK),
-                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Faint
+                Text("Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.semantics { heading() })
+                // Date and today's sky on one line (deck-polish-v1); tapping it opens the full forecast.
+                if (sub != null) Text(
+                    sub, fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp).then(if (onSub != null) Modifier.clickable(onClick = onSub) else Modifier)
                 )
-                Text("Deck", fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.semantics { heading() })
             }
             EnergyPill(energy, onEnergy)
             IconButton(onClick = onFind) { Icon(Icons.Outlined.Search, "Search", tint = Muted) }
