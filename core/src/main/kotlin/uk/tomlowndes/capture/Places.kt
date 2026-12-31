@@ -42,6 +42,7 @@ enum class Element(
     READ_LATER("read", "Read it later", "📖", "Work and learning", card = HomeCard.READ_LATER),
     READING("reading", "From your reading", "❝", "Work and learning", card = HomeCard.READING),
 
+    PRINT("print", "Print", "🖨", "Tools", HangarTool.PRINT),
     DID_I("didi", "Did I?", "✓", "Tools", HangarTool.DID_I),
     LAUNCH_PAD("launch", "Launch Pad", "↗", "Tools", HangarTool.LAUNCH_PAD),
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
@@ -228,6 +229,7 @@ object Places {
     private const val CUT_DONE = "hangarCut"
     private const val HANGAR_AT = "hangarAt"
     private const val NOTEBOOK_ADDED = "notebookAdded"
+    private const val PRINT_ADDED = "printAdded"
 
     private fun parse(json: String?): JSONObject =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
@@ -247,6 +249,14 @@ object Places {
     /** The paper planner arrives (paper-planner-v1): Notebook goes on the end of Hangar, once. Taking it out later sticks. */
     fun withNotebook(s: PlaceState): PlaceState = s.copy(hangar = Hangar.add(s.hangar, HangarTool.NOTEBOOK))
 
+    /** True once Print and Drinks have been put on the Deck (see [withPrint]) for this vault. */
+    fun printAdded(json: String?): Boolean = parse(json).optBoolean(PRINT_ADDED, false)
+
+    /** The Print section arrives (print-tile-v1): Print and Drinks start on Hangar + Deck, once. Moving them later sticks. */
+    fun withPrint(s: PlaceState): PlaceState = listOf(HangarTool.PRINT, HangarTool.DRINKS).let { new ->
+        s.copy(hangar = (s.hangar + new).distinct(), tiles = (new + s.tiles).distinct())
+    }
+
     /** True once the Hangar cut (see [decluttered]) has been made for this vault. */
     fun cut(json: String?): Boolean = parse(json).optBoolean(CUT_DONE, false)
 
@@ -261,17 +271,17 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print))
     }
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
@@ -280,6 +290,7 @@ object Places {
         if (moved) o.put(MOVED, true)
         if (cut) o.put(CUT_DONE, true)
         if (notebook) o.put(NOTEBOOK_ADDED, true)
+        if (print) o.put(PRINT_ADDED, true)
         return o.toString(2)
     }
 

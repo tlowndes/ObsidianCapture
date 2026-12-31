@@ -77,7 +77,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.NIGHT_PAD -> Violet
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
-    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Paper
+    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT, HangarTool.PRINT -> Paper
     HangarTool.HOME -> Coral
     HangarTool.ERRANDS -> Orange
     HangarTool.BRIEF -> Amber
@@ -146,7 +146,7 @@ internal fun rememberToolStatus(vault: Uri?, prefs: AppPrefs, tools: List<Hangar
             }
         if (tools?.any { it.group == "Around home" } == true)
             around = withContext(Dispatchers.IO) { runCatching { loadAround(ctx, uri, prefs, tools.orEmpty()) }.getOrNull() }
-        if (tools?.contains(HangarTool.TICKET_RAIL) == true)
+        if (tools?.any { it == HangarTool.TICKET_RAIL || it == HangarTool.PRINT } == true)
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
     }
     return { statusOf(it, did, trip, prefs, rail, night, day, around, drinks) }
@@ -301,6 +301,7 @@ private fun statusOf(
             ?.let { java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()) }
         when { !prefs.headsOn -> "Off" to ""; next != null -> "Next buzz ${next.format(HM)}" to "next ${next.format(HM)}"; else -> "On · nothing to warn you about yet" to "on" }
     }
+    t == HangarTool.PRINT -> (rail?.toPrint ?: 0).let { n -> if (n > 0) (if (n == 1) "1 ticket" else "$n tickets") else "Slips, lists" }.let { it to it }
     t == HangarTool.TICKET_RAIL && rail == null -> "Loading…" to ""
     t == HangarTool.TICKET_RAIL -> rail!!.line() to "${rail.onRail} on the rail"
     t == HangarTool.DID_I && did == null -> "Loading…" to ""

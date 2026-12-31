@@ -491,20 +491,13 @@ fun DeckScreen(
     ) {
         DeckHeader(
             onOpenSettings = onOpenSettings,
-            onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null,
+            onPrint = null, // Print is a tile in Tools now (print-tile-v1)
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
         )
         // Ticket Rail sits at the top of the Deck, even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
         if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
-        // Daily Slip and Week slip (deck-tools-v1): each opens the print screen ready to print.
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Print daily" to "DAILY", "Print weekly" to "WEEK").forEach { (label, slip) ->
-                Text("🧾 $label", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))
-                        .clickable { PrintOpen.ask(slip); onOpenSub(Sub.PRINT) }.padding(horizontal = 6.dp, vertical = 14.dp))
-            }
-        }
+        Box(Modifier.height(10.dp))
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
         if (sky != null || travel != null) {
             val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))

@@ -38,10 +38,11 @@ class PlacesTest {
         assertEquals(Lives.OFF, off.place(Element.DID_I))
     }
 
-    /** The 13 tools Tom picked to keep (deck-tools-v1). */
+    /** The 13 tools Tom picked to keep (deck-tools-v1), and Print. */
     private val kept = listOf(
         Element.LAUNCH_PAD, Element.HEADS_UP, Element.DID_I, Element.ERRANDS, Element.NOTEBOOK, Element.SORT_NOTES, Element.NIGHT_PAD,
         Element.RECEIPT_QUEST, Element.CHORES, Element.COOL_OFF, Element.DRINKS, Element.RAIL, Element.DAY_RECEIPT,
+        Element.PRINT,
     )
 
     @Test fun `every kept tool can be Hangar + Deck, and the choice is saved`() {
@@ -131,6 +132,18 @@ class PlacesTest {
         assertTrue(Places.notebookAdded(json))
         assertTrue(Places.notebookAdded(Places.withState(json, PlaceState(), 2L)))
         assertFalse(Places.notebookAdded(Places.withState(null, PlaceState(), 1L)))
+    }
+
+    @Test fun `Print and Drinks start on the Deck once, and what was there stays`() {
+        val s = Places.withPrint(PlaceState(hangar = listOf(HangarTool.DRINKS, HangarTool.ERRANDS), tiles = listOf(HangarTool.ERRANDS, HangarTool.TICKET_RAIL)))
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.ERRANDS, HangarTool.PRINT), s.hangar)
+        assertEquals(Lives.BOTH, s.place(Element.PRINT))
+        assertEquals(Lives.BOTH, s.place(Element.DRINKS))
+        assertEquals(listOf(HangarTool.PRINT, HangarTool.DRINKS, HangarTool.ERRANDS), s.deckTools() - HangarTool.HOME)
+        val json = Places.withState(null, s, 1L, print = true)
+        assertTrue(Places.printAdded(json))
+        assertTrue(Places.printAdded(Places.withState(json, s.with(Element.DRINKS, Lives.HANGAR), 2L)))
+        assertFalse(Places.printAdded(Places.withState(null, s, 1L)))
     }
 
     @Test fun `notebook guide has four steps and the five marks`() {
