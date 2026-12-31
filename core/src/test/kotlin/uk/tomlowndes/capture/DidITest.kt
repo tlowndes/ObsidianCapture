@@ -102,7 +102,7 @@ class DidITest {
     fun deckToolsMoveIntoAnExistingHangar() {
         val old = listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.NIGHT_PAD)
         val now = Hangar.withDeckTools(old)
-        assertEquals(listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.ERRANDS, HangarTool.LAUNCH_PAD,
+        assertEquals(listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HOME, HangarTool.ERRANDS,
             HangarTool.HEADS_UP, HangarTool.NIGHT_PAD), now)
         // Running it twice adds nothing more, and a tool already there stays put.
         assertEquals(now, Hangar.withDeckTools(now))
