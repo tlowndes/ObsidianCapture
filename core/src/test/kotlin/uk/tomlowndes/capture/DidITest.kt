@@ -94,7 +94,7 @@ class DidITest {
         assertEquals(t, Hangar.move(t, 0, -1))
         assertEquals(setOf(HangarTool.HEADS_UP, HangarTool.NIGHT_PAD, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DRINKS, HangarTool.DAY_RECEIPT,
             HangarTool.HOME, HangarTool.ERRANDS, HangarTool.BRIEF,
-            HangarTool.PLAN, HangarTool.NOTEBOOK, HangarTool.SORT_NOTES, HangarTool.PRINT), Hangar.available(t).toSet())
+            HangarTool.PLAN, HangarTool.NOTEBOOK, HangarTool.SORT_NOTES, HangarTool.PRINT, HangarTool.PROJECTS), Hangar.available(t).toSet())
         assertEquals(HangarTool.DID_I, Hangar.available(emptyList()).first())
     }
 
