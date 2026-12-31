@@ -72,4 +72,30 @@ class LoansTest {
         assertEquals("Drill, with Sam since 31 December", Loan.describe(line))
         assertEquals("Ladder, from Dave since 2 December", Loan.describe("- [ ] #task #borrowed Ladder from Dave (borrowed 2026-12-02) 📅 2027-01-02"))
     }
+
+    private fun loan(line: String, due: String) = TaskItem(line, TaskViews.plainText(TaskItem(line, line, LocalDate.parse(due))), LocalDate.parse(due))
+
+    @Test fun loansAreNeverNow() {
+        val today = LocalDate.of(2026, 12, 31)
+        val drill = loan("- [ ] #task #lent Drill to Sam (lent 2026-12-01) 📅 2026-12-31", "2026-12-31")
+        val milk = TaskItem("- [ ] #task Buy milk 📅 2026-12-31", "Buy milk", today)
+        assertEquals(milk, DayQueue.of(listOf(drill, milk), emptyList(), today).now)
+        assertEquals(null, DayQueue.of(listOf(drill), emptyList(), today).now)
+        assertTrue(DayQueue.of(listOf(drill), emptyList(), today).then.contains(drill))
+    }
+
+    @Test fun lowEnergyDayKeepsLoansInTheList() {
+        val today = LocalDate.of(2026, 12, 31)
+        val drill = loan("- [ ] #task #lent Drill to Sam (lent 2026-12-01) 📅 2026-12-31", "2026-12-31")
+        val long = TaskItem("- [ ] #task Paint the shed ⏱ 90m 📅 2026-12-31", "Paint the shed ⏱ 90m", today)
+        val q = DayQueue.of(listOf(drill, long), emptyList(), today, maxMinutes = 5)
+        assertEquals(long, q.now)
+        assertTrue(q.then.contains(drill))
+    }
+
+    @Test fun sublineGivesTheDates() {
+        assertEquals("Lent since 1 December · back by 31 December", Loan.subline("- [ ] #task #lent Drill to Sam (lent 2026-12-01) 📅 2026-12-31"))
+        assertEquals("Borrowed 2 December · give back 2 January", Loan.subline("- [ ] #task #borrowed Ladder from Dave (borrowed 2026-12-02) 📅 2027-01-02"))
+        assertEquals(null, Loan.subline("- [ ] #task Buy milk"))
+    }
 }

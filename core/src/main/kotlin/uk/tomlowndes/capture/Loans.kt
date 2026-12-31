@@ -77,6 +77,15 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
         return hits.sortedBy { it.due ?: LocalDate.MAX }
     }
 
+    private fun day(d: LocalDate) = "${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}"
+
+    /** "Lent since 31 December · back by 31 January" or "Borrowed 2 December · give back 2 January". Null if the line isn't a loan. */
+    fun subline(raw: String): String? {
+        val (since, due) = dates(raw) ?: return null
+        return if (raw.contains("#lent")) "Lent since ${day(since)} · back by ${day(due)}"
+        else "Borrowed ${day(since)} · give back ${day(due)}"
+    }
+
     /** "Drill, with Sam since 31 December" for a saved loan line. Null if the line isn't one. */
     fun describe(raw: String): String? {
         val m = WHO.find(raw) ?: return null
