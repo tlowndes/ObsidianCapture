@@ -82,4 +82,28 @@ class ActiveSlotsTest {
         val plan = ActiveSlots.plan(five(), "P2", ActiveSlots.Action.BIN, null)!!
         assertEquals(listOf(ActiveSlots.Change("P2", "active", "done")), plan)
     }
+
+    @Test fun pickFiveKeepsTheTickedAndPausesTheRest() {
+        val seven = (1..7).map { p("P$it", modified = it.toLong()) }
+        val plan = ActiveSlots.pauseRest(seven, setOf("P1", "P2", "P3", "P4", "P5"))!!
+        assertEquals(listOf("P6", "P7"), plan.map { it.title })
+        assertTrue(plan.all { it.to == "paused" })
+    }
+
+    @Test fun pickFiveRefusesMoreThanFiveOrAnUnknownOne() {
+        val seven = (1..7).map { p("P$it") }
+        assertNull(ActiveSlots.pauseRest(seven, setOf("P1", "P2", "P3", "P4", "P5", "P6")))
+        assertNull(ActiveSlots.pauseRest(seven, setOf("Nope")))
+    }
+
+    @Test fun undoPutsEverythingBack() {
+        val seven = (1..7).map { p("P$it") }
+        val plan = ActiveSlots.pauseRest(seven, setOf("P1", "P2", "P3", "P4", "P5"))!!
+        val written = seven.associate { it.title to it.status }.toMutableMap()
+        ActiveSlots.apply(plan) { t, st -> written[t] = st }
+        assertEquals("paused", written["P6"])
+        ActiveSlots.apply(ActiveSlots.undo(plan)) { t, st -> written[t] = st }
+        assertEquals("active", written["P6"])
+        assertEquals("active", written["P7"])
+    }
 }

@@ -41,6 +41,19 @@ object ActiveSlots {
     }
 
     /**
+     * "Pick your five": [keep] are the projects ticked to stay active (at most [limit]). Every other counted project
+     * is paused together. Null if too many are ticked or one isn't counted.
+     */
+    fun pauseRest(all: List<IdeaSummary>, keep: Set<String>, busySpell: Boolean = false): List<Change>? {
+        val counted = counted(all)
+        if (keep.size > limit(busySpell) || keep.any { k -> counted.none { it.title == k } }) return null
+        return counted.filter { it.title !in keep }.map { Change(it.title, it.status, "paused") }
+    }
+
+    /** The reverse of [changes], for Undo: each project back to the status it had. */
+    fun undo(changes: List<Change>): List<Change> = changes.map { Change(it.title, it.to, it.from) }
+
+    /**
      * Writes [changes] in order. If one write fails, the ones already written are put back, newest first, and the
      * result is false. Nothing is left half done.
      */

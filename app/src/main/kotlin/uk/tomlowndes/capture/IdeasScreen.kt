@@ -37,6 +37,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -127,6 +132,7 @@ private fun IdeaList(
     var fiveFor by remember { mutableStateOf<IdeaSummary?>(null) }
     var fiveOpen by remember { mutableStateOf(false) }
     var fiveDone by remember { mutableStateOf(false) }
+    var pickOpen by remember { mutableStateOf(false) }
 
     /** Writes the slot plan as one change: all of it, or none of it. Binning also logs why. */
     fun applySlots(picked: IdeaSummary, action: ActiveSlots.Action, incoming: IdeaSummary?) {
@@ -152,7 +158,8 @@ private fun IdeaList(
             Column(Modifier.padding(top = 8.dp)) {
                 ScreenTitle("Projects") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        HeaderIcon("🔍") { searching = !searching; if (!searching) query = "" }
+                        IconSlot(Icons.Outlined.Search, "Search") { searching = !searching; if (!searching) query = "" }
+                        IconSlot(Icons.Outlined.Add, "New project") { if (vault == null) scope.launch { snack.showSnackbar("Pick your vault in Settings first") } else creating = true }
                         Box {
                             HeaderIcon("⇅") { menu = true }
                             DropdownMenu(menu, { menu = false }, modifier = Modifier.background(Surface2)) {
@@ -166,8 +173,11 @@ private fun IdeaList(
                 }
                 Text(
                     listOfNotNull(
-                        "Active ${ActiveSlots.counted(ideas.orEmpty()).size} of ${ActiveSlots.LIMIT}", counts[ProjectGroup.PAUSED]?.let { "$it paused" },
-                        counts[ProjectGroup.IDEAS]?.let { "$it ideas" }
+                        ActiveSlots.counted(ideas.orEmpty()).size.let { n ->
+                            if (n > ActiveSlots.LIMIT) "$n active, ${ActiveSlots.LIMIT} slots" else "Active $n of ${ActiveSlots.LIMIT}"
+                        },
+                        counts[ProjectGroup.PAUSED]?.let { "$it paused" },
+                        counts[ProjectGroup.IDEAS]?.let { if (it == 1) "1 idea" else "$it ideas" }
                     ).joinToString(" · ").ifEmpty { "${prefs.ideasDir} · ${ideas?.size ?: 0}" },
                     color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)
                 )
@@ -177,7 +187,7 @@ private fun IdeaList(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), shape = CircleShape, colors = fieldColors()
             )
             if (ActiveSlots.counted(ideas.orEmpty()).size > ActiveSlots.LIMIT && !fiveDone) PickCard(
-                count = ActiveSlots.counted(ideas.orEmpty()).size, onPick = { fiveFor = null; fiveOpen = true }, onLater = { fiveDone = true }
+                count = ActiveSlots.counted(ideas.orEmpty()).size, onPick = { pickOpen = true }, onLater = { fiveDone = true }
             )
             if (ideas != null && shown.isEmpty()) {
                 Text(if (ideas!!.isEmpty()) "No projects yet" else "Nothing matches.", color = Muted, modifier = Modifier.padding(top = 12.dp))
@@ -209,11 +219,6 @@ private fun IdeaList(
                 }
             }
         }
-        Box(
-            Modifier.align(Alignment.BottomEnd).padding(20.dp).size(56.dp).clip(RoundedCornerShape(18.dp)).background(Primary)
-                .clickable { if (vault == null) scope.launch { snack.showSnackbar("Pick your vault in Settings first") } else creating = true },
-            contentAlignment = Alignment.Center
-        ) { Text("＋", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextTitle) }
     }
 
     sheetFor?.let { p ->
@@ -233,6 +238,30 @@ private fun IdeaList(
         incoming = fiveFor, ideas = ActiveSlots.oldestFirst(ideas.orEmpty()),
         onPick = { picked, action -> applySlots(picked, action, fiveFor) },
         onDismiss = { fiveOpen = false; fiveFor = null }
+    )
+
+    if (pickOpen) PickFiveSheet(
+        ideas = ActiveSlots.oldestFirst(ideas.orEmpty()),
+        onConfirm = { keep ->
+            val uri = vault
+            val plan = ActiveSlots.pauseRest(ideas.orEmpty(), keep)
+            if (uri != null && plan != null) scope.launch {
+                val wrote = withContext(Dispatchers.IO) {
+                    runCatching { val store = IdeaStore(ctx, uri, prefs); ActiveSlots.apply(plan) { t, st -> store.setStatus(t, st) } }.getOrDefault(false)
+                }
+                pickOpen = false
+                reload()
+                if (!wrote) { snack.showSnackbar("Couldn't save. Nothing was changed."); return@launch }
+                if (plan.isNotEmpty() && snack.showSnackbar("Paused ${plan.size} ${if (plan.size == 1) "project" else "projects"}", "Undo") == SnackbarResult.ActionPerformed) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { val store = IdeaStore(ctx, uri, prefs); ActiveSlots.apply(ActiveSlots.undo(plan)) { t, st -> store.setStatus(t, st) } }
+                    }
+                    reload()
+                }
+                fiveDone = true
+            }
+        },
+        onDismiss = { pickOpen = false }
     )
 
     if (creating) NewIdeaDialog(
@@ -263,7 +292,7 @@ private fun ProjectRow(idea: IdeaSummary, onStatus: () -> Unit, onClick: () -> U
                 }
                 val line = idea.next ?: idea.snippet.takeIf { it.isNotBlank() }
                 Text(
-                    line ?: "No next step", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    line ?: "No next step yet", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontStyle = if (line == null) FontStyle.Italic else FontStyle.Normal, modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -285,6 +314,13 @@ private fun AreaDot(area: String, modifier: Modifier = Modifier) {
 @Composable
 private fun MonoLabel(text: String, color: Color = Muted) {
     Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = color)
+}
+
+@Composable
+private fun IconSlot(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, desc, tint = Muted, modifier = Modifier.size(22.dp))
+    }
 }
 
 @Composable
@@ -810,39 +846,84 @@ private fun PickCard(count: Int, onPick: () -> Unit, onLater: () -> Unit) {
     }
 }
 
-/** "Five's the limit": the five active projects, longest untouched first, each with Finish, Pause or Bin. */
+/** "Five's the limit" (sixth activation): tap one project to select it, then Finish it, Pause it or Bin the idea. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FiveSheet(
     incoming: IdeaSummary?, ideas: List<IdeaSummary>,
     onPick: (IdeaSummary, ActiveSlots.Action) -> Unit, onDismiss: () -> Unit,
 ) {
+    var selected by remember { mutableStateOf<IdeaSummary?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(
-                if (incoming != null) "Five's the limit. Which one's making room?" else "Pick which one to change",
-                fontSize = TextTitle, fontWeight = FontWeight.Bold
-            )
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            Text("Five's the limit. Which one's making room?", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             incoming?.let { Text("${it.title} goes active once one of these is finished, paused or binned.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp)) }
             val now = System.currentTimeMillis()
-            ideas.forEach { p ->
-                val days = ((now - p.modified) / 86_400_000L).coerceAtLeast(0)
-                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Text(p.title, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = TextMain)
-                    Text(
-                        (p.next?.takeIf { it.isNotBlank() }?.let { "Next: $it" } ?: "No next step yet") + " · " + (if (days == 0L) "today" else "$days days ago"),
-                        fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp)
-                    )
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppChip(false, { onPick(p, ActiveSlots.Action.FINISH) }, { Text("Finish it", fontSize = TextSmall) })
-                        AppChip(false, { onPick(p, ActiveSlots.Action.PAUSE) }, { Text("Pause it", fontSize = TextSmall) })
-                        AppChip(false, { onPick(p, ActiveSlots.Action.BIN) }, { Text("Bin the idea", fontSize = TextSmall) })
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                ideas.forEach { p ->
+                    val days = ((now - p.modified) / 86_400_000L).coerceAtLeast(0)
+                    val on = selected?.title == p.title
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (on) SelectTint else Color.Transparent)
+                            .border(1.dp, if (on) Primary else Outline, RoundedCornerShape(12.dp))
+                            .clickable { selected = p }.padding(12.dp)
+                    ) {
+                        Text(p.title, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = TextMain)
+                        Text(
+                            (p.next?.takeIf { it.isNotBlank() }?.let { "Next: $it" } ?: "No next step yet") + " · " + (if (days == 0L) "today" else "$days days ago"),
+                            fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp)
+                        )
                     }
                 }
-                HorizontalDivider(color = Outline)
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(ActiveSlots.Action.FINISH to "Finish it", ActiveSlots.Action.PAUSE to "Pause it", ActiveSlots.Action.BIN to "Bin the idea").forEach { (a, label) ->
+                    AppChip(false, { selected?.let { onPick(it, a) } }, { Text(label, fontSize = TextSmall, color = if (selected == null) Faint else TextMain) })
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                 AppChip(false, onDismiss, { Text("Not now", fontSize = TextSmall) })
+            }
+        }
+    }
+}
+
+/** "Pick your five": tick up to five projects to keep active. The rest are paused together, with Undo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickFiveSheet(ideas: List<IdeaSummary>, onConfirm: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    var ticked by remember { mutableStateOf(setOf<String>()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            Text("Pick your five", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("${ticked.size} of ${ActiveSlots.LIMIT} ticked. The rest are paused together.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+                ideas.forEach { p ->
+                    val on = p.title in ticked
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            ticked = when {
+                                on -> ticked - p.title
+                                ticked.size < ActiveSlots.LIMIT -> ticked + p.title
+                                else -> ticked
+                            }
+                        }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(22.dp).clip(CircleShape).background(if (on) Primary else Color.Transparent)
+                                .border(1.5.dp, if (on) Primary else Muted, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) { if (on) Text("✓", fontSize = TextCaption, color = OnPrimary, fontWeight = FontWeight.Bold) }
+                        Text(p.title, fontSize = TextBody, color = TextMain, modifier = Modifier.padding(start = 12.dp))
+                    }
+                    HorizontalDivider(color = Outline)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppChip(false, onDismiss, { Text("Not now", fontSize = TextSmall) })
+                AppChip(ticked.isNotEmpty(), { if (ticked.isNotEmpty()) onConfirm(ticked) }, { Text("Pause the rest", fontSize = TextSmall) })
             }
         }
     }
