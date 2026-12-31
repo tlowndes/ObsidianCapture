@@ -259,7 +259,6 @@ private fun VaultHome(
             SectionLabel("Shortcuts")
             TileRow {
                 Tile("📖", "Read later", if (unread > 0) "$unread unread" else "all read", onClick = onRead)
-                if (showJobs) Tile("💼", "Jobs", if (jobsOpen > 0) "$jobsOpen open" else "none open", onClick = onJobs)
                 if (showRecipes) Tile("🍳", "Recipes", "saved + cook", onClick = onRecipes)
                 repeat(3 - 1 - extras) { Box(Modifier.weight(1f)) }
             }
@@ -268,7 +267,7 @@ private fun VaultHome(
         item {
             SectionLabel("Browse")
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp))) {
-                ParaKind.values().toList().chunked(2).forEachIndexed { r, pair ->
+                ParaKind.values().filter { it != ParaKind.PROJECTS }.chunked(2).forEachIndexed { r, pair ->
                     if (r > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.height(IntrinsicSize.Min)) {
                         pair.forEachIndexed { c, k ->

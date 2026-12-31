@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, HABITS, WEEKLY, JOBS, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, LEARN, NOTEBOOK, INBOX, PEOPLE, ERRANDS, MEALS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, ERRAND_RUN, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
+enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
@@ -285,7 +285,6 @@ private fun placeFor(r: Pair<Tab, String?>?): Spot = Spot(
 private fun subFor(slot: String?) = when (slot) {
     "focus" -> Sub.FOCUS
     "snap" -> Sub.SNAP
-    "jobs" -> Sub.JOBS
     "errands" -> Sub.ERRANDS
     "weekly" -> Sub.WEEKLY
     // In the morning the Deck does the picking itself (daily-flow-v2); in the evening this is Shut down.
@@ -474,7 +473,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar. What needs you is on the Deck.
             androidx.compose.foundation.layout.Column {
             if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { show(Sub.FOCUS) })
-            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.JOBS || sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
+            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
                 hangarOpen = hangarOpen, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
                 // A tap on the bar starts again from that tab.
@@ -521,7 +520,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     trail = if (DayPlan.isEvening(java.time.LocalDateTime.now())) trail.swap(Spot(tab, Sub.PLAN)) else Trail(Spot(Tab.DECK))
                 }) { back() }
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { back() }) { i -> startFocus(i.name, null, null, i.minutes) }
-                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { show(Sub.PLACES) }, onOpenHabits = { show(Sub.HABITS) }, onOpenPrint = { show(Sub.PRINT) })
+                settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { show(Sub.PLACES) }, onOpenPrint = { show(Sub.PRINT) })
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
@@ -544,7 +543,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 )
                 tab == Tab.VAULT -> VaultScreen(
                     vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = { go(Spot(Tab.PROJECTS)) },
-                    onOpenJobs = { show(Sub.JOBS) }, onOpenRecipes = { show(Sub.RECIPES) },
+                    onOpenJobs = {}, onOpenRecipes = { show(Sub.RECIPES) },
                     onOpenTasks = { tasksNote = it; go(Spot(Tab.TASKS)) }, onEditing = { vaultEditing = it },
                     onFind = { show(Sub.FIND) }
                 )

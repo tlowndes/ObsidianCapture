@@ -255,7 +255,7 @@ private fun NavItem(state: AppState, tab: Tab, icon: androidx.compose.ui.graphic
 internal val TASK_VIEWS = listOf(Tab.TASKS, Tab.RAIL, Tab.UPCOMING, Tab.CHORES)
 
 /** Vault's chips. Inbox, Home and People open from Hangar, the same as on the phone, so they are not chips here. */
-private val VAULT_CHIPS = listOf(Tab.VAULT to "Notes", Tab.PROJECTS to "💡 Projects", Tab.READ to "📖 Read later")
+private val VAULT_CHIPS = listOf(Tab.VAULT to "Notes", Tab.READ to "📖 Read later")
 private val VAULT_ALSO = VAULT_CHIPS.map { it.first }.toSet() + setOf(Tab.FIND, Tab.INBOX, Tab.HOME, Tab.PEOPLE)
 
 @Composable
