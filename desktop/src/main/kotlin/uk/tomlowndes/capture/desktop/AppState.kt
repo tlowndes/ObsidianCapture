@@ -28,7 +28,7 @@ fun obsidianOpenUrl(vaultName: String, path: String): String {
     return "obsidian://open?vault=${enc(vaultName)}&file=${enc(path.removeSuffix(".md"))}"
 }
 
-enum class Tab { DECK, TASKS, UPCOMING, PROJECTS, VAULT, READ, FIND, SETTINGS, WEEKLY, ROUTINES, JOBS, JARVIS, HOME, INBOX, PEOPLE, HANGAR, RAIL, CHORES, SORT_NOTES }
+enum class Tab { DECK, TASKS, UPCOMING, VAULT, READ, FIND, SETTINGS, WEEKLY, ROUTINES, JARVIS, HOME, HANGAR, RAIL, CHORES, SORT_NOTES }
 
 /** Everything the windows share: the vault, settings, and a nudge to reload when the vault changed elsewhere. */
 class AppState(val prefs: DesktopPrefs) {
@@ -111,7 +111,6 @@ class AppState(val prefs: DesktopPrefs) {
     suspend fun <T> io(failure: String = "Failed", work: () -> T): T? =
         withContext(Dispatchers.IO) { runCatching(work) }.onFailure { say("$failure: ${it.message}") }.getOrNull()
 
-    fun openProjects(title: String?) { openProject = title; tab = Tab.PROJECTS }
 
     /** An article the Read pane should open next (from the Deck's Daily highlights). */
     var readOpen by mutableStateOf<uk.tomlowndes.capture.ReadRef?>(null)

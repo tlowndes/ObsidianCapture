@@ -136,7 +136,6 @@ fun DeckPane(state: AppState) {
     var weather by remember { mutableStateOf<WeatherSummary?>(null) }
     var later by remember { mutableStateOf(state.prefs.laterToday) }
     var showStrip by remember { mutableStateOf(state.prefs.weatherStrip) }
-    var managing by remember { mutableStateOf(false) }
     var nowIndex by remember { mutableStateOf(0) }
     var planning by remember { mutableStateOf<Boolean?>(null) }
     var splitting by remember { mutableStateOf<TaskItem?>(null) }
@@ -151,7 +150,6 @@ fun DeckPane(state: AppState) {
     // Stage 3: What helps you (first week of the month) and Learn.
     var helps by remember { mutableStateOf<uk.tomlowndes.capture.MonthPatterns?>(null) }
     var helpsOpen by remember { mutableStateOf(false) }
-    var learnOpen by remember { mutableStateOf(false) }
     // Stage 4: the email digest from the box, and spend from receipts.
     var inbox by remember { mutableStateOf<DeskInbox?>(null) }
     var mailOpen by remember { mutableStateOf<List<uk.tomlowndes.capture.Mail>?>(null) }
@@ -162,8 +160,7 @@ fun DeckPane(state: AppState) {
         state.inboxOpen = inbox?.open(LocalDate.now())?.size ?: 0
         spend = withContext(Dispatchers.IO) { runCatching { loadDeskSpend(state, LocalDate.now()) }.getOrNull() }
     }
-    LaunchedEffect(state.vault, learnOpen) {
-        if (learnOpen) return@LaunchedEffect
+    LaunchedEffect(state.vault) {
         val day = LocalDate.now()
         if (helps == null && uk.tomlowndes.capture.Patterns.showCard(day) && state.prefs.helpsClosed != uk.tomlowndes.capture.Patterns.lastMonth(day).toString())
             helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(state, day) }.getOrNull() }
@@ -173,8 +170,6 @@ fun DeckPane(state: AppState) {
     LaunchedEffect(state.deckRequest, dataLoaded) {
         if (!dataLoaded) return@LaunchedEffect
         when (state.deckRequest) {
-            "habits" -> managing = true
-            "learn" -> learnOpen = true
             "plan" -> planning = DayPlan.isEvening(LocalDateTime.now())
             else -> return@LaunchedEffect
         }
@@ -352,9 +347,7 @@ fun DeckPane(state: AppState) {
         state.offerUndo("Deck order saved · phone too") { saveLayout(oldLayout, oldLeft) }
     }
 
-    if (managing) ManageHabitsDialog(state) { managing = false; reload() }
     if (helpsOpen) helps?.let { p -> HelpsDialog(state, p) { helpsOpen = false } }
-    if (learnOpen) LearnDialog(state) { learnOpen = false }
     mailOpen?.let { m -> MailDialog(state, m) { mailOpen = null; stageFour++ } }
     talking?.let { t ->
         TalkDialog(state, t) {

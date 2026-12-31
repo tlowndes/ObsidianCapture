@@ -83,18 +83,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@Composable
-fun IdeasScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, open: String?, onOpen: (String?) -> Unit) {
-    val ctx = LocalContext.current
-    val images = remember(vault) { mutableStateMapOf<String, Uri>() }
-    LaunchedEffect(vault) {
-        val uri = vault ?: return@LaunchedEffect
-        val idx = withContext(Dispatchers.IO) { runCatching { IdeaStore(ctx, uri, prefs).imageUris() }.getOrNull() }
-        idx?.let { images.putAll(it) }
-    }
-    if (open != null) IdeaDetail(vault, prefs, snack, open, images) { onOpen(null) }
-    else IdeaList(vault, prefs, snack, images, onOpen)
-}
 
 // ---------------------------------------------------------------- list
 

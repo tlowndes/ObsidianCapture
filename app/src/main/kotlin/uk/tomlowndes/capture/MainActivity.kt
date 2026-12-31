@@ -69,7 +69,7 @@ import kotlinx.coroutines.withContext
 enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
 
 enum class Tab(val label: String, val icon: String) {
-    DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂"), PROJECTS("Projects", "💡");
+    DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂");
 
     companion object {
         /**
@@ -465,7 +465,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     var welcoming by remember { mutableStateOf(vault == null) }
     if (welcoming) { WelcomeScreen(vault, onPick = { picker.launch(null) }, onDone = { welcoming = false }); return }
 
-    val hideNav = (tab == Tab.PROJECTS && here.idea != null) || (tab == Tab.READ && here.article != null) || (tab == Tab.VAULT && vaultEditing)
+    val hideNav = (tab == Tab.READ && here.article != null) || (tab == Tab.VAULT && vaultEditing)
     Scaffold(
         containerColor = Bg,
         snackbarHost = { SnackbarHost(snack) },
@@ -473,7 +473,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar. What needs you is on the Deck.
             androidx.compose.foundation.layout.Column {
             if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { show(Sub.FOCUS) })
-            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ || tab == Tab.PROJECTS) Tab.VAULT else tab,
+            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ) Tab.VAULT else tab,
                 hangarOpen = hangarOpen, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
                 // A tap on the bar starts again from that tab.
@@ -542,16 +542,11 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onFind = { show(Sub.FIND) },
                 )
                 tab == Tab.VAULT -> VaultScreen(
-                    vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = { go(Spot(Tab.PROJECTS)) },
+                    vault, prefs, snack, unread, jobsOpen, onOpenRead = { go(Spot(Tab.READ)) }, onOpenProjects = {},
                     onOpenJobs = {}, onOpenRecipes = { show(Sub.RECIPES) },
                     onOpenTasks = { tasksNote = it; go(Spot(Tab.TASKS)) }, onEditing = { vaultEditing = it },
                     onFind = { show(Sub.FIND) }
                 )
-                // Projects and Read later have no button on the bar, so they show the way back.
-                tab == Tab.PROJECTS -> Column(Modifier.fillMaxSize()) {
-                    if (here.idea == null) BackLine(trail.before) { back() }
-                    Box(Modifier.weight(1f)) { IdeasScreen(vault, prefs, snack, here.idea) { if (it == null) back() else go(Spot(Tab.PROJECTS, idea = it)) } }
-                }
                 else -> Column(Modifier.fillMaxSize()) {
                     if (here.article == null) BackLine(trail.before) { back() }
                     Box(Modifier.weight(1f)) { ReadScreen(vault, prefs, snack, here.article) { if (it == null) back() else go(Spot(Tab.READ, article = it)) } }

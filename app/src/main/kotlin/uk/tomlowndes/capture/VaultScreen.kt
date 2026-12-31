@@ -228,9 +228,8 @@ private fun VaultHome(
     val view = remember(notes, showHidden) { VaultBrowse.folder(notes, "", showHidden = showHidden) }
     val top = remember(notes) { VaultBrowse.folder(notes, "", showHidden = true).folders }
     val para = remember(top) { Para.folders(top.map { it.first }) }
-    val quiet = remember(notes, para, kept) {
-        para[ParaKind.PROJECTS]?.let { Para.quietProjects(notes, it, System.currentTimeMillis()) }.orEmpty().filter { it.first !in kept }.take(2)
-    }
+    // Projects left the app (the cut of Hangar tools), so there are no quiet projects to list here.
+    val quiet: List<Pair<String, Long>> = emptyList()
     var asking by remember { mutableStateOf<String?>(null) }
     var quietOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
