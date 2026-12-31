@@ -204,6 +204,8 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     DAY_RECEIPT("receipt", "Day Receipt", "🧾", "What you did today, as a till receipt", true),
     /** Moved off the Deck into Hangar (hangar-dock-v2). They open the app's own screens. */
     HOME("home", "Home", "🏠", "Chores by room, when they need doing", true),
+    /** One In, One Out: five active projects, a simple list (projects-one-in-one-out). */
+    PROJECTS("projects", "Projects", "▣", "Five active projects, and the rest waiting", true),
     ERRANDS("errands", "Errands", "📍", "Errands and shopping, by place", true),
     /** The morning email as a page, read or listened to (daily-brief-v1). Opens its own screen. */
     BRIEF("brief", "Daily Brief", "☀", "Your morning brief, to read or listen to", true),

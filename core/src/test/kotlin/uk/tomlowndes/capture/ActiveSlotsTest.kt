@@ -77,4 +77,9 @@ class ActiveSlotsTest {
         assertEquals("paused", written["P1"])
         assertEquals("active", written["Incoming"])
     }
+
+    @Test fun pickYourFiveWithoutAnIncomingProjectOnlyMovesThePicked() {
+        val plan = ActiveSlots.plan(five(), "P2", ActiveSlots.Action.BIN, null)!!
+        assertEquals(listOf(ActiveSlots.Change("P2", "active", "done")), plan)
+    }
 }

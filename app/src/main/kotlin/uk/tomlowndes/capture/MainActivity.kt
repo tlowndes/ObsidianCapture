@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
+enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PROJECTS, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂");
@@ -383,6 +383,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.LAUNCH_PAD -> { launchKit = null; show(Sub.LAUNCH_PAD) }
             HangarTool.HEADS_UP -> { headsSwitch = false; show(Sub.HEADS_UP) }
             HangarTool.SORT_NOTES -> show(Sub.SORT_NOTES)
+            HangarTool.PROJECTS -> show(Sub.PROJECTS)
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
             HangarTool.RECEIPT_QUEST -> show(Sub.RECEIPT_QUEST)
             HangarTool.DRINKS -> show(Sub.DRINKS)
@@ -505,6 +506,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
                 sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
+                sub == Sub.PROJECTS -> ProjectsScreen(vault, prefs, snack) { back() }
                 sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
                 sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }

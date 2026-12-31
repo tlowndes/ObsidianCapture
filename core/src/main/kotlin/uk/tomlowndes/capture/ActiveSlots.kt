@@ -29,15 +29,15 @@ object ActiveSlots {
     fun oldestFirst(all: List<IdeaSummary>): List<IdeaSummary> = counted(all).sortedBy { it.modified }
 
     /**
-     * The two changes for "[incoming] goes active and [picked] makes room": the picked one gets [action], the incoming
+     * The changes for "[incoming] goes active and [picked] makes room": the picked one gets [action], the incoming
      * one goes active. Null if [picked] isn't one of the counted projects.
      * The paused one is listed first, so it is written first.
      */
-    fun plan(all: List<IdeaSummary>, picked: String, action: Action, incoming: IdeaSummary): List<Change>? {
+    fun plan(all: List<IdeaSummary>, picked: String, action: Action, incoming: IdeaSummary?): List<Change>? {
         val p = counted(all).firstOrNull { it.title == picked } ?: return null
         val makeRoom = Change(p.title, p.status, action.status)
-        val bring = Change(incoming.title, incoming.status, "active")
-        return listOf(makeRoom, bring)
+        // With no incoming project (the "pick your five" card) only the picked one changes.
+        return if (incoming == null) listOf(makeRoom) else listOf(makeRoom, Change(incoming.title, incoming.status, "active"))
     }
 
     /**
