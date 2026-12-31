@@ -184,39 +184,68 @@ class DeckTest {
         assertEquals(l, l.placed(HomeCard.NEXT_STEP, null, emptyList()))
     }
 
-    @Test fun `the Deck starts in its usual order with Ticket Rail first`() {
-        assertEquals(DeckBlock.values().toList(), DeckBlock.inOrder(DeckLayout()))
+    private fun rows(vararg b: DeckBlock) = b.map { DeckItem(it) }
+    private val drinks = DeckItem(tool = HangarTool.DRINKS)
+    private val errands = DeckItem(tool = HangarTool.ERRANDS)
+
+    /** The usual order on a new install: weather, Drinks, then the rest. */
+    private val usual = DeckBlock.values().map { DeckItem(it) }.let { it.take(1) + drinks + it.drop(1) }
+
+    @Test fun `the Deck starts in its usual order with weather and Drinks first`() {
+        assertEquals(usual, DeckItem.inOrder(DeckLayout()))
+        assertEquals(listOf(DeckItem(DeckBlock.WEATHER), drinks, DeckItem(DeckBlock.RAIL)), usual.take(3))
         // An order dragged before Arrange the Deck existed carries over.
         val l = DeckSection.moved(DeckLayout(), DeckSection.MORE, DeckSection.AGENDA)
-        assertEquals(listOf(DeckBlock.TOOLS, DeckBlock.MORE, DeckBlock.ALSO, DeckBlock.SPEND), DeckBlock.inOrder(l).takeLast(4))
+        assertEquals(rows(DeckBlock.TOOLS, DeckBlock.MORE, DeckBlock.ALSO, DeckBlock.SPEND), DeckItem.inOrder(l).takeLast(4))
     }
 
     @Test fun `arranging moves a section and hidden ones keep their places`() {
-        val order = DeckBlock.values().toList()
-        val shown = order.filter { it.shown(setOf(HomeCard.WORKLOG, HomeCard.SPEND)) }
-        assertEquals(false, DeckBlock.WORKLOG in shown)
-        val up = DeckBlock.moved(order, shown, shown.indexOf(DeckBlock.TOOLS), 1)
-        assertEquals(listOf(DeckBlock.RAIL, DeckBlock.TOOLS, DeckBlock.BRIEF, DeckBlock.NOW, DeckBlock.THEN, DeckBlock.WORKLOG), up.take(6))
-        val down = DeckBlock.moved(order, shown, 0, shown.lastIndex)
-        assertEquals(DeckBlock.RAIL, down.last())
+        val order = rows(*DeckBlock.values())
+        val shown = order.filter { it.block!!.shown(setOf(HomeCard.WORKLOG, HomeCard.SPEND)) }
+        assertEquals(false, DeckItem(DeckBlock.WORKLOG) in shown)
+        val up = DeckItem.moved(order, shown, shown.indexOf(DeckItem(DeckBlock.TOOLS)), 1)
+        assertEquals(rows(DeckBlock.WEATHER, DeckBlock.TOOLS, DeckBlock.RAIL, DeckBlock.BRIEF, DeckBlock.NOW, DeckBlock.THEN, DeckBlock.WORKLOG), up.take(7))
+        val down = DeckItem.moved(order, shown, 0, shown.lastIndex)
+        assertEquals(DeckItem(DeckBlock.WEATHER), down.last())
         assertEquals(order.toSet(), down.toSet())
-        assertEquals(order, DeckBlock.moved(order, shown, 2, 2))
-        assertEquals(order, DeckBlock.moved(order, shown, 0, 99))
+        assertEquals(order, DeckItem.moved(order, shown, 2, 2))
+        assertEquals(order, DeckItem.moved(order, shown, 0, 99))
     }
 
     @Test fun `the arranged order is saved on its own and survives other saves`() {
-        val mine = listOf(DeckBlock.TOOLS) + (DeckBlock.values().toList() - DeckBlock.TOOLS)
-        val json = DeckConfig.withBlocks("{\"reminders\":1}", mine)
-        assertEquals(mine, DeckBlock.inOrder(DeckConfig.layout(json)))
+        val mine = rows(DeckBlock.TOOLS) + (usual - DeckItem(DeckBlock.TOOLS))
+        val json = DeckConfig.withBlocks("{\"reminders\":1}", mine, DeckItem.STARTER)
+        assertEquals(mine, DeckItem.inOrder(DeckConfig.layout(json)))
         // Saving the switches, as Windows does, leaves it alone, and the PC's own order isn't touched by it.
         val after = DeckConfig.withLayout(json, DeckLayout().toggled(HomeCard.WORKLOG))
         assertEquals(mine, DeckConfig.layout(after).blocks)
         assertEquals(DeckLayout().order, DeckConfig.layout(json).order)
         assertEquals(true, "reminders" in after)
-        assertEquals(DeckBlock.values().toList(), DeckBlock.inOrder(DeckConfig.layout(DeckConfig.withBlocks(after, emptyList()))))
+        assertEquals(usual, DeckItem.inOrder(DeckConfig.layout(DeckConfig.withBlocks(after, emptyList(), DeckItem.STARTER))))
         // Unknown names are dropped, and missing sections slot in where they usually sit.
-        assertEquals(listOf(DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE, DeckBlock.RAIL, DeckBlock.BRIEF),
-            DeckBlock.inOrder(DeckConfig.layout("{\"deckBlocks\":[\"TOOLS\",\"LATER_THING\",\"RAIL\"]}")).take(6))
+        assertEquals(rows(DeckBlock.WEATHER) + drinks + rows(DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE, DeckBlock.RAIL, DeckBlock.BRIEF),
+            DeckItem.inOrder(DeckConfig.layout("{\"deckBlocks\":[\"TOOLS\",\"LATER_THING\",\"tool:gone\",\"RAIL\"]}")).take(8))
+    }
+
+    @Test fun `an order saved before tool cards gets weather and Drinks at the top and keeps the rest`() {
+        val saved = listOf("BRIEF", "UP_NEXT", "RAIL", "NOW", "THEN", "WORKLOG", "ALSO", "TOOLS", "SPEND", "MORE")
+        val l = DeckConfig.layout("{\"deckBlocks\":[${saved.joinToString(",") { "\"$it\"" }}]}")
+        assertEquals(listOf("WEATHER", "tool:drinks") + saved, DeckItem.inOrder(l).map { it.id })
+    }
+
+    @Test fun `tool cards are saved, move like sections and none stays none`() {
+        val cards = listOf(HangarTool.DRINKS, HangarTool.ERRANDS)
+        val order = DeckItem.inOrder(DeckLayout(toolCards = cards))
+        assertEquals(listOf(drinks, errands), order.subList(1, 3))
+        val moved = DeckItem.moved(order, order, 2, order.lastIndex)
+        val l = DeckConfig.layout(DeckConfig.withBlocks(null, moved, cards))
+        assertEquals(cards, l.toolCards)
+        assertEquals(errands, DeckItem.inOrder(l).last())
+        // One added later goes after the last card; one that's no longer a card isn't drawn.
+        val later = DeckItem.inOrder(l.copy(toolCards = cards + HangarTool.HOME))
+        assertEquals(DeckItem(tool = HangarTool.HOME), later.last())
+        assertEquals(false, errands in DeckItem.inOrder(l.copy(toolCards = listOf(HangarTool.DRINKS))))
+        assertEquals(emptyList<HangarTool>(), DeckConfig.layout(DeckConfig.withBlocks(null, moved, emptyList())).toolCards)
     }
 
     @Test fun `phone sections put the agenda after the weather and they move apart`() {

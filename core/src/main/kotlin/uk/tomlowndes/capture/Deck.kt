@@ -51,7 +51,9 @@ fun defaultCardOrder(): List<HomeCard> = DeckLayout(emptyList(), emptySet()).nor
 data class DeckLayout(
     val order: List<HomeCard> = defaultCardOrder(), val hidden: Set<HomeCard> = QUIET_CARDS + QUIET_STILL,
     /** The phone Deck's own order (deck-arrange-v1); empty means the usual one. Saved with [DeckConfig.saveBlocks]. */
-    val blocks: List<DeckBlock> = emptyList(),
+    val blocks: List<DeckItem> = emptyList(),
+    /** The Hangar tools shown as full cards on the phone Deck instead of small tiles (deck-cards-v1), oldest first. */
+    val toolCards: List<HangarTool> = DeckItem.STARTER,
 ) {
     /** Cards to show, in order. On a low-energy day Stuck? moves to the top. */
     fun visible(lowEnergy: Boolean): List<HomeCard> {
@@ -155,6 +157,7 @@ enum class DeckSection(val cards: List<HomeCard>) {
  * Windows keeps using [DeckLayout.order], so arranging the phone never moves the PC's columns.
  */
 enum class DeckBlock(val label: String, val cards: List<HomeCard>) {
+    WEATHER("Weather", listOf(HomeCard.WEATHER)),
     RAIL("Ticket Rail", listOf(HomeCard.RAIL)),
     BRIEF("Daily Brief", listOf(HomeCard.BRIEF)),
     NOW("Now", listOf(HomeCard.NEXT_STEP, HomeCard.PLAN)),
@@ -162,39 +165,59 @@ enum class DeckBlock(val label: String, val cards: List<HomeCard>) {
     WORKLOG("Worklog", listOf(HomeCard.WORKLOG)),
     UP_NEXT("Up next", listOf(HomeCard.TODAY)),
     TOOLS("Tools", emptyList()),
-    ALSO("Also today", listOf(HomeCard.TODAY, HomeCard.CHORES, HomeCard.WEATHER)),
+    ALSO("Also today", listOf(HomeCard.TODAY, HomeCard.CHORES)),
     SPEND("Spent this month", listOf(HomeCard.SPEND)),
     MORE("Reading and routines", listOf(HomeCard.READING, HomeCard.ROUTINES));
 
     fun shown(hidden: Set<HomeCard>) = cards.isEmpty() || cards.any { it !in hidden }
+}
+
+/** One row of the phone Deck: a [block], or a Hangar [tool] shown as a full card (deck-cards-v1). Both move the same way. */
+data class DeckItem(val block: DeckBlock? = null, val tool: HangarTool? = null) {
+    /** How it's saved: "NOW", or "tool:drinks". */
+    val id: String get() = block?.name ?: "$TOOL${tool?.id}"
+    val label: String get() = block?.label ?: tool?.title.orEmpty()
 
     companion object {
-        /** The usual order. The last few keep any order they were dragged into before Arrange the Deck existed. */
-        fun usual(layout: DeckLayout): List<DeckBlock> {
+        private const val TOOL = "tool:"
+
+        /** The tools that start as cards. */
+        val STARTER = listOf(HangarTool.DRINKS)
+
+        fun byId(id: String): DeckItem? =
+            if (id.startsWith(TOOL)) HangarTool.byId(id.removePrefix(TOOL))?.let { DeckItem(tool = it) }
+            else DeckBlock.values().firstOrNull { it.name == id }?.let { DeckItem(it) }
+
+        /**
+         * The usual order: weather, the tools with a card, then the rest. The last few keep any order they were dragged
+         * into before Arrange the Deck existed.
+         */
+        fun usual(layout: DeckLayout): List<DeckItem> {
             val tail = DeckSection.inOrder(layout).mapNotNull {
-                when (it) { DeckSection.AGENDA -> ALSO; DeckSection.SPEND -> SPEND; DeckSection.MORE -> MORE; else -> null }
+                when (it) { DeckSection.AGENDA -> DeckBlock.ALSO; DeckSection.SPEND -> DeckBlock.SPEND; DeckSection.MORE -> DeckBlock.MORE; else -> null }
             }
-            return values().filter { it !in tail } + tail
+            val blocks = (DeckBlock.values().filter { it !in tail } + tail).map { DeckItem(it) }
+            return blocks.take(1) + layout.toolCards.map { DeckItem(tool = it) } + blocks.drop(1)
         }
 
-        /** Every block in the order to draw. One missing from the saved order goes after the one it usually follows. */
-        fun inOrder(layout: DeckLayout): List<DeckBlock> {
+        /** Every row in the order to draw. One missing from the saved order goes after the one it usually follows. */
+        fun inOrder(layout: DeckLayout): List<DeckItem> {
             val usual = usual(layout)
-            if (layout.blocks.isEmpty()) return usual
-            val list = layout.blocks.distinct().toMutableList()
+            val list = layout.blocks.distinct().filter { it in usual }.toMutableList()
+            if (list.isEmpty()) return usual
             usual.forEachIndexed { i, b ->
                 if (b !in list) list.add(usual.take(i).lastOrNull { it in list }?.let { list.indexOf(it) + 1 } ?: 0, b)
             }
             return list
         }
 
-        /** [order] with the block at [from] moved to [to], both counted among those [shown]. Hidden ones keep their places. */
-        fun moved(order: List<DeckBlock>, shown: List<DeckBlock>, from: Int, to: Int): List<DeckBlock> {
+        /** [order] with the row at [from] moved to [to], both counted among those [shown]. Hidden ones keep their places. */
+        fun moved(order: List<DeckItem>, shown: List<DeckItem>, from: Int, to: Int): List<DeckItem> {
             if (from == to || from !in shown.indices || to !in shown.indices) return order
-            val block = shown[from]
+            val item = shown[from]
             val target = shown[to]
-            val list = (order - block).toMutableList()
-            list.add(list.indexOf(target) + (if (to > from) 1 else 0), block)
+            val list = (order - item).toMutableList()
+            list.add(list.indexOf(target) + (if (to > from) 1 else 0), item)
             return list
         }
     }
@@ -209,13 +232,13 @@ object DeckConfig {
 
     fun layout(json: String?): DeckLayout {
         val o = parse(json)
-        val names = o.optJSONArray("cards") ?: return DeckLayout(blocks = blocks(o))
+        val names = o.optJSONArray("cards") ?: return DeckLayout(blocks = blocks(o), toolCards = toolCards(o))
         val hidden = o.optJSONArray("hiddenCards")
         fun cards(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { i ->
             HomeCard.values().firstOrNull { it.name == a!!.optString(i) }
         }
         val known = cards(names).toSet()
-        var layout = DeckLayout(cards(names), cards(hidden).toSet(), blocks(o)).normalised()
+        var layout = DeckLayout(cards(names), cards(hidden).toSet(), blocks(o), toolCards(o)).normalised()
         // Recipes is opt-in. A layout saved before it existed does not name it, so it stays off.
         if (HomeCard.RECIPES !in known) layout = layout.copy(hidden = layout.hidden + HomeCard.RECIPES)
         return layout
@@ -224,24 +247,31 @@ object DeckConfig {
     // ---- Arrange the Deck (deck-arrange-v1): the phone's own order, in its own key so nothing else rewrites it ----
 
     private const val BLOCKS = "deckBlocks"
+    private const val TOOL_CARDS = "deckCards"
 
-    private fun blocks(o: JSONObject): List<DeckBlock> = o.optJSONArray(BLOCKS).let { a ->
-        (0 until (a?.length() ?: 0)).mapNotNull { i -> DeckBlock.values().firstOrNull { it.name == a!!.optString(i) } }.distinct()
+    private fun blocks(o: JSONObject): List<DeckItem> = o.optJSONArray(BLOCKS).let { a ->
+        (0 until (a?.length() ?: 0)).mapNotNull { i -> DeckItem.byId(a!!.optString(i)) }.distinct()
     }
 
-    /** [json] with the phone Deck's order; an empty one goes back to the usual order. */
-    fun withBlocks(json: String?, blocks: List<DeckBlock>): String {
+    /** The tools shown as cards. None saved yet means the starter ones; an empty list means none. */
+    private fun toolCards(o: JSONObject): List<HangarTool> = o.optJSONArray(TOOL_CARDS)?.let { a ->
+        (0 until a.length()).mapNotNull { i -> HangarTool.byId(a.optString(i)) }.distinct()
+    } ?: DeckItem.STARTER
+
+    /** [json] with the phone Deck's order and its tool cards; an empty order goes back to the usual one. */
+    fun withBlocks(json: String?, blocks: List<DeckItem>, toolCards: List<HangarTool>): String {
         val o = parse(json)
-        if (blocks.isEmpty()) o.remove(BLOCKS) else o.put(BLOCKS, JSONArray(blocks.map { it.name }))
+        if (blocks.isEmpty()) o.remove(BLOCKS) else o.put(BLOCKS, JSONArray(blocks.map { it.id }))
+        o.put(TOOL_CARDS, JSONArray(toolCards.map { it.id }))
         return o.toString(2)
     }
 
-    fun saveBlocks(v: Vault, blocks: List<DeckBlock>) {
+    fun saveBlocks(v: Vault, blocks: List<DeckItem>, toolCards: List<HangarTool>) {
         if (v.entry(PATH) == null) {
             v.mkdirs(parentOf(PATH))
             v.create(parentOf(PATH), nameOf(PATH).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, PATH, withBlocks(v.read(PATH), blocks))
+        VaultIo.write(v, PATH, withBlocks(v.read(PATH), blocks, toolCards))
     }
 
     fun withLayout(json: String?, layout: DeckLayout): String {
