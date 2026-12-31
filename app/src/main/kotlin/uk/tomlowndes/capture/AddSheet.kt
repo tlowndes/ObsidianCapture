@@ -259,21 +259,26 @@ internal fun AddSheet(
         LaunchedEffect(Unit) { delay(120); runCatching { focus.requestFocus() }; keyboard?.show() }
         Column(Modifier.padding(horizontal = 16.dp).imePadding()) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                // Four labelled types in a 2x2 grid (capture polish, approved picture). Read later is a pasted link.
-                val types = listOf(LogKind.TASK to ("✓" to "Task"), LogKind.EVENT to ("◷" to "Event"), LogKind.IDEA to ("☆" to "Idea"), LogKind.EXPLORE to ("▢" to "Explore"))
+                // Six labelled types in a 3x2 grid (capture polish). Read later is a link: it saves the pasted page.
+                val types = listOf(
+                    Triple(LogKind.TASK, "✓", "Task"), Triple(LogKind.EVENT, "◷", "Event"), Triple(LogKind.IDEA, "☆", "Idea"),
+                    Triple(LogKind.EXPLORE, "▢", "Explore"), Triple(LogKind.NOTE, "✎", "Note"), Triple(LogKind.TASK, "🔖", "Read later"),
+                )
                 Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    types.chunked(2).forEach { pair ->
+                    types.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { (k, look) ->
-                                val on = !asLink && kindPick == k
+                            row.forEachIndexed { _, (k, icon, name) ->
+                                val later = name == "Read later"
+                                val on = if (later) asLink else !asLink && kindPick == k
                                 Column(
                                     Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) PrimaryTint else Surface1)
                                         .border(if (on) 2.dp else 1.dp, if (on) Primary else Outline, RoundedCornerShape(14.dp))
-                                        .clickable { link = false; kindPick = k }.padding(vertical = 12.dp),
+                                        .clickable { if (later) { link = true; kindPick = LogKind.TASK } else { link = false; kindPick = k } }
+                                        .padding(vertical = 10.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(look.first, fontSize = 18.sp, color = if (on) Primary else Muted)
-                                    Text(look.second, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
+                                    Text(icon, fontSize = 18.sp, color = if (on) Primary else Muted)
+                                    Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
                                 }
                             }
                         }
