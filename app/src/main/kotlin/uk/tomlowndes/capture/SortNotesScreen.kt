@@ -80,7 +80,7 @@ fun SortNotesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             Text("← Hangar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onBack() }.padding(bottom = 8.dp))
             Text("${queue?.size ?: 0} left", fontSize = 13.sp)
         }
-        Text("Sort notes", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Sort notes", fontSize = TitleSize, fontWeight = FontWeight.Bold)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SortTab.entries.forEach { t ->
                 Text(t.label, fontSize = 13.sp, fontWeight = if (t == tab) FontWeight.Bold else FontWeight.Normal,
