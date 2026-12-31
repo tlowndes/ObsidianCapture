@@ -480,6 +480,14 @@ private fun SearchNotes(
     val results = remember(notes, field.text, tags.toList(), mode, here) {
         VaultSearch.search(notes, field.text, tags.toList(), mode, if (here) inFolder else null)
     }
+    // Lent Out: open loans from Quick Task, shown above the notes when a search asks for them (who's got, lent, a word from the loan).
+    val ctx = LocalContext.current
+    var openTasks by remember { mutableStateOf<List<TaskItem>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        val uri = prefs.vault ?: return@LaunchedEffect
+        openTasks = withContext(Dispatchers.IO) { runCatching { VaultWriter(ctx, uri).listTasks() }.getOrDefault(emptyList()) }
+    }
+    val loans = remember(openTasks, field.text) { Loan.matching(openTasks, field.text) }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -537,6 +545,15 @@ private fun SearchNotes(
                             }
                         }
                     }
+                }
+            }
+            if (loans.isNotEmpty()) {
+                item { Box(Modifier.padding(top = 16.dp, bottom = 8.dp)) { GroupLabel("Lent out") } }
+                items(loans, key = { it.raw }) { t ->
+                    Text(
+                        Loan.describe(t.raw) ?: t.text, fontSize = TextBody, color = TextMain,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                    )
                 }
             }
             items(results, key = { it.note.path }) { h ->

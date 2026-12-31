@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -659,11 +660,13 @@ fun TasksScreen(
                                         onOpen = { if (selecting) toggleSelect(t) else editing = t },
                                         select = if (selecting) t.raw in selected else null,
                                         note = if (t.due == today && DayQueue.key(t) in picks) "your pick" else null,
+                                        dateLine = Loan.subline(t.raw),
                                         onLongPress = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); toggleSelect(t) },
                                         steps = kids.size, stepsOpen = t.raw in openSteps,
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
-                                        if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
+                                        if (Loan.isLoanLine(t.raw)) Unit
+                                        else if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
                                             WorklogLink.idOf(t.raw)?.let { wid ->
                                                 wlClient?.let {
                                                     WorklogPlay(running = wlRunning?.taskId == wid, startTs = wlRunning?.startTs ?: 0L, enabled = true) { wlToggle(t) }
@@ -680,6 +683,7 @@ fun TasksScreen(
                                         }
                                     }
                                     } }
+                                    if (Loan.isLoanLine(t.raw) && t !in leaving) LoanActions(t, ctx, ::change, ::tick)
                                     // Its steps (Break it down), folded out underneath when opened.
                                     if (prefs.subtasksInline && t.raw in openSteps) kids.forEach { c ->
                                         AnimatedVisibility(
@@ -892,3 +896,29 @@ private fun GroupHead(
 private data class TaskSection(
     val key: String, val title: String, val items: List<TaskItem>, val group: TaskGroup? = null, val priority: Priority? = null,
 )
+
+/**
+ * Lent Out on a task row, under the task: "Got it back" (or "Give back" for a borrowed one) ticks it, "Give them longer"
+ * pushes the date out two weeks, and a lent one can "Ask for it back", which shares a short note. Each change is undoable.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoanActions(
+    t: TaskItem, ctx: android.content.Context,
+    change: (op: (VaultWriter) -> TaskChange, onFail: () -> Unit, afterUndo: () -> Unit, duration: SnackbarDuration) -> Unit,
+    tick: (TaskItem) -> Unit,
+) {
+    val item = TaskViews.plainText(t).substringBefore(" to ").substringBefore(" from ")
+    val lent = t.raw.contains("#lent")
+    FlowRow(Modifier.padding(start = 36.dp, end = 2.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AppChip(true, { tick(t) }, { Text(if (lent) "Got it back" else "Give back", fontSize = TextSmall) })
+        AppChip(false, {
+            t.due?.let { d -> change({ w -> TaskOps.move(w, t, d.plusWeeks(2)) }, {}, {}, SnackbarDuration.Short) }
+        }, { Text("Give them longer", fontSize = TextSmall) })
+        if (lent) AppChip(false, {
+            val text = "Hi, no rush, but could I have the ${item.lowercase()} back when you've finished with it?"
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+            ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, { Text("Ask for it back", fontSize = TextSmall) })
+    }
+}
