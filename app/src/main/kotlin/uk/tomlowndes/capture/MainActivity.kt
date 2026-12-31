@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
+enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂");
@@ -296,6 +296,7 @@ private fun subFor(slot: String?) = when (slot) {
     "quest" -> Sub.RECEIPT_QUEST
     "drinks" -> Sub.DRINKS
     "receipt" -> Sub.DAY_RECEIPT
+    "print" -> Sub.PRINTS
     "night" -> Sub.NIGHT_PAD
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
@@ -369,7 +370,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         // vault's copy up to date with the phone's otherwise.
         // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
         // changed later than the phone did wins outright, tools added or removed there included.
-        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs) } }
+        val before = prefs.deckTiles to prefs.hangarTools
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs) } }
+        if (prefs.deckTiles to prefs.hangarTools != before) deckRev++
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
             runCatching {
@@ -384,8 +387,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     withContext(Dispatchers.Main) { hangarChanged(ctx, prefs, now) }
                 }
                 if (now != saved) DeckConfig.saveHangar(v, now)
-                // More tiles live in the vault too, so Windows can set them.
-                Places.tiles(json)?.let { t -> if (Hangar.format(t) != prefs.deckTiles) prefs.deckTiles = Hangar.format(t) }
+                // The Deck's tools live in the vault too, so Windows can set them.
+                Places.tiles(json)?.let { t -> if (Hangar.format(t) != prefs.deckTiles) { prefs.deckTiles = Hangar.format(t); withContext(Dispatchers.Main) { deckRev++ } } }
             }
         }
         val t = Hangar.parse(prefs.hangarTools)
@@ -411,6 +414,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.BRIEF -> show(Sub.BRIEF)
             HangarTool.PLAN -> show(Sub.PLAN)
             HangarTool.NOTEBOOK -> show(Sub.NOTEBOOK)
+            HangarTool.PRINT -> show(Sub.PRINTS)
         }
     }
 
@@ -503,11 +507,19 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.FIND -> SearchScreen(vault, snack, onOpen = { show(it) }, onSettings = { go(Spot(trail.here.tab, settings = true)) }, onRead = { go(Spot(Tab.READ)) }) { back() }
                 sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { show(Sub.MIGRATE) }) { back() }
                 sub == Sub.PRINT -> PrintScreen(vault, snack) { back() }
+                sub == Sub.PRINTS -> PrintSection(vault, onOpen = { p ->
+                    p.ask?.let { PrintOpen.ask(it) }
+                    when (p) {
+                        Printable.TICKETS -> openTool(HangarTool.TICKET_RAIL)
+                        Printable.NOTE -> go(Spot(Tab.VAULT))
+                        else -> p.sub?.let { show(it) }
+                    }
+                }) { back() }
                 sub == Sub.MIGRATE -> MigrateScreen(vault, prefs, snack) { back() }
                 sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { back() }
                 sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { trail = trail.swap(Spot(tab, Sub.SCAN)) }) { back() }
                 sub == Sub.CHORES -> ChoresScreen(vault, snack) { back() }
-                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = {}) { back() }
+                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack) { back() }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
                 sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
@@ -575,7 +587,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
             HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
                 onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT },
-                onEdit = { hangarOpen = false; show(Sub.PLACES) })
+                onEdit = { hangarOpen = false; show(Sub.PLACES) }, onPlaced = { deckRev++ })
             }
         }
     }

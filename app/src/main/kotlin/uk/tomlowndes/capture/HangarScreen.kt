@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -76,7 +77,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.NIGHT_PAD -> Violet
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
-    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Paper
+    HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT, HangarTool.PRINT -> Paper
     HangarTool.HOME -> Coral
     HangarTool.ERRANDS -> Orange
     HangarTool.BRIEF -> Amber
@@ -90,7 +91,7 @@ internal val GreenTint = Color(0xFF0D2A1D)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** What the Day to day tiles show (hangar-phase3): meds come with how many are left. */
-private class DayStatus(val cools: List<CoolItem>, val meds: List<Pair<Med, Int>>, val stops: List<RunStop>)
+private class DayStatus(val cools: List<CoolItem>, val meds: List<Pair<Med, Int>>)
 
 /** What the Around home tiles show (hangar-dock-v2): the Deck's old Inbox card and tiles. */
 internal class AroundStatus(val chores: Int, val errands: Int)
@@ -105,21 +106,12 @@ internal fun loadAround(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<Han
 }
 
 /**
- * Hangar: the shelf of tools, pulled up over any screen (hangar-dock-v1). Tools first, in your order, then the kits.
- * What needs you is on the Deck now (daily-flow-v2), so nothing here is urgent; a tool with something waiting has a dot.
+ * Loads what [tools]' tiles say and returns each tool's status: a full line and a short one. Hangar and the Deck's
+ * Tools group share it, so a tool says the same in both (deck-tools-v1). Only the tools listed are loaded.
  */
 @Composable
-fun HangarScreen(
-    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpen: (HangarTool) -> Unit,
-    needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {}, onEdit: (() -> Unit)? = null,
-) {
+internal fun rememberToolStatus(vault: Uri?, prefs: AppPrefs, tools: List<HangarTool>?, refresh: Int = 0): (HangarTool) -> Pair<String, String> {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    /** The tools shown here; Plan today is left out but stays saved for Windows. */
-    var tools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)?.let { Hangar.onPhone(it) }) }
-    var editing by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
     var did by remember { mutableStateOf<List<DidStatus>?>(null) }
     var trip by remember { mutableStateOf<Trip?>(null) }
     var rail by remember { mutableStateOf<RailStatus?>(null) }
@@ -128,20 +120,7 @@ fun HangarScreen(
     var day by remember { mutableStateOf<DayStatus?>(null) }
     var drinks by remember { mutableStateOf<HabitsNote?>(null) }
     var around by remember { mutableStateOf<AroundStatus?>(null) }
-    /** The order before the last drag, for Undo (hangar-dock-v2). */
-    var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-
-    fun save(shown: List<HangarTool>) {
-        val t = Hangar.fromPhone(shown, Hangar.parse(prefs.hangarTools).orEmpty())
-        tools = shown; prefs.hangarTools = Hangar.format(t)
-        val at = System.currentTimeMillis()
-        prefs.hangarAt = at
-        // Shared with Windows through the vault (hangar-windows-v1), stamped so Windows takes it (where-things-live-v1).
-        vault?.let { uri -> scope.launch(Dispatchers.IO) { runCatching { DeckConfig.saveHangar(appVault(ctx, uri), t, at) } } }
-        hangarChanged(ctx, prefs, t)
-    }
-    LaunchedEffect(vault, tools, reload) {
+    LaunchedEffect(vault, tools, refresh) {
         val uri = vault ?: return@LaunchedEffect
         if (tools?.contains(HangarTool.DID_I) == true)
             did = runCatching { VaultMirror.load(ctx, uri, { did = it }) { v -> DidI.today(v) } }.getOrNull()
@@ -162,14 +141,48 @@ fun HangarScreen(
                     val meds = if (HangarTool.REFILL in t) Refill.load(v).let { ms -> val st = Refill.stamps(v, ms, today); ms.map { it to Refill.left(it, st) } } else emptyList()
                     DayStatus(
                         if (HangarTool.COOL_OFF in t) CoolOff.load(v) else emptyList(), meds,
-                        emptyList(),
                     )
                 }.getOrNull()
             }
         if (tools?.any { it.group == "Around home" } == true)
             around = withContext(Dispatchers.IO) { runCatching { loadAround(ctx, uri, prefs, tools.orEmpty()) }.getOrNull() }
-        if (tools?.contains(HangarTool.TICKET_RAIL) == true)
+        if (tools?.any { it == HangarTool.TICKET_RAIL || it == HangarTool.PRINT } == true)
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
+    }
+    return { statusOf(it, did, trip, prefs, rail, night, day, around, drinks) }
+}
+
+/**
+ * Hangar: the shelf of tools, pulled up over any screen (hangar-dock-v1). Tools first, in your order, then the kits.
+ * What needs you is on the Deck now (daily-flow-v2), so nothing here is urgent; a tool with something waiting has a dot.
+ */
+@Composable
+fun HangarScreen(
+    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onOpen: (HangarTool) -> Unit,
+    needs: Set<HangarTool> = emptySet(), onOpenKit: (String?) -> Unit = {}, onEdit: (() -> Unit)? = null,
+    onPlaced: () -> Unit = {},
+) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    /** The tools shown here; Plan today is left out but stays saved for Windows. */
+    var tools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)?.let { Hangar.onPhone(it) }) }
+    var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    val status = rememberToolStatus(vault, prefs, tools)
+    /** The tile being held, to choose where it shows (deck-tools-v1). */
+    var placing by remember { mutableStateOf<Element?>(null) }
+    /** The order before the last drag, for Undo (hangar-dock-v2). */
+    var undoOrder by remember { mutableStateOf<List<HangarTool>?>(null) }
+
+    fun save(shown: List<HangarTool>) {
+        val t = Hangar.fromPhone(shown, Hangar.parse(prefs.hangarTools).orEmpty())
+        tools = shown; prefs.hangarTools = Hangar.format(t)
+        val at = System.currentTimeMillis()
+        prefs.hangarAt = at
+        // Shared with Windows through the vault (hangar-windows-v1), stamped so Windows takes it (where-things-live-v1).
+        vault?.let { uri -> scope.launch(Dispatchers.IO) { runCatching { DeckConfig.saveHangar(appVault(ctx, uri), t, at) } } }
+        hangarChanged(ctx, prefs, t)
     }
 
     // The sheet this sits in closes itself, so there's only a back arrow out of Edit and Add.
@@ -207,13 +220,14 @@ fun HangarScreen(
                 }
                 // Tiles in your order. Long-press one and drag it to rearrange.
                 Box(Modifier.padding(top = 12.dp)) {
-                    HangarGrid(list, needs, statusFor = { statusOf(it, did, trip, prefs, rail, night, day, around, drinks) },
+                    HangarGrid(list, needs, statusFor = status,
                         spare = { _, mod -> SpareTile("＋", "Add a tool", mod) { adding = true } }, spareCount = 1,
                         onMoved = { from, to ->
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             undoOrder = list
                             save(list.toMutableList().apply { add(to, removeAt(from)) })
                         },
+                        onHold = { t -> haptics.performHapticFeedback(HapticFeedbackType.LongPress); placing = Element.forTool(t) },
                         onOpen = { t -> if (t.ready) onOpen(t) })
                 }
                 Text("Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -221,6 +235,13 @@ fun HangarScreen(
                 Box(Modifier.height(28.dp))
             }
         }
+    }
+    placing?.let { e ->
+        PlaceSheet(vault, prefs, snack, e, onDone = {
+            placing = null
+            tools = Hangar.parse(prefs.hangarTools)?.let { Hangar.onPhone(it) }
+            onPlaced()
+        }) { placing = null }
     }
 }
 
@@ -280,6 +301,7 @@ private fun statusOf(
             ?.let { java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()) }
         when { !prefs.headsOn -> "Off" to ""; next != null -> "Next buzz ${next.format(HM)}" to "next ${next.format(HM)}"; else -> "On · nothing to warn you about yet" to "on" }
     }
+    t == HangarTool.PRINT -> (rail?.toPrint ?: 0).let { n -> if (n > 0) (if (n == 1) "1 ticket" else "$n tickets") else "Slips, lists" }.let { it to it }
     t == HangarTool.TICKET_RAIL && rail == null -> "Loading…" to ""
     t == HangarTool.TICKET_RAIL -> rail!!.line() to "${rail.onRail} on the rail"
     t == HangarTool.DID_I && did == null -> "Loading…" to ""
@@ -461,10 +483,13 @@ private fun HangarGrid(
                                     onDragCancel = { reset() },
                                 )
                             }
-                            .semantics { contentDescription = t.title + if (t in needs) ", needs you" else "" },
+                            .semantics {
+                                contentDescription = t.title + if (t in needs) ", needs you" else ""
+                                onLongClick("Choose where it shows") { onHold(t); true }
+                            },
                         dot = t in needs,
                         edge = if (dragging != null && !lifted && target == i) Primary else Outline,
-                    ) { onOpen(t) }
+                    ) { if (dragging == null) onOpen(t) } // letting go of a held tile isn't a tap
                 }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }

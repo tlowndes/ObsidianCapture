@@ -19,7 +19,7 @@ object Finder {
         FindTool("Chores", "chore room home", Sub.CHORES),
         FindTool("Daily Brief", "brief morning news weather", Sub.BRIEF),
         FindTool("Weekly review", "weekly review sunday", Sub.WEEKLY),
-        FindTool("Printer", "print printer receipt", Sub.PRINT),
+        FindTool("Print", "printer receipt slip daily weekly list kit note", Sub.PRINTS),
         FindTool("Sort notes", "sort trash inbox notes", Sub.SORT_NOTES),
         FindTool("Triage", "triage overdue", Sub.TRIAGE),
         FindTool("Worklog", "worklog timer time track hours clock api key", null),

@@ -491,19 +491,13 @@ fun DeckScreen(
     ) {
         DeckHeader(
             onOpenSettings = onOpenSettings,
-            onPrint = if (remember { SlipPrinter.saved(ctx) != null }) ({ onOpenSub(Sub.PRINT) }) else null,
+            onPrint = null, // Print is a tile in Tools now (print-tile-v1)
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
         )
-        // Ticket Rail sits at the top of the Deck (ticket-rail-deck-top): Off hides it, and an empty rail hides itself.
+        // Ticket Rail sits at the top of the Deck, even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
         if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
-        // Daily and Weekly receipt prints (deck-print-rows): each opens the print screen on that slip.
-        Box(Modifier.padding(top = 10.dp)) {
-            RowsCard(listOf(
-                @Composable { QuietRow("🧾", "Daily receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("DAILY"); onOpenSub(Sub.PRINT) }) },
-                @Composable { QuietRow("🧾", "Weekly receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("WEEK"); onOpenSub(Sub.PRINT) }) },
-            ))
-        }
+        Box(Modifier.height(10.dp))
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
         if (sky != null || travel != null) {
             val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -558,6 +552,9 @@ fun DeckScreen(
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
+        // The tools set to Hangar + Deck (deck-tools-v1). Re-read after What's on screen or a held Hangar tile changes them.
+        val tools = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)).deckTools() }
+        DeckToolTiles(vault, prefs, tools, refresh, onEditDeck, onOpenTool)
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->

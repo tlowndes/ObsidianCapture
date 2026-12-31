@@ -210,11 +210,13 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** Elements that can live in Hangar (where-things-live-v1). */
     PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true),
     /** How to draw the paper day page so a scan can read it (paper-planner-v1). */
-    NOTEBOOK("notebook", "Notebook", "📓", "How to set up your paper day page", true);
+    NOTEBOOK("notebook", "Notebook", "📓", "How to set up your paper day page", true),
+    /** One door to everything the pocket printer can print (print-tile-v1). */
+    PRINT("print", "Print", "🖨", "Everything you can print, in one place", true);
 
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
-        TICKET_RAIL, RECEIPT_QUEST, DAY_RECEIPT -> "At the desk"
+        TICKET_RAIL, RECEIPT_QUEST, DAY_RECEIPT, PRINT -> "At the desk"
         COOL_OFF, REFILL -> "Day to day"
         HOME, ERRANDS, BRIEF -> "Around home"
         PLAN, NOTEBOOK, DRINKS -> "Your day"

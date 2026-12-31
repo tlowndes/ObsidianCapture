@@ -92,7 +92,7 @@ internal fun PlacesSection(state: AppState) {
             if (e == Element.NEXT_STEP) Sub("Always on")
             else e.choices.forEachIndexed { i, c ->
                 if (i > 0) Spacer(Modifier.width(6.dp))
-                val label = when (c) { Lives.OFF -> "Off"; Lives.HANGAR -> "Hangar"; Lives.BOTH -> "Hangar + " + e.mainShort; else -> "On" }
+                val label = when (c) { Lives.OFF -> "Off"; Lives.HANGAR -> "Hangar"; Lives.BOTH -> if (e.deckTile) "Hangar + phone Deck" else "Hangar + " + e.mainShort; else -> "On" }
                 Chip(label, p == c || (c == Lives.BOTH && p == Lives.MAIN), small = true) { set(e, c) }
             }
         }

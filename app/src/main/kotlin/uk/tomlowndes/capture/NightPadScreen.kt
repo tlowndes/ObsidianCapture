@@ -91,6 +91,9 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     var ticked by remember { mutableStateOf(prefs.nightTicks) }
     var ready by remember { mutableIntStateOf(prefs.nightReady) }
     var printing by remember { mutableStateOf<ListDoc?>(null) }
+    /** Opened from the Print section: the printout shows once tomorrow is loaded (print-tile-v1). */
+    var toPrint by remember { mutableStateOf(PrintOpen.took("NIGHT")) }
+    var checked by remember { mutableStateOf(false) }
 
     var reload by remember { mutableIntStateOf(0) }
     var editingKits by remember { mutableStateOf(false) }
@@ -101,7 +104,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             .onSuccess { kit = it }
         if (trip == null) withContext(Dispatchers.IO) { runCatching { NightLoader.quick(ctx, appVault(ctx, uri)) } }.onSuccess { trip = it }
         withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); Kits.loadAll(v) to NightLoader.load(ctx, v) } }
-            .onSuccess { kit = it.first; trip = it.second }.onFailure { snack.showSnackbar("Couldn't load Night Pad: ${it.message}") }
+            .onSuccess { kit = it.first; trip = it.second; checked = true }.onFailure { snack.showSnackbar("Couldn't load Night Pad: ${it.message}") }
     }
     BackHandler { onBack() }
 
@@ -120,6 +123,9 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
         if (i.group == KitGroup.BAG) prefs.nightBag = prefs.nightBag + i.item.name
     }
     val next = items.firstOrNull { it.item.name !in ticked }
+    LaunchedEffect(checked, k) {
+        if (toPrint && checked && t != null && k != null) { toPrint = false; printing = NightPad.printDoc(items, ticked, t, LocalDate.now().plusDays(1)) }
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         when {

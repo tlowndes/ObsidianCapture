@@ -12,7 +12,7 @@ class FinderTest {
 
     @Test fun `tools match by label or hidden words, every word must match`() {
         assertEquals(Sub.LAUNCH_PAD, Finder.tools("pocket").single().sub)
-        assertEquals(listOf("Printer"), Finder.tools("printer").map { it.label })
+        assertEquals(listOf("Print"), Finder.tools("printer").map { it.label })
         assertEquals(listOf("Ticket Rail"), Finder.tools("rail ticket").map { it.label })
         assertTrue(Finder.tools("pocket printer").isEmpty())
     }

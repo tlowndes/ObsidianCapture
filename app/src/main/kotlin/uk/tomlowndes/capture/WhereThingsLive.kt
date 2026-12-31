@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
@@ -68,9 +71,9 @@ internal object PhonePlaces {
         Places.load(appVault(ctx, uri), Hangar.parse(prefs.hangarTools), deckTiles(prefs))
 
     /** Saves [s] to the vault and the phone, then starts or stops what depends on the Hangar list. */
-    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false) {
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
         val at = System.currentTimeMillis()
-        Places.save(appVault(ctx, uri), s, at, cut, notebook)
+        Places.save(appVault(ctx, uri), s, at, cut, notebook, print, brief)
         prefs.hangarTools = Hangar.format(s.hangar)
         prefs.deckTiles = Hangar.format(s.tiles)
         prefs.hangarAt = at
@@ -104,6 +107,20 @@ internal object PhonePlaces {
         if (Places.notebookAdded(json) || !Places.cut(json)) return
         save(ctx, uri, prefs, Places.withNotebook(load(ctx, uri, prefs)), notebook = true)
     }
+
+    /** Once per vault, after the cut: Print and Drinks go on the Deck (print-tile-v1, see [Places.withPrint]). */
+    fun printOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val json = appVault(ctx, uri).read(DeckConfig.PATH)
+        if (Places.printAdded(json) || !Places.cut(json)) return
+        save(ctx, uri, prefs, Places.withPrint(load(ctx, uri, prefs)), print = true)
+    }
+
+    /** Once per vault, after the cut: Daily Brief is switched back on (see [Places.withBrief]). */
+    fun briefOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val json = appVault(ctx, uri).read(DeckConfig.PATH)
+        if (Places.briefBack(json) || !Places.cut(json)) return
+        save(ctx, uri, prefs, Places.withBrief(load(ctx, uri, prefs)), brief = true)
+    }
 }
 
 /** Settings › What's on screen: every element with one word for where it is; tap it to change (settings-cleanup-v1). */
@@ -118,12 +135,23 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         val uri = vault ?: return@LaunchedEffect
         state = withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull() }
     }
+    val scope = rememberCoroutineScope()
+    val writing = remember { Mutex() }
+    // The switch moves at once. Saves queue, and each writes the newest state, so quick taps can't undo each other.
+    fun set(e: Element, p: Lives) {
+        val uri = vault ?: return
+        state = state?.with(e, p) ?: return
+        scope.launch {
+            val r = writing.withLock { state?.let { s -> withContext(Dispatchers.IO) { runCatching { PhonePlaces.save(ctx, uri, prefs, s) } } } }
+            r?.onFailure { reload++; snack.showSnackbar("Couldn't save: ${it.message}") }
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
             Text("What's on screen", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        Text("Tap anything to switch it off or move it.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+        Text("Tap + Deck to put a tool on the Deck. Tap a name to switch it off.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         val s = state
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
         if (s == null) { Text("Loading…", color = Muted); return@Column }
@@ -134,7 +162,7 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
                 rows.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
-                    PlaceRow(e, s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }) { editing = e }
+                    PlaceRow(e, s.place(e), onSet = { p -> set(e, p) }) { editing = e }
                 }
             }
         }
@@ -160,12 +188,12 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     editing?.let { e -> PlaceSheet(vault, prefs, snack, e, onDone = { editing = null; reload++ }) { editing = null } }
 }
 
-/** Tools whose only spot outside Hangar was a More tile. The phone's Deck has none now, so here they're Hangar or off. */
-private val Element.hangarOnly get() = tool != null && view == null && (card == null || card == HomeCard.LEARN)
-
-/** One element: icon, name, and one coloured word for where it is. Tap to change. */
+/**
+ * One element: icon, name, and where it is. A Hangar tool has a Hangar / + Deck switch (print-tile-v1); the rest show
+ * one coloured word. Tapping the row opens the full choice, with Off.
+ */
 @Composable
-private fun PlaceRow(e: Element, p: Lives, onClick: () -> Unit) {
+private fun PlaceRow(e: Element, p: Lives, onSet: ((Lives) -> Unit)? = null, onClick: () -> Unit) {
     val on = p != Lives.OFF
     val alwaysOn = e == Element.NEXT_STEP
     Row(Modifier.fillMaxWidth().clickable(enabled = !alwaysOn, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -178,7 +206,8 @@ private fun PlaceRow(e: Element, p: Lives, onClick: () -> Unit) {
             Lives.BOTH, Lives.MAIN -> Green to Green.copy(alpha = 0.14f)
             Lives.OFF -> Muted to Surface2
         }
-        if (alwaysOn) Text(word, fontSize = 12.5.sp, color = Muted)
+        if (onSet != null && e.hangarOk) DeckSwitch(e.label, p == Lives.BOTH) { onSet(if (it) Lives.BOTH else Lives.HANGAR) }
+        else if (alwaysOn) Text(word, fontSize = 12.5.sp, color = Muted)
         else {
             Text(word, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg,
                 modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp))
@@ -187,7 +216,23 @@ private fun PlaceRow(e: Element, p: Lives, onClick: () -> Unit) {
     }
 }
 
-/** Tap a row, or long-press a Hangar tile: Off, Hangar, or Hangar + main app (settings-cleanup-v1). */
+/** Hangar | + Deck: one tap either way (print-tile-v1). */
+@Composable
+private fun DeckSwitch(label: String, onDeck: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape)) {
+        listOf(false to "Hangar", true to "+ Deck").forEach { (deck, word) ->
+            val picked = deck == onDeck
+            Text(word, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                color = if (!picked) Muted else if (deck) Green else Primary,
+                modifier = Modifier.background(if (!picked) Color.Transparent else if (deck) Green.copy(alpha = 0.14f) else PrimaryTint)
+                    .clickable { if (!picked) onChange(deck) }
+                    .semantics { contentDescription = if (deck) "$label: Hangar and Deck" else "$label: Hangar only"; selected = picked }
+                    .padding(horizontal = 12.dp, vertical = 12.dp))
+        }
+    }
+}
+
+/** Tap a row, or long-press a Hangar tile: Off, Hangar only, or Hangar + Deck (settings-cleanup-v1, deck-tools-v1). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, e: Element, onDone: () -> Unit, onDismiss: () -> Unit) {
@@ -202,12 +247,12 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("${e.icon} ${e.label}", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             val s = state ?: return@Column
-            val now = s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }
-            e.choices.filter { it != Lives.BOTH || !e.hangarOnly }.forEach { p ->
+            val now = s.place(e)
+            e.choices.forEach { p ->
                 val words = when (p) {
                     Lives.OFF -> "Off" to "Hidden everywhere. Its notes stay in the vault."
-                    Lives.HANGAR -> "Hangar" to "A Hangar tile only."
-                    Lives.BOTH -> "Hangar + main app" to ("Also " + e.mainSpot.replaceFirstChar { it.lowercase(Locale.UK) } + ".")
+                    Lives.HANGAR -> "Hangar only" to "A Hangar tile, nothing on the Deck."
+                    Lives.BOTH -> "Hangar + ${e.mainShort}" to e.bothWords
                     Lives.MAIN -> "On" to e.mainSpot
                 }
                 val picked = p == now || (p == Lives.BOTH && now == Lives.MAIN)

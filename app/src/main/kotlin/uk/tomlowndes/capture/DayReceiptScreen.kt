@@ -91,7 +91,7 @@ fun DayReceiptScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, inS
     var past by remember { mutableStateOf<List<SavedReceipt>>(emptyList()) }
     /** An earlier receipt being looked at; today's when null. */
     var looking by remember { mutableStateOf<SavedReceipt?>(null) }
-    var weekly by remember { mutableStateOf(false) }
+    var weekly by remember { mutableStateOf(PrintOpen.took("RECEIPT_WEEK")) }
     var failed by remember { mutableStateOf<String?>(null) }
     var switches by remember { mutableStateOf(false) }
     var offered by remember { mutableStateOf(prefs.receiptInShutDown) }

@@ -42,6 +42,7 @@ enum class Element(
     READ_LATER("read", "Read it later", "📖", "Work and learning", card = HomeCard.READ_LATER),
     READING("reading", "From your reading", "❝", "Work and learning", card = HomeCard.READING),
 
+    PRINT("print", "Print", "🖨", "Tools", HangarTool.PRINT),
     DID_I("didi", "Did I?", "✓", "Tools", HangarTool.DID_I),
     LAUNCH_PAD("launch", "Launch Pad", "↗", "Tools", HangarTool.LAUNCH_PAD),
     NIGHT_PAD("night", "Night Pad", "☾", "Tools", HangarTool.NIGHT_PAD),
@@ -60,28 +61,36 @@ enum class Element(
 
     /** Where it shows in the main app when it's there, for the row's second line. */
     val mainSpot: String get() = when {
-        this == CHORES -> "Deck chore row + Tasks › Chores"
+        this == CHORES -> "Deck's Tools group, plus a row when a chore is due"
         this == RECIPES -> "Vault shortcut"
         this == NEXT_STEP -> "Always on the Deck"
         view != null -> "Tasks view"
         card != null && card in TILE_CARDS -> "More tile"
         card != null && card in PHONE_AS_TILE -> "Windows Deck card"
         card != null -> "Deck card"
-        else -> "More tile"
+        else -> "Deck's Tools group"
     }
 
-    /** What it can be set to, in the order the sheet shows them (settings-cleanup-v1): Off, Hangar, Hangar + main app. */
+    /** What it can be set to, in the order the sheet shows them (settings-cleanup-v1): Off, Hangar, Hangar + Deck. */
     val choices: List<Lives> get() = if (hangarOk) listOf(Lives.OFF, Lives.HANGAR, Lives.BOTH) else listOf(Lives.OFF, Lives.MAIN)
 
     /** One or two words for where it shows in the main app, for the row's label ("Deck", "Tasks", "Deck + Tasks"). */
     val mainShort: String get() = when {
-        this == CHORES -> "Deck + Tasks"
         this == RECIPES -> "Vault"
         view != null -> "Tasks"
         card != null && card in TILE_CARDS -> "More"
         card != null && card in PHONE_AS_TILE -> "Windows Deck"
-        card != null -> "Deck"
-        else -> "More"
+        else -> "Deck"
+    }
+
+    /** True when its place on the Deck is a tile in the phone's Tools group (deck-tools-v1), not a card of its own. */
+    val deckTile: Boolean get() = this == CHORES || (tool != null && card == null && view == null)
+
+    /** What Hangar + Deck adds, as a sentence for the sheet. */
+    val bothWords: String get() = when {
+        this == RAIL -> "Also at the top of the Deck."
+        deckTile -> "Also in the $mainSpot."
+        else -> "Also on the Deck."
     }
 
     /** The one coloured word on a row (settings-cleanup-v1): "Off", "Hangar", "Hangar + Deck", or "On". */
@@ -139,6 +148,12 @@ data class PlaceState(
 
     fun on(e: Element) = place(e) != Lives.OFF
 
+    /** The tools in the Deck's Tools group, in the order they were added (deck-tools-v1). Ticket Rail has its own row. */
+    fun deckTools(): List<HangarTool> {
+        val home = HangarTool.HOME.takeIf { HomeCard.CHORES !in layout.hidden }
+        return (tiles + listOfNotNull(home)).distinct().filter { t -> Element.forTool(t)?.let { it.deckTile && place(it) == Lives.BOTH } == true }
+    }
+
     /** True when the element shows in the main app (its card, Tasks view or More tile). */
     fun main(e: Element) = place(e).let { it == Lives.BOTH || it == Lives.MAIN }
 
@@ -154,7 +169,7 @@ data class PlaceState(
         e.view?.let { v -> s = s.copy(viewsOff = if (toMain) s.viewsOff - v else s.viewsOff + v) }
         e.tool?.let { t ->
             s = s.copy(hangar = if (toHangar) Hangar.add(s.hangar, t) else s.hangar - t)
-            // A plain tool's main-app spot is a More tile; a tool with a card keeps its tile list as it was.
+            // A plain tool's main-app spot is a tile in the Deck's Tools group; a tool with a card keeps its tile list as it was.
             if (e.card == null && e.view == null) s = s.copy(tiles = if (toMain) Hangar.add(s.tiles, t) else s.tiles - t)
             else if (!toHangar && !toMain) s = s.copy(tiles = s.tiles - t)
         }
@@ -214,6 +229,8 @@ object Places {
     private const val CUT_DONE = "hangarCut"
     private const val HANGAR_AT = "hangarAt"
     private const val NOTEBOOK_ADDED = "notebookAdded"
+    private const val PRINT_ADDED = "printAdded"
+    private const val BRIEF_BACK = "briefBack"
 
     private fun parse(json: String?): JSONObject =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
@@ -233,6 +250,20 @@ object Places {
     /** The paper planner arrives (paper-planner-v1): Notebook goes on the end of Hangar, once. Taking it out later sticks. */
     fun withNotebook(s: PlaceState): PlaceState = s.copy(hangar = Hangar.add(s.hangar, HangarTool.NOTEBOOK))
 
+    /** True once Print and Drinks have been put on the Deck (see [withPrint]) for this vault. */
+    fun printAdded(json: String?): Boolean = parse(json).optBoolean(PRINT_ADDED, false)
+
+    /** The Print section arrives (print-tile-v1): Print and Drinks start on Hangar + Deck, once. Moving them later sticks. */
+    fun withPrint(s: PlaceState): PlaceState = listOf(HangarTool.PRINT, HangarTool.DRINKS).let { new ->
+        s.copy(hangar = (s.hangar + new).distinct(), tiles = (new + s.tiles).distinct())
+    }
+
+    /** True once Daily Brief has been switched back on (see [withBrief]) for this vault. */
+    fun briefBack(json: String?): Boolean = parse(json).optBoolean(BRIEF_BACK, false)
+
+    /** Daily Brief comes back after the cut switched it off: its Deck card and Hangar tile, once. Off again later sticks. */
+    fun withBrief(s: PlaceState): PlaceState = s.with(Element.BRIEF, Lives.BOTH)
+
     /** True once the Hangar cut (see [decluttered]) has been made for this vault. */
     fun cut(json: String?): Boolean = parse(json).optBoolean(CUT_DONE, false)
 
@@ -247,17 +278,17 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief))
     }
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
@@ -266,6 +297,8 @@ object Places {
         if (moved) o.put(MOVED, true)
         if (cut) o.put(CUT_DONE, true)
         if (notebook) o.put(NOTEBOOK_ADDED, true)
+        if (print) o.put(PRINT_ADDED, true)
+        if (brief) o.put(BRIEF_BACK, true)
         return o.toString(2)
     }
 

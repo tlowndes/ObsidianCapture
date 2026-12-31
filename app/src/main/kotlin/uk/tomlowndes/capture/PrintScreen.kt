@@ -118,11 +118,13 @@ internal object SlipText {
 /** Which printout the screen is making: the Daily Slip, the Week slip, a list or a kit (printables-v1). */
 private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), LIST("List"), KITS("Kits") }
 
-/** Set by the Deck's print rows so PrintScreen opens on Daily or Week (one shot, then back to Daily). */
+/** Set by the Print section so the screen it opens starts on the right printout (one shot). */
 object PrintOpen {
     private var next: String? = null
     fun ask(mode: String) { next = mode }
     fun take(): String? = next.also { next = null }
+    /** True once when [mode] was asked for. */
+    fun took(mode: String): Boolean = (next == mode).also { if (it) next = null }
 }
 
 
@@ -150,7 +152,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     var day by remember { mutableStateOf(today) }
     var pickingDay by remember { mutableStateOf(false) }
     // Daily | Week (slip-week-v2). The Week slip is its own printout.
-    var mode by remember { mutableStateOf(SlipMode.values().firstOrNull { it.name == PrintOpen.take() } ?: SlipMode.DAILY) }
+    var mode by remember { mutableStateOf(PrintOpen.take().let { asked -> SlipMode.values().firstOrNull { it.name == asked } } ?: SlipMode.DAILY) }
     val weekMode = mode == SlipMode.WEEK
     var large by remember { mutableStateOf(SlipText.load(ctx)) }
     // List slip: a list note from the vault, or one typed here.
@@ -161,6 +163,8 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     var listImg by remember { mutableStateOf<Bitmap?>(null) }
     // Kits (print-settings-v1): a kit's checklist, picked from the kits in the vault.
     var kits by remember { mutableStateOf<List<Kit>?>(null) }
+    /** Packing lists (Packing, Car, Go bag) sit with the kits here (print-tile-v1). */
+    var packLists by remember { mutableStateOf<List<PackList>>(emptyList()) }
     var kitName by remember { mutableStateOf<String?>(null) }
     var kitImg by remember { mutableStateOf<Bitmap?>(null) }
     var reload by remember { mutableStateOf(0) }
@@ -275,9 +279,14 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         val v = vault ?: return@LaunchedEffect
         kits = withContext(Dispatchers.IO) { runCatching { Kits.loadAll(appVault(ctx, v)) }.getOrNull() }.also { l -> if (kitName == null) kitName = l?.firstOrNull()?.name }
     }
-    LaunchedEffect(kits, kitName, large) {
-        val k = kits?.firstOrNull { it.name == kitName }
-        kitImg = k?.let { withContext(Dispatchers.Default) { runCatching { SlipRender.drawList(Kits.printDoc(it, today)) }.getOrNull() } }
+    LaunchedEffect(vault) {
+        val v = vault ?: return@LaunchedEffect
+        packLists = withContext(Dispatchers.IO) { runCatching { PackLists.loadAll(appVault(ctx, v)) }.getOrNull() }.orEmpty()
+    }
+    LaunchedEffect(kits, packLists, kitName, large) {
+        val doc = kits?.firstOrNull { it.name == kitName }?.let { Kits.printDoc(it, today) }
+            ?: packLists.firstOrNull { it.name == kitName }?.let { PackLists.printDoc(it, packLists, today) }
+        kitImg = doc?.let { withContext(Dispatchers.Default) { runCatching { SlipRender.drawList(it) }.getOrNull() } }
     }
     val shown = when (mode) { SlipMode.DAILY -> slip; SlipMode.WEEK -> weekImg; SlipMode.LIST -> listImg; SlipMode.KITS -> kitImg }
 
@@ -313,7 +322,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 18.dp)) {
-        Text("‹ Deck", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text("‹ Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
         Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
@@ -383,6 +392,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             GroupLabel("Which kit")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 kits.orEmpty().forEach { k -> AppChip(kitName == k.name, { kitName = k.name }, { Text("${k.emoji ?: ""} ${k.name}".trim()) }) }
+                packLists.filter { p -> kits.orEmpty().none { it.name == p.name } }.forEach { p -> AppChip(kitName == p.name, { kitName = p.name }, { Text("${p.emoji} ${p.name}".trim()) }) }
             }
             Text("Edit the list in Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
         } else if (mode == SlipMode.LIST) {

@@ -46,7 +46,7 @@ internal data class DeckRail(val tickets: List<TaskItem>, val toPrint: List<Task
 }
 
 /**
- * Ticket Rail as a small row on the Deck, and only when that tool is in Hangar (the caller checks).
+ * Ticket Rail as a small row on the Deck. It stays when the rail is empty (deck-tools-v1).
  * The row opens Ticket Rail. Print stays here when a morning run is waiting, with a proper tap target.
  * New used to do the same thing as opening the row, so it isn't repeated here. Clear stays on the Ticket Rail page.
  */
@@ -62,8 +62,7 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
         val uri = vault ?: return@LaunchedEffect
         rail = withContext(Dispatchers.IO) { runCatching { DeckRail.load(ctx, uri) }.getOrNull() }
     }
-    val r = rail ?: return
-    if (r.tickets.isEmpty() && r.toPrint.isEmpty()) return
+    val r = rail ?: DeckRail(emptyList(), emptyList())
 
     fun printRun() {
         val uri = vault ?: return
@@ -78,19 +77,19 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
     }
 
     val shape = RoundedCornerShape(14.dp)
-    val status = if (r.tickets.isEmpty()) "nothing on it" else "${r.tickets.size} on it"
+    val status = when { rail == null -> ""; r.tickets.isEmpty() -> " · nothing on it"; else -> " · ${r.tickets.size} on it" }
     Row(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)
             .clickable(onClick = onOpen).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("▤", fontSize = 16.sp, color = Paper)
-        Text("Ticket Rail · $status", fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+        Text("Ticket Rail$status", fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
         if (printer && r.toPrint.isNotEmpty()) Text(
             printing ?: "Print ${r.toPrint.size}",
             fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
             modifier = Modifier.clip(CircleShape).background(Paper).clickable { printRun() }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) else Text("Open ›", fontSize = 13.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
     }
 }

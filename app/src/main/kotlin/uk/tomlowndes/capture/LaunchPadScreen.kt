@@ -111,6 +111,9 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
     var skipped by remember { mutableStateOf(prefs.launchSkips) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var printing by remember { mutableStateOf<ListDoc?>(null) }
+    /** Opened from the Print section: the printout shows once the trip and weather are in (print-tile-v1). */
+    var toPrint by remember { mutableStateOf(PrintOpen.took("LAUNCH")) }
+    var checked by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var editingKits by remember { mutableStateOf(startKit != null) }
 
@@ -129,6 +132,7 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
         withContext(Dispatchers.IO) {
             runCatching { val v = appVault(ctx, uri); if (trip == null) trip = TripLoader.quick(ctx, v); TripLoader.load(ctx, v) }
         }.onSuccess { trip = it }
+        checked = true
     }
     BackHandler { onBack() }
 
@@ -186,6 +190,9 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
 
     fun startAgain() {
         ticked = night; prefs.launchTicks = ticked; skipped = emptySet(); prefs.launchSkips = skipped; undo.clear()
+    }
+    LaunchedEffect(checked, k) {
+        if (toPrint && checked && t != null && k != null) { toPrint = false; printing = Kits.passDoc(packs, ticked + skipped, LocalDate.now()) }
     }
     val menu = buildList {
         add(PadAction("🧾 Print") { printing = Kits.passDoc(packs, ticked + skipped, LocalDate.now()) })
