@@ -259,19 +259,24 @@ internal fun AddSheet(
         LaunchedEffect(Unit) { delay(120); runCatching { focus.requestFocus() }; keyboard?.show() }
         Column(Modifier.padding(horizontal = 16.dp).imePadding()) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(Bg).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf("Task" to LogKind.TASK, "Read later" to LogKind.TASK, "Note" to LogKind.NOTE).forEachIndexed { i, (label, k) ->
-                        val on = if (i == 1) asLink else !asLink && kindPick == k
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) Surface2 else Color.Transparent)
-                                .clickable {
-                                    if (i == 1) { link = true; kindPick = LogKind.TASK } else { link = false; kindPick = k }
-                                }.padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) TextMain else Muted) }
+                // Four labelled types in a 2x2 grid (capture polish, approved picture). Read later is a pasted link.
+                val types = listOf(LogKind.TASK to ("✓" to "Task"), LogKind.EVENT to ("◷" to "Event"), LogKind.IDEA to ("☆" to "Idea"), LogKind.EXPLORE to ("▢" to "Explore"))
+                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    types.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { (k, look) ->
+                                val on = !asLink && kindPick == k
+                                Column(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) PrimaryTint else Surface1)
+                                        .border(if (on) 2.dp else 1.dp, if (on) Primary else Outline, RoundedCornerShape(14.dp))
+                                        .clickable { link = false; kindPick = k }.padding(vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(look.first, fontSize = 18.sp, color = if (on) Primary else Muted)
+                                    Text(look.second, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
+                                }
+                            }
+                        }
                     }
                 }
                 OutlinedTextField(
