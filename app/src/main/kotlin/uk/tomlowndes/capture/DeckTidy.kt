@@ -71,6 +71,21 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
                 onDragCancel = { dragX = 0f },
             ) { _, delta -> dragX += delta }
         }
+    // The Now hero card (polish-main-v4): a NOW label, the task big, and one Start button.
+    if (item is NowItem.Line && !warn) {
+        HeroCard(Modifier.padding(bottom = 12.dp).then(swipe)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("NOW", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary, modifier = Modifier.weight(1f))
+                if (items.size > 1) Text(
+                    "+${items.size - 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+                    modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+            Text(item.text, fontSize = TitleSize, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            Box(Modifier.padding(top = 12.dp)) { MainButton(item.action) { item.onClick() } }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).then(swipe).clip(RoundedCornerShape(14.dp))
             .background(if (warn) AmberTint else PrimaryTint)

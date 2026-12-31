@@ -77,7 +77,7 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
     }
 
     val shape = RoundedCornerShape(14.dp)
-    val status = when { rail == null -> ""; r.tickets.isEmpty() -> " · nothing on it"; else -> " · ${r.tickets.size} on it" }
+    val status = when { rail == null -> ""; r.tickets.isEmpty() -> " · nothing waiting to print"; else -> " · ${r.tickets.size} waiting to print" }
     Row(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)
             .clickable(onClick = onOpen).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -90,6 +90,6 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
             fontSize = TextBody, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
             modifier = Modifier.clip(CircleShape).background(Paper).clickable { printRun() }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) else Text("Open ›", fontSize = TextSmall, color = Muted, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+        ) else Text("Open ›", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
     }
 }
