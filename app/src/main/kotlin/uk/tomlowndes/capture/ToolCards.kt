@@ -88,6 +88,7 @@ internal fun ToolCard(
         HangarTool.REFILL -> RefillCard(vault, refresh, onOpen)
         HangarTool.COOL_OFF -> CoolOffCard(vault, refresh, onOpen)
         HangarTool.PRINT -> PrintCard(vault, refresh, onPrint, onOpen)
+        HangarTool.PROJECTS -> ProjectsCard(onOpen)
         else -> {
             val status = rememberToolStatus(vault, prefs, listOf(tool), refresh)
             RowSurface(tool.title, status(tool).first, icon = tool.icon, link = "Open ›", iconColour = tool.colour(), modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
@@ -417,6 +418,23 @@ private fun PrintCard(vault: Uri?, refresh: Int, onPrint: (Printable) -> Unit, o
         CardRows(rows, onOpen) { p, line ->
             LineRow(p.title, if (p == Printable.TICKETS && waiting > 0) "$waiting to print" else p.line, divider = line, onClick = { onPrint(p) },
                 subColour = if (p == Printable.TICKETS && waiting > 0) Amber else Muted, trailing = { Text("›", fontSize = TextTitle, color = Muted) })
+        }
+    }
+}
+
+/** One In, One Out on the Deck: the active count against the slots, and the three most recently touched. */
+@Composable
+private fun ProjectsCard(onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val all = remember { ProjectsCache.load(ctx).orEmpty() }
+    val active = ActiveSlots.counted(all)
+    val n = active.size
+    ToolShell(HangarTool.PROJECTS, onOpen, sub = if (n > ActiveSlots.LIMIT) "$n active, ${ActiveSlots.LIMIT} slots" else "Active $n of ${ActiveSlots.LIMIT}") {
+        active.sortedByDescending { it.modified }.take(3).forEach { p ->
+            Text(
+                p.title + (p.next?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()),
+                fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
