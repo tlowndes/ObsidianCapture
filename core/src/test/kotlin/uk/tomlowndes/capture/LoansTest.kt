@@ -64,6 +64,7 @@ class LoansTest {
         val ladder = task("#borrowed Ladder from Dave (borrowed 2026-12-02)", "2027-01-02")
         assertEquals(listOf(ladder, drill), Loan.matching(listOf(drill, ladder), "who's got"))
         assertTrue(Loan.isAsk("Lent"))
+        assertTrue(Loan.isAsk("Who’s got"))
         assertFalse(Loan.isAsk("lent drill to sam"))
     }
 

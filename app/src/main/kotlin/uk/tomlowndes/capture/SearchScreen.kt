@@ -119,7 +119,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TickBox(false, { tick(t) })
                         Column(Modifier.weight(1f)) {
-                            Text(t.text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(Loan.describe(t.raw) ?: t.text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             t.due?.let { Text("Due " + dueLabel(it).let { d -> if (d.first().isDigit()) d else d.replaceFirstChar(Char::lowercase) }, fontSize = TextSmall, color = Muted) }
                         }
                     }

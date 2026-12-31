@@ -59,7 +59,7 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
             return line.replace(DUE, "📅 ${due.plusWeeks(weeks)}")
         }
 
-    private val ASK = Regex("""(?i)\bwho'?s got\b|^\s*(lent|borrowed|loans?)\s*$""")
+    private val ASK = Regex("""(?i)\bwho['’]?s got\b|^\s*(lent|borrowed|loans?)\s*$""")
     private val WHO = Regex("""#(lent|borrowed)\s+(.+?)\s+(?:to|from)\s+(.+?)\s+\(""")
 
     /** True when a search asks about loans: "who's got", "lent", "borrowed", "loans". */
