@@ -59,9 +59,9 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Where you got to when Heads Up pulled you out of something, so it's easy to pick up. */
 object WhereIWas {
-    const val PATH = "${FlightNotes.DIR}/Where I was.md"
+    const val PATH = "${MetaPaths.HOME}/Where I was.md"
     fun save(v: Vault, task: String, note: String, at: LocalDateTime = LocalDateTime.now()) {
-        if (v.entry(PATH) == null) { v.mkdirs(FlightNotes.DIR); VaultIo.write(v, v.create(FlightNotes.DIR, "Where I was", "md"), "# Where I was\n\n") }
+        if (v.entry(PATH) == null) { v.mkdirs(MetaPaths.HOME); VaultIo.write(v, v.create(MetaPaths.HOME, "Where I was", "md"), "# Where I was\n\n") }
         VaultIo.edit(v, PATH) { lines ->
             while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeAt(lines.lastIndex)
             lines.add("- ${at.format(STAMP)} · $task · ${note.replace("\n", " ").trim()}")

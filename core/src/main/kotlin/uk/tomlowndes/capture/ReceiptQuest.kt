@@ -21,8 +21,8 @@ data class QuestDay(val date: LocalDate, val text: String, val state: QuestState
  * Log lines are plain bullets, never `- [ ]`, so a quest never turns up as a task.
  */
 object ReceiptQuest {
-    const val LIST = "${FlightNotes.DIR}/Receipt quests.md"
-    const val LOG = "${FlightNotes.DIR}/Receipt quest log.md"
+    const val LIST = "${MetaPaths.HOME}/Receipt quests.md"
+    const val LOG = "${MetaPaths.HOME}/Receipt quest log.md"
     const val MINE = "Mine"
     private const val LINK = "${TicketRail.SCHEME}://quest/"
     /** A quest doesn't come round again for this many days, when the list is long enough. */
@@ -183,8 +183,8 @@ object ReceiptQuest {
 
     private fun ensure(v: Vault, path: String, text: String) {
         if (v.entry(path) != null) return
-        v.mkdirs(FlightNotes.DIR)
-        VaultIo.write(v, v.create(FlightNotes.DIR, nameOf(path).removeSuffix(".md"), "md"), text)
+        v.mkdirs(MetaPaths.HOME)
+        VaultIo.write(v, v.create(MetaPaths.HOME, nameOf(path).removeSuffix(".md"), "md"), text)
     }
 
     fun loadQuests(v: Vault): List<Quest> { ensure(v, LIST, STARTER); return quests(VaultIo.read(v, LIST)) }

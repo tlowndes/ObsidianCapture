@@ -24,8 +24,8 @@ data class DidStatus(val check: DidCheck, val at: LocalTime?)
  * Everything stays plain markdown, editable in Obsidian.
  */
 object DidI {
-    const val CHECKS = "${FlightNotes.DIR}/Did I checks.md"
-    const val LOG_DIR = "${FlightNotes.DIR}/Did I"
+    const val CHECKS = "${MetaPaths.HOME}/Did I checks.md"
+    const val LOG_DIR = "${MetaPaths.HOME}/Did I"
 
     val STARTER = """
         # Did I?
@@ -124,8 +124,8 @@ object DidI {
 
     fun ensure(v: Vault) {
         if (v.entry(CHECKS) != null) return
-        v.mkdirs(FlightNotes.DIR)
-        VaultIo.write(v, v.create(FlightNotes.DIR, nameOf(CHECKS).removeSuffix(".md"), "md"), STARTER)
+        v.mkdirs(MetaPaths.HOME)
+        VaultIo.write(v, v.create(MetaPaths.HOME, nameOf(CHECKS).removeSuffix(".md"), "md"), STARTER)
     }
 
     fun loadChecks(v: Vault): List<DidCheck> { ensure(v); return checks(VaultIo.read(v, CHECKS)) }

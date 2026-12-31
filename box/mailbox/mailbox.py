@@ -34,6 +34,13 @@ HOME = Path(os.environ.get("MAILBOX_HOME", Path.home() / "mailbox"))
 DIGEST = "99 - Meta/Email.md"
 OLD_DIGEST = "01 - Inbox/Email.md"  # where it lived before 1.38; removed after the first write here
 SETTINGS = "99 - Meta/Email settings.md"
+SETTINGS_NEW = "99 - Meta/Flight Deck/Email settings.md"
+
+
+def settings_path(vault):
+    """The app writes Email settings; after the tidy it lives under Flight Deck/, otherwise the old place."""
+    new, old = vault / SETTINGS_NEW, vault / SETTINGS
+    return new if new.exists() else old
 CALENDAR = "99 - Meta/Inbox/calendar-out.md"
 KEEP_DAYS = 30
 LOOK_BACK_DAYS = 14
@@ -316,7 +323,7 @@ def main():
     HOME.mkdir(parents=True, exist_ok=True)
     vault = Path(os.environ["VAULT"]).expanduser()
     now = dt.datetime.now().replace(second=0, microsecond=0)
-    settings = frontmatter(vault / SETTINGS)
+    settings = frontmatter(settings_path(vault))
     state = load("state.json", {})
     try:
         send_invites(vault, now)  # every run, so an invite lands within minutes of the tap
@@ -334,7 +341,7 @@ def main():
         state.update(month=month, cost=0.0)
     folders = [f.strip() for f in os.environ.get("FOLDERS", "Starred,Labels/Vault").split(",") if f.strip()]
     new = 0
-    hide = hidden_senders(vault / SETTINGS)
+    hide = hidden_senders(settings_path(vault))
     for mail in fetch(folders):
         if mail["id"] in seen:
             continue

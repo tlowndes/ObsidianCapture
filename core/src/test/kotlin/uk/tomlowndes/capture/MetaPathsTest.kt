@@ -29,7 +29,8 @@ class MetaPathsTest {
     @Test fun `new shopping list is made in meta`() {
         val v = FileVault(tmp.root)
         Recipes.addToShopping(v, listOf("Bread"))
-        assertNotNull(v.entry("99 - Meta/Shopping list.md"))
+        assertNotNull(v.entry(Recipes.SHOPPING))
+        assertNotNull(File(tmp.root, "99 - Meta/Flight Deck/Shopping list.md").takeIf { it.isFile })
     }
 
     @Test fun `digest is read from meta then the old inbox path`() {

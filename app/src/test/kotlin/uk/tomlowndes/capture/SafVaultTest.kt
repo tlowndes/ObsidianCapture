@@ -112,6 +112,18 @@ class SafVaultTest {
         assertEquals(listOf("Note.md"), root.children().map { it.name })
     }
 
+    @Test fun `capture-config still loads from the old Meta path on Android`() {
+        val (v, root) = vault()
+        v.mkdirs("99 - Meta")
+        v.writeOnce(v.create("99 - Meta", "capture-config", "json"), """{"plannedOn":"2026-11-21"}""")
+        assertEquals("2026-11-21", DeckConfig.loadDayDone(v).plannedOn)
+        DeckConfig.markPlanned(v, java.time.LocalDate.of(2026, 12, 31))
+        assertEquals("2026-12-31", DeckConfig.loadDayDone(v).plannedOn)
+        val meta = root.findChild("99 - Meta") as MemDoc
+        assertTrue(String((meta.findChild("capture-config.json") as MemDoc).open()!!.readBytes()).contains("2026-12-31"))
+        assertNull(meta.findChild("Flight Deck"))
+    }
+
     @Test fun `a backup left behind is restored on the next look`() {
         val (v, root) = vault()
         v.writeOnce(v.create("", "Note", "md"), "safe")

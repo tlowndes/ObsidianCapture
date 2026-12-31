@@ -33,7 +33,7 @@ data class Chore(
  * `- 🛁 Clean bathroom · every 7 · done 2026-11-03`. The bar fills the longer a chore is left; the fullest goes first.
  */
 object Chores {
-    const val PATH = "${FlightNotes.DIR}/Chores.md"
+    const val PATH = "${MetaPaths.HOME}/Chores.md"
 
     /** A chore at or past this fill counts as "needs doing" (red at [OVERDUE]). */
     const val DUE = 1.0
@@ -239,9 +239,9 @@ object Chores {
     /** The chores, making the note with starter chores (all done today, so nothing starts red) the first time. */
     fun load(v: Vault, today: LocalDate = LocalDate.now()): List<Chore> {
         if (v.entry(PATH) == null) {
-            v.mkdirs(FlightNotes.DIR)
+            v.mkdirs(MetaPaths.HOME)
             val text = (header() + STARTER.map { line(it.copy(done = today)) }).joinToString("\n") + "\n"
-            VaultIo.write(v, v.create(FlightNotes.DIR, "Chores", "md"), text)
+            VaultIo.write(v, v.create(MetaPaths.HOME, "Chores", "md"), text)
         }
         return parse(VaultIo.read(v, PATH))
     }

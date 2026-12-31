@@ -24,7 +24,7 @@ data class MonthSpend(val month: YearMonth, val receipts: List<Receipt>) {
  * Inbox digest. Receipts are one line each in "99 - Meta/Spend/yyyy-mm.md". A rough guide, and it says how many receipts it's from.
  */
 object Spend {
-    const val DIR = "99 - Meta/Spend"
+    const val DIR = "${MetaPaths.HOME}/Spend"
     fun path(m: YearMonth) = "$DIR/$m.md"
     private val LINE = Regex("^- (\\d{4}-\\d{2}-\\d{2}) · (.+?) · £([0-9.,]+) · (\\w+) · (\\w+)(?: <!--k:([^>]+)-->)?\\s*$")
 

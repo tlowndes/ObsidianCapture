@@ -104,6 +104,6 @@ class StageFourTest {
         assertNull(Snap.parse("""{"title":"x","what":"y","items":[],"receipt":null}""")!!.receipt)
         val v = FileVault(tmp.root)
         assertTrue(Snap.saveReceipt(v, r))
-        assertTrue(File(tmp.root, "99 - Meta/Spend/2026-11.md").readText().contains("Tesco · £23.40 · Food · snap"))
+        assertTrue(File(tmp.root, "99 - Meta/Flight Deck/Spend/2026-11.md").readText().contains("Tesco · £23.40 · Food · snap"))
     }
 }
