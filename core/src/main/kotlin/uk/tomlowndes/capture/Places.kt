@@ -154,6 +154,21 @@ data class PlaceState(
         return (tiles + listOfNotNull(home)).distinct().filter { t -> Element.forTool(t)?.let { it.deckTile && place(it) == Lives.BOTH } == true }
     }
 
+    /** The Deck's tools that have a full card (deck-cards-v1). */
+    fun cardTools(): List<HangarTool> = deckTools().let { on -> layout.toolCards.filter { it in on } }
+
+    /** The Deck's tools that are small tiles in its Tools group: every one without a card. */
+    fun tileTools(): List<HangarTool> = deckTools() - layout.toolCards.toSet()
+
+    /** Gives [t] its own card, switching it to Hangar + Deck if it wasn't. Its place in the order comes from [DeckItem.inOrder]. */
+    fun withCard(t: HangarTool): PlaceState {
+        val s = Element.forTool(t)?.let { with(it, Lives.BOTH) } ?: this
+        return s.copy(layout = s.layout.copy(toolCards = (s.layout.toolCards + t).distinct()))
+    }
+
+    /** Turns [t]'s card back into a small tile. */
+    fun withoutCard(t: HangarTool): PlaceState = copy(layout = layout.copy(toolCards = layout.toolCards - t, blocks = layout.blocks - DeckItem(tool = t)))
+
     /** True when the element shows in the main app (its card, Tasks view or More tile). */
     fun main(e: Element) = place(e).let { it == Lives.BOTH || it == Lives.MAIN }
 

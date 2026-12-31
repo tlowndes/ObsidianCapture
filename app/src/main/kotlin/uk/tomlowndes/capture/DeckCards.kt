@@ -98,16 +98,15 @@ internal fun DeckSheet(onDismiss: () -> Unit, full: Boolean = false, content: @C
 internal fun DeckHeader(
     onOpenSettings: () -> Unit, onPrint: (() -> Unit)?, onFind: () -> Unit = {},
     energy: Energy = Energy.MED, onEnergy: (Energy) -> Unit = {},
-    sub: String? = null, onSub: (() -> Unit)? = null,
+    sub: String? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.semantics { heading() })
-                // Date and today's sky on one line (deck-polish-v1); tapping it opens the full forecast.
                 if (sub != null) Text(
                     sub, fontSize = TextLink, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).then(if (onSub != null) Modifier.clickable(onClick = onSub) else Modifier)
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
             EnergyPill(energy, onEnergy)
@@ -161,16 +160,14 @@ internal fun EnergyChip(selected: Energy, onSelect: (Energy) -> Unit) {
     }
 }
 
+/** Today's weather as its own card, always fully open (deck-cards-v1). */
 @Composable
-internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Boolean, onToggle: () -> Unit) {
-    DeckCard(border = WeatherBorder, bg = WeatherBg, modifier = Modifier.clickable(onClick = onToggle)) {
+internal fun WeatherCard(w: WeatherSummary) {
+    DeckCard(border = WeatherBorder, bg = WeatherBg) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text((if (travel != null) "WEATHER & TRAVEL" else "WEATHER") + if (w.tomorrow) " · TOMORROW" else "", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = WeatherLabel)
-                if (w.parts.isNotEmpty()) Text(if (showStrip) "▴" else "▾", fontSize = TextCaption, color = Muted)
-            }
+            Text("WEATHER" + if (w.tomorrow) " · TOMORROW" else "", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = WeatherLabel)
             Text("${w.high}° / ${w.low}° · ${w.headline}", fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
-            if (showStrip && w.parts.isNotEmpty()) {
+            if (w.parts.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     w.parts.forEach { p ->
                         Column(
@@ -178,7 +175,7 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
                                 .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, CardShape)
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Text(p.name.uppercase(), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted)
+                            Text(p.name.uppercase(), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, maxLines = 1, softWrap = false)
                             Text(p.icon, fontSize = TextTitle, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
                             Text("${p.temp}°", fontSize = TextBody, fontWeight = FontWeight.Bold)
                             Text("${p.rain}%", fontSize = TextCaption, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
@@ -191,17 +188,6 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
             w.tonight?.let {
                 HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
                 Text(it, fontSize = TextSmall, color = Muted, lineHeight = 18.sp)
-            }
-            if (travel != null) {
-                HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
-                val hm = DateTimeFormatter.ofPattern("HH:mm")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("🚗 ${travel.minutes} min", fontSize = TextCaption, color = Primary)
-                    Column {
-                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = TextBody)
-                        Text("Leave by ${travel.leaveBy.format(hm)} · ${travel.event.location}", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -61,7 +62,13 @@ import java.util.Locale
 // deck-pads-calendar-v1: Launch Pad near leave-by, the calendar, and the kits. Getting tomorrow ready is in Shut down.
 
 /** What the leaving card reads: today's trip and the kits. */
-private data class PadData(val trip: Trip, val kits: List<Kit>)
+internal data class PadData(val trip: Trip, val kits: List<Kit>)
+
+/** The next trip and the kits. Call off the main thread. */
+internal fun loadPad(ctx: Context, uri: Uri): PadData {
+    val v = MirrorVault(appVault(ctx, uri), VaultMirror.dir(ctx)) // reads each kit note once
+    return PadData(TripLoader.load(ctx, v, LocalDateTime.now()), Kits.loadAll(v))
+}
 
 /**
  * Leaving soon (daily-flow-v2): Launch Pad's next item with a button to tick it, only in the half hour before you
@@ -80,10 +87,7 @@ internal fun LeavingCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onShowing: 
     LaunchedEffect(vault, refresh) {
         val uri = vault ?: return@LaunchedEffect
         if (launchOn) data = withContext(Dispatchers.IO) {
-            runCatching {
-                val v = MirrorVault(appVault(ctx, uri), VaultMirror.dir(ctx)) // reads each kit note once
-                PadData(TripLoader.load(ctx, v, LocalDateTime.now()), Kits.loadAll(v))
-            }.getOrNull()
+            runCatching { loadPad(ctx, uri) }.getOrNull()
         }
     }
     val d = data?.takeIf { launchOn && DeckPad.which(now, LaunchPad.leaveBy(it.trip)) != null }

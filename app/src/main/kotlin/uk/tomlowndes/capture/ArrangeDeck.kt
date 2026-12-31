@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +50,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -72,12 +75,27 @@ internal object DeckOrder {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val writing = Mutex()
 
-    /** Kept on the phone at once, then in the vault. Saves queue in the order they were made. */
-    fun save(ctx: Context, uri: Uri, blocks: List<DeckBlock>, onFail: suspend (Throwable) -> Unit) {
+    /**
+     * Kept on the phone at once, then in the vault. Saves queue in the order they were made. [switched] when a tool was
+     * switched on with its card, so where every tool shows is saved too; without it only the order is.
+     */
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, switched: Boolean = false, onFail: suspend (Throwable) -> Unit) {
         val app = ctx.applicationContext
-        DeckCache.saveBlocks(app, blocks)
+        val was = prefs.hangarTools to prefs.deckTiles
+        DeckCache.saveLayout(app, s.layout)
+        if (switched) { prefs.hangarTools = Hangar.format(s.hangar); prefs.deckTiles = Hangar.format(s.tiles) }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            writing.withLock { withContext(Dispatchers.IO) { runCatching { DeckConfig.saveBlocks(appVault(app, uri), blocks) } } }.onFailure { onFail(it) }
+            writing.withLock {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        if (switched) PhonePlaces.save(app, uri, prefs, s)
+                        DeckConfig.saveBlocks(appVault(app, uri), s.layout.blocks, s.layout.toolCards)
+                    }
+                }
+            }.onFailure {
+                if (switched) { prefs.hangarTools = was.first; prefs.deckTiles = was.second }
+                onFail(it)
+            }
         }
     }
 
@@ -87,6 +105,7 @@ internal object DeckOrder {
 
 private val DeckBlock.icon: String
     get() = when (this) {
+        DeckBlock.WEATHER -> "🌦"
         DeckBlock.RAIL -> HangarTool.TICKET_RAIL.icon
         DeckBlock.BRIEF -> "☀"
         DeckBlock.NOW -> "☆"
@@ -120,29 +139,36 @@ internal fun Modifier.gapBelow() = layout { m, c ->
 
 /** One row per section that's on. Drag a grip, or hold a row, to move it; each drop is saved. */
 @Composable
-fun ArrangeDeckScreen(vault: Uri?, snack: SnackbarHostState, onShowOrHide: () -> Unit, onBack: () -> Unit) {
+fun ArrangeDeckScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onShowOrHide: () -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    var layout by remember { mutableStateOf<DeckLayout?>(null) }
+    var places by remember { mutableStateOf<PlaceState?>(null) }
+    var adding by remember { mutableStateOf(false) }
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
-        layout = DeckOrder.settled { withContext(Dispatchers.IO) { runCatching { DeckConfig.load(appVault(ctx, uri)) }.getOrDefault(DeckLayout()) } }
+        places = DeckOrder.settled {
+            withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrElse { PlaceState(DeckLayout(), Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)) } }
+        }
     }
-    fun save(blocks: List<DeckBlock>) {
+    fun save(s: PlaceState, switched: Boolean = false) {
         val uri = vault ?: return
-        layout = layout?.copy(blocks = blocks)
-        DeckOrder.save(ctx, uri, blocks) { snack.showSnackbar("Couldn't save: ${it.message}") }
+        places = s
+        DeckOrder.save(ctx, uri, prefs, s, switched) { snack.showSnackbar("Couldn't save: ${it.message}") }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         PageHead("Arrange the Deck", onBack, sub = "Drag a row up or down.") { HeadAction("Done", onClick = onBack) }
         if (vault == null) { NoVault(); return@Column }
-        val l = layout
-        if (l == null) { LoadingLine(); return@Column }
-        val order = DeckBlock.inOrder(l)
-        val shown = order.filter { it.shown(l.hidden) }
+        val p = places
+        if (p == null) { LoadingLine(); return@Column }
+        val l = p.layout
+        val order = DeckItem.inOrder(l)
+        val cards = p.cardTools()
+        val shown = order.filter { r -> r.block?.shown(l.hidden) ?: (r.tool in cards) }
+        fun saveOrder(blocks: List<DeckItem>) = save(p.copy(layout = l.copy(blocks = blocks)))
+        fun toTile(t: HangarTool) = save(p.withoutCard(t))
 
-        var held by remember { mutableStateOf<DeckBlock?>(null) }
+        var held by remember { mutableStateOf<DeckItem?>(null) }
         var by by remember { mutableFloatStateOf(0f) }
         var rowPx by remember { mutableIntStateOf(0) }
         val gapPx = with(LocalDensity.current) { GAP.roundToPx() }
@@ -150,7 +176,7 @@ fun ArrangeDeckScreen(vault: Uri?, snack: SnackbarHostState, onShowOrHide: () ->
         val from = shown.indexOf(held)
         val to = if (from < 0) -1 else (from + (by / step).roundToInt()).coerceIn(0, shown.lastIndex)
 
-        fun move(a: Int, b: Int) { if (a != b) save(DeckBlock.moved(order, shown, a, b)) }
+        fun move(a: Int, b: Int) { if (a != b) saveOrder(DeckItem.moved(order, shown, a, b)) }
         // The drag gesture outlives a redraw, so it always asks for the newest of these.
         val drop by rememberUpdatedState { if (from >= 0) move(from, to); held = null; by = 0f }
 
@@ -158,7 +184,7 @@ fun ArrangeDeckScreen(vault: Uri?, snack: SnackbarHostState, onShowOrHide: () ->
             if (from >= 0) Slot(Modifier.offset { IntOffset(0, to * step) }.height(with(LocalDensity.current) { rowPx.toDp() }))
             Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
                 shown.forEachIndexed { i, b ->
-                    key(b) {
+                    key(b.id) {
                         val lifted = b == held
                         // The rows between where it was and where it would land step aside.
                         val shift = when {
@@ -181,30 +207,56 @@ fun ArrangeDeckScreen(vault: Uri?, snack: SnackbarHostState, onShowOrHide: () ->
                                     customActions = listOfNotNull(
                                         if (i > 0) CustomAccessibilityAction("Move up") { move(i, i - 1); true } else null,
                                         if (i < shown.lastIndex) CustomAccessibilityAction("Move down") { move(i, i + 1); true } else null,
+                                        b.tool?.let { t -> CustomAccessibilityAction("Make it a small tile") { toTile(t); true } },
                                     )
                                 },
                             grip = Modifier.pointerInput(b) {
                                 detectDragGestures(onDragStart = { lift() }, onDragEnd = { drop() }, onDragCancel = { held = null; by = 0f }) { c, d ->
                                     c.consume(); by += d.y
                                 }
-                            }
+                            },
+                            onRemove = b.tool?.let { t -> { toTile(t) } }
                         )
                     }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            AddLink("Back to usual order") { save(emptyList()) }
+        AddLink("＋ Add a tool as a card", Modifier.padding(top = 6.dp)) { adding = true }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            AddLink("Back to usual order") { saveOrder(emptyList()) }
             AddLink("Show or hide ›", onClick = onShowOrHide)
         }
-        PageNote("Reminders to leave and other alerts stay near the top.")
+        PageNote("✕ turns a tool back into a small tile. Reminders to leave and other alerts stay near the top.")
     }
+    val now = places
+    if (adding && now != null) DeckSheet({ adding = false }, full = true) { AddToolCard(now.cardTools()) { save(now.withCard(it), switched = true) } }
 }
 
 private val GAP = 8.dp
 
+/** Every tool that can be a card, with what its card shows. It stays open, so you can add a few. */
 @Composable
-private fun ArrangeRow(b: DeckBlock, lifted: Boolean, modifier: Modifier, grip: Modifier) {
+private fun AddToolCard(added: List<HangarTool>, onAdd: (HangarTool) -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Text("Add a tool as a card", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+        Text("It leaves the Tools tiles and gets its own card.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
+        CARD_TOOLS.forEachIndexed { i, t ->
+            val on = t in added
+            LineRow(
+                t.title, t.cardLine, divider = i < CARD_TOOLS.lastIndex, onClick = if (on) null else ({ onAdd(t) }),
+                lead = {
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                        Text(t.icon, fontSize = TextTitle, color = t.colour(), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+                    }
+                },
+                trailing = { Text(if (on) "✓ Added" else "＋ Add", fontSize = TextLink, color = if (on) Muted else Primary, fontWeight = FontWeight.SemiBold) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ArrangeRow(b: DeckItem, lifted: Boolean, modifier: Modifier, grip: Modifier, onRemove: (() -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().then(if (lifted) Modifier.rotate(-1f).shadow(16.dp, CardShape) else Modifier)
             .clip(CardShape).background(if (lifted) NextBg else Surface1)
@@ -212,9 +264,12 @@ private fun ArrangeRow(b: DeckBlock, lifted: Boolean, modifier: Modifier, grip: 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            Text(b.icon, fontSize = TextTitle, color = Primary, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+            Text(b.block?.icon ?: b.tool!!.icon, fontSize = TextTitle, color = b.tool?.colour() ?: Primary, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
         }
         Text(b.label, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (onRemove != null) Box(
+            Modifier.width(48.dp).heightIn(min = 54.dp).clickable(onClick = onRemove).semantics { contentDescription = "Make ${b.label} a small tile" }, contentAlignment = Alignment.Center
+        ) { Text("✕", fontSize = TextBody, color = Muted, modifier = Modifier.clearAndSetSemantics { }) }
         Box(grip.heightIn(min = 54.dp).width(56.dp), contentAlignment = Alignment.Center) {
             Text("⠿", fontSize = TextTitle, color = if (lifted) Primary else Muted, modifier = Modifier.clearAndSetSemantics { })
         }

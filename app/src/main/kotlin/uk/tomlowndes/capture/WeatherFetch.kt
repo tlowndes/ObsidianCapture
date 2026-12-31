@@ -39,6 +39,13 @@ object WeatherFetch {
     fun today(ctx: Context, force: Boolean = false): WeatherSummary? =
         json(ctx, force)?.let { j -> runCatching { Weather.summary(j, LocalDateTime.now()) }.getOrNull() }
 
+    /** What was last fetched, if it was today: quick enough for the Deck to open with. */
+    fun cached(ctx: Context): WeatherSummary? {
+        val json = p(ctx).getString("json", null) ?: return null
+        val on = java.time.Instant.ofEpochMilli(p(ctx).getLong("at", 0)).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        return if (on != LocalDate.now()) null else runCatching { Weather.summary(json, LocalDateTime.now()) }.getOrNull()
+    }
+
     /** The write-up for [date] (up to a week ahead), for the Daily Slip; null beyond the forecast. Call off the main thread. */
     fun forDay(ctx: Context, date: LocalDate): WeatherSummary? =
         json(ctx)?.let { j -> runCatching { Weather.forDay(j, date, LocalDateTime.now()) }.getOrNull() }
