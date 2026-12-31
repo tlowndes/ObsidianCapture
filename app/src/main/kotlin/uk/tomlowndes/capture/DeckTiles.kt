@@ -40,7 +40,7 @@ internal fun DeckToolTiles(vault: Uri?, prefs: AppPrefs, tools: List<HangarTool>
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tools.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { t -> ToolTile(t, status(t).let { (full, short) -> short.ifEmpty { full.takeIf { it.length <= 14 }.orEmpty() } }, Modifier.weight(1f), picked = t == HangarTool.PRINT) { onOpen(t) } }
+                row.forEach { t -> ToolTile(t, tileStatus(status(t)), Modifier.weight(1f), picked = t == HangarTool.PRINT) { onOpen(t) } }
                 repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
         }

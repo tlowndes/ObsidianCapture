@@ -583,7 +583,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         if (hangarOpen) {
             val hangarSheet = rememberModalBottomSheetState()
             // Opens halfway; drag up for the full list. A darker scrim so the screen behind doesn't show through.
-            ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Surface2,
+            ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Bg,
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
             HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
                 onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT },
