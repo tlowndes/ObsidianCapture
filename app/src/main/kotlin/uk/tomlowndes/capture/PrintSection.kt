@@ -74,16 +74,16 @@ internal fun PrintSection(vault: Uri?, onOpen: (Printable) -> Unit, onBack: () -
             Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = TextSmall, color = Muted, maxLines = 1)
         }
         Printable.values().groupBy { it.group }.forEach { (group, items) ->
-            Box(Modifier.padding(top = 14.dp, bottom = 7.dp)) { GroupLabel(group) }
-            val shape = RoundedCornerShape(14.dp)
+            Box(Modifier.padding(start = 2.dp, top = 18.dp, bottom = 8.dp)) { GroupLabel(group) }
+            val shape = CardShape
             Column(Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)) {
                 items.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider(color = Outline)
-                    Row(Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(p.icon, fontSize = TextTitle, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp).clearAndSetSemantics { })
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(p.title, fontSize = TextBody)
-                            Text(if (p == Printable.TICKETS && waiting > 0) "$waiting waiting for the rail" else p.line, fontSize = TextCaption, color = Muted)
+                            Text(if (p == Printable.TICKETS && waiting > 0) "$waiting waiting for the rail" else p.line, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
                         }
                         Text("›", fontSize = TextTitle, color = Muted, modifier = Modifier.clearAndSetSemantics { })
                     }
