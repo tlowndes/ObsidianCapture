@@ -26,6 +26,8 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
         private val LINE = Regex("""#(lent|borrowed)\b""")
         private val DUE = Regex("""📅\s*(\d{4}-\d{2}-\d{2})""")
         private val SINCE = Regex("""\((?:lent|borrowed) (\d{4}-\d{2}-\d{2})\)""")
+        /** The "(lent 2026-12-31)" stamp, hidden from task titles. */
+        val STAMP = Regex("""\s*\((?:lent|borrowed) \d{4}-\d{2}-\d{2}\)""")
 
         /** Reads a Quick Capture line such as "lent drill to Sam". Null when it doesn't fit, so it's saved as an ordinary task. */
         fun parse(text: String, today: LocalDate, months: Long = DEFAULT_MONTHS): Loan? {

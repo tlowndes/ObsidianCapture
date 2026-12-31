@@ -664,7 +664,6 @@ fun TasksScreen(
                                         steps = kids.size, stepsOpen = t.raw in openSteps,
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
-                                        if (Loan.isLoanLine(t.raw)) LoanActions(t, ctx, ::change)
                                         if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
                                             WorklogLink.idOf(t.raw)?.let { wid ->
                                                 wlClient?.let {
@@ -682,6 +681,10 @@ fun TasksScreen(
                                         }
                                     }
                                     } }
+                                    if (Loan.isLoanLine(t.raw) && t !in ticking && t !in leaving) Row(
+                                        Modifier.padding(start = 36.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) { LoanActions(t, ctx, ::change) }
                                     // Its steps (Break it down), folded out underneath when opened.
                                     if (prefs.subtasksInline && t.raw in openSteps) kids.forEach { c ->
                                         AnimatedVisibility(
