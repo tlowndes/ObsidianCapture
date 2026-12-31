@@ -326,7 +326,7 @@ private fun GridTile(t: HangarTool, status: Pair<String, String>, modifier: Modi
     ) {
         Text(t.icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
         // Two lines so a long name wraps at large text instead of clipping (care-welcome-v1).
-        Text(t.title, color = c, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
+        Text(t.title, color = c, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, lineHeight = 15.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         Text(status.second.ifEmpty { status.first }, color = Muted, fontSize = 12.sp, maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -450,7 +450,7 @@ private fun HangarGrid(
     var target by remember { mutableStateOf<Int?>(null) }
     fun reset() { dragging = null; target = null; offset = Offset.Zero }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        (0 until list.size + spareCount).chunked(3).forEach { row ->
+        (0 until list.size + spareCount).chunked(4).forEach { row ->
             // The lifted tile's row draws on top, so the tile can pass over the rows below it.
             Row(Modifier.zIndex(if (dragging?.let { it in row } == true) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { i ->
@@ -491,7 +491,7 @@ private fun HangarGrid(
                         edge = if (dragging != null && !lifted && target == i) Primary else Outline,
                     ) { if (dragging == null) onOpen(t) } // letting go of a held tile isn't a tap
                 }
-                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
