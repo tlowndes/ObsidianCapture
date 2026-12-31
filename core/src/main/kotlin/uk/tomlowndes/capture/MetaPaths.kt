@@ -10,7 +10,8 @@ package uk.tomlowndes.capture
  * A file inside a relocatable folder follows the folder: if the old folder is still the one on disk, new files
  * in that folder stay there so the set is not split.
  *
- * Notes written by the Oracle box stay put: Daily Brief, Email.md, Inbox/, Shared list.md. Assets, Templates,
+ * Notes written by the Oracle box ([BOX_FILES], [BOX_FOLDERS]) are read from whichever place holds them, preferring
+ * the new one. A new box note is made in the old `99 - Meta/` place, where the box looks. Assets, Templates,
  * Scripts, Archive and Sort trash stay too; they are vault furniture, not Flight Deck data.
  */
 object MetaPaths {
@@ -53,8 +54,39 @@ object MetaPaths {
         "Scans",
     )
 
+    /** Notes the Oracle box writes. The app only reads them, and it makes a missing one in the old place. */
+    val BOX_FILES = listOf("Daily Brief.md", "Email.md", "Shared list.md")
+
+    /** Folders the Oracle box writes into (check-now, calendar-out, inbox.json). */
+    val BOX_FOLDERS = listOf("Inbox")
+
     fun home(name: String) = "$HOME/$name"
     fun legacy(name: String) = "$META/$name"
+
+    /**
+     * Box-owned [path] mapped to a real place: the new copy if it exists, else the old one. Neither exists: the old
+     * place, which is where the box writes. Null when [path] is not a box note.
+     */
+    private fun boxRoute(path: String, exists: (String) -> Boolean): String? {
+        fun pick(neu: String, old: String) = when {
+            exists(neu) -> neu
+            exists(old) -> old
+            else -> old
+        }
+        for (name in BOX_FILES) {
+            val neu = home(name)
+            val old = legacy(name)
+            if (path == neu || path == old) return pick(neu, old)
+        }
+        for (name in BOX_FOLDERS) {
+            val neu = home(name)
+            val old = legacy(name)
+            if (path == neu || path == old) return pick(neu, old)
+            if (path.startsWith("$neu/")) return pick(neu, old) + path.removePrefix(neu)
+            if (path.startsWith("$old/")) return pick(neu, old) + path.removePrefix(old)
+        }
+        return null
+    }
 
     /** New path and old path for [path], or null when [path] is not a relocatable Flight Deck note. */
     fun aliases(path: String): Pair<String, String>? {
@@ -85,6 +117,7 @@ object MetaPaths {
 
     /** Where to read [path]. [exists] is the raw vault check, with no remapping. */
     fun forRead(path: String, exists: (String) -> Boolean): String {
+        boxRoute(path, exists)?.let { return it }
         val (neu, old) = aliases(path) ?: return path
         return when {
             exists(neu) -> neu
@@ -95,6 +128,7 @@ object MetaPaths {
 
     /** Where to write [path]. [exists] is the raw vault check, with no remapping. */
     fun forWrite(path: String, exists: (String) -> Boolean): String {
+        boxRoute(path, exists)?.let { return it }
         folderAliases(path)?.let { (folderNew, folderOld) ->
             val folder = when {
                 exists(folderNew) -> folderNew
