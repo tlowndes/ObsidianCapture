@@ -137,6 +137,7 @@ class DailyBriefTest {
         assertEquals("6h 30m", DailyBrief.hours(390))
         assertEquals("weather", DailyBrief.chapterKey("Weather & travel"))
         assertEquals("news", DailyBrief.chapterKey("The TL;DR"))
+        assertEquals("email", DailyBrief.chapterKey("Email"))
     }
 
     @Test fun `listen script is one list, and tracking urls clean for display`() {
@@ -165,6 +166,42 @@ class DailyBriefTest {
         assertEquals("16:00", d.hardStop!!.label)
         assertEquals(listOf("opening", "news"), d.chapters.map { it.key })
         assertEquals(listOf("Dry till three."), d.shortLines)
+        assertNull(d.email)
+    }
+
+    @Test fun `email section and spoken chapter parse from the daily note`() {
+        val d = DailyBrief.parse(EMAIL_NOTE)!!
+        val email = d.email!!
+        assertEquals("39 new, 30 unread · 15 still in the inbox · 24 filed by the sorter", email.stats)
+        assertEquals(3, email.items.size)
+        assertEquals("PayPal", email.items[0].sender)
+        assertEquals("Receipt for your payment to Ticketmaster UK Limi...", email.items[0].subject)
+        assertEquals("Tom Lowndes, you've successfully sent a payment", email.items[0].summary)
+        assertTrue(email.items[1].summary.contains("Mobile ending code"))
+        assertFalse(email.items[1].summary.contains("[["))
+        assertEquals("8 more in the inbox", email.more)
+        assertTrue(email.filed.startsWith("24: Tom Lowndes"))
+        assertEquals(listOf("8 more in the inbox", "Filed by the sorter · 24: Tom Lowndes (9), Amazon.co.uk (5), GitHub (3), cloudflare-workers-and-pages[bot] (2), LinkedIn Job Alerts (2)"), DailyBrief.emailFooter(email))
+        assertEquals(listOf("coming", "email", "stop"), d.chapters.map { it.key })
+        assertEquals("Email", d.chapters[1].title)
+        assertEquals(
+            listOf("On Sat 2: 10:30 Bearhugs · 18:30 Food with Nats Dad.", "In the last day, 39 emails came in, and 30 are unread.", "15 are still in your inbox.", "Stop at four."),
+            DailyBrief.listenScript(d),
+        )
+        val back = DailyBrief.parse(DailyBrief.render(d))!!
+        assertEquals(email, back.email)
+        assertEquals(listOf("coming", "email", "stop"), back.chapters.map { it.key })
+    }
+
+    @Test fun `email rows tolerate two fields and a missing section stays hidden`() {
+        val two = DailyBrief.parseEmail(listOf("PayPal | Receipt for your payment", "Last 24 hours | 2 new"))
+        assertEquals("PayPal", two!!.items.single().sender)
+        assertEquals("Receipt for your payment", two.items.single().subject)
+        assertEquals("", two.items.single().summary)
+        assertEquals("2 new", two.stats)
+        assertNull(DailyBrief.parse("---\ndate: 2026-11-25\n---\n## Opening\nQuiet.\n")!!.email)
+        assertEquals("Note", DailyBrief.plainBrief("[[Note]]"))
+        assertEquals("label", DailyBrief.plainBrief("[[Note|label]]"))
     }
 
     private companion object {
@@ -213,6 +250,37 @@ class DailyBriefTest {
 
             ## Short
             Dry till three.
+        """.trimIndent()
+
+        val EMAIL_NOTE = """
+            ---
+            date: 2026-12-31
+            writer: box
+            made: "06:15"
+            ---
+
+            ## Coming up
+            - Sat 2 | 10:30 Bearhugs · 18:30 Food with Nats Dad
+
+            ## Email
+            - Last 24 hours | 39 new, 30 unread · 15 still in the inbox · 24 filed by the sorter
+            - PayPal | Receipt for your payment to Ticketmaster UK Limi... | Tom Lowndes, you've successfully sent a payment
+            - iD Mobile | Thomas let’s make January a little less pricey!❄️ | No fluff, just the good stuff. Genuine iD email for Mobile ending [[code]] / View web version
+            - Mozilla | Use 123456 to sign in | This code expires in 5 minutes. Did you sign in to Mozilla?
+            - More important | 8 more in the inbox
+            - Filed by the sorter | 24: Tom Lowndes (9), Amazon.co.uk (5), GitHub (3), cloudflare-workers-and-pages[bot] (2), LinkedIn Job Alerts (2)
+
+            ## Hard stop
+            16:00 | Dark by four.
+
+            ## Audio
+            ### Coming up
+            On Sat 2: 10:30 Bearhugs · 18:30 Food with Nats Dad.
+            ### Email
+            In the last day, 39 emails came in, and 30 are unread.
+            15 are still in your inbox.
+            ### Hard stop
+            Stop at four.
         """.trimIndent()
     }
 }

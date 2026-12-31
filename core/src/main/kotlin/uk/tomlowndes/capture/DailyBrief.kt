@@ -15,6 +15,22 @@ data class BriefThing(val area: String, val energy: String, val title: String, v
 /** A TL;DR pick (box only): category (Design, AI, Tech, Security), title, link and one line. */
 data class BriefNews(val cat: String, val title: String, val url: String, val line: String)
 
+/** One inbox row on the Email card: sender, subject, and a one-line summary. */
+data class BriefMail(val sender: String, val subject: String, val summary: String = "")
+
+/**
+ * The Email section of the Daily Brief. [stats] is the Last 24 hours line, [more] is "N more in the inbox",
+ * [filed] is the sorter's tally. Empty sections are left off the page.
+ */
+data class BriefEmail(
+    val stats: String = "",
+    val items: List<BriefMail> = emptyList(),
+    val more: String = "",
+    val filed: String = "",
+) {
+    val isEmpty: Boolean get() = stats.isBlank() && items.isEmpty() && more.isBlank() && filed.isBlank()
+}
+
 /** A chapter of the spoken brief: [key] is one of [DailyBrief.CHAPTERS], [lines] are read one after another. */
 data class BriefChapter(val key: String, val title: String, val lines: List<String>)
 
@@ -35,6 +51,7 @@ data class BriefDoc(
     val weather: BriefRow? = null,
     val things: List<BriefThing> = emptyList(),
     val comingUp: List<BriefRow> = emptyList(),
+    val email: BriefEmail? = null,
     val news: List<BriefNews> = emptyList(),
     /** label "16:00", text the reason. */
     val hardStop: BriefRow? = null,
@@ -68,7 +85,7 @@ object DailyBrief {
     /** Chapter keys and the names the player shows, in reading order. */
     val CHAPTERS = listOf(
         "opening" to "Opening & today", "weather" to "Weather & travel", "things" to "Three things",
-        "coming" to "Coming up", "news" to "The TL;DR", "stop" to "Hard stop",
+        "coming" to "Coming up", "email" to "Email", "news" to "The TL;DR", "stop" to "Hard stop",
     )
 
     fun chapterTitle(key: String) = CHAPTERS.firstOrNull { it.first == key }?.second ?: key
@@ -80,7 +97,7 @@ object DailyBrief {
             "weather" in t || "travel" in t -> "weather"
             "three" in t || "thing" in t -> "things"
             "coming" in t || "week" in t -> "coming"
-            "inbox" in t || "email" in t -> "inbox"
+            "inbox" in t || "email" in t -> "email"
             "tl;dr" in t || "tldr" in t || "news" in t -> "news"
             "stop" in t -> "stop"
             else -> "opening"
@@ -120,6 +137,7 @@ object DailyBrief {
                 BriefThing(it[0], it[1].lowercase(), it[2], it.drop(3).joinToString(" | "))
             },
             comingUp = items("Coming up").map { row(it) },
+            email = parseEmail(items("Email")),
             news = items("TL;DR").map { fields(it) }.filter { it.size >= 3 }.map {
                 BriefNews(it[0], it[1], it[2], it.drop(3).joinToString(" | "))
             },
@@ -151,6 +169,7 @@ object DailyBrief {
         sec("Weather", listOfNotNull(d.weather?.let { "${it.label} | ${it.text}" }))
         sec("Three things", d.things.map { "- ${it.area} | ${it.energy} | ${it.title} | ${it.why}" })
         sec("Coming up", d.comingUp.map { "- ${it.label} | ${it.text}" })
+        sec("Email", emailLines(d.email))
         sec("TL;DR", d.news.map { "- ${it.cat} | ${it.title} | ${it.url} | ${it.line}" })
         sec("Hard stop", listOfNotNull(d.hardStop?.let { "${it.label} | ${it.text}" }))
         if (d.audio.isNotEmpty()) {
@@ -328,6 +347,60 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
 
     /** Display text with long tracking URLs swapped for the cleaned page. */
     fun cleanDisplay(text: String): String = URL.replace(text) { cleanUrl(it.value) }
+
+    /** Wikilinks as plain text: `[[Note|label]]` keeps the label, `[[code]]` keeps the note name. */
+    fun plainBrief(text: String): String = Md.plainWiki(text).replace("[[", "").replace("]]", "").trim()
+
+    /**
+     * `## Email` rows: a 2-field stats/footer line (`Last 24 hours`, `More important`, `Filed by the sorter`)
+     * or a 2- or 3-field mail row (`Sender | subject` or `Sender | subject | summary`). Missing or empty → null.
+     */
+    fun parseEmail(items: List<String>): BriefEmail? {
+        if (items.isEmpty()) return null
+        var stats = ""
+        var more = ""
+        var filed = ""
+        val mail = mutableListOf<BriefMail>()
+        items.forEach { raw ->
+            val line = plainBrief(raw)
+            if (line.isEmpty()) return@forEach
+            val f = line.split(" | ").map { it.trim() }.filter { it.isNotEmpty() }
+            if (f.isEmpty()) return@forEach
+            val label = f[0]
+            val rest = f.drop(1).joinToString(" | ")
+            when {
+                label.equals("Last 24 hours", true) -> stats = rest
+                label.equals("More important", true) -> more = rest.ifBlank { label }
+                label.equals("Filed by the sorter", true) -> filed = rest
+                f.size >= 3 -> mail += BriefMail(f[0], f[1], f.drop(2).joinToString(" | "))
+                f.size == 2 -> mail += BriefMail(f[0], f[1])
+                else -> mail += BriefMail(f[0], "")
+            }
+        }
+        return BriefEmail(stats, mail, more, filed).takeUnless { it.isEmpty }
+    }
+
+    /** Note lines for [email], or empty when there is nothing to write. */
+    fun emailLines(email: BriefEmail?): List<String> {
+        val e = email ?: return emptyList()
+        if (e.isEmpty) return emptyList()
+        return buildList {
+            if (e.stats.isNotBlank()) add("- Last 24 hours | ${e.stats}")
+            e.items.forEach { m ->
+                add(if (m.summary.isBlank()) "- ${m.sender} | ${m.subject}" else "- ${m.sender} | ${m.subject} | ${m.summary}")
+            }
+            if (e.more.isNotBlank()) add("- More important | ${e.more}")
+            if (e.filed.isNotBlank()) add("- Filed by the sorter | ${e.filed}")
+        }
+    }
+
+    /** Muted footer under the Email list: leftover inbox count and the sorter tally. */
+    fun emailFooter(email: BriefEmail): List<String> = listOfNotNull(
+        email.more.takeIf { it.isNotBlank() },
+        email.filed.takeIf { it.isNotBlank() }?.let { filed ->
+            if (filed.startsWith("Filed", ignoreCase = true)) filed else "Filed by the sorter · $filed"
+        },
+    )
 
     private val URL = Regex("https?://\\S+")
     private val TRACKING = setOf(

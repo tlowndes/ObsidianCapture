@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.BriefDoc
+import uk.tomlowndes.capture.BriefEmail
 import uk.tomlowndes.capture.BriefRow
 import uk.tomlowndes.capture.BriefThing
 import uk.tomlowndes.capture.DailyBrief
@@ -347,6 +349,12 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                     }, fontSize = 13.5.sp, color = Muted, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 3.dp))
                 }
             }
+            d.email?.takeUnless { it.isEmpty }?.let { email ->
+                Hl("email") {
+                    Label("✉ Email", "email")
+                    DeskEmailCard(email)
+                }
+            }
             if (d.news.isNotEmpty()) Hl("news") {
                 Label("📰 The TL;DR", "news")
                 d.news.groupBy { it.cat }.forEach { (cat, items) ->
@@ -373,6 +381,37 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
         }
     }
     TextAction("↻ Write again (one Claude call${if (d.news.isNotEmpty()) ", drops the box's news" else ""})", Muted, Modifier.padding(top = 18.dp)) { DeskBriefPlayer.stop(); onRewrite() }
+}
+
+/** Email card: last-24-hours stats, compact inbox rows, then leftover count and the sorter tally. */
+@Composable
+private fun DeskEmailCard(email: BriefEmail) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
+            .border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text("Email", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
+        if (email.stats.isNotBlank()) {
+            Text(email.stats, fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        }
+        email.items.forEachIndexed { i, m ->
+            if (i > 0) HorizontalDivider(color = Outline, modifier = Modifier.padding(vertical = 8.dp))
+            else if (email.stats.isBlank()) Box(Modifier.height(8.dp))
+            Text(m.sender, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (m.subject.isNotBlank()) {
+                Text(m.subject, fontSize = 13.5.sp, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+            }
+            if (m.summary.isNotBlank()) {
+                Text(m.summary, fontSize = 12.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+            }
+        }
+        val footer = DailyBrief.emailFooter(email)
+        if (footer.isNotEmpty()) {
+            footer.forEachIndexed { i, line ->
+                Text(line, fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = if (i == 0) 10.dp else 3.dp))
+            }
+        }
+    }
 }
 
 @Composable

@@ -72,7 +72,7 @@ There is no chat tab. Claude, when you turn it on in Settings, is used for the D
 
 ### Daily Brief
 
-The 60-second brief lives in `99 - Meta/Daily Brief.md`. Read shows a calm opener, weather and hard stop, up to three picks with a tiny first step, and two or three clean links. Listen plays one script with a transcript. Tracking queries are stripped from links for display. The older `Briefing.md` flow is retired in the app.
+The 60-second brief lives in `99 - Meta/Daily Brief.md`. Read shows a calm opener, weather and hard stop, up to three picks with a tiny first step, Coming up, the Email card when the note has one, and two or three clean links. Listen plays one script with a transcript, including the Email chapter. Tracking queries are stripped from links for display. The older `Briefing.md` flow is retired in the app.
 
 ### Tasks
 
