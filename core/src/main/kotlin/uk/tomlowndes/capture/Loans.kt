@@ -10,6 +10,10 @@ import java.time.LocalDate
 data class Loan(val kind: Kind, val item: String, val person: String, val lentOn: LocalDate, val due: LocalDate) {
     enum class Kind(val tag: String) { LENT("#lent"), BORROWED("#borrowed") }
 
+    /** The text after `#task` and before the due date, as Quick Task.md takes it. */
+    fun taskText(): String =
+        "${kind.tag} ${item.replaceFirstChar { it.uppercaseChar() }} ${if (kind == Kind.LENT) "to" else "from"} $person (${if (kind == Kind.LENT) "lent" else "borrowed"} $lentOn)"
+
     /** The task line, as written to ⚡ Quick Task.md. */
     fun toLine(): String =
         "- [ ] #task ${kind.tag} ${item.replaceFirstChar { it.uppercaseChar() }} ${if (kind == Kind.LENT) "to" else "from"} $person 📅 $due (${if (kind == Kind.LENT) "lent" else "borrowed"} $lentOn)"
