@@ -70,9 +70,6 @@ import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 
 /** Ticket Rail's colour: printer paper, so it reads as the printed tool in Hangar. */
-internal val Paper = Color(0xFFE9D9B4)
-internal val PaperTint = Color(0xFF2A2414)
-internal val PaperInk = Color(0xFF1D1608)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** A ticket scanned with the phone's own camera, waiting for Ticket Rail to open and clear it. */
@@ -382,7 +379,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         cleared?.let { ClearedCard(it) }
 
         GroupLabel("On the rail")
-        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (rail.isEmpty()) Text("Nothing hanging yet. Print the morning run, or Print ticket from any task.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             railNow.forEach { t ->
                 val id = TicketRail.railId(t.raw)!!
@@ -391,7 +388,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             }
             if (later.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hanging for later", color = Muted, fontSize = TextCaption)
+                    Text("Hanging for later", color = Muted, fontSize = TextSmall)
                     Box(Modifier.weight(1f).padding(start = 8.dp).height(1.dp).background(Outline))
                 }
                 later.forEach { t ->
@@ -403,18 +400,18 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             }
         }
 
-        GroupLabel("Morning run")
-        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.padding(top = 18.dp)) { GroupLabel("Morning run") }
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (run.isEmpty()) Text("Nothing due today that isn't already on the rail.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             run.forEach { t ->
                 // Skip and ✓ Printed on every row (rail-skip-printed-v1).
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(Tags.strip(t.text), fontSize = TextBody, maxLines = 2)
-                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = TextCaption)
+                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = TextSmall)
                     }
                     RunPill("Skip", Muted, Outline, enabled = !busy) { skip(t) }
-                    RunPill("✓ Printed", Paper, Color(0xFF5C5238), enabled = !busy) { mark(listOf(t)) }
+                    RunPill("✓ Printed", Primary, Outline, enabled = !busy) { mark(listOf(t)) }
                 }
             }
             if (skipped.isNotEmpty()) {
@@ -433,8 +430,8 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             }
             if (run.isNotEmpty()) Text(
                 if (busy) "Printing…" else "Print ${run.size} ticket${if (run.size == 1) "" else "s"} · ${paper(run)}",
-                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).background(if (busy) Paper.copy(alpha = 0.5f) else Paper)
+                color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(14.dp)).background(if (busy) Primary.copy(alpha = 0.4f) else Primary)
                     .clickable(enabled = !busy) { print(run) }.padding(vertical = 12.dp)
             )
         }
@@ -442,69 +439,64 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { GroupLabel("Coming up") }
             Box {
-                Text("Next $upDays days ▾", color = Paper, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
+                Text("Next $upDays days ▾", color = Primary, fontSize = TextLink, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { rangeOpen = true }.padding(horizontal = 6.dp, vertical = 4.dp))
                 DropdownMenu(rangeOpen, { rangeOpen = false }) {
                     listOf(7, 14, 30).forEach { n -> DropdownMenuItem({ Text("Next $n days") }, { upDays = n; rangeOpen = false }) }
                 }
             }
         }
-        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (up.isEmpty()) Text("Nothing due in the next $upDays days that isn't printed.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             up.forEach { t ->
                 val on = t.raw in picked
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
-                    .clickable { picked = if (on) picked - t.raw else picked + t.raw }.padding(horizontal = 12.dp, vertical = 10.dp),
+                Row(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)
+                    .clickable { picked = if (on) picked - t.raw else picked + t.raw }.padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Paper else Color.Transparent)
-                        .border(2.dp, if (on) Paper else Muted, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                        if (on) Text("✓", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.Bold)
-                    }
+                    SelectMark(on, { picked = if (on) picked - t.raw else picked + t.raw }, 22.dp)
                     Text(Tags.strip(t.text), fontSize = TextBody, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2)
-                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = TextCaption,
+                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = TextSmall,
                         modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp))
                 }
             }
             val chosen = up.filter { it.raw in picked }
             if (chosen.isNotEmpty()) Text(
                 if (busy) "Printing…" else "Print ${chosen.size} now · ${paper(chosen)}",
-                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).background(if (busy) Paper.copy(alpha = 0.5f) else Paper)
+                color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(14.dp)).background(if (busy) Primary.copy(alpha = 0.4f) else Primary)
                     .clickable(enabled = !busy) { print(chosen) }.padding(vertical = 12.dp)
             )
             Text(
-                "+ New ticket for later", color = Paper, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).border(1.5.dp, Paper, CircleShape)
+                "＋ New ticket for later", color = Primary, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, Outline, RoundedCornerShape(14.dp))
                     .clickable(enabled = !busy) { newOpen = true }.padding(vertical = 12.dp)
             )
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Print with the Daily Slip", fontSize = TextBody)
-                Text("Up to ${TicketRail.MORNING_MAX} tickets under the slip each morning", color = Muted, fontSize = TextCaption)
+                Text("Up to ${TicketRail.MORNING_MAX} tickets under the slip each morning", color = Muted, fontSize = TextSmall)
             }
-            Switch(withSlip, { withSlip = it; prefs.ticketsWithSlip = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
+            AppSwitch(withSlip) { withSlip = it; prefs.ticketsWithSlip = it }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Print steps on the ticket", fontSize = TextBody)
-                Text("Sub-tasks as tick boxes", color = Muted, fontSize = TextCaption)
+                Text("Sub-tasks as tick boxes", color = Muted, fontSize = TextSmall)
             }
-            Switch(withSteps, { withSteps = it; prefs.ticketSteps = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
+            AppSwitch(withSteps) { withSteps = it; prefs.ticketSteps = it }
         }
         status?.takeIf { it != TicketMarks.warning }?.let { Text(it, color = if (it.endsWith("marked in the vault.")) Green else Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }
         // printed-marks-v1: a ticket whose 🆔 didn't save is said plainly, not lost.
         TicketMarks.warning?.let {
-            Text("⚠ $it", color = Color(0xFFFFCF7A), fontSize = TextCaption, lineHeight = 17.sp,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF3A2A12)).padding(horizontal = 12.dp, vertical = 10.dp))
+            Text("⚠ $it", color = Amber, fontSize = TextCaption, lineHeight = 17.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(AmberTint).padding(horizontal = 12.dp, vertical = 10.dp))
         }
 
         Text(
-            "Scan a ticket", color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp).clip(CircleShape).background(Paper)
+            "Scan a ticket", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp).clip(RoundedCornerShape(14.dp)).background(Primary)
                 .clickable {
                     scope.launch {
                         val raw = scanCode(ctx) ?: return@launch
@@ -520,8 +512,8 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
 @Composable
 private fun RunPill(label: String, colour: Color, edge: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = colour, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            modifier = Modifier.padding(horizontal = 3.dp).border(1.dp, edge, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
+        Text(label, color = colour, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 3.dp).border(1.dp, edge, CircleShape).padding(horizontal = 11.dp, vertical = 6.dp))
     }
 }
 

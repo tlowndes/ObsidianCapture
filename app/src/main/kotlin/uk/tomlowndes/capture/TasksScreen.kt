@@ -483,25 +483,14 @@ fun TasksScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // ⚡ Reshuffle (energy-reshuffle-v1) on Upcoming; after a reshuffle it shows today's level.
                 if (upcoming) Text(
-                    "⚡ " + (reshuffled?.label ?: "Reshuffle"), fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = Amber,
+                    "⚡ " + (reshuffled?.label ?: "Reshuffle"), fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = Primary,
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(PrimaryTint)
-                        .border(1.dp, Color(0xFF4A3B1E), RoundedCornerShape(999.dp)).clickable { reshuffling = true }
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .border(1.dp, NextBorder, RoundedCornerShape(999.dp)).clickable { reshuffling = true }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
                 IconButton(onClick = onFind) {
                     Icon(Icons.Outlined.Search, "Search", tint = Muted)
                 }
-            }
-        }
-        // Today progress (rail-in-tasks-v2): done so far against what's left for today, as a thin bar.
-        if (!selecting && view == TasksView.LIST) {
-            val doneToday = ticked.count { it.done == today }
-            val planned = doneToday + tasks.count { it.due == today }
-            if (planned > 0) Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
-                    Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(Green))
-                }
-                Text("$doneToday of $planned done today", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 5.dp))
             }
         }
         ServerCopyBanner(onClick = onOpenSettings)
@@ -512,11 +501,11 @@ fun TasksScreen(
         }
         if (upcoming && calendarHere) UpcomingModes(mode) { mode = it; prefs.laterMode = it.name }
         // What's listed, with Filter on the right.
-        if (!chores && !railView) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when { calendar -> "CALENDAR"; everything -> "FOUND"; upcoming -> "LATER"; else -> "TODAY" } + if (calendar) "" else " · ${nested.top.size}",
-                fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.weight(1f)
-            )
+        val doneToday = if (view == TasksView.LIST && !everything) ticked.count { it.done == today } else 0
+        if (!chores && !railView) Row(Modifier.fillMaxWidth().padding(start = 2.dp, top = 6.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                GroupLabel(when { calendar -> "Calendar"; everything -> "Found · ${nested.top.size}"; upcoming -> "Later · ${nested.top.size}"; else -> "Today · ${nested.top.size} left" + if (doneToday > 0) " · $doneToday done" else "" })
+            }
             val active: String? = note?.let { VaultTasks.noteName(it) } ?: when (filter) {
                 TaskFilter.WORK -> "Work"
                 TaskFilter.PERSONAL -> "Personal"
@@ -525,16 +514,19 @@ fun TasksScreen(
                 else -> null
             } ?: tag ?: if (sort == TaskSort.PRIORITY && !calendar) "priority" else null
             Row(
-                Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, if (active != null) Primary else Outline, RoundedCornerShape(12.dp))
-                    .clickable { filtering = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.clip(SmallShape).clickable { filtering = true }.padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Filter", fontSize = TextSmall, color = if (active != null) TextMain else Muted)
                 if (active != null) Text(
-                    active, fontSize = TextCaption, color = Primary, maxLines = 1,
-                    modifier = Modifier.widthIn(max = 90.dp).clip(CircleShape).background(PrimaryTint).padding(horizontal = 6.dp)
+                    active, fontSize = TextSmall, color = OnPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.widthIn(max = 110.dp).clip(CircleShape).background(Primary).padding(horizontal = 10.dp, vertical = 3.dp)
                 )
+                Text("Filter ›", fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold)
             }
+        }
+        // Today so far (rail-in-tasks-v2), as a thin bar once something is done.
+        if (!selecting && doneToday > 0) Box(Modifier.fillMaxWidth().padding(bottom = 4.dp).height(4.dp).clip(CircleShape).background(Outline)) {
+            Box(Modifier.fillMaxWidth(doneToday.toFloat() / (doneToday + tasks.count { it.due == today })).fillMaxHeight().clip(CircleShape).background(Green))
         }
         // ! Ideas and ? Explore (capture-compact-v3): one tap to see just those.
         val ideaCount = tasks.count { TaskViews.IDEA_TAG in TaskViews.tags(it) }
@@ -551,16 +543,16 @@ fun TasksScreen(
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
                 Text("Filter", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
                 // All, Work and Personal (with counts), the most used other tags, then short tasks.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     // From a note in Vault: just that note's tasks until the chip is tapped.
                     if (note != null) AppChip(true, { onClearNote(); filtering = false }, { Text("✕ " + VaultTasks.noteName(note)) })
                     AppChip(tag == null && filter == null, { pickTag(null); pickFilter(null); filtering = false }, { Text("All") })
                     listOf(TaskFilter.WORK to Tags.WORK, TaskFilter.PERSONAL to Tags.PERSONAL).forEach { (f, chipTag) ->
                         val n = tasks.count { TaskViews.matches(it, null, f) }
-                        TagChip(chipTag, filter == f, onClick = { pickFilter(if (filter == f) null else f); filtering = false }, count = n)
+                        TagChip(chipTag, filter == f, onClick = { pickFilter(if (filter == f) null else f); filtering = false }, modifier = Modifier.minimumInteractiveComponentSize(), count = n)
                     }
                     TaskViews.topTags(tasks, 8).filter { it !in Tags.BUILT_IN }.forEach { t ->
-                        TagChip(t, tag == t, onClick = { pickTag(if (tag == t) null else t); filtering = false }, count = tasks.count { t in TaskViews.tags(it) })
+                        TagChip(t, tag == t, onClick = { pickTag(if (tag == t) null else t); filtering = false }, modifier = Modifier.minimumInteractiveComponentSize(), count = tasks.count { t in TaskViews.tags(it) })
                     }
                     AppChip(filter == TaskFilter.SHORT, { pickFilter(if (filter == TaskFilter.SHORT) null else TaskFilter.SHORT); filtering = false },
                         { Text("≤ ${TaskViews.SHORT_MIN} min") })
@@ -574,7 +566,7 @@ fun TasksScreen(
                     })
                 }
                 // Sort (priority-flags-v1), remembered like the filter.
-                Text("SORT", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                Box(Modifier.padding(top = 16.dp, bottom = 8.dp)) { GroupLabel("Sort") }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppChip(sort == TaskSort.DUE, { pickSort(TaskSort.DUE); filtering = false }, { Text("📅 Due date") })
                     AppChip(sort == TaskSort.PRIORITY, { pickSort(TaskSort.PRIORITY); filtering = false }, { Text("! Priority") })
@@ -633,7 +625,7 @@ fun TasksScreen(
                 }
             }
             // One line for everything late; Sort goes through them (daily-flow-v2).
-            if (!everything && slipped > 0) item(key = "slipped") { SlippedRow(slipped, onSort = onOpenTriage) }
+            if (!everything && slipped > 0) item(key = "slipped") { SlippedRow(slipped, Modifier.padding(top = 4.dp, bottom = 6.dp), onSort = onOpenTriage) }
             if (sections.isEmpty() && loaded) item(key = "none") {
                 Text(
                     when {
@@ -652,7 +644,7 @@ fun TasksScreen(
                 }
                 val items = s.items
                 item(key = "c-${s.key}") {
-                    ListCard(border = if (g == TaskGroup.OVERDUE) OverdueLine else Outline) {
+                    Column(Modifier.fillMaxWidth()) {
                         items.forEachIndexed { i, t ->
                             AnimatedVisibility(
                                 t !in leaving, enter = EnterTransition.None,
@@ -684,7 +676,7 @@ fun TasksScreen(
                                             (Deck.minutes(t) ?: TaskViews.SHORT_MIN).let { m -> StartPill(m) { onStartFocus(t, m) } }
                                         } else {
                                             t.due?.let { DuePill(it) { rescheduling = t } }
-                                                ?: Text("＋ date", fontSize = TextCaption, color = Muted, modifier = Modifier.clickable { rescheduling = t })
+                                                ?: Text("＋ date", fontSize = TextSmall, color = Primary, modifier = Modifier.clickable { rescheduling = t })
                                         }
                                     }
                                     } }
@@ -716,22 +708,16 @@ fun TasksScreen(
             if (!everything && !upcoming) {
                 val unprinted = TicketRail.morningRun(PhoneSkips.without(ctx, tasks.toList()), today)
                 if (unprinted.isNotEmpty()) item(key = "print") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(PaperTint)
-                            .border(1.dp, Paper.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable { printTickets(unprinted) }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("▤", color = Paper, fontSize = TextBody, modifier = Modifier.padding(end = 10.dp))
-                        Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("Print ›", color = Paper, fontSize = TextSmall)
-                    }
+                    RowSurface(
+                        "Print ${unprinted.size} not on the rail", icon = "▤", link = "Print ›", modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+                        onClick = { printTickets(unprinted) }
+                    )
                 }
             }
             if (recent.isNotEmpty()) {
                 item(key = "h-done") { if (everything) GroupHead("Completed", "last ${recent.size}", muted = true) else GroupHead("Done", "${recent.size}", muted = true) }
                 item(key = "c-done") {
-                    ListCard {
+                    Column(Modifier.fillMaxWidth()) {
                         recent.forEachIndexed { i, d ->
                             if (i > 0) HorizontalDivider(color = Outline)
                             TickedRow(d) { untick(d) }
@@ -886,24 +872,19 @@ fun TasksScreen(
     }
 }
 
-/** A group's bold title, its count bubble and a hairline to the edge. Overdue is red. */
+/** A group's heading and how many are in it. Overdue is red. */
 @Composable
 private fun GroupHead(
     title: String, count: String, red: Boolean = false, muted: Boolean = false, action: String? = null, onAction: () -> Unit = {},
     flag: Priority? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().padding(start = 2.dp, top = 18.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         flag?.let { PriorityFlag(it) }
-        Text(title, fontSize = TextBody, fontWeight = FontWeight.Bold, color = when { red -> Warn; muted -> Muted; else -> TextMain })
-        Text(
-            count, fontSize = TextCaption, color = if (red) Warn else Muted,
-            modifier = Modifier.clip(CircleShape).background(if (red) OverdueTint else Surface2).padding(horizontal = 8.dp, vertical = 1.dp)
-        )
-        HorizontalDivider(Modifier.weight(1f), color = Outline)
-        if (action != null) Text(action, fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
+        Box(Modifier.weight(1f)) { GroupLabel("$title · $count", if (red) Warn else Muted) }
+        if (action != null) Text(action, fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(SmallShape).clickable(onClick = onAction).padding(4.dp))
     }
 }
 

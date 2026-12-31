@@ -176,36 +176,36 @@ internal fun Logo() {
     }
 }
 
-/** Pill-shaped segmented switch used for Task|Read later and Morning|Evening|All. */
+/** The one segmented control (look A): two to four choices, the picked one lifted. */
 @Composable
-internal fun PillSwitch(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(Surface1).padding(4.dp)) {
+internal fun PillSwitch(options: List<String>, selected: Int, onSelect: (Int) -> Unit) = Segments(options, selected, Modifier, onSelect)
+
+@Composable
+internal fun Segments(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape).padding(4.dp)) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).clip(CircleShape)
-                    .background(if (on) Primary else Color.Transparent)
-                    .clickable { onSelect(i) }
-                    .padding(vertical = 10.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) Surface2 else Color.Transparent)
+                    .clickable { onSelect(i) }.padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
-            ) {
-                Text(label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (on) OnPrimary else Muted)
-            }
+            ) { Text(label, fontWeight = FontWeight.SemiBold, fontSize = TextLink, color = if (on) TextMain else Muted, maxLines = 1) }
         }
     }
 }
 
-/** Filter chip with the app's look: blue outline and text when selected. */
+/** The one chip (look A): a pill, filled blue when picked. */
 @Composable
 internal fun AppChip(
     selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp)
+    shape: androidx.compose.ui.graphics.Shape = PillShape
 ) {
     androidx.compose.material3.FilterChip(
         selected, onClick, label, shape = shape,
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            containerColor = Color.Transparent, labelColor = TextMain,
-            selectedContainerColor = Surface2, selectedLabelColor = Primary
+            containerColor = Color.Transparent, labelColor = Muted,
+            selectedContainerColor = Primary, selectedLabelColor = OnPrimary
         ),
         border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
             enabled = true, selected = selected, borderColor = Outline, selectedBorderColor = Primary
@@ -267,14 +267,14 @@ internal fun SurfaceCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? =
 @Composable
 internal fun RowSurface(
     title: String, sub: String? = null, icon: String? = null, link: String? = null, modifier: Modifier = Modifier,
-    linkColour: Color = Primary, titleColour: Color = TextMain, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
+    linkColour: Color = Primary, titleColour: Color = TextMain, subColour: Color = Muted, iconColour: Color = Primary, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
 ) {
     SurfaceCard(modifier, onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (icon != null) Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Text(icon, fontSize = TextTitle, color = Primary, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
+            if (icon != null) Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Text(icon, fontSize = TextTitle, color = iconColour, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = TextBody, color = titleColour, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (sub != null) Text(sub, fontSize = TextSmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                if (sub != null) Text(sub, fontSize = TextSmall, color = subColour, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
             if (link != null) Text(link, fontSize = TextLink, color = linkColour, fontWeight = FontWeight.SemiBold, maxLines = 1)
             trailing?.invoke()
@@ -294,6 +294,17 @@ internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour:
     }
 }
 
+/** The wide button at the foot of a sheet or page: [primary] is filled, the others outlined. */
+@Composable
+internal fun WideButton(text: String, modifier: Modifier = Modifier, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier.fillMaxWidth().clip(shape).then(if (primary) Modifier.background(if (enabled) Primary else Primary.copy(alpha = 0.4f)) else Modifier.border(1.dp, Outline, shape))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (primary) OnPrimary else Primary, maxLines = 1) }
+}
+
 /** Named corner radii (look A): one card, one hero, one small chip, and a pill. */
 internal val CardShape = RoundedCornerShape(16.dp)
 internal val HeroShape = RoundedCornerShape(20.dp)
@@ -301,3 +312,14 @@ internal val SmallShape = RoundedCornerShape(8.dp)
 internal val PillShape = RoundedCornerShape(99.dp)
 internal val NightTint = Color(0xFF1C2236)
 internal val PinnedEdge = Color(0xFF2F3D63)
+internal val SelectTint = Color(0xFF1A2440)
+internal val DoneFill = Color(0xFF2C5A47)
+internal val DoneMark = Color(0xFFBFEEDD)
+internal val NextGradient = Brush.linearGradient(listOf(Color(0xFF1C2A4D), Color(0xFF1A2033)))
+internal val GapTint = Color(0x0D7AA2FF)
+internal val DropTint = Color(0xFF16203A)
+internal val GreenTint = Color(0xFF0D2A1D)
+internal val Paper = Color(0xFFE9D9B4)
+internal val PaperTint = Color(0xFF2A2414)
+internal val PaperInk = Color(0xFF1D1608)
+internal val MarkTint = Color(0xFF3A3220)

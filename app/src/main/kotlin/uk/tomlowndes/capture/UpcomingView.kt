@@ -71,8 +71,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
-private val NextGradient = Brush.linearGradient(listOf(Color(0xFF1C2A4D), Color(0xFF1A2033)))
-private val GapTint = Color(0x0D7AA2FF)
 
 /** The slim List · Upcoming switch under the Tasks title. */
 @Composable
@@ -80,22 +78,10 @@ internal fun TasksViewSwitch(
     view: TasksView, modifier: Modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
     views: List<TasksView> = TasksView.values().toList(), onRail: Int = 0, onPick: (TasksView) -> Unit,
 ) {
-    Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Surface1)
-            .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(3.dp)
-    ) {
-        views.forEach { v ->
-            val label = if (v == TasksView.RAIL && onRail > 0) "${v.label} $onRail" else v.label
-            val on = v == view
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                    .clickable { onPick(v) }.padding(vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Primary else Muted)
-            }
-        }
-    }
+    Segments(
+        views.map { v -> if (v == TasksView.RAIL && onRail > 0) "${v.label} $onRail" else v.label },
+        views.indexOf(view), modifier
+    ) { onPick(views[it]) }
 }
 
 /**
@@ -396,7 +382,6 @@ internal fun FitTaskSheet(gap: AgendaItem.Gap, tasks: List<TaskItem>, onPick: (T
     }
 }
 
-private val DropTint = Color(0xFF16203A)
 
 /** Under the one-week list: what's in the week after, and a link to Month (energy-reshuffle-v1). */
 @Composable

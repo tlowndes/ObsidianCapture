@@ -86,18 +86,18 @@ internal fun rememberTagData(vault: Uri?): TagData {
 /** One tag chip: a coloured dot, tinted when on, with an optional [count]. Long-press does [onLongClick] (unpin). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun TagChip(tag: String, selected: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, count: Int? = null) {
+internal fun TagChip(tag: String, selected: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, count: Int? = null, modifier: Modifier = Modifier) {
     val (fg, bg) = tagColour(tag)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = PillShape
     Row(
-        Modifier.clip(shape).background(if (selected) bg else Color.Transparent)
+        modifier.clip(shape).background(if (selected) bg else Color.Transparent)
             .border(1.dp, if (selected) fg else Outline, shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(fg))
-        Text(Tags.label(tag) + (count?.let { " $it" } ?: ""), fontSize = TextBody, color = if (selected) fg else TextMain)
+        Text(Tags.label(tag) + (count?.let { " $it" } ?: ""), fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = if (selected) fg else Muted)
     }
 }
 

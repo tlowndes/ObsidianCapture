@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -128,21 +129,21 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                     Modifier.fillMaxWidth().combinedClickable(
                         onClick = { folded = if (open) folded + room.name else folded - room.name },
                         onLongClick = { editingRoom = room },
-                    ).padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
+                    ).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(room.label, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = TextCaption, color = Muted)
+                    Text(room.label, fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = TextSmall, color = Muted)
                     if (open && room.chores.isNotEmpty()) Text(
-                        "↺ Reset", fontSize = TextCaption, color = Primary,
-                        modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Outline, RoundedCornerShape(10.dp))
+                        "↺ Reset", fontSize = TextSmall, color = Primary,
+                        modifier = Modifier.padding(start = 8.dp).clip(PillShape).border(1.dp, Outline, PillShape)
                             .clickable { write("${room.name} reset · ${room.chores.size} jobs to do", undo = true) { Chores.resetIn(it, room.name, today) } }
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
                 if (!open) return@ListCard
                 val share = if (room.chores.isEmpty()) 0f else room.ticked.toFloat() / room.chores.size
-                Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 10.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Surface2)) {
+                Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Surface2)) {
                     Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(4.dp).background(Green))
                 }
                 jobs.forEach { c ->
@@ -151,20 +152,20 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                         Modifier.fillMaxWidth().clickable {
                             val next = if (c.ticked) c.copy(ticked = false) else c.copy(ticked = true, done = today, by = null)
                             write(if (c.ticked) null else "${c.name} done", undo = !c.ticked) { Chores.editedIn(it, room.name, c.name, next) }
-                        }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        }.padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (c.ticked) Green else Color.Transparent)
-                                .border(2.dp, if (c.ticked) Green else Muted, RoundedCornerShape(6.dp))
+                            Modifier.size(22.dp).clip(CircleShape).background(if (c.ticked) Green else Color.Transparent)
+                                .border(2.dp, if (c.ticked) Green else Muted, CircleShape)
                         )
                         Text(
                             c.label, fontSize = TextBody, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             textDecoration = if (c.ticked) TextDecoration.LineThrough else null, modifier = Modifier.padding(start = 10.dp).weight(1f)
                         )
                         Text(
-                            if (c.ticked && c.done == today) "done today" else "every ${c.every}",
-                            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
+                            if (c.ticked && c.done == today) "done today" else if (c.every == 1) "every day" else "every ${c.every} days",
+                            fontSize = TextSmall, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         val fill = if (c.ticked) 0.0 else c.fill(today)
                         Box(Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Surface2)) {
@@ -173,18 +174,18 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                     }
                 }
                 HorizontalDivider(color = Outline)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(room.reset?.let { "Last reset " + if (it == today) "today" else it.format(RESET_DAY) } ?: "Not reset yet", fontSize = TextCaption, color = Muted, modifier = Modifier.weight(1f))
-                    Text("＋ Add job", fontSize = TextCaption, color = Primary, modifier = Modifier.clickable { addingJob = room })
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(room.reset?.let { "Last reset " + if (it == today) "today" else it.format(RESET_DAY) } ?: "Not reset yet", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
+                    Text("＋ Add job", fontSize = TextSmall, color = Primary, modifier = Modifier.clickable { addingJob = room })
                 }
             }
         }
         Text(
             "＋ Add room", fontSize = TextBody, color = Primary, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, Outline, RoundedCornerShape(14.dp))
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(CardShape).border(1.dp, Outline, CardShape)
                 .clickable { addingRoom = true }.padding(12.dp)
         )
-        if (rooms.isNotEmpty()) Text("Hold a room to rename it or change its jobs.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
+        if (rooms.isNotEmpty()) Text("Hold a room to rename it or change its jobs.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
     }
 
     if (addingRoom || editingRoom != null) RoomSheet(
@@ -222,7 +223,7 @@ private fun RoomSheet(room: ChoreRoom?, onDismiss: () -> Unit, onDelete: (() -> 
             MiniLabel("Jobs · one per line")
             OutlinedTextField(jobs, { jobs = it }, minLines = 3, colors = fieldColors(), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             MiniSection("How often") { HOW_OFTEN.forEach { (d, l) -> MiniChip(l, every == d) { every = d } } }
-            if (room != null) Text("Jobs you keep stay as they were (when last done, how often). New ones use this.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            if (room != null) Text("Jobs you keep stay as they were (when last done, how often). New ones use this.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onDelete != null) RoomButton("Remove", false, Modifier.weight(1f), Warn, onDelete)
                 else RoomButton("Cancel", false, Modifier.weight(1f), TextMain, onDismiss)
