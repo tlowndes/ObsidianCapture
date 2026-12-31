@@ -1,9 +1,5 @@
 package uk.tomlowndes.capture
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,12 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 /** Edit the wording, due date, estimate, recurrence and tags of a task already in the vault. Tags live in the wording. */
@@ -71,10 +62,10 @@ internal fun EditTaskSheet(
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
         ) {
-            Text("Edit task", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("Edit task", fontSize = TextHero, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = CardShape,
                 placeholder = { Text("What needs doing?") }, minLines = 2,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = fieldColors()
@@ -91,7 +82,7 @@ internal fun EditTaskSheet(
                 }
             }
             // Priority (priority-flags-v1): writes the Tasks plugin mark (🔺 ⏫ 🔼 🔽 ⏬); None takes it out.
-            Text("PRIORITY", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            SectionLabel("Priority")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Priority.CHOICES.forEach { p ->
                     AppChip(priority == p, { priority = p }, {
@@ -107,11 +98,7 @@ internal fun EditTaskSheet(
             PlaceRow(vault, text, { text = it })
             WorklogRow(linkId) { linkId = it }
             if (steps != null) SubtaskEditor(steps, onSnack)
-            if (onBreakDown != null) Text(
-                "🌶 Break it down", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).background(PrimaryTint)
-                    .clickable(onClick = onBreakDown).padding(vertical = 10.dp)
-            )
+            if (onBreakDown != null) WideButton("🌶 Break it down", Modifier.padding(top = 16.dp), primary = false, onClick = onBreakDown)
             // printed-marks-v1: a printed task says so, with when.
             printedTag(t)?.let { tag ->
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -120,32 +107,18 @@ internal fun EditTaskSheet(
                 }
             }
             val onRail = TicketRail.railId(t.raw) != null
-            if (onPrintTicket != null && onRail) Text(
-                "▤ Reprint ticket ${TicketRail.code(TicketRail.railId(t.raw)!!)}",
-                color = PaperInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).background(Paper)
-                    .clickable(onClick = onPrintTicket).padding(vertical = 10.dp)
-            )
+            if (onPrintTicket != null && onRail) WideButton("▤ Reprint ticket ${TicketRail.code(TicketRail.railId(t.raw)!!)}", Modifier.padding(top = 10.dp),
+                primary = false, colour = TextMain, onClick = onPrintTicket)
             // Not on the rail yet: Print ticket, Mark printed or Skip today (rail-skip-printed-v1).
-            if (onPrintTicket != null && !onRail) Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("▤ Print ticket", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(1f).clip(CircleShape).background(Paper).clickable(onClick = onPrintTicket).padding(vertical = 10.dp))
-                if (onMarkPrinted != null) Text("✓ Mark printed", color = Paper, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Color(0xFF5C5238), CircleShape).clickable(onClick = onMarkPrinted).padding(vertical = 10.dp))
-                if (onSkip != null) Text("Skip today", color = Muted, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(0.8f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onSkip).padding(vertical = 10.dp))
+            if (onPrintTicket != null && !onRail) Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton("▤ Print ticket", Modifier.weight(1f), primary = false, colour = TextMain, onClick = onPrintTicket)
+                if (onMarkPrinted != null) WideButton("✓ Mark printed", Modifier.weight(1f), primary = false, colour = TextMain, onClick = onMarkPrinted)
             }
-            Text(
-                "Remove task", color = Warn, fontSize = TextBody, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).clickable(onClick = onRemove).padding(vertical = 8.dp)
-            )
-            Text(
-                "Save", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(CircleShape)
-                    .background(if (text.isBlank()) Primary.copy(alpha = 0.4f) else Primary)
-                    .clickable(enabled = text.isNotBlank()) { onSave(WorklogLink.with(text.trim(), linkId), due, repeat, minutes, priority) }
-                    .padding(vertical = 14.dp)
-            )
+            WideButton("Save", Modifier.padding(top = 10.dp), enabled = text.isNotBlank()) { onSave(WorklogLink.with(text.trim(), linkId), due, repeat, minutes, priority) }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
+                if (onSkip != null && onPrintTicket != null && !onRail) HeadAction("Skip today", Muted, onSkip)
+                HeadAction("Remove task", Warn, onRemove)
+            }
         }
     }
     if (picking) PickDateDialog(due, onPick = { due = it; picking = false }, onDismiss = { picking = false })

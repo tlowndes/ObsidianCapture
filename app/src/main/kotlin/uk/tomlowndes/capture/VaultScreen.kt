@@ -37,19 +37,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -69,14 +67,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -85,9 +85,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -95,6 +92,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as DayStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private fun parentOf(path: String) = path.substringBeforeLast('/', "")
 private fun nameOf(path: String) = path.substringAfterLast('/')
@@ -197,11 +197,11 @@ fun VaultScreen(
         showRecipes = places?.on(Element.RECIPES) == true
     }
     when {
-        vault == null -> Column(Modifier.fillMaxSize().padding(20.dp)) { ScreenTitle("Vault", "Pick your vault in Settings") }
+        vault == null -> Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) { ScreenTitle("Vault"); NoVault() }
         open.isNotEmpty() -> NoteScreen(
             vault, open.last(), notes, full, tags, snack,
             onBack = { open.removeAt(open.size - 1) }, onOpen = { open.add(it) }, onSaved = ::updated,
-            onOpenTasks = onOpenTasks, onEditing = onEditing
+            onOpenTasks = onOpenTasks, onEditing = onEditing, backTo = open.getOrNull(open.size - 2)?.let { VaultTasks.noteName(it) } ?: "Vault"
         )
         searching -> SearchNotes(notes, full, prefs, searchIn, startTag, tags.map { it.first }, onClose = { searching = false; startTag = null }) { open.add(it) }
         folder != null -> FolderScreen(notes, folder!!, prefs, showHidden, onBack = { folder = parentOf(folder!!).takeIf { it.isNotEmpty() } },
@@ -556,11 +556,12 @@ private data class Editing(val range: IntRange, val base: String, val original: 
 
 private data class Clash(val theirs: String, val mine: String, val myLines: String)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NoteScreen(
     vault: Uri, path: String, notes: List<NoteInfo>, full: Boolean, tags: List<Pair<String, Int>>, snack: SnackbarHostState,
     onBack: () -> Unit, onOpen: (String) -> Unit, onSaved: (NoteInfo) -> Unit, onOpenTasks: (String?) -> Unit,
-    onEditing: (Boolean) -> Unit,
+    onEditing: (Boolean) -> Unit, backTo: String,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -573,7 +574,6 @@ private fun NoteScreen(
     var summarising by remember(path) { mutableStateOf(false) }
     var listing by remember(path) { mutableStateOf(false) }
     var findings by remember(path) { mutableStateOf(false) }
-    var printMenu by remember(path) { mutableStateOf(false) }
     fun v() = appVault(ctx, vault)
 
     suspend fun load() {
@@ -648,28 +648,9 @@ private fun NoteScreen(
         val body = TextStyle(fontSize = TextBody, lineHeight = 24.sp, color = TextMain)
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(bottom = 110.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("‹", fontSize = TitleSize, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp, top = 4.dp, bottom = 4.dp))
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { findings = true }) { Text("Key findings", color = Primary, fontSize = TextBody) }
-                    Box {
-                        TextButton(onClick = { printMenu = true }) { Text("🧾", fontSize = TextTitle) }
-                        DropdownMenu(printMenu, { printMenu = false }) {
-                            DropdownMenuItem({ Text("Print summary") }, { printMenu = false; summarising = true })
-                            DropdownMenuItem({ Text("Print as list") }, { printMenu = false; listing = true })
-                        }
-                    }
-                    Box {
-                        TextButton(onClick = { menu = true }) { Text("⋯", fontSize = TextTitle, color = Muted) }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text("Open in Obsidian") }, { menu = false; openInObsidian(ctx, vault, path) })
-                            DropdownMenuItem({ Text("Reload") }, { menu = false; scope.launch { load() } })
-                        }
-                    }
+                PageHead(VaultTasks.noteName(path), onBack, sub = path.removeSuffix(".md").replace("/", " › "), back = backTo) {
+                    TextButton(onClick = { menu = true }) { Text("⋯", fontSize = TextHero, color = Primary, modifier = Modifier.semantics { contentDescription = "More" }) }
                 }
-                Text(VaultTasks.noteName(path), fontSize = TextTitle, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
-                Text(path.removeSuffix(".md"), fontSize = TextCaption, color = Muted,
-                    modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 NoteTagRow(noteTags) { tagging = true }
                 if (props.isNotEmpty()) Column(
                     Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
@@ -721,7 +702,7 @@ private fun NoteScreen(
                 }
             }
             if (chunks.none { it.kind != NoteChunk.Kind.FRONTMATTER }) item {
-                Text("Empty note. Tap Edit to write something.", color = Muted, modifier = Modifier.padding(top = 16.dp))
+                EmptyState("Empty note", "Tap Edit to write something.")
             }
         }
         Row(
@@ -741,6 +722,16 @@ private fun NoteScreen(
         }
     }
 
+    if (menu) ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = Surface1) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
+            Text(VaultTasks.noteName(path), fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            LineRow("Print summary", onClick = { menu = false; summarising = true })
+            LineRow("Print as list", onClick = { menu = false; listing = true })
+            LineRow("Key findings", onClick = { menu = false; findings = true })
+            LineRow("Open in Obsidian", onClick = { menu = false; openInObsidian(ctx, vault, path) })
+            LineRow("Reload", divider = false, onClick = { menu = false; scope.launch { load() } })
+        }
+    }
     if (tagging) NoteTagSheet(noteTags, tags, onDismiss = { tagging = false }) { wanted, toProps ->
         tagging = false
         change(if (wanted.size == 1) "Saved 1 tag" else "Saved ${wanted.size} tags") { NoteTags.set(it, wanted, toProps) }

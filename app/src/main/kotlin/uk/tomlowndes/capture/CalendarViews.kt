@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -61,16 +59,14 @@ internal enum class UpcomingMode(val label: String) { TASKS("Tasks"), LIST("7 da
 
 @Composable
 internal fun UpcomingModes(mode: UpcomingMode, onPick: (UpcomingMode) -> Unit) {
-    Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        UpcomingMode.values().forEach { m -> AppChip(m == mode, { onPick(m) }, { Text(m.label) }) }
-    }
+    Segments(UpcomingMode.values().map { it.label }, mode.ordinal, Modifier.padding(bottom = 10.dp)) { onPick(UpcomingMode.values()[it]) }
 }
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)
 private val DAY_HEAD = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
+private val DAY_LONG = DateTimeFormatter.ofPattern("EEEE d MMM", Locale.UK)
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
-internal val AppEventColour = Color(0xFF5FD3C8)
 
 private fun dotColour(d: Dot) = when (d) { Dot.EVENT -> AppEventColour; Dot.TASK -> TextMain; Dot.BIRTHDAY -> Warn }
 
@@ -87,10 +83,10 @@ private fun Modifier.swipeStep(key: Any, onStep: (Int) -> Unit) = pointerInput(k
 @Composable
 private fun StepHead(title: String, onStep: (Int) -> Unit, onToday: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", fontSize = TextTitle, color = Muted, modifier = Modifier.clickable { onStep(-1) }.padding(horizontal = 10.dp))
+        Text("‹", fontSize = TextTitle, color = Primary, modifier = Modifier.clip(CircleShape).clickable { onStep(-1) }.padding(horizontal = 16.dp, vertical = 8.dp))
         Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        if (onToday != null) Text("Today", fontSize = TextCaption, color = Primary, modifier = Modifier.clickable { onToday() }.padding(horizontal = 6.dp))
-        Text("›", fontSize = TextTitle, color = Muted, modifier = Modifier.clickable { onStep(1) }.padding(horizontal = 10.dp))
+        if (onToday != null) Text("Today", fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = Primary, modifier = Modifier.clickable { onToday() }.padding(horizontal = 6.dp))
+        Text("›", fontSize = TextTitle, color = Primary, modifier = Modifier.clip(CircleShape).clickable { onStep(1) }.padding(horizontal = 16.dp, vertical = 8.dp))
     }
 }
 
@@ -117,16 +113,16 @@ internal fun MonthView(
                         val other = d.month != month.month
                         val shape = RoundedCornerShape(10.dp)
                         Column(
-                            Modifier.weight(1f).height(44.dp).clip(shape).background(if (isToday) Primary else Color.Transparent)
-                                .then(if (d == picked && !isToday) Modifier.border(2.dp, Primary, shape) else Modifier)
+                            Modifier.weight(1f).height(44.dp).clip(shape).background(if (d == picked) Primary else Color.Transparent)
+                                .then(if (isToday && d != picked) Modifier.border(1.dp, Primary, shape) else Modifier)
                                 .clickable { onPick(d); if (other) onMonth(YearMonth.from(d)) }.padding(top = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("${d.dayOfMonth}", fontSize = TextSmall, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isToday) Bg else if (other) Outline else TextMain)
+                            Text("${d.dayOfMonth}", fontSize = TextSmall, fontWeight = if (isToday || d == picked) FontWeight.Bold else FontWeight.Normal,
+                                color = if (d == picked) OnPrimary else if (isToday) Primary else if (other) Outline else TextMain)
                             if (!other) Row(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 CalendarGrid.dots(d, tasks, events, birthdays).forEach { dot ->
-                                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (isToday && dot == Dot.TASK) Bg else dotColour(dot)))
+                                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (d == picked) OnPrimary else dotColour(dot)))
                                 }
                             }
                         }
@@ -143,33 +139,25 @@ internal fun MonthView(
             }
         }
         val items = CalendarGrid.day(picked, tasks, events, birthdays)
-        ListCard {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(picked.format(DAY_HEAD), fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (items.size == 1) "1 item" else "${items.size} items", fontSize = TextCaption, color = Muted)
-            }
-            items.birthdays.forEach { DayLine("🎂", Warn, "$it's birthday") {} }
-            items.allDay.forEach { e -> DayLine("all day", colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
-            items.timed.forEach { e -> DayLine(e.start.format(HM), colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
-            items.tasks.forEach { t ->
-                DayLine(DayPlan.timeOf(t)?.start?.format(HM) ?: "task", TextMain, DayPlan.bareText(TaskViews.plainText(t))) { onTask(t) }
-            }
-            HorizontalDivider(color = Outline)
-            Text("＋ Add on this day", fontSize = TextSmall, color = Primary, modifier = Modifier.fillMaxWidth().clickable { onAdd(picked) }.padding(14.dp), textAlign = TextAlign.Center)
+        SectionLabel(picked.format(DAY_LONG), if (picked != today) "Today" else null) { onPick(today); onMonth(YearMonth.from(today)) }
+        items.birthdays.forEach { DayLine("birthday", Warn, "🎂 $it") {} }
+        items.allDay.forEach { e -> DayLine("all day", colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
+        items.timed.forEach { e -> DayLine(e.start.format(HM), colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
+        items.tasks.forEach { t ->
+            DayLine(DayPlan.timeOf(t)?.start?.format(HM) ?: "task", TextMain, DayPlan.bareText(TaskViews.plainText(t))) { onTask(t) }
         }
+        if (items.size == 0) Text("Nothing on this day.", fontSize = TextBody, color = Muted, modifier = Modifier.padding(vertical = 8.dp))
+        AddLink("＋ Add on this day") { onAdd(picked) }
+        PageNote("Proton events are read only here.")
     }
 }
 
+/** One thing on the day: its calendar's colour, the name with where it is, and when. */
 @Composable
-private fun DayLine(time: String, bar: Color, title: String, place: String? = null, onClick: () -> Unit) {
-    HorizontalDivider(color = Outline)
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(time, fontSize = TextCaption, color = Muted, modifier = Modifier.width(52.dp))
-        Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(bar))
-        Text(title, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp).weight(1f, fill = false))
-        if (place != null) Text(" · 📍 $place", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+private fun DayLine(time: String, bar: Color, title: String, place: String? = null, onClick: () -> Unit) =
+    LineRow(title, place?.let { "📍 $it" }, onClick = onClick,
+        lead = { Box(Modifier.width(4.dp).height(26.dp).clip(PillShape).background(bar)) },
+        trailing = { Text(time, fontSize = TextLink, color = Muted) })
 
 private const val HOUR_DP = 40
 
@@ -219,7 +207,7 @@ internal fun WeekView(
                 (0 until 24).forEach { h ->
                     val y = (h * HOUR_DP).dp
                     HorizontalDivider(Modifier.padding(start = 30.dp).offset(y = y), color = Surface2)
-                    Text("%02d".format(h), fontSize = TextTiny, color = Outline, modifier = Modifier.offset(y = y + 1.dp))
+                    Text("%02d".format(h), fontSize = TextTiny, color = Faint, modifier = Modifier.offset(y = y + 1.dp))
                 }
                 (0..7).forEach { i -> Box(Modifier.offset(x = 30.dp + col * i).width(1.dp).fillMaxSize().background(Surface2)) }
                 blocks.forEach { b ->
@@ -313,12 +301,7 @@ private fun InfoBox(label: String, text: String) {
 
 @Composable
 private fun SheetButton(label: String, primary: Boolean, modifier: Modifier, colour: Color = TextMain, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(999.dp)
-    Text(
-        label, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (primary) Bg else colour,
-        modifier = modifier.clip(shape).background(if (primary) Primary else Color.Transparent).border(1.dp, if (primary) Primary else Outline, shape)
-            .clickable(onClick = onClick).padding(vertical = 12.dp)
-    )
+    WideButton(label, modifier, primary, colour = if (primary) Primary else colour, onClick = onClick)
 }
 
 /** "＋ Add on this day": the ＋ sheet opens with this date picked. */
