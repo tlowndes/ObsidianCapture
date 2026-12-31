@@ -14,7 +14,7 @@ class PlacesTest {
 
     private val start = PlaceState(
         layout = DeckLayout(defaultCardOrder(), setOf(HomeCard.SPEND, HomeCard.MOOD)),
-        hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.INBOX),
+        hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.ERRANDS),
         tiles = listOf(HangarTool.COOL_OFF),
     )
 
@@ -38,14 +38,6 @@ class PlacesTest {
         assertEquals(Lives.OFF, off.place(Element.DID_I))
     }
 
-    @Test fun `Meals Off hides the Deck meals row`() {
-        val off = start.with(Element.MEALS, Lives.OFF)
-        assertTrue(HomeCard.MEALS in off.layout.hidden)
-        assertEquals(Lives.OFF, off.place(Element.MEALS))
-        val on = off.with(Element.MEALS, Lives.BOTH)
-        assertFalse(HomeCard.MEALS in on.layout.hidden)
-    }
-
     @Test fun `Upcoming switches its Tasks view`() {
         val off = start.with(Element.UPCOMING, Lives.OFF)
         assertTrue("UPCOMING" in off.viewsOff)
@@ -53,7 +45,7 @@ class PlacesTest {
     }
 
     @Test fun `state round trips through capture-config json and keeps other keys`() {
-        val s = start.with(Element.HABITS, Lives.HANGAR).with(Element.UPCOMING, Lives.OFF)
+        val s = start.with(Element.ERRANDS, Lives.HANGAR).with(Element.UPCOMING, Lives.OFF)
         val json = Places.withState("""{"plannedOn":"2026-11-24"}""", s, 42L)
         val back = Places.state(json)
         assertEquals(s.hangar, back.hangar)
@@ -66,8 +58,8 @@ class PlacesTest {
     }
 
     @Test fun `a newer Hangar list from the other device wins, even with different tools`() {
-        val phone = listOf(HangarTool.DID_I, HangarTool.INBOX)
-        val vault = listOf(HangarTool.INBOX)
+        val phone = listOf(HangarTool.DID_I, HangarTool.ERRANDS)
+        val vault = listOf(HangarTool.ERRANDS)
         assertEquals(vault, Places.synced(phone, 10L, vault, 20L))
         assertEquals(phone, Places.synced(phone, 30L, vault, 20L))
     }
@@ -82,8 +74,8 @@ class PlacesTest {
     @Test fun `the Hangar cut leaves five tools and sets the cut ones Off`() {
         val before = PlaceState(
             layout = DeckLayout(defaultCardOrder(), emptySet()),
-            hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.BRIEF, HangarTool.NIGHT_PAD, HangarTool.REFILL, HangarTool.JOBS, HangarTool.ERRANDS),
-            tiles = listOf(HangarTool.TICKET_RAIL, HangarTool.LAUNCH_PAD, HangarTool.COOL_OFF, HangarTool.LEARN),
+            hangar = listOf(HangarTool.DID_I, HangarTool.HOME, HangarTool.BRIEF, HangarTool.NIGHT_PAD, HangarTool.REFILL, HangarTool.ERRANDS),
+            tiles = listOf(HangarTool.TICKET_RAIL, HangarTool.LAUNCH_PAD, HangarTool.COOL_OFF, HangarTool.NOTEBOOK),
         )
         val s = Places.decluttered(before)
         assertEquals(Places.KEPT, s.hangar)
@@ -93,15 +85,7 @@ class PlacesTest {
         assertEquals(Lives.OFF, s.place(Element.COOL_OFF))
         assertTrue(HomeCard.BRIEF in s.layout.hidden)
         // More stops repeating Hangar; a tool that isn't in Hangar or cut stays a tile.
-        assertEquals(listOf(HangarTool.LEARN), s.tiles)
-    }
-
-    @Test fun `Home, Projects and Jobs leave Hangar but keep their place in the app`() {
-        val s = Places.decluttered(PlaceState(layout = DeckLayout(defaultCardOrder(), emptySet()), hangar = listOf(HangarTool.HOME, HangarTool.PROJECTS, HangarTool.JOBS)))
-        assertFalse(HangarTool.HOME in s.hangar || HangarTool.PROJECTS in s.hangar || HangarTool.JOBS in s.hangar)
-        assertTrue(s.main(Element.CHORES))
-        assertTrue(s.on(Element.JOBS))
-        assertTrue(s.on(Element.PROJECTS))
+        assertEquals(listOf(HangarTool.NOTEBOOK), s.tiles)
     }
 
     @Test fun `the cut flag is saved and kept`() {
