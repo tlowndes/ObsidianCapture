@@ -59,6 +59,7 @@ enum class Element(
     DRINKS("drinks", "Drinks", "🥤", "Tools", HangarTool.DRINKS),
     DAY_RECEIPT("receipt", "Day Receipt", "🧾", "Tools", HangarTool.DAY_RECEIPT),
     NOTEBOOK("notebook", "Notebook guide", "📓", "Tools", HangarTool.NOTEBOOK),
+    SORT_NOTES("sort", "Sort notes", "⇅", "Tools", HangarTool.SORT_NOTES),
     RAIL("rail", "Ticket Rail", "▤", "Day", HangarTool.TICKET_RAIL, HomeCard.RAIL);
 
     /** True when it can be a Hangar tile. Next step and the rest without a page of their own can't (yet). */

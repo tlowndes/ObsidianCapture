@@ -499,6 +499,15 @@ fun DeckScreen(
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
         )
+        // Ticket Rail sits at the top of the Deck (ticket-rail-deck-top): Off hides it, and an empty rail hides itself.
+        if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
+        // Daily and Weekly receipt prints (deck-print-rows): each opens the print screen on that slip.
+        Box(Modifier.padding(top = 10.dp)) {
+            RowsCard(listOf(
+                @Composable { QuietRow("🧾", "Daily receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("DAILY"); onOpenSub(Sub.PRINT) }) },
+                @Composable { QuietRow("🧾", "Weekly receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("WEEK"); onOpenSub(Sub.PRINT) }) },
+            ))
+        }
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
         if (sky != null || travel != null) {
             val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -553,8 +562,6 @@ fun DeckScreen(
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
-        // Ticket Rail: Off hides it, and an empty rail hides itself.
-        if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->
