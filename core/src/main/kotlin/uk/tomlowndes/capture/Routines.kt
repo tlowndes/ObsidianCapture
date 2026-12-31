@@ -14,7 +14,7 @@ data class Routine(val name: String, val steps: List<RoutineStep>) {
  * minutes, so they're easy to edit in Obsidian. A step named like a habit ticks that habit when it's done.
  */
 object Routines {
-    const val PATH = "${FlightNotes.DIR}/Routines.md"
+    const val PATH = "${MetaPaths.HOME}/Routines.md"
     private val STEP = Regex("^\\s*[-*]\\s+(.+?)\\s*(?:·|-|–)\\s*(\\d{1,3})\\s*m(?:in)?\\s*$")
 
     val STARTER = """
@@ -52,8 +52,8 @@ object Routines {
 
     fun load(v: Vault): List<Routine> {
         if (v.entry(PATH) == null) {
-            v.mkdirs(FlightNotes.DIR)
-            VaultIo.write(v, v.create(FlightNotes.DIR, "Routines", "md"), STARTER)
+            v.mkdirs(MetaPaths.HOME)
+            VaultIo.write(v, v.create(MetaPaths.HOME, "Routines", "md"), STARTER)
         }
         return parse(VaultIo.read(v, PATH))
     }

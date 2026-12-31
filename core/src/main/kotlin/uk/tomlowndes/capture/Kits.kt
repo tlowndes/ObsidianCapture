@@ -25,7 +25,7 @@ data class KitPack(val kit: Kit, val items: List<KitItem>, val why: String? = nu
  * tap for today. Every kit is edited in the app; the note stays plain Markdown for Obsidian.
  */
 object Kits {
-    const val DIR = "${FlightNotes.DIR}/Kits"
+    const val DIR = "${MetaPaths.HOME}/Kits"
     const val POCKET = "Pocket"
     const val BACKPACK = "Backpack"
     const val WORK_BAG = "Work bag"

@@ -51,6 +51,10 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return cur
     }
 
+    private fun rawExists(path: String) = path.isEmpty() || find(path) != null
+    private fun readAt(path: String) = MetaPaths.forRead(path, ::rawExists)
+    private fun writeAt(path: String) = MetaPaths.forWrite(path, ::rawExists)
+
     private fun nameOf(path: String) = path.substringAfterLast('/')
 
     private fun folder(path: String): VaultDoc {
@@ -62,8 +66,9 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
     }
 
     override fun read(path: String, max: Int): String? {
-        heal(path)
-        val f = find(path)?.takeIf { !it.isDirectory } ?: return null
+        val at = readAt(path)
+        heal(at)
+        val f = find(at)?.takeIf { !it.isDirectory } ?: return null
         return f.open()?.bufferedReader()?.use { r ->
             if (max == Int.MAX_VALUE) return@use r.readText()
             val buf = CharArray(max)
@@ -88,8 +93,9 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
      */
     private fun put(path: String, bytes: ByteArray, verify: Boolean) {
         VaultMirror.wrote()
-        heal(path)
-        val target = find(path) ?: error("${nameOf(path)} not found")
+        val at = writeAt(path)
+        heal(at)
+        val target = find(at) ?: error("${nameOf(path)} not found")
         if (target.isDirectory) error("${nameOf(path)} is a folder")
         val before = runCatching { target.open()?.use { it.readBytes() } }.getOrNull()
         try {
@@ -148,10 +154,10 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
     }
 
     override fun entry(path: String): Vault.Entry? =
-        find(path)?.let { Vault.Entry(it.name, it.isDirectory, it.modified, it.length) }
+        find(readAt(path))?.let { Vault.Entry(it.name, it.isDirectory, it.modified, it.length) }
 
     override fun list(dir: String): List<Vault.Entry> {
-        val d = find(dir)?.takeIf { it.isDirectory } ?: return emptyList()
+        val d = find(readAt(dir))?.takeIf { it.isDirectory } ?: return emptyList()
         return healFolder(d).filter { !scratch(it.name) }.map { Vault.Entry(it.name, it.isDirectory, it.modified, it.length) }
     }
 
@@ -178,10 +184,11 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return out.toList().sortedBy { it.path }
     }
 
-    override fun mkdirs(dir: String) { VaultMirror.wrote(); folder(dir) }
+    override fun mkdirs(dir: String) { VaultMirror.wrote(); folder(writeAt(dir)) }
 
     override fun create(dir: String, base: String, ext: String): String {
         VaultMirror.wrote()
+        val at = writeAt(dir)
         // The provider adds the extension it knows for the type, and picks a free name if this one is taken.
         val (mime, name) = when (ext) {
             "md" -> "text/markdown" to base
@@ -190,22 +197,24 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
             "" -> "application/octet-stream" to base
             else -> "application/octet-stream" to "$base.$ext"
         }
-        val f = folder(dir).createFile(mime, name) ?: error("Cannot create $base.$ext")
+        val f = folder(at).createFile(mime, name) ?: error("Cannot create $base.$ext")
         val made = f.name.ifEmpty { if (ext.isEmpty()) base else "$base.$ext" }
-        return if (dir.isEmpty()) made else "$dir/$made"
+        return if (at.isEmpty()) made else "$at/$made"
     }
 
     override fun move(path: String, toDir: String): String {
         VaultMirror.wrote()
-        val f = find(path) ?: error("${nameOf(path)} not found")
+        val src = writeAt(path)
+        val dest = writeAt(toDir)
+        val f = find(src) ?: error("${nameOf(path)} not found")
         val name = f.name
-        val from = find(path.substringBeforeLast('/', "")) ?: error("Cannot move $name")
-        val to = folder(toDir)
+        val from = find(src.substringBeforeLast('/', "")) ?: error("Cannot move $name")
+        val to = folder(dest)
         val moved = f.moveInto(from, to)
-        if (moved != null) return "$toDir/" + moved.name.ifEmpty { name }
+        if (moved != null) return "$dest/" + moved.name.ifEmpty { name }
         // Provider can't move: copy, then remove the original.
         val bytes = f.open()?.use { it.readBytes() } ?: error("Cannot move $name")
-        val copy = create(toDir, name.substringBeforeLast('.'), name.substringAfterLast('.', "md"))
+        val copy = create(dest, name.substringBeforeLast('.'), name.substringAfterLast('.', "md"))
         writeBytes(copy, bytes)
         val back = find(copy)?.open()?.use { it.readBytes() }
         if (back == null || !back.contentEquals(bytes)) error("Cannot move $name")
@@ -213,9 +222,9 @@ class SafVault internal constructor(private val root: VaultDoc) : Vault {
         return copy
     }
 
-    override fun delete(path: String) { VaultMirror.wrote(); find(path)?.delete() }
+    override fun delete(path: String) { VaultMirror.wrote(); find(writeAt(path))?.delete() }
 
-    override fun handle(path: String): Any = (find(path) ?: error("${nameOf(path)} not found")).handle()
+    override fun handle(path: String): Any = (find(readAt(path)) ?: error("${nameOf(path)} not found")).handle()
 }
 
 private fun androidRoot(ctx: Context, tree: Uri): VaultDoc {

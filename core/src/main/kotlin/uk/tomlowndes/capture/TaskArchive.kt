@@ -14,7 +14,7 @@ import java.util.Locale
  * still under Quick Task's "## Archive"; those are read and un-ticked there.
  */
 object TaskArchive {
-    const val DIR = "${FlightNotes.DIR}/Task archive"
+    const val DIR = "${MetaPaths.HOME}/Task archive"
     private const val CHANGED = "Task changed in Obsidian, refreshed"
 
     private class Cached(val modified: Long, val size: Long, val lines: List<String>)

@@ -8,7 +8,7 @@ import java.time.LocalDate
  * the PC share one script (one Claude call a day).
  */
 object Briefing {
-    const val PATH = "${FlightNotes.DIR}/Briefing.md"
+    const val PATH = "${MetaPaths.HOME}/Briefing.md"
     const val READY_HOUR = 6
 
     fun system(name: String = AssistantName.DEFAULT) = """You are ${AssistantName.clean(name)}, reading Tom his morning briefing out loud.
@@ -67,7 +67,7 @@ Plain spoken UK English: no emoji, no markdown, no lists, say times like "nine f
 
     fun save(v: Vault, day: LocalDate, lines: List<String>, weather: Boolean = true) {
         val body = "---\ndate: $day\nweather: $weather\n---\n\n" + lines.joinToString("\n\n") + "\n"
-        if (v.entry(PATH) == null) { v.mkdirs(FlightNotes.DIR); VaultIo.write(v, v.create(FlightNotes.DIR, "Briefing", "md"), body) }
+        if (v.entry(PATH) == null) { v.mkdirs(MetaPaths.HOME); VaultIo.write(v, v.create(MetaPaths.HOME, "Briefing", "md"), body) }
         else VaultIo.write(v, PATH, body)
     }
 

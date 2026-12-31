@@ -11,7 +11,7 @@ data class Passage(val text: String, val title: String, val ref: ReadRef)
  * skipped passages don't come back.
  */
 object Highlights {
-    const val PATH = "${FlightNotes.DIR}/Highlights.md"
+    const val PATH = "${MetaPaths.HOME}/Highlights.md"
     const val PER_DAY = 3
     private val MARK = Regex("==([^=]{20,400})==")
 
@@ -79,8 +79,8 @@ object Highlights {
 
     fun keep(v: Vault, p: Passage, today: LocalDate) {
         if (v.entry(PATH) == null) {
-            v.mkdirs(FlightNotes.DIR)
-            VaultIo.write(v, v.create(FlightNotes.DIR, "Highlights", "md"), "# Highlights\n\n")
+            v.mkdirs(MetaPaths.HOME)
+            VaultIo.write(v, v.create(MetaPaths.HOME, "Highlights", "md"), "# Highlights\n\n")
         }
         VaultIo.edit(v, PATH) { lines ->
             while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeAt(lines.lastIndex)
