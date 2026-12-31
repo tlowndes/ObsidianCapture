@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
 
 // Shared pieces of Launch Pad, Night Pad and their kits (launch-pad-declutter-v1).
 
-internal val PadInk = Color(0xFF0D1630)
+internal val PadInk = OnPrimary
 internal val PadSoft = Color(0xFF4D5875)
 internal val PadLine = Color(0xFFCFD5E3)
 internal val PadAmber = Color(0xFF8A5200)

@@ -377,7 +377,7 @@ private fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onPick: (T) -
 }
 
 @Composable
-private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize = TextSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
     modifier = Modifier.padding(top = 14.dp))
 
 /** When an item comes: Always or a rule kind. The word or hours go in the box under it. */

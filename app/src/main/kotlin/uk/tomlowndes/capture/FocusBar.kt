@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,7 @@ internal fun FocusBar(hidden: Boolean, onOpen: () -> Unit) {
     ) {
         Text(if (s.running) "▶" else "⏸", color = Primary, fontSize = TextBody)
         Text(s.task, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("%d:%02d".format(left / 60, left % 60), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Primary, fontSize = TextBody)
+        Text("%d:%02d".format(left / 60, left % 60), fontWeight = FontWeight.Bold, color = Primary, fontSize = TextBody)
         Text("Open ›", color = Primary, fontSize = TextSmall)
     }
 }

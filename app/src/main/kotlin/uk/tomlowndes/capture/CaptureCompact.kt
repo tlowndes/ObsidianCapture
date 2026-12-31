@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +41,7 @@ internal val CAPTURE_KINDS = listOf(LogKind.TASK, LogKind.EVENT, LogKind.IDEA, L
 /** The small header above a row. */
 @Composable
 internal fun MiniLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
+    Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted)
 
 /** A header and one line of chips that scrolls sideways when it runs out of room. */
 @Composable
@@ -58,11 +57,10 @@ internal fun MiniSection(label: String, content: @Composable RowScope.() -> Unit
 
 @Composable
 internal fun MiniChip(label: String, on: Boolean, colour: Color = TextMain, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
     Text(
-        label, fontSize = TextSmall, maxLines = 1, color = if (on) Primary else colour, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.clip(shape).background(if (on) PrimaryTint else Color.Transparent)
-            .border(1.dp, if (on) Primary else Outline, shape).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp)
+        label, fontSize = TextLink, maxLines = 1, color = if (on) OnPrimary else colour, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(PillShape).background(if (on) Primary else Color.Transparent)
+            .border(1.dp, if (on) Primary else Outline, PillShape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp)
     )
 }
 

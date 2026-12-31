@@ -27,7 +27,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +44,7 @@ enum class SwipeChoice(val title: String, val short: String, val label: String, 
     TODAY("Move to today", "Today", "Today ☀", "☀", Teal),
     PRIORITY("Set priority", "Priority", "Priority !", "!", Color(0xFFFFA36B)),
     FOCUS("Start focus", "Focus", "Focus ▶", "▶", Purple),
-    PRINT("Print a ticket", "Print", "Print ▤", "▤", Color(0xFFE9D9B4)),
+    PRINT("Print a ticket", "Print", "Print ▤", "▤", Paper),
     REMOVE("Remove", "Remove", "Remove 🗑", "🗑", Warn),
     NOTHING("Nothing", "Nothing", "", "–", Muted);
 
@@ -75,7 +74,7 @@ internal fun swipeAt(f: Float, right: SwipeChoice, left: SwipeChoice, longLeft: 
 @Composable
 internal fun SwipeRow(
     enabled: Boolean, right: SwipeChoice, left: SwipeChoice, longLeft: SwipeChoice, onAction: (SwipeChoice) -> Unit,
-    bg: Color = Surface1, content: @Composable () -> Unit,
+    bg: Color = Bg, content: @Composable () -> Unit,
 ) {
     val canRight = right != SwipeChoice.NOTHING
     val canLeft = left != SwipeChoice.NOTHING || longLeft != SwipeChoice.NOTHING
@@ -104,7 +103,7 @@ internal fun SwipeRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End
             ) {
-                Text(shown.label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary)
+                Text(shown.label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = OnPrimary)
             }
         }
         Box(

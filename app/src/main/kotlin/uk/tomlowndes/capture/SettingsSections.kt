@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,13 +65,14 @@ internal fun SubPageTitle(title: String, onBack: () -> Unit) {
 /** A small two-or-more option switch, like "Under task | Sheet". */
 @Composable
 internal fun Segmented(options: List<String>, selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Surface2).padding(2.dp)) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.clip(shape).background(Bg).border(1.dp, Outline, shape).padding(3.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == selected
             Text(
-                o, fontSize = TextCaption, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                    .clickable { onPick(i) }.padding(horizontal = 9.dp, vertical = 4.dp)
+                o, fontSize = TextSmall, color = if (on) TextMain else Muted, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(SmallShape).background(if (on) Surface2 else Color.Transparent)
+                    .clickable { onPick(i) }.padding(horizontal = 11.dp, vertical = 8.dp)
             )
         }
     }
@@ -148,7 +148,7 @@ internal fun SwipePreview(c: SwipeChoice, toRight: Boolean) {
     val shape = RoundedCornerShape(14.dp)
     Box(Modifier.fillMaxWidth().height(46.dp).clip(shape).border(1.dp, Outline, shape).background(if (c == SwipeChoice.NOTHING) Surface2 else c.colour)) {
         if (c != SwipeChoice.NOTHING) Text(
-            c.label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary,
+            c.label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = OnPrimary,
             modifier = Modifier.align(if (toRight) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 16.dp)
         )
         Box(

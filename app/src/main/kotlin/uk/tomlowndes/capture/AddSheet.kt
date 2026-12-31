@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,7 +46,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -257,7 +259,11 @@ internal fun AddSheet(
         // The sheet is its own window, so the box can only take focus once that has opened.
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { delay(120); runCatching { focus.requestFocus() }; keyboard?.show() }
-        Column(Modifier.padding(horizontal = 16.dp).imePadding()) {
+        Column(Modifier.padding(horizontal = 18.dp).imePadding()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("New", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Cancel", fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(SmallShape).clickable { close() }.padding(6.dp))
+            }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 // Six labelled types in a 3x2 grid (capture polish). Read later is a link: it saves the pasted page.
                 val types = listOf(
@@ -271,14 +277,14 @@ internal fun AddSheet(
                                 val later = name == "Read later"
                                 val on = if (later) asLink else !asLink && kindPick == k
                                 Column(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) PrimaryTint else Surface1)
-                                        .border(if (on) 2.dp else 1.dp, if (on) Primary else Outline, RoundedCornerShape(14.dp))
+                                    Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(14.dp)).background(Surface2)
+                                        .then(if (on) Modifier.border(2.dp, Primary, RoundedCornerShape(14.dp)) else Modifier)
                                         .clickable { if (later) { link = true; kindPick = LogKind.TASK } else { link = false; kindPick = k } }
-                                        .padding(vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                        .semantics { selected = on },
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                                 ) {
-                                    Text(icon, fontSize = TextTitle, color = if (on) Primary else Muted)
-                                    Text(name, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
+                                    Text(icon, fontSize = TextTitle, color = Primary, modifier = Modifier.clearAndSetSemantics { })
+                                    Text(name, fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = TextMain)
                                 }
                             }
                         }
@@ -286,17 +292,19 @@ internal fun AddSheet(
                 }
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(16.dp),
-                    placeholder = { Text(if (asLink) "Paste a link" else if (kindPick == LogKind.NOTE) "A thought, a quote, anything" else "What needs doing?") }, maxLines = 5,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = TextTitle),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text(when {
+                        asLink -> "Paste a link"; kindPick == LogKind.NOTE -> "A thought, a quote, anything"; kind == LogKind.EVENT -> "What's on?"
+                        kind == LogKind.IDEA -> "What's the idea?"; kind == LogKind.EXPLORE -> "What do you want to look into?"; else -> "What needs doing?"
+                    }) }, maxLines = 5,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = TextBody), minLines = 2,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    colors = fieldColors()
+                    colors = sheetFieldColors()
                 )
-                Text("OPTIONAL DETAILS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+                    Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (!asLink && kind != LogKind.NOTE) {
                         if (shownDue != null) AddChip(dayChip(shownDue, today), on = true) { picking = true }
@@ -372,28 +380,23 @@ internal fun AddSheet(
                     fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp)
                 )
             }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Bg).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Destination", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
-                Text(
-                    when { asLink -> "Read later"; kindPick == LogKind.NOTE -> "Inbox note"; else -> "Tasks · Today's queue" },
-                    fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = TextMain
-                )
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Cancel", color = TextMain, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { close() }.padding(vertical = 13.dp)
-                )
-                Text(
-                    when { busy -> "Saving…"; asLink -> "Save link"; kindPick == LogKind.NOTE -> "Save note"; else -> "Save task" },
-                    color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1.4f).clip(RoundedCornerShape(14.dp)).background(if (canAdd) Primary else Primary.copy(alpha = 0.4f))
-                        .clickable(enabled = canAdd) { submit() }.padding(vertical = 13.dp)
-                )
-            }
+            // Where it goes, and that the keyboard's Done saves it too.
+            Text(
+                when {
+                    asLink -> "Goes to Read later"
+                    kindPick == LogKind.NOTE -> "Goes to your Inbox note"
+                    kind == LogKind.EVENT -> "Goes in your calendar"
+                    shownDue != null -> "Goes to Tasks, due ${TaskOps.dayWord(shownDue, today)}"
+                    else -> "Goes to Tasks, no date yet"
+                } + " · press Done on the keyboard to save",
+                fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp)
+            )
+            WideButton(
+                when {
+                    busy -> "Saving…"; asLink -> "Save link"; kindPick == LogKind.NOTE -> "Save note"
+                    kind == LogKind.EVENT -> "Save event"; kind == LogKind.IDEA -> "Save idea"; else -> "Save task"
+                }, Modifier.padding(top = 14.dp, bottom = 16.dp), enabled = canAdd
+            ) { submit() }
         }
     }
     if (picking) PickDateDialog(shownDue, onPick = { due = it; picking = false }, onDismiss = { picking = false })
@@ -418,30 +421,14 @@ private fun addTask(ctx: Context, uri: Uri, value: String, line: String, due: Lo
     return runCatching { w.listQuickTasks().lastOrNull { it.raw.trimEnd() == raw } }.getOrNull()
 }
 
-private fun placeholder(kind: LogKind, link: Boolean) = if (link) "Paste a link" else when (kind) {
-    LogKind.EVENT -> "What's on?"
-    LogKind.IDEA -> "What's the idea?"
-    LogKind.EXPLORE -> "What do you want to look into?"
-    LogKind.NOTE -> "A thought, a quote, anything"
-    else -> "What needs doing? Try \"fri 15m\""
-}
-
 @Composable
-private fun AddChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label, fontSize = TextSmall, maxLines = 1, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent)
-            .border(1.dp, if (on) Primary else Outline, CircleShape).clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp)
-    )
-}
+private fun AddChip(label: String, on: Boolean, onClick: () -> Unit) = MiniChip(label, on, Muted, onClick)
 
+/** A field on a sheet sits darker than the sheet. */
 @Composable
-private fun RoundTool(icon: String, label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(46.dp).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center
-    ) { Text(icon, fontSize = TextTitle) }
-}
+private fun sheetFieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Bg, unfocusedContainerColor = Bg, focusedBorderColor = Primary, unfocusedBorderColor = Outline, cursorColor = Primary
+)
 
 @Composable
 private fun SwitchLine(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {

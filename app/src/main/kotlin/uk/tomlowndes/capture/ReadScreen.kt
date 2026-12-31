@@ -487,7 +487,7 @@ private fun MdBlockView(
             Rich(b.text, body.copy(color = Muted, fontStyle = FontStyle.Italic), onLink, Modifier.padding(start = 14.dp), onLongPress)
         }
         is MdBlock.Code -> Text(
-            b.text, fontFamily = FontFamily.Monospace, fontSize = TextSmall, lineHeight = 19.sp, color = TextMain, softWrap = false,
+            b.text, fontSize = TextSmall, lineHeight = 19.sp, color = TextMain, softWrap = false,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
                 .horizontalScroll(rememberScrollState()).padding(12.dp)
         )

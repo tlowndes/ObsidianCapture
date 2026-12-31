@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -117,7 +116,7 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         }
         val q = queue ?: return@Column
         val total = q.size + done
-        Text("Slipped from earlier · ${(done + 1).coerceAtMost(total)} of $total", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text("Slipped from earlier · ${(done + 1).coerceAtMost(total)} of $total", fontSize = TextCaption, color = Muted)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             (0 until total.coerceAtMost(30)).forEach { i ->
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i < done) Primary else Surface2))
@@ -182,9 +181,9 @@ private fun TriageCard(t: TaskItem, today: LocalDate, modifier: Modifier, hint: 
             .border(1.dp, if (hint != null) Primary else Outline, RoundedCornerShape(22.dp)).padding(20.dp)
     ) {
         Text(Triage.label(t, today) + (Deck.minutes(t)?.let { " · ${TaskRules.minutesLabel(it)}" } ?: ""),
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            fontSize = TextCaption, color = Muted)
         Text(TaskViews.plainText(t), fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-        TaskViews.tags(t).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" "), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Purple, modifier = Modifier.padding(top = 8.dp)) }
+        TaskViews.tags(t).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" "), fontSize = TextCaption, color = Purple, modifier = Modifier.padding(top = 8.dp)) }
         Box(Modifier.weight(1f))
         if (hint != null) Text(hint, fontSize = TextBody, fontWeight = FontWeight.Bold, color = when (hint) { "TODAY" -> Green; "DROP" -> Warn; else -> Amber },
             modifier = Modifier.align(Alignment.End).border(2.dp, when (hint) { "TODAY" -> Green; "DROP" -> Warn; else -> Amber }, RoundedCornerShape(8.dp))
@@ -198,6 +197,6 @@ private fun RoundButton(icon: String, label: String, colour: Color, onClick: () 
         Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, colour, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Text(icon, fontSize = TextTitle, color = colour)
         }
-        Text(label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text(label, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

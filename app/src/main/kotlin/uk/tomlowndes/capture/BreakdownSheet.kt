@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -114,10 +113,10 @@ internal fun BreakdownSheet(t: TaskItem, vault: Uri?, prefs: AppPrefs, snack: Sn
                         if (i > 0) HorizontalDivider(color = Outline)
                         Row(Modifier.fillMaxWidth().clickable { if (i in off) off.remove(i) else off.add(i) }.padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("${i + 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${i + 1}", fontSize = TextCaption, color = Muted)
                             TickBox(done = i !in off, onClick = { if (i in off) off.remove(i) else off.add(i) }, outline = Amber)
                             Text(s.text, fontSize = TextSmall, color = if (i in off) Muted else TextMain, modifier = Modifier.weight(1f))
-                            s.minutes?.let { Text("${it}m", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
+                            s.minutes?.let { Text("${it}m", fontSize = TextCaption, color = Muted) }
                         }
                     }
                 }

@@ -105,7 +105,7 @@ internal fun TicketLaterSheet(busy: Boolean, onDone: (text: String, tag: String?
 
 @Composable
 private fun LaterLabel(s: String) =
-    Text(s, color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, modifier = Modifier.padding(start = 2.dp, top = 14.dp, bottom = 6.dp))
+    Text(s, color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp, top = 14.dp, bottom = 6.dp))
 
 @Composable
 internal fun PaperChip(label: String, on: Boolean, onClick: () -> Unit) {
@@ -123,12 +123,12 @@ private fun PaperPreview(text: String, tag: String?, day: LocalDate, today: Loca
     val ink = Color(0xFF111111)
     Column(Modifier.width(200.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFF4F1EA)).padding(12.dp)) {
         Text("$prefix ···", color = ink, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTitle)
-        Text(listOf(t.slot, t.slotNote, t.tag).filter { it.isNotBlank() }.joinToString(" · "), color = ink, fontFamily = FontFamily.Monospace, fontSize = TextCaption)
-        if (t.early.isNotBlank()) Text(t.early, color = Color(0xFFF4F1EA), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextCaption,
+        Text(listOf(t.slot, t.slotNote, t.tag).filter { it.isNotBlank() }.joinToString(" · "), color = ink, fontFamily = FontFamily.Monospace, fontSize = TextTiny)
+        if (t.early.isNotBlank()) Text(t.early, color = Color(0xFFF4F1EA), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTiny,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(ink).padding(vertical = 3.dp))
-        Text("TASK", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextCaption)
+        Text("TASK", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextTiny)
         Text(t.text, color = ink, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text("Inbox / Quick Task", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextCaption)
-        Text("PRT ${t.printedAt}", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp))
+        Text("Inbox / Quick Task", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextTiny)
+        Text("PRT ${t.printedAt}", color = Color(0xFF555555), fontFamily = FontFamily.Monospace, fontSize = TextTiny, modifier = Modifier.padding(top = 8.dp))
     }
 }

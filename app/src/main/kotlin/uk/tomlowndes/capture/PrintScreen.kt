@@ -63,7 +63,6 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -588,7 +587,7 @@ internal fun PrinterPicker(onPick: (SlipPrinterInfo) -> Unit, onDismiss: () -> U
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(d.name, fontWeight = if (SlipPrinter.looksLikePrinter(d.name)) FontWeight.SemiBold else FontWeight.Normal)
-                        Text(d.address.takeLast(5), fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace)
+                        Text(d.address.takeLast(5), fontSize = TextCaption, color = Muted)
                     }
                 }
                 if (scanning) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

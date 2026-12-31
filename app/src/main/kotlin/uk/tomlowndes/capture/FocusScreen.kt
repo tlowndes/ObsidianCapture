@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -132,7 +131,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
             HeroTitle(if (t == null) "Nothing left for today" else TaskViews.plainText(t))
             if (t != null) {
                 val meta = taskMeta(t)
-                if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, color = Muted)
             }
             Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) {
@@ -187,14 +186,14 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
             val left = s.remaining(now)
             Text(s.task, fontSize = TextBody, color = Muted, modifier = Modifier.padding(top = 8.dp))
             Text(
-                "%02d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextNumber, fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
+                "%02d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextDisplay, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
             )
             Box(Modifier.fillMaxWidth().padding(top = 16.dp).height(6.dp).clip(CircleShape).background(Surface2)) {
                 Box(Modifier.fillMaxWidth(((s.totalMs - left).toFloat() / s.totalMs).coerceIn(0f, 1f)).height(6.dp).background(Primary))
             }
-            Text("of ${s.totalMs / 60_000} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+            Text("of ${s.totalMs / 60_000} min", fontSize = TextCaption, color = Muted,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -214,7 +213,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
 
         Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             GroupLabel("Today")
-            Text("${today.sumOf { it.minutes }} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("${today.sumOf { it.minutes }} min", fontSize = TextCaption, color = Muted)
         }
         if (today.isNotEmpty() || s != null) ListCard {
             today.forEachIndexed { i, f ->
@@ -240,8 +239,8 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
 @Composable
 private fun SessionRow(time: String, task: String, mins: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(time, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(time, fontSize = TextCaption, color = Muted)
         Text(task, fontSize = TextSmall, modifier = Modifier.weight(1f))
-        Text(mins, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(mins, fontSize = TextCaption, color = Muted)
     }
 }

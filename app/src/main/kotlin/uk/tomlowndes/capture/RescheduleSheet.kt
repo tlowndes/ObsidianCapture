@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +61,7 @@ internal fun RescheduleSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 26.dp)) {
-            Text("MOVE", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("MOVE", fontSize = TextCaption, color = Muted)
             Text(
                 TaskViews.plainText(t), fontSize = TextTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
@@ -85,7 +84,7 @@ internal fun RescheduleSheet(
                             Text(label, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (on) Primary else TextMain)
                             Text(
                                 listOf(d.format(dayFmt), busy).filter { it.isNotEmpty() }.joinToString(" · "),
-                                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if ((ev ?: 0) >= 3) Amber else Muted,
+                                fontSize = TextCaption, color = if ((ev ?: 0) >= 3) Amber else Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)
                             )
                         }
@@ -103,7 +102,7 @@ internal fun RescheduleSheet(
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                    Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    Text(it, fontSize = TextCaption, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 }
             }
             val first = month.atDay(1)

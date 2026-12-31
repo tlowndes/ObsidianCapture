@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,7 +90,7 @@ private fun DiffBox(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Mono(text: String, color: Color) = Text(
-    text, color = color, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false,
+    text, color = color, fontSize = TextCaption, maxLines = 1, softWrap = false,
     modifier = Modifier.horizontalScroll(rememberScrollState())
 )
 
@@ -104,7 +103,7 @@ internal fun QuickGuardSheet(a: QuickGuard.Alert, since: Long?, onFix: () -> Uni
             Text("What changed in Quick Task", fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
             Text(
                 (since?.let { "since ${copyTime(it)} · " } ?: "") + "compared with the app's last copy",
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             )
             if (a.emptied) DiffBox("Note emptied or missing") { Mono("Restore puts the last good copy back.", Muted) }
             if (a.flattened.isNotEmpty()) DiffBox("Steps lost their indent (${a.flattened.size})") {
@@ -195,7 +194,7 @@ internal fun QuickBackupsSection(vault: Uri?, prefs: AppPrefs, snack: (String) -
                         Text(copyTime(c.at), fontSize = TextBody)
                         Text("${open.size - steps} open" + if (steps > 0) " · $steps steps" else "", fontSize = TextCaption, color = Muted)
                     }
-                    Text(tag, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (c.good) Muted else Amber,
+                    Text(tag, fontSize = TextCaption, color = if (c.good) Muted else Amber,
                         modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (c.good) Surface2 else AmberTint).padding(horizontal = 7.dp, vertical = 1.dp))
                     Text(if (c.good) "Restore" else "View", color = Primary, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { if (c.good) restoring = c else viewing = c }.padding(4.dp))
@@ -212,7 +211,7 @@ internal fun QuickBackupsSection(vault: Uri?, prefs: AppPrefs, snack: (String) -
             title = { Text(copyTime(c.at)) },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    Text(runCatching { c.text() }.getOrDefault(""), fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+                    Text(runCatching { c.text() }.getOrDefault(""), fontSize = TextCaption)
                 }
             },
             confirmButton = { TextButton(onClick = { viewing = null; restoring = c }) { Text("Restore this", color = Primary) } },

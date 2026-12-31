@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -124,11 +123,7 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
 
     if (!configured) {
         // Before it's set up, one line.
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
-                .border(1.dp, Outline, RoundedCornerShape(14.dp)).clickable { setup = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) { Text("⏱ Set up Worklog", fontSize = TextBody, color = Primary) }
+        RowSurface("Worklog", "Time your work from here", icon = "⏱", link = "Set up ›", modifier = Modifier.padding(bottom = 10.dp), onClick = { setup = true })
     } else {
         val r = running
         val title: String = r?.let { run -> tasks?.firstOrNull { it.id == run.taskId }?.title ?: "Running task" } ?: ""
@@ -139,12 +134,12 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { reload() })
         } else if (r != null) {
             Column(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp))
-                    .background(Green.copy(alpha = 0.08f)).border(1.dp, Green.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape)
+                    .background(Green.copy(alpha = 0.08f)).border(1.dp, Green.copy(alpha = 0.35f), CardShape)
                     .clickable { sheet = true }.padding(14.dp)
             ) {
-                Text("WORKLOG · RUNNING", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Green)
-                Text(worklogElapsed(r.startTs, nowMs), fontSize = TitleSize, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Green)
+                Text("WORKLOG · RUNNING", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Green)
+                Text(worklogElapsed(r.startTs, nowMs), fontSize = TitleSize, fontWeight = FontWeight.Bold, color = Green)
                 Text(title, fontSize = TextCaption, color = Muted, maxLines = 1)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Today ${worklogHours(today ?: 0L)}", fontSize = TextCaption, color = Muted, modifier = Modifier.weight(1f))
@@ -154,12 +149,12 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
-                    .border(1.dp, Outline, RoundedCornerShape(14.dp)).clickable { sheet = true }.padding(horizontal = 14.dp, vertical = 11.dp),
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape).background(Surface1)
+                    .border(1.dp, Outline, CardShape).clickable { sheet = true }.padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("WORKLOG", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
+                    Text("WORKLOG", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted)
                     Text(last?.title ?: "Tap for tasks", fontSize = TextSmall, color = TextMain, maxLines = 1)
                 }
                 Text("Today ${worklogHours(today ?: 0L)}", fontSize = TextCaption, color = Muted)
@@ -178,14 +173,14 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
         else Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("Worklog tasks", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Text("＋ Add task", fontSize = TextBody, color = Primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, Primary, RoundedCornerShape(14.dp))
+                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(CardShape).border(1.dp, Primary, CardShape)
                     .clickable { adding = true }.padding(12.dp))
             val list = tasks.orEmpty()
             if (list.isEmpty()) Text("No open tasks.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 12.dp))
             list.forEach { t ->
                 val isRun = running?.taskId == t.id
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Surface2).padding(horizontal = 12.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(CardShape).background(Surface2).padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -245,13 +240,13 @@ private fun WorklogAddTask(snack: SnackbarHostState, onDone: () -> Unit, onBack:
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
         Text("Add a Worklog task", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true,
-            label = { Text("Task name") }, shape = RoundedCornerShape(16.dp))
+            label = { Text("Task name") }, shape = CardShape)
         Text("Client", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
         Text("No client", fontSize = TextBody, color = if (pickedClient == null) Primary else TextMain,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2).clickable { pickedClient = null }.padding(12.dp))
+            modifier = Modifier.fillMaxWidth().clip(CardShape).background(Surface2).clickable { pickedClient = null }.padding(12.dp))
         clients.orEmpty().forEach { c ->
             Text(c.name, fontSize = TextBody, color = if (pickedClient == c.id) Primary else TextMain,
-                modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2).clickable { pickedClient = c.id }.padding(12.dp))
+                modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(CardShape).background(Surface2).clickable { pickedClient = c.id }.padding(12.dp))
         }
         val can = name.isNotBlank() && !busy
         Text("Add and start", fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary, textAlign = TextAlign.Center,

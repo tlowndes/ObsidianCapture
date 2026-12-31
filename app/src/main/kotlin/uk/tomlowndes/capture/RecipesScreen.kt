@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -153,7 +152,7 @@ private fun RecipeView(r: RecipeNote, onBack: () -> Unit, onCook: () -> Unit, on
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
         Text(r.title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         Text(listOfNotNull(r.minutes?.let { TaskRules.minutesLabel(it) }, r.serves?.let { "serves $it" }, ReadStore.host(r.url)?.let { "from $it" }).joinToString(" · "),
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
         SectionLabel("Ingredients")
         ListCard {
             r.ingredients.forEachIndexed { i, ing ->
@@ -193,7 +192,7 @@ private fun CookMode(r: RecipeNote, onClose: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("✕", fontSize = TextTitle, color = Muted, modifier = Modifier.clickable(onClick = onClose).padding(end = 14.dp))
             Text(r.title, fontSize = TextBody, color = Muted, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("${step + 1} / ${steps.size}", fontSize = TextSmall, fontFamily = FontFamily.Monospace, color = Primary)
+            Text("${step + 1} / ${steps.size}", fontSize = TextSmall, color = Primary)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(steps[step], fontSize = TitleSize, lineHeight = 36.sp, textAlign = TextAlign.Start)

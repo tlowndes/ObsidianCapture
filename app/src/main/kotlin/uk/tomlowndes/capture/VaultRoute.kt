@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -96,7 +95,7 @@ fun ServerCopyBanner(onClick: () -> Unit) {
     }
 }
 
-/** Deck: the small "server copy · phone N min behind" chip. */
+/** Deck: the small "Server copy · phone N min behind" chip. */
 @Composable
 fun ServerCopyChip(onClick: () -> Unit) {
     val s = VaultRoute.state
@@ -107,7 +106,7 @@ fun ServerCopyChip(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
-        Text("server copy · phone ${s.behindMin} min behind", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text("Server copy · phone ${s.behindMin} min behind", fontSize = TextCaption, color = Muted)
     }
 }
 

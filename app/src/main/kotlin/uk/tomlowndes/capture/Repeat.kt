@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -184,7 +183,7 @@ internal fun RepeatControls(draft: RepeatDraft) {
         Switch(draft.whenDone, { draft.whenDone = it })
     }
     Text(
-        "🔁 ${draft.rule}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+        "🔁 ${draft.rule}", fontSize = TextCaption, color = Primary,
         modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     )

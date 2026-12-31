@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,8 +130,6 @@ object AppUpdate {
     }
 }
 
-private val BannerBorder = Color(0xFF33406A)
-
 /** "Version 1.8 is ready" on Flight Deck: Update, Later, What's new; then a progress bar while it downloads. */
 @Composable
 fun UpdateBanner() {
@@ -148,11 +145,11 @@ fun UpdateBanner() {
     if (phase == AppUpdate.Phase.AVAILABLE && skip == rel.tag) return
     fun later() { prefs.updateSkip = rel.tag; skip = rel.tag }
 
-    val shape = RoundedCornerShape(16.dp)
+    val shape = CardShape
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF1C2744), Color(0xFF172036))))
-            .border(1.dp, BannerBorder, shape).padding(horizontal = 14.dp, vertical = 12.dp)
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(shape)
+            .background(NextBg)
+            .border(1.dp, NextBorder, shape).padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PrimaryTint), contentAlignment = Alignment.Center) {
@@ -170,7 +167,7 @@ fun UpdateBanner() {
                     AppUpdate.Phase.READY -> "tap Install to finish"
                     else -> "you have ${AppUpdate.installed(ctx)}" + (rel.asset(".apk")?.let { " · ${Updater.size(it.size)}" } ?: "")
                 }
-                Text(sub, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                Text(sub, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
             }
             if (phase == AppUpdate.Phase.AVAILABLE) Text("✕", color = Muted, fontSize = TextBody, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { later() }.padding(4.dp))
         }
@@ -193,8 +190,8 @@ fun UpdateBanner() {
                         Box(Modifier.fillMaxWidth(f).height(6.dp).clip(CircleShape).background(Primary))
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
-                        Text("${(f * 100).toInt()}%", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = TextCaption, color = Muted)
+                        Text("${(f * 100).toInt()}%", fontSize = TextCaption, color = Muted)
                     }
                 }
                 else -> Row(Modifier.padding(top = 10.dp)) { Pill("Install", filled = true) { AppUpdate.install(ctx) } }

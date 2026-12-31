@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.text.InlineTextContent
@@ -100,12 +99,12 @@ internal fun TaskLine(
                 if (t.recurrence != null) append(" ↻")
                 // Up to two tags, coloured like the Tag row: Work amber, Personal green, the rest purple.
                 TaskViews.tags(t).take(2).forEach { tag ->
-                    withStyle(SpanStyle(color = tagColour(tag).first, fontFamily = FontFamily.Monospace, fontSize = TextCaption)) {
+                    withStyle(SpanStyle(color = tagColour(tag).first, fontSize = TextCaption)) {
                         append(" ${if (Tags.kind(tag) == TagKind.OTHER) tag else tag.removePrefix("#")}")
                     }
                 }
                 Deck.minutes(t)?.let { m ->
-                    withStyle(SpanStyle(color = Muted, fontFamily = FontFamily.Monospace, fontSize = TextCaption)) { append(" ${TaskRules.minutesLabel(m)}") }
+                    withStyle(SpanStyle(color = Muted, fontSize = TextCaption)) { append(" ${TaskRules.minutesLabel(m)}") }
                 }
                 // printed-marks-v1: a printed task carries its paper tag, drawn as the rounded PrintedChip so it
                 // stays in one piece and wraps to the next line whole.
@@ -125,14 +124,14 @@ internal fun TaskLine(
 }
 
 /**
- * A tick box. Ticking fills it green with a quick pop and draws the tick in; [outline] is the empty box's edge.
+ * A round tick box. Ticking fills it green with a quick pop and draws the tick in; [outline] is the empty box's edge.
  */
 @Composable
 internal fun TickBox(
     done: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-    size: Dp = 20.dp, radius: Dp = 6.dp, outline: Color = Muted, fill: Color = Green, mark: Color = OnPrimary,
+    size: Dp = 22.dp, outline: Color = Muted, fill: Color = Green, mark: Color = OnPrimary,
 ) {
-    val shape = RoundedCornerShape(radius)
+    val shape = CircleShape
     val bg by animateColorAsState(if (done) fill else Color.Transparent, tween(180), label = "tickBg")
     val edge by animateColorAsState(if (done) fill else outline, tween(180), label = "tickEdge")
     val drawn by animateFloatAsState(if (done) 1f else 0f, tween(if (done) 260 else 120, delayMillis = if (done) 60 else 0), label = "tickMark")
@@ -144,7 +143,7 @@ internal fun TickBox(
     }
     Box(
         modifier.size(size).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(shape)
-            .background(bg).border(if (size >= 24.dp) 2.dp else 1.5.dp, edge, shape)
+            .background(bg).border(2.dp, edge, shape)
             // TalkBack hears "checkbox, ticked / not ticked" (care-welcome-v1).
             .toggleable(value = done, role = Role.Checkbox, onValueChange = { onClick() }),
         contentAlignment = Alignment.Center
@@ -164,8 +163,8 @@ internal fun TickBox(
 }
 
 /**
- * A task on the Tasks tab: side edge, tick box in the side's colour, the task in 15sp with its tags, estimate and
- * repeat on a small line under it, then [trailing]. While [ticked] the row turns green, the text is struck through
+ * A task on the Tasks tab: a round tick box in the side's colour (amber for work, blue for the rest), the task, and its
+ * tags, estimate and repeat on a quiet line under it, then [trailing]. While [ticked] the row turns green, the text is struck through
  * and [trailing] gives way to "✓ Done".
  */
 @Composable
@@ -180,72 +179,51 @@ internal fun TaskRow(
     val side = if (TaskViews.isWork(t)) WorkEdge else PersonalEdge
     // Select mode (multiselect-swipes-v1): a round select mark replaces the tick box and the whole row toggles.
     val bg by animateColorAsState(if (select == true) SelectTint else if (ticked) TaskTint else Color.Transparent, tween(250), label = "rowBg")
-    // A printed task's edge is ticket paper (printed-marks-v1); the tick box keeps the side's colour.
-    val edge by animateColorAsState(if (ticked) Green else if (printed != null && !sub) Paper else side, tween(250), label = "rowEdge")
     val textColour by animateColorAsState(if (ticked) Muted else TextMain, tween(200), label = "rowText")
     Row(
         Modifier.fillMaxWidth().background(bg)
             .drawBehind {
                 // A subtask hangs off a thin guide line, indented under its task.
-                if (sub) drawRect(Outline, Offset(27.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
-                else {
-                    val inset = 12.dp.toPx()
-                    drawRoundRect(edge, Offset(0f, inset), Size(3.dp.toPx(), size.height - inset * 2), CornerRadius(3.dp.toPx()))
-                }
+                if (sub) drawRect(Outline, Offset(12.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
             }
-            .padding(start = if (sub) 42.dp else 16.dp, end = 14.dp, top = if (sub) 8.dp else 12.dp, bottom = if (sub) 8.dp else 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(start = if (sub) 34.dp else 2.dp, end = 2.dp, top = if (sub) 9.dp else 13.dp, bottom = if (sub) 9.dp else 13.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         if (select != null) SelectMark(select, onOpen, if (sub) 20.dp else 24.dp)
-        else TickBox(ticked, onTick, size = if (sub) 20.dp else 24.dp, radius = if (sub) 6.dp else 8.dp, outline = side)
+        else TickBox(ticked, onTick, size = if (sub) 20.dp else 22.dp, outline = side)
         Column(Modifier.weight(1f).combinedClickable(onClick = onOpen, onLongClick = onLongPress)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PriorityFlag(Priority.of(t))
                 // ! idea, ? explore (capture-compact-v3).
                 TaskViews.kindMark(t)?.let { m -> Text(m, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (m == "!") Amber else Purple) }
                 Text(
-                    TaskViews.plainText(t), fontSize = if (sub) 14.sp else 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    TaskViews.plainText(t), fontSize = if (sub) TextLink else TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = textColour, textDecoration = if (ticked) TextDecoration.LineThrough else null,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 printed?.let { PrintedChip(it) }
             }
             if (printed != null && !ticked) TicketMarks.line(t)?.let {
-                Text(it, color = Paper, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                Text(it, color = Paper, fontSize = TextCaption, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             }
             val tags = TaskViews.tags(t).take(2)
             val mins = Deck.minutes(t)
-            if (tags.isNotEmpty() || mins != null || t.recurrence != null || steps > 0 || note != null) Row(
-                Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tags.forEach { tag ->
-                    val (fg, tint) = tagColour(tag)
-                    Text(
-                        if (Tags.kind(tag) == TagKind.OTHER) tag else tag.removePrefix("#"),
-                        fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = fg, maxLines = 1,
-                        modifier = Modifier.clip(CircleShape).background(tint).padding(horizontal = 7.dp)
-                    )
-                }
-                note?.let { Text(it, fontSize = TextCaption, color = Muted, maxLines = 1) }
-                mins?.let { Text(TaskRules.minutesLabel(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
+            // One quiet line: tags as words, the length, the repeat, then its steps.
+            val line = (tags.map { tagWord(it) } + listOfNotNull(note, mins?.let { "$it min" }, t.recurrence?.let { "↻ $it" })).joinToString(" · ")
+            if (line.isNotEmpty() || steps > 0) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (line.isNotEmpty()) Text(line, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 // Subtasks pop out from here (subtasks-popout-v1): folded in place or in a sheet, per Settings.
                 if (steps > 0) Text(
-                    "$steps step${if (steps > 1) "s" else ""} ${if (stepsOpen) "▴" else "▾"}",
-                    fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
-                    modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onSteps).padding(horizontal = 8.dp, vertical = 1.dp)
+                    (if (line.isNotEmpty()) " · " else "") + "$steps step${if (steps > 1) "s" else ""} ${if (stepsOpen) "▴" else "▾"}",
+                    fontSize = TextSmall, color = Primary, maxLines = 1, modifier = Modifier.clickable(onClick = onSteps).padding(vertical = 2.dp)
                 )
-                t.recurrence?.let {
-                    Text("↻ $it", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
-        if (ticked) Text("✓ Done", fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Green)
+        if (ticked) Text("✓ Done", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Green)
         else if (select == null) trailing()
     }
 }
 
-internal val SelectTint = Color(0xFF1A2440)
 
 /** The round select mark in select mode: an empty ring, or filled blue with a tick. */
 @Composable
@@ -263,26 +241,24 @@ internal fun SelectMark(on: Boolean, onClick: () -> Unit, size: Dp = 24.dp) {
 @Composable
 internal fun TickedRow(d: TickedTask, onUntick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TickBox(true, onUntick, size = 20.dp, radius = 7.dp, fill = DoneFill, mark = DoneMark)
+        TickBox(true, onUntick, size = 22.dp, fill = DoneFill, mark = DoneMark)
         Text(
-            d.text, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            d.text, fontSize = TextBody, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = TextDecoration.LineThrough, modifier = Modifier.weight(1f)
         )
         d.done?.let { day ->
             val today = LocalDate.now()
             Text(
                 when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)) },
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Faint
+                fontSize = TextCaption, color = Faint
             )
         }
     }
 }
 
-private val DoneFill = Color(0xFF2C5A47)
-private val DoneMark = Color(0xFFBFEEDD)
 
 /** Flag colours (priority-flags-v1): text and tint for each priority. */
 internal fun priorityColours(p: Priority): Pair<Color, Color> =
@@ -294,7 +270,7 @@ internal fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
     if (p == Priority.NONE) return
     val (fg, tint) = priorityColours(p)
     Text(
-        p.flag, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
+        p.flag, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape(5.dp)).background(tint).padding(horizontal = 5.dp)
     )
 }
@@ -304,11 +280,11 @@ internal fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
 internal fun DuePill(d: LocalDate, onClick: (() -> Unit)? = null) {
     val overdue = d.isBefore(LocalDate.now())
     Text(
-        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = TextSmall,
         color = if (overdue) Warn else Muted,
         modifier = Modifier.clip(CircleShape).border(1.dp, if (overdue) OverdueLine else Outline, CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .padding(horizontal = 11.dp, vertical = 6.dp)
     )
 }
 
@@ -319,9 +295,9 @@ internal val ESTIMATES = TaskRules.ESTIMATE_CHOICES
 @Composable
 internal fun StartPill(minutes: Int, onClick: () -> Unit) {
     Text(
-        "▶ ${TaskRules.minutesLabel(minutes)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+        "▶ ${TaskRules.minutesLabel(minutes)}", fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Primary,
         modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
     )
 }
 
@@ -329,7 +305,7 @@ internal fun StartPill(minutes: Int, onClick: () -> Unit) {
 @Composable
 internal fun ListCard(modifier: Modifier = Modifier, border: Color = Outline, bg: Color = Surface1, content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Column(
-        modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp)).background(bg)
-            .border(1.dp, border, RoundedCornerShape(18.dp))
+        modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape).background(bg)
+            .border(1.dp, border, CardShape)
     ) { content() }
 }

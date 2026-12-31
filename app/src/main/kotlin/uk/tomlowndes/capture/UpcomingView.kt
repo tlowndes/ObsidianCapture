@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,8 +71,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
-private val NextGradient = Brush.linearGradient(listOf(Color(0xFF1C2A4D), Color(0xFF1A2033)))
-private val GapTint = Color(0x0D7AA2FF)
 
 /** The slim List · Upcoming switch under the Tasks title. */
 @Composable
@@ -81,22 +78,10 @@ internal fun TasksViewSwitch(
     view: TasksView, modifier: Modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
     views: List<TasksView> = TasksView.values().toList(), onRail: Int = 0, onPick: (TasksView) -> Unit,
 ) {
-    Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Surface1)
-            .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(3.dp)
-    ) {
-        views.forEach { v ->
-            val label = if (v == TasksView.RAIL && onRail > 0) "${v.label} $onRail" else v.label
-            val on = v == view
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                    .clickable { onPick(v) }.padding(vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Primary else Muted)
-            }
-        }
-    }
+    Segments(
+        views.map { v -> if (v == TasksView.RAIL && onRail > 0) "${v.label} $onRail" else v.label },
+        views.indexOf(view), modifier
+    ) { onPick(views[it]) }
 }
 
 /**
@@ -138,14 +123,14 @@ internal fun UpcomingList(
         days.forEachIndexed { i, d ->
             item(key = "dh-${d.date}") { DayHead(d.date, now.toLocalDate()) }
             item(key = "dc-${d.date}") {
-                if (d.clear) Text("Clear day", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Outline, modifier = Modifier.padding(bottom = 8.dp))
+                if (d.clear) Text("Clear day", fontSize = TextCaption, color = Outline, modifier = Modifier.padding(bottom = 8.dp))
                 else ListCard {
                     if (d.allDay.isNotEmpty()) Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         d.allDay.forEach { e ->
                             Text(
-                                e.title, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = OnPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                e.title, fontSize = TextCaption, color = OnPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colours[e.calendarId] ?: Primary).padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -200,7 +185,7 @@ internal fun UpcomingList(
             Column(Modifier.weight(1f)) {
                 Text(TaskViews.plainText(t), fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    hit?.label(t) ?: TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+                    hit?.label(t) ?: TaskRules.minutesLabel(DayPlan.minutes(t)), fontSize = TextCaption,
                     color = if (hit?.fits(t) == false) Warn else Primary
                 )
             }
@@ -244,12 +229,12 @@ private fun NextUpCard(e: CalEvent, now: LocalDateTime) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(if (on) "ON NOW" else "NEXT UP", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Primary)
+            Text(if (on) "ON NOW" else "NEXT UP", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Primary)
             Text(e.title, fontSize = TextBody, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(Upcoming.countdown(e, now), fontSize = TextTitle, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Primary)
-            Text(if (on) "until ${e.end.format(HM)}" else e.start.format(HM), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(Upcoming.countdown(e, now), fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Primary)
+            Text(if (on) "until ${e.end.format(HM)}" else e.start.format(HM), fontSize = TextCaption, color = Muted)
         }
     }
 }
@@ -268,7 +253,7 @@ private fun WeekStrip(days: List<AgendaDay>, colours: Map<String, Color>, drag: 
                     .clickable { onDay(i) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(d.date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(d.date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), fontSize = TextCaption, color = Muted)
                 Text(d.date.dayOfMonth.toString(), fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain)
                 Row(Modifier.height(8.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     val evColours = (d.allDay + d.items.filterIsInstance<AgendaItem.Event>().map { it.event }).map { colours[it.calendarId] ?: Purple }
@@ -289,15 +274,15 @@ private fun DayHead(d: LocalDate, today: LocalDate) {
     }
     Row(Modifier.padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, fontSize = TextSmall, fontWeight = FontWeight.Bold, color = if (d == today) Primary else TextMain)
-        if (d == today || d == today.plusDays(1)) Text(d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        if (d == today || d == today.plusDays(1)) Text(d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = TextCaption, color = Muted)
     }
 }
 
 /** The time column every Upcoming line starts with. */
 @Composable
 private fun TimeCol(top: String, bottom: String? = null, colour: Color = Muted) = Column(Modifier.width(44.dp)) {
-    Text(top, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp)
-    bottom?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = colour, lineHeight = 14.sp) }
+    Text(top, fontSize = TextCaption, color = colour, lineHeight = 14.sp)
+    bottom?.let { Text(it, fontSize = TextCaption, color = colour, lineHeight = 14.sp) }
 }
 
 @Composable
@@ -313,7 +298,7 @@ private fun EventRow(e: CalEvent, now: LocalDateTime, colour: Color, calendar: S
         Column(Modifier.weight(1f)) {
             Text(e.title, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(calendar, travel?.let { "leave by ${it.leaveBy.format(HM)}" } ?: e.location, e.note).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (sub.isNotEmpty()) Text(sub, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp))
         }
     }
@@ -334,11 +319,11 @@ private fun GapRow(g: AgendaItem.Gap, drag: SlotDrag, onFit: () -> Unit) {
         TimeCol(g.start.format(HM))
         Text(
             if (hot && t != null) (if (drop.fits(t)) "Drop here · " else "") + drop.label(t) else Upcoming.gapLabel(g.minutes),
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (hot && t != null && !drop.fits(t)) Warn else if (hot) TextMain else Muted,
+            fontSize = TextCaption, color = if (hot && t != null && !drop.fits(t)) Warn else if (hot) TextMain else Muted,
             modifier = Modifier.weight(1f)
         )
         if (!hot) Text(
-            "＋ Fit a task", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+            "＋ Fit a task", fontSize = TextCaption, color = Primary,
             modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onFit).padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
@@ -356,7 +341,7 @@ internal fun AgendaTaskRow(t: TaskItem, late: Boolean, ticked: Boolean, onTick: 
         // A planned task shows its slot where events show their time (drag-to-slot-v1).
         if (at != null) TimeCol(at.start.format(HM), at.end.format(HM), Primary)
         else TimeCol(if (late) "late" else "any", colour = if (late) Warn else Muted)
-        TickBox(ticked, onTick, size = 20.dp, radius = 7.dp, outline = side)
+        TickBox(ticked, onTick, size = 20.dp, outline = side)
         Column(Modifier.weight(1f).clickable(onClick = onOpen)) {
             Text(DayPlan.bareText(TaskViews.plainText(t)), fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (ticked) Muted else TextMain)
             val sub = listOfNotNull(
@@ -364,7 +349,7 @@ internal fun AgendaTaskRow(t: TaskItem, late: Boolean, ticked: Boolean, onTick: 
                 Deck.minutes(t)?.let { TaskRules.minutesLabel(it) },
                 TaskViews.tags(t).firstOrNull { it !in Tags.BUILT_IN },
             ).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+            if (sub.isNotEmpty()) Text(sub, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
         }
         if (ticked) Text("✓", fontSize = TextSmall, fontWeight = FontWeight.Bold, color = Green)
     }
@@ -378,7 +363,7 @@ internal fun FitTaskSheet(gap: AgendaItem.Gap, tasks: List<TaskItem>, onPick: (T
     val fits = Upcoming.fits(tasks, gap.minutes, gap.start.toLocalDate())
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 26.dp)) {
-            Text("${gap.start.format(HM)}–${gap.end.format(HM)} · ${Upcoming.gapLabel(gap.minutes)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("${gap.start.format(HM)}–${gap.end.format(HM)} · ${Upcoming.gapLabel(gap.minutes)}", fontSize = TextCaption, color = Muted)
             Text("Fit a task", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
             if (fits.isEmpty()) Text("Nothing with an estimate fits", fontSize = TextSmall, color = Muted)
             else ListCard {
@@ -389,7 +374,7 @@ internal fun FitTaskSheet(gap: AgendaItem.Gap, tasks: List<TaskItem>, onPick: (T
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(TaskViews.plainText(t), fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary) }
+                        Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = TextCaption, color = Primary) }
                     }
                 }
             }
@@ -397,7 +382,6 @@ internal fun FitTaskSheet(gap: AgendaItem.Gap, tasks: List<TaskItem>, onPick: (T
     }
 }
 
-private val DropTint = Color(0xFF16203A)
 
 /** Under the one-week list: what's in the week after, and a link to Month (energy-reshuffle-v1). */
 @Composable

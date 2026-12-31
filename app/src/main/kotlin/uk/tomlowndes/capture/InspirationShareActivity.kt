@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -160,7 +159,7 @@ class InspirationShareActivity : ComponentActivity() {
                         if (image != null) AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         else Text("🖼", fontSize = TitleSize, color = Muted)
                         if (picture != null) {
-                            Text("Screenshot", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Color.White,
+                            Text("Screenshot", fontSize = TextCaption, color = Color.White,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x8C000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                             Box(
                                 Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(Color(0x99000000)).clickable { picture = null },
@@ -170,7 +169,7 @@ class InspirationShareActivity : ComponentActivity() {
                     }
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                         Text(name, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (real) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(host, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text(host, fontSize = TextCaption, color = Muted)
                     }
                 }
                 if (picture == null && url.isNotBlank()) Box(
@@ -185,7 +184,7 @@ class InspirationShareActivity : ComponentActivity() {
                             t == Inspiration.BASE_TAG -> PrimaryTint to Primary
                             else -> Color(0xFF1D2A2A) to Teal
                         }
-                        Text(t, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = fg,
+                        Text(t, fontSize = TextCaption, color = fg,
                             modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }

@@ -95,16 +95,16 @@ internal fun NavBar(selected: Tab?, hangarOpen: Boolean, onHangar: () -> Unit, o
                     else -> Icons.Outlined.Inventory2
                 }
                 Column(Modifier.combinedClickable(onLongClick = if (t == Tab.TASKS) onPeek else null) { onSelect(t) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                        Icon(icon, t.label, tint = if (on) Primary else Muted, modifier = Modifier.size(20.dp))
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                        Icon(icon, t.label, tint = if (on) Primary else Muted, modifier = Modifier.size(22.dp))
                     }
                     Text(t.label, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = if (on) Primary else Muted)
                 }
             }
             Column(Modifier.clickable(onClick = onHangar).padding(horizontal = 2.dp).semantics { contentDescription = "Hangar" },
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.clip(CircleShape).background(if (hangarOpen) PrimaryTint else Color.Transparent).padding(horizontal = 12.dp, vertical = 3.dp)) {
-                    Icon(Icons.Outlined.GridView, "Hangar", tint = if (hangarOpen) Primary else Muted, modifier = Modifier.size(20.dp))
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                    Icon(Icons.Outlined.GridView, "Hangar", tint = if (hangarOpen) Primary else Muted, modifier = Modifier.size(22.dp))
                 }
                 Text("Hangar", fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = if (hangarOpen) Primary else Muted)
             }

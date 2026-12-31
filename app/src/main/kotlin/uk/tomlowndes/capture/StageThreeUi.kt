@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,7 +128,7 @@ internal fun HealthSettings(prefs: AppPrefs, vault: Uri?) {
         note = if (on) null else "Health Connect didn't allow it"
         if (on && vault != null) scope.launch { runCatching { HealthSync.sync(ctx, vault) } }
     }
-    SectionLabel("Health")
+    Box(Modifier.height(8.dp))
     DeckCard {
         Box(Modifier.padding(horizontal = 14.dp)) {
             SettingRow("Read sleep and steps", note ?: if (HealthSync.available(ctx)) "Health Connect · Pixel Watch or phone" else "Health Connect isn't on this phone") {
@@ -205,7 +204,7 @@ internal fun HelpsSheet(p: MonthPatterns, onDone: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("${Patterns.monthName(p.month)}", fontSize = TextTitle, fontWeight = FontWeight.Bold)
-            if (p.summary.isNotEmpty()) Text(p.summary, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            if (p.summary.isNotEmpty()) Text(p.summary, fontSize = TextCaption, color = Muted)
             if (p.helps.isNotEmpty()) { GroupLabel("Helps"); p.helps.forEach { PatternRow(it) } }
             if (p.drags.isNotEmpty()) { Box(Modifier.height(10.dp)); GroupLabel("Drags"); p.drags.forEach { PatternRow(it) } }
             Text("Saved in ${Patterns.path(p.month)}", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 14.dp))

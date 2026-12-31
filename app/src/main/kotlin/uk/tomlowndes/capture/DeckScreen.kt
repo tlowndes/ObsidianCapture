@@ -66,7 +66,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -413,19 +412,14 @@ fun DeckScreen(
     @Composable
     fun Section(section: DeckSection) {
         val w = weather
-        // The forecast itself sits at the top of the Deck now (deck-ticket-rail-hero-v1); this section keeps the
-        // location ask and Leave by.
-        val weatherOn = HomeCard.WEATHER !in hidden && ((w == null && !canLocate) || travel != null)
+        // The forecast and Leave by sit at the top of the Deck; this section keeps the location ask.
+        val weatherOn = HomeCard.WEATHER !in hidden && (w == null && !canLocate)
         when (section) {
             DeckSection.WEATHER -> {
                 if (HomeCard.WEATHER in hidden) return
                 val rows = mutableListOf<@Composable () -> Unit>()
                 if (w == null && !canLocate) rows.add {
                     QuietRow("📍", "Weather", "Allow location ›", Primary, onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) })
-                }
-                travel?.let { tr ->
-                    val hm = DateTimeFormatter.ofPattern("HH:mm")
-                    rows.add { QuietRow("🚗", "Leave by ${tr.leaveBy.format(hm)} · ${tr.event.title}", "${tr.minutes} min", Primary) }
                 }
                 if (rows.isEmpty()) return
                 SectionLabel("Also today")
@@ -473,7 +467,7 @@ fun DeckScreen(
                         onKeep = { passageSeen(passage, keep = true) },
                         onNext = { passageSeen(passage, keep = false) })
                 }
-                if (HomeCard.ROUTINES !in hidden && data.routines.isNotEmpty()) Box(Modifier.padding(top = 12.dp)) {
+                if (HomeCard.ROUTINES !in hidden && data.routines.isNotEmpty()) Box {
                     RowsCard(listOf {
                         QuietRow("🔁", data.routines.singleOrNull()?.name ?: "${data.routines.size} routines", "Start ›", rightColour = Primary, onClick = {
                             data.routines.singleOrNull()?.let { onPlayRoutine(it.name) } ?: run { routinesOpen = true }
@@ -501,22 +495,13 @@ fun DeckScreen(
         )
         // Ticket Rail sits at the top of the Deck, even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
         if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
-        Box(Modifier.height(10.dp))
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
-        if (travel != null) {
-            val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
-                    .border(1.dp, Outline, RoundedCornerShape(14.dp))
-                    .clickable(enabled = sky != null) { showStrip = !showStrip; prefs.weatherStrip = showStrip }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (leave != null) "Leave by $leave" else "Travel",
-                    fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f)
-                )
-            }
+        travel?.let { tr ->
+            RowSurface(
+                "Leave by ${tr.leaveBy.format(DateTimeFormatter.ofPattern("HH:mm"))}", tr.event.title, icon = "🚗", modifier = Modifier.padding(bottom = 10.dp),
+                onClick = if (sky != null) ({ showStrip = !showStrip; prefs.weatherStrip = showStrip }) else null,
+                trailing = { Text("${tr.minutes} min", fontSize = TextLink, color = Muted) }
+            )
         }
         UpdateBanner()
         CapBanner(prefs, vault, refresh)
@@ -531,7 +516,7 @@ fun DeckScreen(
         DeckNeeds(vault, prefs, snack, refresh, onOpenTool)
         // One thing at the top (daily-flow-v2): pick what matters, then Now, then what follows it.
         // While you're leaving, that's the one thing, and Now waits at the top of Then.
-        if (asking || (!leaving && HomeCard.NEXT_STEP !in hidden)) Box(Modifier.padding(top = if (leaving) 10.dp else 4.dp)) {
+        if (asking || (!leaving && HomeCard.NEXT_STEP !in hidden)) Box(Modifier.padding(bottom = 10.dp)) {
             if (asking) PickDayCard(
                 choices, ticked = if (toPlan) DayQueue.today(data.tasks, data.dayDone.picks(today), today) else emptyList(),
                 label = if (toPlan) "Start the day" else "One more", onStart = ::startDay
@@ -552,7 +537,7 @@ fun DeckScreen(
         if (HomeCard.WORKLOG !in hidden) WorklogDeckCard(snack)
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
-        SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
+        SlippedRow(queue.slipped, Modifier.padding(bottom = 10.dp)) { onOpenSub(Sub.TRIAGE) }
         // The tools set to Hangar + Deck (deck-tools-v1). Re-read after What's on screen or a held Hangar tile changes them.
         val tools = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)).deckTools() }
         DeckToolTiles(vault, prefs, tools, refresh, onEditDeck, onOpenTool)

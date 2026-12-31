@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -196,7 +195,7 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(14.dp)) {
-                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = TextCaption, letterSpacing = 1.sp)
+                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
                     Text(money(CoolOff.notSpent(all, YearMonth.from(today))), fontSize = TextNumber, fontWeight = FontWeight.Bold, color = Ice)
                 }
                 CoolOff.due(all, now).forEach { c ->
@@ -266,7 +265,7 @@ private fun CoolRow(c: CoolItem, right: String, color: Color, onLong: () -> Unit
             val sub = listOfNotNull(CoolOff.priceWords(c), hostOf(c.link)).joinToString(" · ")
             if (sub.isNotEmpty()) Text((if (drop != null) "📉 " else "") + sub, fontSize = TextCaption, color = if (drop != null) Green else Muted, maxLines = 1)
         }
-        Text(right, color = color, fontSize = TextTitle, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Text(right, color = color, fontSize = TextTitle, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -276,7 +275,7 @@ private fun TimesUp(c: CoolItem, onYes: () -> Unit, onMore: () -> Unit, onLetGo:
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Ice.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = TextCaption, letterSpacing = 1.sp)
+        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
         Text(listOfNotNull(c.what, c.now?.let(::money)).joinToString(" · "), fontSize = TextTitle, fontWeight = FontWeight.Bold)
         CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = TextSmall) }
         Text("Still want it?", color = Ice, fontSize = TextBody, fontWeight = FontWeight.SemiBold)

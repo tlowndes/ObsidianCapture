@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -100,7 +99,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
         val tasks = list
         Text(
             Migrate.title(today) + (tasks?.let { " · ${it.size} open" } ?: ""),
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 10.dp)
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 10.dp)
         )
         if (tasks == null) return@Column
         if (tasks.isEmpty()) {
@@ -109,7 +108,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
         }
         val done = tasks.count { it.raw in chosen }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text("$done of ${tasks.size} sorted", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
+            Text("$done of ${tasks.size} sorted", fontSize = TextCaption, color = Muted, modifier = Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Surface2)) {
             Box(Modifier.fillMaxWidth(done / tasks.size.toFloat()).height(5.dp).clip(CircleShape).background(Primary))
@@ -131,7 +130,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                                 MigrateChoice.DROP -> "dropped"
                                 null -> "since " + t.due!!.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
                             },
-                            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
+                            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                     MigrateButton(">", c == MigrateChoice.CARRY, Primary, enabled = c == null) { choose(t, MigrateChoice.CARRY) }
@@ -160,6 +159,6 @@ private fun MigrateButton(label: String, on: Boolean, colour: Color, enabled: Bo
             .border(1.dp, if (on) colour else Outline, RoundedCornerShape(9.dp)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, fontSize = TextBody, fontFamily = FontFamily.Monospace, color = if (on) OnPrimary else Muted)
+        Text(label, fontSize = TextBody, color = if (on) OnPrimary else Muted)
     }
 }

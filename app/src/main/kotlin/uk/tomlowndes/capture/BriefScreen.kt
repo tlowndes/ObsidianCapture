@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -113,7 +112,7 @@ private fun StatStrip(stats: List<BriefRow>) {
         stats.take(4).forEach { s ->
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Surface2).padding(horizontal = 9.dp, vertical = 8.dp)) {
                 Text(s.text, fontSize = TextTitle, fontWeight = FontWeight.Bold, color = if (s.label.startsWith("waiting") && s.text != "0") Orange else TextMain, maxLines = 1)
-                Text(s.label.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Muted, lineHeight = 11.sp)
+                Text(s.label.uppercase(), fontSize = TextTiny, letterSpacing = 0.6.sp, color = Muted, lineHeight = 11.sp)
             }
         }
     }
@@ -156,31 +155,25 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
         scope.launch { state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather, force = true) { state = BriefState.Writing } } }
     }
     val label = when (s) {
-        is BriefState.Waiting -> "Daily Brief · 60s · optional"
-        is BriefState.Writing -> "Writing today's brief…"
+        is BriefState.Waiting -> "60 seconds · optional"
+        is BriefState.Writing -> "Writing today's…"
         is BriefState.Failed -> s.message
-        is BriefState.Ready -> "Daily Brief · 60s · optional"
+        is BriefState.Ready -> "60 seconds · optional"
         else -> return
     }
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
-            .border(1.dp, Outline, RoundedCornerShape(14.dp))
-            .clickable(onClick = if (s is BriefState.Failed) ({ write() }) else onOpen)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
-        Text(label, fontSize = TextBody, color = TextMain, modifier = Modifier.weight(1f).padding(start = 10.dp), maxLines = 1)
-        Text(if (s is BriefState.Failed) "Try again" else "Read · ×", fontSize = TextSmall, color = Muted)
-    }
+    val failed = s is BriefState.Failed
+    RowSurface(
+        "Daily Brief", label, icon = "☀", link = if (failed) "Try again" else "Read ›", modifier = Modifier.padding(bottom = 10.dp),
+        onClick = if (failed) ({ write() }) else onOpen
+    )
 }
 
 /** A section heading with ▶ to play from its chapter; [now] highlights the one being read. */
 @Composable
 private fun BriefLabel(text: String, chapter: Int?, start: String?, now: Boolean) {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.4.sp, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
-        if (chapter != null) Text(if (now) "▶ playing" else "▶ ${start.orEmpty()}".trim(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+        Text(text.uppercase(), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = if (now) Primary else Muted, modifier = Modifier.weight(1f))
+        if (chapter != null) Text(if (now) "▶ playing" else "▶ ${start.orEmpty()}".trim(), fontSize = TextCaption, color = Primary,
             modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable { BriefPlayer.playChapter(chapter) }.padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
@@ -253,7 +246,7 @@ fun BriefScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = Muted, fontSize = TextTitle, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp, top = 2.dp, bottom = 2.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Faint, letterSpacing = 1.sp)
+                    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), fontSize = TextSmall, color = Faint, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
                     Text(if (listen) "Listen" else "Daily Brief", fontSize = TextTitle, fontWeight = FontWeight.Bold)
                 }
                 Text(if (listen) "Read" else "Listen", fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Amber,
@@ -326,7 +319,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
         }
     }
     if (d.comingUp.isNotEmpty()) {
-        Text("COMING UP", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+        Text("COMING UP", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
                 .border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(14.dp)
@@ -343,7 +336,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
     val picks = DailyBrief.calmPicks(d)
     if (picks.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("TODAY'S ${picks.size} CALM PICKS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("TODAY'S ${picks.size} CALM PICKS", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("No overdue nag", fontSize = TextCaption, color = Faint)
         }
         picks.forEach { t ->
@@ -355,7 +348,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t.title, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (done) Muted else TextMain, modifier = Modifier.weight(1f),
                         textDecoration = if (done) TextDecoration.LineThrough else null)
-                    Text(t.area.uppercase(Locale.UK), fontSize = TextCaption, color = Faint, letterSpacing = 0.8.sp)
+                    Text(t.area.uppercase(Locale.UK), fontSize = TextSmall, color = Faint, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
                 }
                 val step = DailyBrief.firstStep(t)
                 if (step.isNotBlank()) Text(DailyBrief.cleanDisplay(step), fontSize = TextSmall, color = Amber, modifier = Modifier.padding(top = 4.dp))
@@ -365,7 +358,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
     val links = DailyBrief.calmLinks(d)
     if (links.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("WORTH READING", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("WORTH READING", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${links.size} MAX", fontSize = TextCaption, color = Faint)
         }
         links.forEach { n ->
@@ -384,7 +377,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
 /** Email card: last-24-hours stats, compact inbox rows, then leftover count and the sorter tally. */
 @Composable
 private fun EmailCard(email: BriefEmail) {
-    Text("EMAIL", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+    Text("EMAIL", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
             .border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(14.dp)
@@ -428,8 +421,8 @@ private fun ListenBody(d: BriefDoc) {
             Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(Amber))
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(mmss(BriefPlayer.elapsed), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
-            Text(total, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(mmss(BriefPlayer.elapsed), fontSize = TextCaption, color = Muted)
+            Text(total, fontSize = TextCaption, color = Muted)
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             Text("-15s", color = Muted, modifier = Modifier.clip(CircleShape).background(Surface2).clickable { BriefPlayer.skip(-15) }.padding(horizontal = 12.dp, vertical = 8.dp))
@@ -440,7 +433,7 @@ private fun ListenBody(d: BriefDoc) {
             Text(BriefPlayer.speedLabel(BriefPlayer.speed), color = Amber, modifier = Modifier.clip(CircleShape).background(AmberTint).clickable { BriefPlayer.cycleSpeed() }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
-    Text("TRANSCRIPT", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+    Text("TRANSCRIPT", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp)) {
         script.forEach { line -> Text(line, fontSize = TextBody, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(bottom = 8.dp)) }
     }
@@ -458,7 +451,7 @@ private fun MiniPlayer(onOpen: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(BriefPlayer.chapterTitle, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text("${mmss(BriefPlayer.elapsed)} / ${mmss(BriefPlayer.total)} · ${if (BriefPlayer.full) "Full" else "Short"} · ${BriefPlayer.speedLabel(BriefPlayer.speed)}",
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                fontSize = TextCaption, color = Muted)
             Progress(Modifier.padding(top = 6.dp))
         }
         Text("⏭", fontSize = TextBody, color = Muted, modifier = Modifier.clip(CircleShape).clickable { BriefPlayer.next() }.padding(6.dp))
@@ -507,8 +500,8 @@ internal fun PlayerSheet() {
             if (BriefPlayer.full) 1 else 0, Modifier.fillMaxWidth().padding(top = 12.dp)) { BriefPlayer.setFull(ctx, it == 1) }
         Progress(Modifier.padding(top = 16.dp))
         Row(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-            Text(mmss(BriefPlayer.elapsed), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
-            Text("−" + mmss((BriefPlayer.total - BriefPlayer.elapsed).coerceAtLeast(0)), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(mmss(BriefPlayer.elapsed), fontSize = TextCaption, color = Muted, modifier = Modifier.weight(1f))
+            Text("−" + mmss((BriefPlayer.total - BriefPlayer.elapsed).coerceAtLeast(0)), fontSize = TextCaption, color = Muted)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text("⏮", fontSize = TextTitle, modifier = Modifier.clip(CircleShape).clickable { BriefPlayer.previous() }.padding(10.dp))
@@ -526,10 +519,10 @@ internal fun PlayerSheet() {
             val done = BriefPlayer.full && BriefPlayer.index >= 0 && i < BriefPlayer.chapter
             if (i > 0) HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().clickable { BriefPlayer.playChapter(i) }.padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(22.dp))
+                Text("${i + 1}", fontSize = TextCaption, color = Muted, modifier = Modifier.width(22.dp))
                 Text((if (on) "▸ " else if (done) "✓ " else "") + c.title, fontSize = TextBody, modifier = Modifier.weight(1f),
                     color = if (on) Primary else if (done) Muted else TextMain, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
-                Text(mmss((starts[i] / BriefPlayer.speed).toInt()), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(mmss((starts[i] / BriefPlayer.speed).toInt()), fontSize = TextCaption, color = Muted)
             }
         }
     }

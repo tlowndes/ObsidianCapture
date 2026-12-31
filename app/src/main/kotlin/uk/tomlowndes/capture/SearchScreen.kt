@@ -1,7 +1,6 @@
 package uk.tomlowndes.capture
 
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -27,8 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -73,67 +79,75 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
     val savedHits = remember(saved, query) { Finder.saved(saved, query) }
     val nothing = query.isNotBlank() && tools.isEmpty() && taskHits.isEmpty() && noteHits.isEmpty() && savedHits.isEmpty()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        ScreenTitle("Search", notes?.let { "${it.size} notes" } ?: if (vault == null) "Pick your vault in Settings" else "Reading the vault…") {
-            TextButton(onClick = onClose) { Text("Close", color = Muted) }
-        }
-        OutlinedTextField(
-            value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(20.dp),
-            label = { Text("Tasks, notes, tools or settings") }, singleLine = true, colors = fieldColors()
-        )
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("All", "Notes", "Tasks", "Tools").forEach { c ->
-                val on = chip == c
-                Text(c, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) OnPrimary else Muted,
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) Primary else Surface1)
-                        .clickable { chip = c }.padding(horizontal = 12.dp, vertical = 8.dp))
+    /** Ticks a task from the results, with Undo, the same way Tasks does. */
+    fun tick(t: TaskItem) {
+        val uri = vault ?: return
+        tasks = tasks - t
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { TaskOps.complete(VaultWriter(ctx, uri), t, AppPrefs(ctx).recurring) } }
+            val c = r.getOrElse { tasks = tasks + t; snack.showSnackbar("Failed: ${it.message}"); return@launch }
+            if (snack.showSnackbar(c.message, "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+                withContext(Dispatchers.IO) { runCatching { c.undo(VaultWriter(ctx, uri)) } }.onSuccess { tasks = tasks + t }
+                    .onFailure { snack.showSnackbar("Couldn't undo: ${it.message}") }
             }
         }
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                modifier = Modifier.weight(1f).focusRequester(focus), shape = RoundedCornerShape(14.dp),
+                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Muted) },
+                placeholder = { Text("Notes, tasks, tools, settings", color = Muted, maxLines = 1) }, singleLine = true, colors = fieldColors()
+            )
+            TextButton(onClick = onClose) { Text("Close", fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = Primary) }
+        }
+        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("All", "Notes", "Tasks", "Tools", "Settings").forEach { c -> AppChip(chip == c, { chip = c }, { Text(c) }) }
+        }
+        if (vault == null) Text("Pick your vault in Settings to search notes and tasks.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        else if (notes == null) Text("Reading the vault…", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
         if (nothing) Text("Nothing matches. Try one word.", color = Muted, modifier = Modifier.padding(top = 20.dp))
         // Private notes stay out of search (care-welcome-v1); say where they are instead.
         NoteIndex.privateHint(query)?.let { Text(it, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp)) }
-        LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (taskHits.isNotEmpty() && (chip == "All" || chip == "Tasks")) {
-                item { GroupLabel("Tasks", Muted) }
+        fun shows(vararg c: String) = chip == "All" || chip in c
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            if (taskHits.isNotEmpty() && shows("Tasks")) {
+                item { SectionLabel("Tasks") }
                 items(taskHits, key = { "t" + it.raw }) { t ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(t.text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        t.due?.let { Text(dueLabel(it), fontSize = TextCaption, color = Muted) }
-                    }
-                }
-            }
-            if (noteHits.isNotEmpty() && (chip == "All" || chip == "Notes")) {
-                item { GroupLabel("Notes", Muted) }
-                items(noteHits, key = { "n" + it.path }) { n ->
-                    Column(
-                        Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
-                            .clickable { picked = n }.padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text(VaultTasks.noteName(n.path), fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        NoteSearch.folder(n.path).takeIf { it.isNotEmpty() }?.let {
-                            Text(it, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TickBox(false, { tick(t) })
+                        Column(Modifier.weight(1f)) {
+                            Text(t.text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            t.due?.let { Text("Due " + dueLabel(it).let { d -> if (d.first().isDigit()) d else d.replaceFirstChar(Char::lowercase) }, fontSize = TextSmall, color = Muted) }
                         }
                     }
+                    HorizontalDivider(color = Outline)
                 }
             }
-            if (savedHits.isNotEmpty() && (chip == "All" || chip == "Notes")) {
-                item { GroupLabel("Saved to read", Muted) }
-                items(savedHits, key = { "s" + it.ref.toString() }) { a ->
-                    Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
-                        .clickable { onRead() }.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(a.title, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${a.words / 200 + 1} min read", fontSize = TextCaption, color = Muted)
+            if (noteHits.isNotEmpty() && shows("Notes")) {
+                item { SectionLabel(if (query.isBlank()) "Notes · ${"%,d".format(notes?.size ?: 0)}" else "Notes") }
+                items(noteHits, key = { "n" + it.path }) { n ->
+                    FoundLine(VaultTasks.noteName(n.path), NoteSearch.folder(n.path)) { picked = n }
+                }
+            }
+            if (savedHits.isNotEmpty() && shows("Notes")) {
+                item { SectionLabel("Saved to read") }
+                items(savedHits, key = { "s" + it.ref.toString() }) { a -> FoundLine(a.title, "${a.words / 200 + 1} min") { onRead() } }
+            }
+            listOf("Tools" to false, "Settings" to true).forEach { (name, setting) ->
+                val hits = tools.filter { it.isSetting == setting }
+                if (hits.isNotEmpty() && shows(name)) {
+                    item { SectionLabel(name) }
+                    items(hits, key = { "o" + it.label }) { t ->
+                        val e = Element.values().firstOrNull { it.label == t.label }
+                        RowSurface(
+                            t.label, icon = e?.icon ?: if (setting) "⚙" else null, iconColour = e?.tool?.colour() ?: Primary,
+                            modifier = Modifier.padding(bottom = 8.dp), onClick = { if (t.sub == null) onSettings() else onOpen(t.sub) },
+                            trailing = { Text("›", fontSize = TextTitle, color = Muted) }
+                        )
                     }
-                }
-            }
-            if (tools.isNotEmpty() && (chip == "All" || chip == "Tools")) {
-                item { GroupLabel("Tools and settings", Muted) }
-                items(tools, key = { "o" + it.label }) { t ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
-                            .clickable { if (t.sub == null) onSettings() else onOpen(t.sub) }.padding(horizontal = 14.dp, vertical = 12.dp)
-                    ) { Text(t.label, fontSize = TextBody, modifier = Modifier.weight(1f)); Text("›", color = Muted) }
                 }
             }
         }
@@ -150,6 +164,19 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
             }
         }
     }
+}
+
+/** A plain result line: the name, and where it is on the right. */
+@Composable
+private fun FoundLine(title: String, right: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(title, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (right.isNotEmpty()) Text(right, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+    }
+    HorizontalDivider(color = Outline)
 }
 
 @Composable

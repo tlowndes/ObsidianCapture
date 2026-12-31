@@ -176,13 +176,13 @@ fun ReceiptQuestScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, s
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Receipt Quest", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
+            Text("Receipt Quest", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
         }
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp)); return@Column }
         failed?.let { Text(it, color = Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp)); return@Column }
         if (!loaded) { Text("Loading…", color = Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp)); return@Column }
         val finished = ReceiptQuest.doneCount(log)
-        Text(if (finished == 0) "One small side quest a day" else "$finished done so far", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        Text(if (finished == 0) "One small side quest a day" else "$finished done so far", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
 
         val q = quest
         if (q == null) Text("No quests in the note. Add one below.", color = Muted, modifier = Modifier.padding(4.dp))
@@ -197,9 +197,9 @@ fun ReceiptQuestScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, s
                 if (q.state == QuestState.PICKED) QuestButton("Swap", false, !busy, Modifier.weight(1f)) { change { ReceiptQuest.swap(it, today) } }
                 if (q.state != QuestState.DONE) QuestButton("Done", false, !busy, Modifier.weight(1f)) { done(today) }
             }
-            if (q.state == QuestState.DONE) Text("Done at ${q.doneAt!!.toLocalTime()}", color = Green, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+            if (q.state == QuestState.DONE) Text("Done at ${q.doneAt!!.toLocalTime()}", color = Green, fontSize = TextLink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
         }
-        status?.let { Text(it, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }
+        status?.let { Text(it, color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }
         QuestButton("Scan a quest", false, !busy, Modifier.fillMaxWidth().padding(top = 8.dp)) {
             scope.launch {
                 val raw = scanCode(ctx) ?: return@launch
@@ -222,7 +222,7 @@ fun ReceiptQuestScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, s
                 }
             }
         }
-        Text("They live in ${ReceiptQuest.LIST}. Edit or delete any of them in Obsidian.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+        Text("They live in ${ReceiptQuest.LIST}. Edit or delete any of them in Obsidian.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 
         val before = log.filter { it.date != today && it.state != QuestState.PICKED }.takeLast(7).reversed()
         if (before.isNotEmpty()) {
@@ -236,7 +236,7 @@ fun ReceiptQuestScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, s
 @Composable
 private fun QuestButton(label: String, main: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ink = if (main) PaperInk else Paper
-    Text(label, color = if (enabled) ink else ink.copy(alpha = 0.5f), fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+    Text(label, color = if (enabled) ink else ink.copy(alpha = 0.5f), fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
         modifier = modifier.clip(CircleShape).then(if (main) Modifier.background(Paper) else Modifier.border(1.dp, Paper.copy(alpha = 0.5f), CircleShape))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp))
 }
@@ -245,10 +245,10 @@ private fun QuestButton(label: String, main: Boolean, enabled: Boolean, modifier
 private fun RecentQuest(d: QuestDay, onDone: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFFBFAF6)).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(d.text, color = PaperInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(Slip.shortDate(d.date), color = Color(0xFF4A5368), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(d.text, color = PaperInk, fontSize = TextLink, fontWeight = FontWeight.SemiBold)
+            Text(Slip.shortDate(d.date), color = Color(0xFF4A5368), fontSize = TextCaption, fontFamily = FontFamily.Monospace)
         }
-        if (d.state == QuestState.DONE) Text("★", color = PaperInk, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 10.dp))
-        else Text("Done", color = PaperInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable(onClick = onDone).padding(horizontal = 12.dp, vertical = 12.dp))
+        if (d.state == QuestState.DONE) Text("★", color = PaperInk, fontSize = TextTitle, modifier = Modifier.padding(horizontal = 10.dp))
+        else Text("Done", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable(onClick = onDone).padding(horizontal = 12.dp, vertical = 12.dp))
     }
 }
