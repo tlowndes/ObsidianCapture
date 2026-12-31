@@ -160,7 +160,6 @@ fun VaultPane(state: AppState) {
                     .forEach { t -> TagChip(t, tag == t, tags.firstOrNull { it.first == t }?.second) { tag = if (tag == t) null else t } }
             }
             Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("💼 Jobs", small = true) { state.tab = Tab.JOBS }
                 Chip("🔁 Routines", small = true) { state.tab = Tab.ROUTINES }
             }
             if (notes == null) Sub("Reading the vault…")

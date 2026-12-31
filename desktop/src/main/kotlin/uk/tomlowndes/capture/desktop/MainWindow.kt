@@ -89,17 +89,14 @@ fun MainWindow(state: AppState) {
                         }
                     }
                 }
-                // Projects, Read later, Inbox, Home and People are chips along the top of Vault.
-                Tab.VAULT, Tab.PROJECTS, Tab.READ, Tab.INBOX, Tab.HOME, Tab.PEOPLE, Tab.FIND -> Column(Modifier.fillMaxSize()) {
+                // Read later, Home and Find are chips along the top of Vault.
+                Tab.VAULT, Tab.READ, Tab.HOME, Tab.FIND -> Column(Modifier.fillMaxSize()) {
                     VaultChips(state)
                     Box(Modifier.weight(1f)) {
                         when (state.tab) {
-                            Tab.PROJECTS -> ProjectsPane(state)
                             Tab.READ -> ReadPane(state)
                             Tab.FIND -> FindPane(state)
                             Tab.HOME -> HomePane(state)
-                            Tab.INBOX -> InboxPane(state)
-                            Tab.PEOPLE -> PeoplePane(state)
                             else -> VaultPane(state)
                         }
                     }
@@ -107,7 +104,6 @@ fun MainWindow(state: AppState) {
                 Tab.SETTINGS -> SettingsPane(state)
                 Tab.WEEKLY -> WeeklyPane(state)
                 Tab.ROUTINES -> RoutinesPane(state)
-                Tab.JOBS -> JobsPane(state)
                 Tab.JARVIS -> { state.quickVisible = true; DeckPane(state) }
                 else -> Unit
             }
@@ -255,8 +251,8 @@ private fun NavItem(state: AppState, tab: Tab, icon: androidx.compose.ui.graphic
 internal val TASK_VIEWS = listOf(Tab.TASKS, Tab.RAIL, Tab.UPCOMING, Tab.CHORES)
 
 /** Vault's chips. Inbox, Home and People open from Hangar, the same as on the phone, so they are not chips here. */
-private val VAULT_CHIPS = listOf(Tab.VAULT to "Notes", Tab.PROJECTS to "💡 Projects", Tab.READ to "📖 Read later")
-private val VAULT_ALSO = VAULT_CHIPS.map { it.first }.toSet() + setOf(Tab.FIND, Tab.INBOX, Tab.HOME, Tab.PEOPLE)
+private val VAULT_CHIPS = listOf(Tab.VAULT to "Notes", Tab.READ to "📖 Read later")
+private val VAULT_ALSO = VAULT_CHIPS.map { it.first }.toSet() + setOf(Tab.FIND, Tab.HOME)
 
 @Composable
 private fun VaultChips(state: AppState) {
@@ -265,9 +261,9 @@ private fun VaultChips(state: AppState) {
     LaunchedEffect(state.vault) { hidden = withContext(Dispatchers.IO) { state.vault?.let { v -> runCatching { DeckConfig.load(v).hidden }.getOrNull() } ?: emptySet() } }
     Row(Modifier.padding(start = 28.dp, end = 28.dp, top = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         VAULT_CHIPS.forEach { (tab, label) ->
-            val show = when (tab) { Tab.INBOX -> HomeCard.INBOX !in hidden; Tab.HOME -> HomeCard.CHORES !in hidden; else -> true } || state.tab == tab
+            val show = when (tab) { Tab.HOME -> HomeCard.CHORES !in hidden; else -> true } || state.tab == tab
             if (show) {
-                val n = when (tab) { Tab.PROJECTS -> state.activeProjects; Tab.READ -> state.unread; Tab.INBOX -> state.inboxOpen; else -> 0 }
+                val n = when (tab) { Tab.READ -> state.unread; else -> 0 }
                 Chip(if (n > 0) "$label · $n" else label, selected = state.tab == tab || (tab == Tab.VAULT && state.tab == Tab.FIND), small = true) { state.tab = tab }
             }
         }

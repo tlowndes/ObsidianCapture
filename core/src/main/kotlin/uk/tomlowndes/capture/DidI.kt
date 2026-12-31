@@ -194,7 +194,6 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** Day to day (hangar-phase3). */
     COOL_OFF("cool", "Cool-off", "❄", "Wait 48 hours before you buy, and watch the price", true),
     REFILL("refill", "Refill", "✚", "Reorder meds a week before they run out", true),
-    ERRAND_RUN("run", "Errand Run", "⇢", "Every errand stop in one run, nearest first", true),
     /** At the desk, not getting out: Hangar lists it in its own group (ticket-rail-v1). */
     TICKET_RAIL("rail", "Ticket Rail", "▤", "Print tasks as tickets for a rail by your desk", true),
     /** One side quest a day on the pocket printer (receipt-quest-v1). */
@@ -204,18 +203,11 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** The day as a till receipt (day-receipt-v1). */
     DAY_RECEIPT("receipt", "Day Receipt", "🧾", "What you did today, as a till receipt", true),
     /** Moved off the Deck into Hangar (hangar-dock-v2). They open the app's own screens. */
-    INBOX("inbox", "Inbox", "✉", "Email that needs you, from the box", true),
     HOME("home", "Home", "🏠", "Chores by room, when they need doing", true),
-    PROJECTS("projects", "Projects", "💡", "Your active project and ideas", true),
     ERRANDS("errands", "Errands", "📍", "Errands and shopping, by place", true),
-    MEALS("meals", "Meals", "🍽", "This week's meals and the shop", true),
     /** The morning email as a page, read or listened to (daily-brief-v1). Opens its own screen. */
     BRIEF("brief", "Daily Brief", "☀", "Your morning brief, to read or listen to", true),
     /** Elements that can live in Hangar (where-things-live-v1). */
-    HABITS("habits", "Habits", "✿", "Today's habits and your streaks", true),
-    PEOPLE("people", "People", "👥", "Birthdays and who to say hi to", true),
-    LEARN("learn", "Learn", "🧠", "Flashcards that are due", true),
-    JOBS("jobs", "Jobs", "💼", "Roles you're applying for", true),
     PLAN("plan", "Plan today", "☑", "Plan the day in the morning, shut down at night", true),
     /** How to draw the paper day page so a scan can read it (paper-planner-v1). */
     NOTEBOOK("notebook", "Notebook", "📓", "How to set up your paper day page", true);
@@ -223,9 +215,9 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** Hangar's group for the tool: Getting out, Day to day, or At the desk. */
     val group get() = when (this) {
         TICKET_RAIL, RECEIPT_QUEST, DAY_RECEIPT -> "At the desk"
-        COOL_OFF, REFILL, ERRAND_RUN -> "Day to day"
-        INBOX, HOME, PROJECTS, ERRANDS, MEALS, BRIEF -> "Around home"
-        HABITS, PEOPLE, LEARN, JOBS, PLAN, NOTEBOOK, DRINKS -> "Your day"
+        COOL_OFF, REFILL -> "Day to day"
+        HOME, ERRANDS, BRIEF -> "Around home"
+        PLAN, NOTEBOOK, DRINKS -> "Your day"
         else -> "Getting out"
     }
 
@@ -247,16 +239,11 @@ object Hangar {
     fun parse(saved: String?): List<HangarTool>? {
         if (saved == null) return null
         val ids = saved.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val tools = ids.mapNotNull { HangarTool.byId(it) }.filter { it != HangarTool.ERRAND_RUN }.distinct()
-        if (tools.isEmpty() && ids.isNotEmpty() && ids.all { it == HangarTool.ERRAND_RUN.id }) return null
-        return tools
+        return ids.mapNotNull { HangarTool.byId(it) }.distinct()
     }
 
     /** The short set offered on first run. Everything else can be added later, from Settings. */
     val STARTER = listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.NIGHT_PAD, HangarTool.PLAN)
-
-    /** Errand Run moved to the Errands list (fold-doors-v1). True while an old Hangar list still names it. */
-    fun hadRun(saved: String?) = saved?.split(",")?.contains(HangarTool.ERRAND_RUN.id) == true
 
     fun format(tools: List<HangarTool>) = tools.distinct().joinToString(",") { it.id }
 
@@ -272,7 +259,7 @@ object Hangar {
     }
 
     /** The tools that moved off the Deck (hangar-dock-v2), and where each lands in an existing Hangar. */
-    val FROM_DECK = listOf(HangarTool.INBOX to 0, HangarTool.HOME to 2, HangarTool.ERRANDS to 3, HangarTool.PROJECTS to 6, HangarTool.MEALS to 7)
+    val FROM_DECK = listOf(HangarTool.HOME to 2, HangarTool.ERRANDS to 3)
 
     /** Adds the Deck's old tiles to a Hangar set up before they moved, spread through the top so they show in the dock. */
     fun withDeckTools(tools: List<HangarTool>?): List<HangarTool> {
@@ -309,5 +296,5 @@ object Hangar {
     }
 
     /** Tools not added yet, ready ones first. */
-    fun available(tools: List<HangarTool>) = HangarTool.values().filter { it !in tools && it != HangarTool.ERRAND_RUN }.sortedBy { !it.ready }
+    fun available(tools: List<HangarTool>) = HangarTool.values().filter { it !in tools }.sortedBy { !it.ready }
 }

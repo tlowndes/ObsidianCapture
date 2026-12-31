@@ -85,7 +85,7 @@ internal fun PathField(label: String, value: String, onChange: (String) -> Unit)
 }
 
 @Composable
-fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenHabits: () -> Unit, onOpenPrint: () -> Unit = {}) {
+fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenPrint: () -> Unit = {}) {
     val ctx = LocalContext.current
     var notesOpen by remember { mutableStateOf(false) }
     var cardsOn by remember { mutableStateOf<DeckLayout?>(null) }
@@ -211,13 +211,11 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         RowsCard(listOf(
             { QuietRow("🔔", "Reminders", "›", onClick = { page = SettingsPage.REMINDERS }) },
             { QuietRow("⌂", "What's on screen", "Deck and Hangar ›", onClick = onOpenPlaces) },
-            { QuietRow("✅", "Habits", "›", onClick = onOpenHabits) },
             { QuietRow("Aa", "Display", (DisplayText.CHOICES.firstOrNull { it.second == DisplayText.scale }?.first ?: "Normal") + " ›", onClick = { page = SettingsPage.DISPLAY }) },
         ))
         // Optional systems only while their cards are on (care-welcome-v1).
         cardsOn?.let { l ->
             if (HomeCard.HABITS !in l.hidden) HealthSettings(prefs, vault)
-            if (HomeCard.INBOX !in l.hidden) InboxSettings(vault)
         }
 
         var inline by remember { mutableStateOf(prefs.subtasksInline) }

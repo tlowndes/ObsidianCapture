@@ -93,42 +93,30 @@ class DidITest {
         assertEquals("launch,didi", Hangar.format(Hangar.move(t, 1, -1)))
         assertEquals(t, Hangar.move(t, 0, -1))
         assertEquals(setOf(HangarTool.HEADS_UP, HangarTool.NIGHT_PAD, HangarTool.COOL_OFF, HangarTool.REFILL, HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DRINKS, HangarTool.DAY_RECEIPT,
-            HangarTool.INBOX, HangarTool.HOME, HangarTool.PROJECTS, HangarTool.ERRANDS, HangarTool.MEALS, HangarTool.BRIEF,
-            HangarTool.HABITS, HangarTool.PEOPLE, HangarTool.LEARN, HangarTool.JOBS, HangarTool.PLAN, HangarTool.NOTEBOOK, HangarTool.SORT_NOTES), Hangar.available(t).toSet())
+            HangarTool.HOME, HangarTool.ERRANDS, HangarTool.BRIEF,
+            HangarTool.PLAN, HangarTool.NOTEBOOK, HangarTool.SORT_NOTES), Hangar.available(t).toSet())
         assertEquals(HangarTool.DID_I, Hangar.available(emptyList()).first())
-    }
-
-    @Test fun `errand run leaves hangar but is remembered once`() {
-        val saved = "didi,run,launch"
-        assertEquals(listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD), Hangar.parse(saved))
-        assertTrue(Hangar.hadRun(saved))
-        assertFalse(Hangar.hadRun(Hangar.format(Hangar.parse(saved)!!)))
-        assertFalse(HangarTool.ERRAND_RUN in Hangar.available(emptyList()))
-        // Errand Run on its own used to parse as an empty Hangar. First run should show again.
-        assertNull(Hangar.parse("run"))
-        assertEquals(5, Hangar.STARTER.size)
-        assertFalse(HangarTool.ERRAND_RUN in Hangar.STARTER)
     }
 
     @Test
     fun deckToolsMoveIntoAnExistingHangar() {
         val old = listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HEADS_UP, HangarTool.NIGHT_PAD)
         val now = Hangar.withDeckTools(old)
-        assertEquals(listOf(HangarTool.INBOX, HangarTool.DID_I, HangarTool.HOME, HangarTool.ERRANDS, HangarTool.LAUNCH_PAD,
-            HangarTool.HEADS_UP, HangarTool.PROJECTS, HangarTool.MEALS, HangarTool.NIGHT_PAD), now)
+        assertEquals(listOf(HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.HOME, HangarTool.ERRANDS,
+            HangarTool.HEADS_UP, HangarTool.NIGHT_PAD), now)
         // Running it twice adds nothing more, and a tool already there stays put.
         assertEquals(now, Hangar.withDeckTools(now))
-        assertEquals(listOf(HangarTool.INBOX, HangarTool.HOME, HangarTool.ERRANDS, HangarTool.PROJECTS, HangarTool.MEALS), Hangar.withDeckTools(null))
-        assertEquals("Around home", HangarTool.MEALS.group)
+        assertEquals(listOf(HangarTool.HOME, HangarTool.ERRANDS), Hangar.withDeckTools(null))
+        assertEquals("Around home", HangarTool.HOME.group)
     }
 
     @Test
     fun hangarOrderSharedWithWindows() {
-        val phone = listOf(HangarTool.DID_I, HangarTool.INBOX, HangarTool.HOME)
-        val pc = listOf(HangarTool.INBOX, HangarTool.HOME, HangarTool.DID_I)
+        val phone = listOf(HangarTool.DID_I, HangarTool.ERRANDS, HangarTool.HOME)
+        val pc = listOf(HangarTool.ERRANDS, HangarTool.HOME, HangarTool.DID_I)
         assertEquals(pc, Hangar.merged(phone, pc))
         assertEquals(phone, Hangar.merged(phone, null))
-        assertEquals(phone, Hangar.merged(phone, listOf(HangarTool.INBOX)))
+        assertEquals(phone, Hangar.merged(phone, listOf(HangarTool.ERRANDS)))
         assertEquals(pc, Hangar.moved(phone, 0, 2))
         assertEquals(phone, Hangar.moved(phone, 1, 9))
         val json = DeckConfig.withHangar("""{"cards":["TODAY"]}""", Hangar.format(pc))

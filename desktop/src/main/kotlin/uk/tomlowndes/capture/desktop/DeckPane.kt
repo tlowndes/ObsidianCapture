@@ -108,8 +108,8 @@ data class FocusRun(val task: TaskItem, val minutes: Int, val endsAt: Long, val 
  * Cards the desktop Deck shows, and which column each starts in (windows-catchup-v1). Plan today and Mood live in the
  * Now line; Stuck? is a button on Next step. Dragging a card across (deck-drag-v1) keeps its column in [Prefs.deckLeft].
  */
-private val LEFT = setOf(HomeCard.NEXT_STEP, HomeCard.CHORES, HomeCard.TOP_TASKS, HomeCard.HABITS, HomeCard.SPEND)
-private val RIGHT = setOf(HomeCard.TODAY, HomeCard.WEATHER, HomeCard.PROJECTS, HomeCard.READ_LATER, HomeCard.ROUTINES, HomeCard.HIGHLIGHTS, HomeCard.READING, HomeCard.JOBS, HomeCard.INBOX)
+private val LEFT = setOf(HomeCard.NEXT_STEP, HomeCard.CHORES, HomeCard.TOP_TASKS, HomeCard.SPEND)
+private val RIGHT = setOf(HomeCard.TODAY, HomeCard.WEATHER, HomeCard.READ_LATER, HomeCard.ROUTINES, HomeCard.HIGHLIGHTS, HomeCard.READING)
 
 private data class DeckData(
     val tasks: List<TaskItem> = emptyList(),
@@ -136,7 +136,6 @@ fun DeckPane(state: AppState) {
     var weather by remember { mutableStateOf<WeatherSummary?>(null) }
     var later by remember { mutableStateOf(state.prefs.laterToday) }
     var showStrip by remember { mutableStateOf(state.prefs.weatherStrip) }
-    var managing by remember { mutableStateOf(false) }
     var nowIndex by remember { mutableStateOf(0) }
     var planning by remember { mutableStateOf<Boolean?>(null) }
     var splitting by remember { mutableStateOf<TaskItem?>(null) }
@@ -151,7 +150,6 @@ fun DeckPane(state: AppState) {
     // Stage 3: What helps you (first week of the month) and Learn.
     var helps by remember { mutableStateOf<uk.tomlowndes.capture.MonthPatterns?>(null) }
     var helpsOpen by remember { mutableStateOf(false) }
-    var learnOpen by remember { mutableStateOf(false) }
     // Stage 4: the email digest from the box, and spend from receipts.
     var inbox by remember { mutableStateOf<DeskInbox?>(null) }
     var mailOpen by remember { mutableStateOf<List<uk.tomlowndes.capture.Mail>?>(null) }
@@ -162,8 +160,7 @@ fun DeckPane(state: AppState) {
         state.inboxOpen = inbox?.open(LocalDate.now())?.size ?: 0
         spend = withContext(Dispatchers.IO) { runCatching { loadDeskSpend(state, LocalDate.now()) }.getOrNull() }
     }
-    LaunchedEffect(state.vault, learnOpen) {
-        if (learnOpen) return@LaunchedEffect
+    LaunchedEffect(state.vault) {
         val day = LocalDate.now()
         if (helps == null && uk.tomlowndes.capture.Patterns.showCard(day) && state.prefs.helpsClosed != uk.tomlowndes.capture.Patterns.lastMonth(day).toString())
             helps = withContext(Dispatchers.IO) { runCatching { loadOrMakePatterns(state, day) }.getOrNull() }
@@ -173,8 +170,6 @@ fun DeckPane(state: AppState) {
     LaunchedEffect(state.deckRequest, dataLoaded) {
         if (!dataLoaded) return@LaunchedEffect
         when (state.deckRequest) {
-            "habits" -> managing = true
-            "learn" -> learnOpen = true
             "plan" -> planning = DayPlan.isEvening(LocalDateTime.now())
             else -> return@LaunchedEffect
         }
@@ -293,22 +288,18 @@ fun DeckPane(state: AppState) {
             HomeCard.ROUTINES -> if (data.routines > 0) RowCard("🔁 Routines", "${data.routines} ›") { state.tab = Tab.ROUTINES }
             HomeCard.HIGHLIGHTS -> JournalCard(state, data.events.count { it.on(today) }, data.journalDone) { reload() }
             HomeCard.TOP_TASKS -> if (top.isNotEmpty()) TopTasksCard(top, ::tick) { state.tab = Tab.TASKS }
-            HomeCard.HABITS -> data.habits?.let { HabitsCard(it, ::changeHabits) { managing = true } }
             HomeCard.WEATHER -> {
                 val w = weather
                 if (w != null) WeatherCard(w, showStrip) { showStrip = !showStrip; state.prefs.weatherStrip = showStrip }
                 else if (state.prefs.weatherLatLon == null) RowCard("📍 Weather", "Set your town ›") { state.tab = Tab.SETTINGS }
             }
-            HomeCard.PROJECTS -> data.project?.let { p -> ProjectCard(p) { state.openProjects(p.title) } }
             HomeCard.READ_LATER -> RowCard("Read it later", "${data.unread} ›") { state.tab = Tab.READ }
-            HomeCard.JOBS -> if (data.jobs > 0) RowCard("💼 Jobs", "${data.jobs} open ›") { state.tab = Tab.JOBS }
             HomeCard.CHORES -> uk.tomlowndes.capture.Chores.due(data.chores, today).takeIf { it.isNotEmpty() }?.let { due ->
                 ChoresCard(due.take(3), today, due.size, onDone = { c -> choreDone(state, c) { reload() } }) { state.tab = Tab.CHORES }
             }
             HomeCard.READING -> data.passages.getOrNull(passageIdx)?.let { p ->
                 ReadingCard(p, onOpen = { state.openArticle(p.ref) }, onKeep = { passageSeen(p, true) }, onNext = { passageSeen(p, false) })
             }
-            HomeCard.INBOX -> inbox?.let { InboxDeckCard(state, it) { m -> mailOpen = m } }
             HomeCard.SPEND -> spend?.let { (now, last) -> SpendDeckCard(state, now, last) { stageFour++ } }
             else -> Unit
         }
@@ -319,15 +310,11 @@ fun DeckPane(state: AppState) {
         HomeCard.HIGHLIGHTS -> true
         HomeCard.ROUTINES -> data.routines > 0
         HomeCard.TOP_TASKS -> top.isNotEmpty()
-        HomeCard.HABITS -> data.habits != null
         // Weather sits full width above the columns now.
         HomeCard.WEATHER -> false
         // Inbox and Projects moved into Hangar (hangar-dock-v2, hangar-windows-v1).
-        HomeCard.PROJECTS -> false
-        HomeCard.JOBS -> data.jobs > 0
         HomeCard.CHORES -> uk.tomlowndes.capture.Chores.due(data.chores, today).isNotEmpty()
         HomeCard.READING -> passageIdx < data.passages.size
-        HomeCard.INBOX -> false
         HomeCard.SPEND -> spend?.first?.receipts?.isNotEmpty() == true
         else -> false
     }
@@ -360,9 +347,7 @@ fun DeckPane(state: AppState) {
         state.offerUndo("Deck order saved · phone too") { saveLayout(oldLayout, oldLeft) }
     }
 
-    if (managing) ManageHabitsDialog(state) { managing = false; reload() }
     if (helpsOpen) helps?.let { p -> HelpsDialog(state, p) { helpsOpen = false } }
-    if (learnOpen) LearnDialog(state) { learnOpen = false }
     mailOpen?.let { m -> MailDialog(state, m) { mailOpen = null; stageFour++ } }
     talking?.let { t ->
         TalkDialog(state, t) {
