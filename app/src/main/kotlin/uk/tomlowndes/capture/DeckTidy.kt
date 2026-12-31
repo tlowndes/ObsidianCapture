@@ -87,7 +87,7 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
         return
     }
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).then(swipe).clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).then(swipe).clip(CardShape)
             .background(if (warn) AmberTint else PrimaryTint)
             .then(if (item is NowItem.Line) Modifier.clickable(onClick = item.onClick) else Modifier)
             .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
@@ -217,7 +217,7 @@ private val PastFaint = Faint
 private fun NowBadge() {
     Text(
         "now", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
-        modifier = Modifier.border(1.dp, Color(0xFF2F3D63), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
+        modifier = Modifier.border(1.dp, PinnedEdge, PillShape).padding(horizontal = 7.dp, vertical = 1.dp)
     )
 }
 
@@ -226,7 +226,7 @@ private fun NowBadge() {
 internal fun RowScope.Tile(icon: String, title: String, sub: String?, dot: Boolean = false, colour: Color = TextMain, compact: Boolean = false, onClick: () -> Unit) {
     Box(Modifier.weight(1f)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))
+            Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)
                 .clickable(onClick = onClick).padding(horizontal = if (compact) 2.dp else 6.dp, vertical = if (compact) 7.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

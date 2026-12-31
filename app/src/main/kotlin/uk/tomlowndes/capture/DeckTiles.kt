@@ -51,7 +51,7 @@ internal fun DeckToolTiles(vault: Uri?, prefs: AppPrefs, tools: List<HangarTool>
 
 @Composable
 private fun DeckToolTile(t: HangarTool, status: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = CardShape
     Column(
         modifier.clip(shape).background(Surface1).border(1.dp, Outline, shape).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

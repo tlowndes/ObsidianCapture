@@ -260,3 +260,15 @@ internal fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: (
         contentAlignment = Alignment.Center
     ) { Text(text, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Primary) }
 }
+
+/** Named corner radii (look A): one card, one hero, one small chip, and a pill. */
+internal val CardShape = RoundedCornerShape(14.dp)
+internal val HeroShape = RoundedCornerShape(18.dp)
+internal val SmallShape = RoundedCornerShape(8.dp)
+internal val PillShape = RoundedCornerShape(99.dp)
+/** Named tints for the Deck's gradient cards and the Launch Pad edge. */
+internal val DayTint = Color(0xFF221E16)
+internal val LaunchTint = Color(0xFF2C2414)
+internal val LaunchEdgeColour = Color(0xFF5E4A26)
+internal val NightTint = Color(0xFF1C2236)
+internal val PinnedEdge = Color(0xFF2F3D63)

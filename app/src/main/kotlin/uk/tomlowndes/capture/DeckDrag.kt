@@ -133,7 +133,7 @@ fun DraggableSection(section: DeckSection, drag: SectionDrag, onDrop: () -> Unit
 fun SectionSlot(drag: SectionDrag) {
     val h = with(LocalDensity.current) { drag.size.height.toDp() }
     Box(
-        Modifier.padding(top = 12.dp).fillMaxWidth().height(h).clip(RoundedCornerShape(16.dp)).background(Primary.copy(alpha = 0.07f))
+        Modifier.padding(top = 12.dp).fillMaxWidth().height(h).clip(CardShape).background(Primary.copy(alpha = 0.07f))
             .drawBehind {
                 drawRoundRect(
                     Primary, cornerRadius = CornerRadius(16.dp.toPx()),
@@ -149,7 +149,7 @@ fun LiftedSection(drag: SectionDrag, origin: Offset, content: @Composable () -> 
     if (drag.section == null) return
     val w = with(LocalDensity.current) { drag.size.width.toDp() }
     val at = drag.pointer - drag.grab - origin
-    val shape = RoundedCornerShape(16.dp)
+    val shape = CardShape
     Column(
         Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.width(w).rotate(-1f)
             .shadow(20.dp, shape).clip(shape).background(Bg).border(2.dp, Primary, shape)

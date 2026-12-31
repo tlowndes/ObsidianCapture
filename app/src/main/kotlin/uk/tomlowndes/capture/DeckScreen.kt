@@ -506,8 +506,8 @@ fun DeckScreen(
         if (travel != null) {
             val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
-                    .border(1.dp, Outline, RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape).background(Surface1)
+                    .border(1.dp, Outline, CardShape)
                     .clickable(enabled = sky != null) { showStrip = !showStrip; prefs.weatherStrip = showStrip }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically

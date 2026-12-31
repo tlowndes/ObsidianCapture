@@ -175,8 +175,8 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     w.parts.forEach { p ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(WeatherSlot)
-                                .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, RoundedCornerShape(12.dp))
+                            Modifier.weight(1f).clip(CardShape).background(WeatherSlot)
+                                .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, CardShape)
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Text(p.name.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)

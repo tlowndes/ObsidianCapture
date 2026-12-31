@@ -76,7 +76,7 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
         }
     }
 
-    val shape = RoundedCornerShape(14.dp)
+    val shape = CardShape
     val status = when { rail == null -> ""; r.tickets.isEmpty() -> " · nothing waiting to print"; else -> " · ${r.tickets.size} waiting to print" }
     Row(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)

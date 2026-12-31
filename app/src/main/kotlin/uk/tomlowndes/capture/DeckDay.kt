@@ -57,9 +57,9 @@ internal fun taskMeta(t: TaskItem, about: Boolean = true): String = listOfNotNul
 /** The blue card at the top of the Deck, and of Focus once a task is finished. */
 @Composable
 internal fun HeroCard(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = HeroShape
     Column(
-        modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF221E16), Surface1)))
+        modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(DayTint, Surface1)))
             .border(1.dp, NextBorder, shape).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
         Text(label.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
@@ -84,7 +84,7 @@ internal fun HeroButton(text: String, modifier: Modifier = Modifier, primary: Bo
 
 @Composable
 private fun QuietLink(text: String, onClick: () -> Unit) =
-    Text(text, fontSize = TextSmall, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp))
+    Text(text, fontSize = TextSmall, color = Muted, modifier = Modifier.clip(SmallShape).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp))
 
 /**
  * "What matters today?": three to pick from, eight under More. [ticked] are ticked to begin with. Up to
@@ -103,7 +103,7 @@ internal fun PickDayCard(choices: List<TaskItem>, ticked: List<TaskItem>, label:
     }
     HeroCard(label) {
         HeroTitle("What matters today?")
-        val shape = RoundedCornerShape(14.dp)
+        val shape = CardShape
         Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)) {
             choices.take(if (all) choices.size else 3).forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(color = Outline)
@@ -184,7 +184,7 @@ internal fun ThenRow(t: TaskItem, onTick: () -> Unit) {
 internal fun SlippedRow(n: Int, modifier: Modifier = Modifier, onSort: () -> Unit) {
     if (n == 0) return
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OverdueTint).border(1.dp, OverdueLine, RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().clip(CardShape).background(OverdueTint).border(1.dp, OverdueLine, CardShape)
             .clickable(onClick = onSort).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
