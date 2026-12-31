@@ -55,7 +55,7 @@ fun WelcomeScreen(vault: Uri?, onPick: () -> Unit, onDone: () -> Unit) {
             Text("◎", fontSize = TextBig, color = Primary, textAlign = TextAlign.Center,
                 modifier = Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(PrimaryTint)
                     .border(1.dp, Primary, RoundedCornerShape(22.dp)).padding(top = 12.dp))
-            Text("Flight Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
+            Text("Flight Deck", color = TextMain, fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
             Text("Your Obsidian vault on the phone. Tasks, read-it-later and a calm home screen. Everything stays as plain notes.",
                 fontSize = TextBody, color = Muted, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 320.dp))
             Spacer(Modifier.weight(1.4f))

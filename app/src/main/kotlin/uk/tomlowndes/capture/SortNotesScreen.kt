@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,7 +104,7 @@ fun SortNotesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         }
         val item = queue?.firstOrNull()
         when {
-            queue == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 20.dp))
+            queue == null -> LoadingLine()
             vault == null -> Text("Open Flight Deck once and pick your vault first", color = Muted, modifier = Modifier.padding(top = 20.dp))
             item == null -> Text("Nothing to sort here.", color = Muted, modifier = Modifier.padding(top = 20.dp))
             else -> SortCard(item, folders, choosing,

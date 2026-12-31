@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -34,7 +32,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,10 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -89,7 +84,6 @@ internal fun kindColour(k: MailKind): Color = when (k) {
     MailKind.REPLY -> Primary; MailKind.JOB -> Purple; MailKind.DELIVERY -> Teal; MailKind.RECEIPT -> Green; MailKind.READ -> Muted
 }
 
-private val Star = Color(0xFFFFD36A)
 private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
 @Composable
@@ -108,7 +102,7 @@ private fun pillText(m: Mail, today: LocalDate): String = when (m.kind) {
 private fun MailRow(m: Mail, count: Int = 1, important: Boolean = false, expanded: Boolean? = null, onExpand: () -> Unit = {}, onClick: () -> Unit) {
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        Text(if (important) "★" else m.kind.emoji, fontSize = TextBody, color = if (important) Star else kindColour(m.kind))
+        Text(if (important) "★" else m.kind.emoji, fontSize = TextBody, color = if (important) Amber else kindColour(m.kind))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(InboxSort.name(m.from), fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -117,7 +111,7 @@ private fun MailRow(m: Mail, count: Int = 1, important: Boolean = false, expande
             }
             Text(m.gist.ifEmpty { m.subject }, fontSize = TextCaption, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (expanded != null) Text(if (expanded) "⌃" else "⌄", fontSize = TextBody, color = Muted, modifier = Modifier.clickable(onClick = onExpand).padding(horizontal = 6.dp))
+        if (expanded != null) Text(if (expanded) "▴" else "▾", fontSize = TextBody, color = Muted, modifier = Modifier.clickable(onClick = onExpand).padding(horizontal = 6.dp))
         else KindPill(m.kind, pillText(m, today))
     }
 }
@@ -233,13 +227,13 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
             // ★ Important / Not important
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val shape = RoundedCornerShape(14.dp)
-                Box(Modifier.weight(1f).clip(shape).background(if (isImportant) Color(0xFF2A2412) else Color.Transparent)
-                    .border(1.dp, if (isImportant) Color(0xFF5A4A1E) else Outline, shape)
+                Box(Modifier.weight(1f).clip(shape).background(if (isImportant) PaperTint else Color.Transparent)
+                    .border(1.dp, if (isImportant) AmberLine else Outline, shape)
                     .combinedClickable(
                         onClick = { if (isImportant) mark(null, "Not pinned") else mark(MailDigest.IMPORTANT, "★ Pinned to the top") },
                         onLongClick = { settings?.let { s -> putSettings(InboxSort.setAlwaysImportant(s, m.from, true), "★ Always important from $sender") } },
                     ).padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                    Text(if (isImportant) "★ Important" else "☆ Important", color = Star, fontWeight = FontWeight.SemiBold, fontSize = TextBody)
+                    Text(if (isImportant) "★ Important" else "☆ Important", color = Amber, fontWeight = FontWeight.SemiBold, fontSize = TextBody)
                 }
                 Box(Modifier.weight(1f).clip(shape).border(1.dp, if (hideOpen) Primary else Outline, shape).clickable { hideOpen = !hideOpen }.padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center) { Text("Not important", fontWeight = FontWeight.SemiBold, fontSize = TextBody) }

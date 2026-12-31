@@ -3,19 +3,12 @@ package uk.tomlowndes.capture
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +62,7 @@ internal fun SettingRow(title: String, sub: String? = null, trailing: @Composabl
 internal fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(
     checked, onChange,
     colors = SwitchDefaults.colors(
-        checkedTrackColor = Primary, checkedThumbColor = Color.White,
+        checkedTrackColor = Primary, checkedThumbColor = OnPrimary,
         uncheckedTrackColor = Outline, uncheckedThumbColor = Muted, uncheckedBorderColor = Outline
     )
 )
@@ -411,7 +404,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         SettingRow("Vault folder", vault?.let { Uri.decode(it.lastPathSegment ?: it.toString()) } ?: "Not selected") {
             TextButton(onClick = onPickVault) { Text(if (vault == null) "Choose" else "Change", color = Primary) }
         }
-        SettingRow("Notes used") { TextButton(onClick = { notesOpen = !notesOpen }) { Text(if (notesOpen) "⌄" else "›", color = Muted) } }
+        SettingRow("Notes used") { TextButton(onClick = { notesOpen = !notesOpen }) { Text(if (notesOpen) "▾" else "›", color = Muted) } }
         if (notesOpen) {
             PathField("Projects folder", prefs.ideasDir) { prefs.ideasDir = it }
             PathField("Images folder", prefs.imagesDir) { prefs.imagesDir = it }

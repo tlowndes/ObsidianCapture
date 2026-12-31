@@ -29,7 +29,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -42,7 +41,7 @@ enum class SwipeChoice(val title: String, val short: String, val label: String, 
     RESCHEDULE("Reschedule (pick a day)", "Reschedule", "Reschedule 📅", "📅", Primary),
     TOMORROW("Move to tomorrow", "Tomorrow", "Tomorrow →", "→", Amber),
     TODAY("Move to today", "Today", "Today ☀", "☀", Teal),
-    PRIORITY("Set priority", "Priority", "Priority !", "!", Color(0xFFFFA36B)),
+    PRIORITY("Set priority", "Priority", "Priority !", "!", PriorityMark),
     FOCUS("Start focus", "Focus", "Focus ▶", "▶", Purple),
     PRINT("Print a ticket", "Print", "Print ▤", "▤", Paper),
     REMOVE("Remove", "Remove", "Remove 🗑", "🗑", Warn),

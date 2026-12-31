@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -402,7 +401,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
                 AppChip(listPath == null, { listPath = null }, { Text("📝 Type a list") })
             }
-            if (sources != null && sources?.lists.isNullOrEmpty()) Text("No list notes found. Notes with shopping, packing or list in the name show here, or print one from the Vault reader's 🧾.",
+            if (sources != null && sources?.lists.isNullOrEmpty()) Text("No list notes found. Notes with shopping, packing or list in the name show here, or print one from the Vault reader's ⋯ menu.",
                 fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
             if (listPath == null) OutlinedTextField(
                 value = typed, onValueChange = { typed = it }, minLines = 4,

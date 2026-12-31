@@ -38,7 +38,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -115,7 +114,7 @@ internal fun TaskPeekSheet(vault: Uri?, snack: SnackbarHostState, onAll: () -> U
                 placeholder = { Text("Search tasks") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
             LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 6.dp)) {
-                if (open == null) item { Text("Loading…", color = Muted, modifier = Modifier.padding(12.dp)) }
+                if (open == null) item { LoadingLine() }
                 else if (shown.isEmpty()) item { Text(if (view == PeekView.TODAY) "Nothing due today." else "Nothing here.", color = Muted, modifier = Modifier.padding(12.dp)) }
                 items(shown, key = { it.path + it.raw }) { t ->
                     val subs = Subtasks.nest(all, all).children[t].orEmpty()

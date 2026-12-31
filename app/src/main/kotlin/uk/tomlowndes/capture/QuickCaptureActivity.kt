@@ -44,7 +44,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,7 +100,7 @@ class QuickCaptureActivity : ComponentActivity() {
         fun submit() { if (text.isNotBlank() && !busy) save(link, text.trim(), due) }
 
         Box(
-            Modifier.fillMaxSize().background(Color(0x99000000))
+            Modifier.fillMaxSize().background(Scrim)
                 .clickable(remember { MutableInteractionSource() }, null) { if (!busy) finish() }
                 .imePadding(),
             contentAlignment = Alignment.BottomCenter

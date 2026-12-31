@@ -17,19 +17,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -53,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -126,16 +118,6 @@ class PriceWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     }
 }
 
-@Composable
-private fun DayTitle(title: String, color: Color, onBack: () -> Unit, action: String? = null, onAction: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-        Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(CircleShape).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
-    }
-}
-
 private fun hostOf(link: String?) = link?.let { runCatching { Uri.parse(it).host?.removePrefix("www.") }.getOrNull() }
 
 // ---- Cool-off ----
@@ -186,53 +168,48 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        DayTitle("Cool-off", Ice, onBack, if (vault != null) "＋ Add" else null) { adding = true }
+        PageHead("Cool-off", onBack)
         val all = items
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
         when {
-            vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(14.dp)) {
-                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
-                    Text(money(CoolOff.notSpent(all, YearMonth.from(today))), fontSize = TextNumber, fontWeight = FontWeight.Bold, color = Ice)
-                }
-                CoolOff.due(all, now).forEach { c ->
-                    TimesUp(c,
-                        onYes = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            save { v -> CoolOff.update(v, c, CoolOff.bought(c, today)) }
-                            c.link?.let { l -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-                        },
-                        onMore = { save { v -> CoolOff.update(v, c, CoolOff.wait(c, LocalDateTime.now())) } },
-                        onLetGo = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            save { v -> CoolOff.update(v, c, CoolOff.letGo(c, today)) }
-                            scope.launch { snack.showSnackbar("Let go" + (c.now?.let { " · +${money(it)} not spent" } ?: "")) }
-                        })
+            vault == null -> NoVault()
+            all == null -> LoadingLine()
+            else -> {
+                val due = CoolOff.due(all, now)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    due.forEach { c ->
+                        TimesUp(c,
+                            onYes = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                save { v -> CoolOff.update(v, c, CoolOff.bought(c, today)) }
+                                c.link?.let { l -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                            },
+                            onMore = { save { v -> CoolOff.update(v, c, CoolOff.wait(c, LocalDateTime.now())) } },
+                            onLetGo = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                save { v -> CoolOff.update(v, c, CoolOff.letGo(c, today)) }
+                                scope.launch { snack.showSnackbar("Let go" + (c.now?.let { " · +${money(it)} not spent" } ?: "")) }
+                            })
+                    }
                 }
                 val cooling = CoolOff.cooling(all).filter { !CoolOff.isDue(it, now) }
-                if (cooling.isEmpty() && CoolOff.due(all, now).isEmpty()) {
-                    Text("Nothing cooling.", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-                    Text("Want something? Add it here, or share the shop page and pick Cool-off. It asks again in 48 hours, and keeps an eye on the price.",
-                        color = Muted, fontSize = TextSmall)
-                    Big("＋ Add something", Ice) { adding = true }
-                }
-                if (cooling.isNotEmpty()) {
-                    GroupLabel("Cooling" + if (checking) " · checking prices…" else "")
-                    cooling.forEach { c -> CoolRow(c, CoolOff.leftWords(c, now), Ice, onLong = { deleting = c }) }
-                }
                 val decided = all.filter { it.step != CoolStep.COOLING && it.decided?.let(YearMonth::from) == YearMonth.from(today) }
-                if (decided.isNotEmpty()) {
-                    GroupLabel("This month")
+                if (cooling.isEmpty() && due.isEmpty()) EmptyState("Nothing cooling.",
+                    "Want something? Add it here, or share the shop page and pick Cool-off. It asks again in 48 hours, and keeps an eye on the price.", "＋ Add something") { adding = true }
+                if (cooling.isNotEmpty()) {
+                    SectionLabel("Cooling" + if (checking) " · checking prices…" else "")
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { cooling.forEach { c -> CoolRow(c, CoolOff.leftWords(c, now), Primary, onLong = { deleting = c }) } }
+                }
+                SectionLabel("Not spent this month", money(CoolOff.notSpent(all, YearMonth.from(today))))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     decided.forEach { c ->
                         CoolRow(c, if (c.step == CoolStep.LET_GO) (c.now?.let { "${money(it)} saved" } ?: "Let go") else "Bought",
                             if (c.step == CoolStep.LET_GO) Green else Muted, onLong = { deleting = c })
                     }
                 }
-                Text("Hold an item to delete it. They live in ${CoolOff.NOTE}. Prices are checked about twice a day; a drop buzzes once.",
-                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+                if (cooling.isNotEmpty() || due.isNotEmpty()) AddLink("＋ Add an item to wait on", Modifier.padding(top = 4.dp)) { adding = true }
+                PageNote("Hold an item to delete it. They live in ${CoolOff.NOTE}. Prices are checked about twice a day; a drop buzzes once.")
             }
         }
     }
@@ -256,39 +233,33 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 @Composable
 private fun CoolRow(c: CoolItem, right: String, color: Color, onLong: () -> Unit) {
     val drop = CoolOff.drop(c)
+    val sub = listOfNotNull(CoolOff.priceWords(c), hostOf(c.link)).joinToString(" · ")
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).combinedClickable(onClick = {}, onLongClick = onLong).padding(14.dp),
+        Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).combinedClickable(onClick = {}, onLongClick = onLong).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(c.what, fontWeight = FontWeight.Bold, fontSize = TextBody, maxLines = 1, color = if (c.step == CoolStep.COOLING) TextMain else Muted)
-            val sub = listOfNotNull(CoolOff.priceWords(c), hostOf(c.link)).joinToString(" · ")
-            if (sub.isNotEmpty()) Text((if (drop != null) "📉 " else "") + sub, fontSize = TextCaption, color = if (drop != null) Green else Muted, maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            Text(c.what, fontSize = TextBody, maxLines = 1, color = if (c.step == CoolStep.COOLING) TextMain else Muted)
+            if (sub.isNotEmpty()) Text((if (drop != null) "📉 " else "") + sub, fontSize = TextSmall, color = if (drop != null) Green else Muted, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
         }
-        Text(right, color = color, fontSize = TextTitle, fontWeight = FontWeight.Bold)
+        Text(right, color = color, fontSize = TextLink, fontWeight = FontWeight.SemiBold)
     }
 }
 
+/** The wait is up: buy it, wait again, or let it go. */
 @Composable
 private fun TimesUp(c: CoolItem, onYes: () -> Unit, onMore: () -> Unit, onLetGo: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Ice.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
-        Text(listOfNotNull(c.what, c.now?.let(::money)).joinToString(" · "), fontSize = TextTitle, fontWeight = FontWeight.Bold)
-        CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = TextSmall) }
-        Text("Still want it?", color = Ice, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-        Big(if (c.link != null) "Yes, open the page" else "Yes, I'll buy it", Ice, onYes)
-        CoolChoice("Not sure, ${CoolOff.HOURS}h more", onMore)
-        CoolChoice("Let it go" + (c.now?.let { " · +${money(it)} not spent" } ?: ""), onLetGo)
+    HeroCard("Still want it?") {
+        HeroTitle(c.what)
+        Text(listOfNotNull("Waited ${c.hours} hours", c.now?.let(::money), "price watched".takeIf { c.link != null }).joinToString(" · "), color = Muted, fontSize = TextSmall)
+        CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = TextSmall, modifier = Modifier.padding(top = 2.dp)) }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WideButton(if (c.link != null) "Yes, open it" else "Yes, buy it", Modifier.weight(1f), onClick = onYes)
+            WideButton("No, let it go", Modifier.weight(1f), primary = false, onClick = onLetGo)
+        }
+        AddLink("Not sure, ${CoolOff.HOURS}h more", Modifier.align(Alignment.CenterHorizontally), onMore)
     }
 }
-
-@Composable
-private fun CoolChoice(label: String, onClick: () -> Unit) =
-    Text(label, color = TextMain, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).padding(vertical = 13.dp))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -366,49 +337,57 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        DayTitle("Refill", Lime, onBack, if (vault != null) "＋ Add" else null) { adding = true }
+        PageHead("Refill", onBack)
         val all = meds
         val today = LocalDate.now()
         when {
-            vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            all.isEmpty() -> Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("No meds yet.", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-                Text("Add one with how many you've got. Each Did I? tick takes one off, and you get a buzz a week before you run out.",
-                    color = Muted, fontSize = TextSmall)
-                Big("＋ Add a med", Lime) { adding = true }
-            }
-            else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                all.forEach { mv ->
+            vault == null -> NoVault()
+            all == null -> LoadingLine()
+            all.isEmpty() -> EmptyState("No meds yet.",
+                "Add one with how many you've got. Each Did I? tick takes one off, and you get a buzz a week before you run out.", "＋ Add a med") { adding = true }
+            else -> {
+                val (soon, rest) = all.partition { Refill.needsOrder(it.med, it.left, today) || it.left == 0 }
+                @Composable fun buttons(mv: MedView) {
                     val m = mv.med
-                    val order = Refill.needsOrder(m, mv.left, today)
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
-                            .then(if (order) Modifier.border(1.dp, Lime.copy(alpha = 0.6f), RoundedCornerShape(14.dp)) else Modifier)
-                            .combinedClickable(onClick = { counting = mv }, onLongClick = { deleting = m }).padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(m.name, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.weight(1f), maxLines = 1)
-                            Text("${mv.left} left", color = if (order || mv.left == 0) Lime else TextMain, fontSize = TextTitle, fontWeight = FontWeight.Bold)
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RefillButton(if (m.ordered) "✓ Ordered" else "Ordered", m.ordered, Modifier.weight(1f)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            save { v -> Refill.update(v, m, m.copy(ordered = !m.ordered)) }
                         }
-                        Text("${Refill.perDayWords(m.perDay)} from Did I? \"${m.check}\" · ${Refill.runsOutWords(m, mv.left, today)}" +
-                            if (order) " · reorder now" else "", color = if (order) Lime else Muted, fontSize = TextCaption)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RefillButton(if (m.ordered) "✓ Ordered" else "Ordered", m.ordered, Modifier.weight(1f)) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                save { v -> Refill.update(v, m, m.copy(ordered = !m.ordered)) }
-                            }
-                            RefillButton("Picked up +${m.box}", false, Modifier.weight(1f)) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                save { v -> Refill.update(v, m, Refill.pickedUp(m, mv.left, LocalDateTime.now())) }
-                                scope.launch { snack.showSnackbar("${m.name}: ${mv.left + m.box} left") }
+                        RefillButton("Picked up +${m.box}", false, Modifier.weight(1f)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            save { v -> Refill.update(v, m, Refill.pickedUp(m, mv.left, LocalDateTime.now())) }
+                            scope.launch { snack.showSnackbar("${m.name}: ${mv.left + m.box} left") }
+                        }
+                    }
+                }
+                fun words(mv: MedView) = "${mv.left} left · ${Refill.perDayWords(mv.med.perDay)}, from Did I? \"${mv.med.check}\" · ${Refill.runsOutWords(mv.med, mv.left, today)}"
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    soon.forEach { mv ->
+                        Box(Modifier.clip(HeroShape).combinedClickable(onClick = { counting = mv }, onLongClick = { deleting = mv.med })) {
+                            HeroCard("Runs out soon", labelColour = Warn, tint = OverdueTint, line = OverdueLine) {
+                                HeroTitle(mv.med.name)
+                                Text(words(mv) + if (Refill.needsOrder(mv.med, mv.left, today)) " · reorder now" else "", color = TextMain, fontSize = TextSmall)
+                                buttons(mv)
                             }
                         }
                     }
                 }
-                Text("Each Did I? tick takes one off; skipped days don't. Tap a med to correct the count, hold it to delete. They live in ${Refill.NOTE}.",
-                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+                if (rest.isNotEmpty()) {
+                    SectionLabel(if (soon.isEmpty()) "Your meds" else "Everything else")
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rest.forEach { mv ->
+                            Column(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)
+                                .combinedClickable(onClick = { counting = mv }, onLongClick = { deleting = mv.med }).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                Text("💊  ${mv.med.name}", fontSize = TextBody, maxLines = 1)
+                                Text(words(mv), color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 2.dp))
+                                buttons(mv)
+                            }
+                        }
+                    }
+                }
+                AddLink("＋ Add a med", Modifier.padding(top = 4.dp)) { adding = true }
+                PageNote("Each Did I? tick takes one off; skipped days don't. Tap a med to correct the count, hold it to delete. They live in ${Refill.NOTE}.")
             }
         }
     }
@@ -444,9 +423,9 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
 @Composable
 private fun RefillButton(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
-    Text(label, fontSize = TextCaption, textAlign = TextAlign.Center, maxLines = 1, color = if (on) Lime else TextMain,
-        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(Surface2).border(1.dp, if (on) Lime.copy(alpha = 0.5f) else Outline, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick).padding(vertical = 8.dp))
+    Text(label, fontSize = TextLink, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, color = if (on) Green else TextMain,
+        modifier = modifier.clip(PillShape).background(Bg.copy(alpha = 0.35f)).border(1.dp, if (on) Green else Outline, PillShape)
+            .clickable(onClick = onClick).padding(vertical = 12.dp))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

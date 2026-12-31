@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,7 +45,6 @@ import java.time.format.DateTimeFormatter
 
 /** Quick Task guard (quick-task-guard-v1), phone side: the Tasks banner, the Show me sheet and Settings › backups. */
 
-private val AmberLine = Color(0xFF5A4A26)
 
 @Composable
 private fun Pill(label: String, filled: Boolean = false, quiet: Boolean = false, onClick: () -> Unit) {

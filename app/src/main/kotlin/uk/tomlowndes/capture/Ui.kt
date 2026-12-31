@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // ---- design tokens (Flight Deck navy, mirror mockups/flight-deck-v6-home.html) ----
@@ -284,9 +282,9 @@ internal fun RowSurface(
 
 /** The one hero card (look A): what to do now, on a navy tint. One to a screen. */
 @Composable
-internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour: Color = Primary, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour: Color = Primary, tint: Color = NextBg, line: Color = NextBorder, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(HeroShape).background(NextBg).border(1.dp, NextBorder, HeroShape)
+        modifier.fillMaxWidth().clip(HeroShape).background(tint).border(1.dp, line, HeroShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Text(label.uppercase(Locale.UK), fontSize = TextCaption, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, color = labelColour)
@@ -296,13 +294,13 @@ internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour:
 
 /** The wide button at the foot of a sheet or page: [primary] is filled, the others outlined. */
 @Composable
-internal fun WideButton(text: String, modifier: Modifier = Modifier, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun WideButton(text: String, modifier: Modifier = Modifier, primary: Boolean = true, enabled: Boolean = true, colour: Color = Primary, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier.fillMaxWidth().clip(shape).then(if (primary) Modifier.background(if (enabled) Primary else Primary.copy(alpha = 0.4f)) else Modifier.border(1.dp, Outline, shape))
+        modifier.fillMaxWidth().clip(shape).then(if (primary) Modifier.background(if (enabled) colour else colour.copy(alpha = 0.4f)) else Modifier.border(1.dp, Outline, shape))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (primary) OnPrimary else Primary, maxLines = 1) }
+    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (primary) OnPrimary else colour, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 /** Named corner radii (look A): one card, one hero, one small chip, and a pill. */
@@ -323,3 +321,31 @@ internal val Paper = Color(0xFFE9D9B4)
 internal val PaperTint = Color(0xFF2A2414)
 internal val PaperInk = Color(0xFF1D1608)
 internal val MarkTint = Color(0xFF3A3220)
+internal val NightLine = Color(0xFF3A3570)
+/** The calendar's own events (not a Proton calendar). */
+internal val AppEventColour = Color(0xFF5FD3C8)
+
+// Named here so no screen carries its own colour. Paper and printer drawing keep theirs.
+internal val Scrim = Color(0x99000000)
+internal val PictureScrim = Color(0xAA000000)
+internal val OnPicture = Color.White
+internal val TickInk = Color(0xFF0B1F17)
+internal val AmberLine = Color(0xFF5A4A26)
+internal val AmberText = Color(0xFFF2D49A)
+internal val AmberInk = Color(0xFF1B1305)
+internal val AmberInkSoft = Color(0xFF4A3912)
+internal val HighlightTint = Color(0x33F5C451)
+internal val PriorityMark = Color(0xFFFFA36B)
+internal val RecRingInner = Color(0xFF3A1D1D)
+internal val RecRingOuter = Color(0xFF241414)
+internal val RecInk = Color(0xFF2A0F0E)
+internal val DoneTint = Color(0xFF14271F)
+internal val DoneLine = Color(0xFF24493A)
+internal val ErrorTint = Color(0xFF2A1716)
+internal val ErrorLine = Color(0xFF4A2523)
+internal val VioletInk = Color(0xFF1A1433)
+internal val IceTint = Color(0xFF13283A)
+internal val IceLine = Color(0xFF2F6E9A)
+internal val DashedLine = Color(0xFF46507A)
+internal val TealTint = Color(0xFF1D2A2A)
+internal val ChipOff = Color(0xFF3A4152)

@@ -1,105 +1,40 @@
 package uk.tomlowndes.capture
 
 import androidx.compose.material3.minimumInteractiveComponentSize
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.zIndex
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // The pieces of the Jarvis chat (JarvisScreen.kt): bubbles, banners and cards. State stays in JarvisScreen.
 
-private val DoneBg = Color(0xFF14271F)
-private val DoneBorder = Color(0xFF24493A)
-private val ErrBg = Color(0xFF2A1716)
-private val ErrBorder = Color(0xFF4A2523)
 private val AnswerShape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
 
 /** An answer's Markdown as styled text: bold, italic, code, link text, headings in bold, and "- " bullets as "•". */
@@ -251,8 +186,8 @@ internal fun JarvisTyping() {
 @Composable
 internal fun JarvisError(msg: String, textKept: Boolean, canRetry: Boolean, onRetry: () -> Unit, onDiscard: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(14.dp)).background(ErrBg)
-            .border(1.dp, ErrBorder, RoundedCornerShape(14.dp)).padding(14.dp)
+        Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(14.dp)).background(ErrorTint)
+            .border(1.dp, ErrorLine, RoundedCornerShape(14.dp)).padding(14.dp)
     ) {
         Text(msg, fontSize = TextSmall, color = Warn, fontWeight = FontWeight.SemiBold)
         Text(if (textKept) "Your message is kept." else "Your recording is kept.", fontSize = TextSmall, color = Muted)
@@ -283,12 +218,12 @@ internal fun JarvisFound(r: SortResult, onCheck: () -> Unit) {
 internal fun JarvisDone(d: Jarvis.Done, onOpen: () -> Unit, onClose: () -> Unit) {
     Row(
         Modifier.padding(bottom = 8.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp)).background(DoneBg).border(1.dp, DoneBorder, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp)).background(DoneTint).border(1.dp, DoneLine, RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(24.dp).clip(CircleShape).background(Green), contentAlignment = Alignment.Center) {
-            Text("✓", fontSize = TextSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2117))
+            Text("✓", fontSize = TextSmall, fontWeight = FontWeight.ExtraBold, color = TickInk)
         }
         Column(Modifier.weight(1f)) {
             Text(d.title, fontSize = TextSmall)
