@@ -191,7 +191,7 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
             w.tip?.let { Text(it, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp)) }
             w.tonight?.let {
                 HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
-                Text(it, fontSize = 12.5.sp, color = Muted, lineHeight = 18.sp)
+                Text(it, fontSize = 13.sp, color = Muted, lineHeight = 18.sp)
             }
             if (travel != null) {
                 HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
@@ -199,7 +199,7 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("🚗 ${travel.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary)
                     Column {
-                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = 13.5.sp)
+                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = 14.sp)
                         Text("Leave by ${travel.leaveBy.format(hm)} · ${travel.event.location}", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -215,7 +215,7 @@ internal fun StuckCard(items: List<StuckItem>, onOpen: () -> Unit, onStart: (Stu
         items.forEach { i ->
             HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().clickable { onStart(i) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text("${i.emoji} ${i.name}", fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                Text("${i.emoji} ${i.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text("${i.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
         }
@@ -290,7 +290,7 @@ internal fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Uni
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     TickBox(done = on, onClick = { onChange { it.toggle(h) } })
-                    Text(h.label, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                    Text(h.label, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     if (streak > 0) Text("🔥 $streak", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
@@ -305,7 +305,7 @@ internal fun RowCard(title: String, trailing: String, accent: Boolean = false, o
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, fontSize = 13.5.sp, color = if (accent) Primary else TextMain, fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal)
+            Text(title, fontSize = 14.sp, color = if (accent) Primary else TextMain, fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal)
             Text(trailing, fontSize = 13.sp, color = Muted, fontFamily = if (accent) FontFamily.Default else FontFamily.Monospace)
         }
     }

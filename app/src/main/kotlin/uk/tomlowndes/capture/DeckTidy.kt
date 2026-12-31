@@ -80,11 +80,11 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
     ) {
         when (item) {
             is NowItem.Line -> {
-                Text(item.text, fontSize = 13.5.sp, color = if (warn) Amber else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.text, fontSize = 14.sp, color = if (warn) Amber else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(item.action, fontSize = 13.sp, color = if (warn) Amber else Primary, fontWeight = FontWeight.SemiBold)
             }
             is NowItem.Mood -> {
-                Text("How was today?", fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                Text("How was today?", fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Mood.FACES.forEachIndexed { i, f ->
                     Text(f, fontSize = 19.sp, modifier = Modifier.clip(CircleShape).clickable { item.onPick(i + 1) }.padding(2.dp))
                 }
