@@ -49,4 +49,27 @@ class LoansTest {
     @Test fun plainTaskIsNotALoan() {
         assertFalse(Loan.isLoanLine("- [ ] #task Buy milk 📅 2027-01-01"))
     }
+
+    private fun task(text: String, due: String) = TaskItem("- [ ] #task $text 📅 $due", text, LocalDate.parse(due))
+
+    @Test fun searchFindsTheLoanForAnItem() {
+        val drill = task("#lent Drill to Sam (lent 2026-12-31)", "2027-01-31")
+        val ladder = task("#borrowed Ladder from Dave (borrowed 2026-12-02)", "2027-01-02")
+        val milk = task("Buy milk", "2027-01-01")
+        assertEquals(listOf(drill), Loan.matching(listOf(drill, ladder, milk), "drill"))
+    }
+
+    @Test fun whoGotListsEveryLoanSoonestFirst() {
+        val drill = task("#lent Drill to Sam (lent 2026-12-31)", "2027-01-31")
+        val ladder = task("#borrowed Ladder from Dave (borrowed 2026-12-02)", "2027-01-02")
+        assertEquals(listOf(ladder, drill), Loan.matching(listOf(drill, ladder), "who's got"))
+        assertTrue(Loan.isAsk("Lent"))
+        assertFalse(Loan.isAsk("lent drill to sam"))
+    }
+
+    @Test fun describesTheLoanForTheList() {
+        val line = "- [ ] #task #lent Drill to Sam (lent 2026-12-31) 📅 2027-01-31"
+        assertEquals("Drill, with Sam since 31 December", Loan.describe(line))
+        assertEquals("Ladder, from Dave since 2 December", Loan.describe("- [ ] #task #borrowed Ladder from Dave (borrowed 2026-12-02) 📅 2027-01-02"))
+    }
 }

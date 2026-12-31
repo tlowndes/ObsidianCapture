@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -663,6 +664,7 @@ fun TasksScreen(
                                         steps = kids.size, stepsOpen = t.raw in openSteps,
                                         onSteps = { if (prefs.subtasksInline) openSteps = if (t.raw in openSteps) openSteps - t.raw else openSteps + t.raw else stepsOf = t }
                                     ) {
+                                        if (Loan.isLoanLine(t.raw)) LoanActions(t, ctx, ::change)
                                         if (g == TaskGroup.TODAY || (g == null && t.due == today)) {
                                             WorklogLink.idOf(t.raw)?.let { wid ->
                                                 wlClient?.let {
@@ -892,3 +894,27 @@ private fun GroupHead(
 private data class TaskSection(
     val key: String, val title: String, val items: List<TaskItem>, val group: TaskGroup? = null, val priority: Priority? = null,
 )
+
+/**
+ * Lent Out on a task row: "Give them longer" pushes the date out two weeks, "Ask for it back" shares a short note.
+ * "Got it back" and "Give back" are the tick box, so they aren't repeated here. Each change is undoable like any other.
+ */
+@Composable
+private fun RowScope.LoanActions(t: TaskItem, ctx: android.content.Context, change: (op: (VaultWriter) -> TaskChange, onFail: () -> Unit, afterUndo: () -> Unit, duration: SnackbarDuration) -> Unit) {
+    val item = TaskViews.plainText(t).substringBefore(" to ").substringBefore(" from ")
+    val lent = t.raw.contains("#lent")
+    Text(
+        "Give them longer", fontSize = TextSmall, color = Primary, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).clickable {
+            t.due?.let { d -> change({ w -> TaskOps.move(w, t, d.plusWeeks(2)) }, {}, {}, SnackbarDuration.Short) }
+        }.padding(horizontal = 6.dp, vertical = 8.dp)
+    )
+    if (lent) Text(
+        "Ask", fontSize = TextSmall, color = Primary, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).clickable {
+            val text = "Hi, no rush, but could I have the ${item.lowercase()} back when you've finished with it?"
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+            ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.padding(horizontal = 6.dp, vertical = 8.dp)
+    )
+}

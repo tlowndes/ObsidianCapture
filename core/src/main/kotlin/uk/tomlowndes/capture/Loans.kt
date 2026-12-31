@@ -56,5 +56,33 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
             val due = DUE.find(line)?.groupValues?.get(1)?.let(LocalDate::parse) ?: return line
             return line.replace(DUE, "📅 ${due.plusWeeks(weeks)}")
         }
+
+    private val ASK = Regex("""(?i)\bwho'?s got\b|^\s*(lent|borrowed|loans?)\s*$""")
+    private val WHO = Regex("""#(lent|borrowed)\s+(.+?)\s+(?:to|from)\s+(.+?)\s+\(""")
+
+    /** True when a search asks about loans: "who's got", "lent", "borrowed", "loans". */
+    fun isAsk(query: String): Boolean = ASK.containsMatchIn(query.trim())
+
+    /**
+     * Open loans from [tasks] for a search: all of them when [query] asks about loans, otherwise those whose text
+     * has every word typed. Soonest due first.
+     */
+    fun matching(tasks: List<TaskItem>, query: String): List<TaskItem> {
+        val loans = tasks.filter { isLoanLine(it.raw) }
+        val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val hits = if (isAsk(query) || words.isEmpty()) loans
+            else loans.filter { t -> words.all { it in t.raw.lowercase() } }
+        return hits.sortedBy { it.due ?: LocalDate.MAX }
+    }
+
+    /** "Drill, with Sam since 31 December" for a saved loan line. Null if the line isn't one. */
+    fun describe(raw: String): String? {
+        val m = WHO.find(raw) ?: return null
+        val lent = m.groupValues[1] == "lent"
+        val item = m.groupValues[2].trim().replaceFirstChar { it.uppercaseChar() }
+        val person = m.groupValues[3].trim()
+        val since = dates(raw)?.first?.let { " since ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" }.orEmpty()
+        return "$item, ${if (lent) "with" else "from"} $person$since"
+    }
     }
 }
