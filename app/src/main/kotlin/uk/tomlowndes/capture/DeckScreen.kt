@@ -489,17 +489,21 @@ fun DeckScreen(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); viewport = it.boundsInRoot() }
             .verticalScroll(scroll).padding(horizontal = 18.dp)
     ) {
+        val headSky = weather?.takeIf { HomeCard.WEATHER !in hidden }
+        val headDate = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK))
         DeckHeader(
             onOpenSettings = onOpenSettings,
             onPrint = null, // Print is a tile in Tools now (print-tile-v1)
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
+            sub = listOfNotNull(headDate, headSky?.let { "${it.high}° ${it.headline.replaceFirstChar { c -> c.lowercase() }}" }).joinToString(" · "),
+            onSub = headSky?.let { { showStrip = !showStrip; prefs.weatherStrip = showStrip } },
         )
         // Ticket Rail sits at the top of the Deck, even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
         if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
         Box(Modifier.height(10.dp))
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
-        if (sky != null || travel != null) {
+        if (travel != null) {
             val leave = travel?.leaveBy?.format(DateTimeFormatter.ofPattern("HH:mm"))
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
@@ -509,12 +513,9 @@ fun DeckScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    listOfNotNull(
-                        sky?.let { "${it.high}°  ${it.headline.replaceFirstChar { c -> c.lowercase() }}" },
-                    ).joinToString("").ifEmpty { "Weather" },
-                    fontSize = 14.sp, color = TextMain, modifier = Modifier.weight(1f)
+                    if (leave != null) "Leave by $leave" else "Travel",
+                    fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f)
                 )
-                if (leave != null) Text("Leave $leave", fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = Muted)
             }
         }
         UpdateBanner()
