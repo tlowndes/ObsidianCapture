@@ -79,9 +79,9 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
 @Composable
 private fun BackTitle(title: String, sub: String?, onBack: () -> Unit) {
-    Text("‹ Deck", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-    sub?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }
+    Text("‹ Deck", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
+    Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+    sub?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }
 }
 
 /** A one-field dialog for "＋ Gift idea", "＋ Note" and new names. */
@@ -90,7 +90,7 @@ internal fun AskText(title: String, hint: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { onDone(null) }, containerColor = Surface1,
-        title = { Text(title, fontSize = 17.sp) },
+        title = { Text(title, fontSize = TextTitle) },
         text = { OutlinedTextField(text, { text = it }, placeholder = { Text(hint) }, singleLine = true) },
         confirmButton = { TextButton(onClick = { onDone(text.trim().ifEmpty { null }) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel") } },
@@ -112,17 +112,17 @@ private fun PersonSheet(p: Person, onDone: () -> Unit, onGift: () -> Unit, onNot
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(p.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(p.name, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(p.birthday?.let { "🎂 " + p.nextBirthday(today)!!.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) } ?: "＋ Birthday",
-                    color = if (p.birthday == null) Primary else Muted, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onBirthday).padding(6.dp))
+                    color = if (p.birthday == null) Primary else Muted, fontSize = TextSmall, modifier = Modifier.clickable(onClick = onBirthday).padding(6.dp))
             }
-            p.lastSpoke?.let { Text("Last spoke ${it.format(DAY)}", fontSize = 12.sp, color = Muted) }
+            p.lastSpoke?.let { Text("Last spoke ${it.format(DAY)}", fontSize = TextCaption, color = Muted) }
             GroupLabel("Gift ideas")
-            if (p.gifts.isEmpty()) Text("None yet", fontSize = 13.sp, color = Muted)
-            p.gifts.forEach { Text("• $it", fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp)) }
+            if (p.gifts.isEmpty()) Text("None yet", fontSize = TextSmall, color = Muted)
+            p.gifts.forEach { Text("• $it", fontSize = TextBody, modifier = Modifier.padding(top = 3.dp)) }
             GroupLabel("Notes")
-            if (p.notes.isEmpty()) Text("None yet", fontSize = 13.sp, color = Muted)
-            p.notes.forEach { Text(it, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp)) }
+            if (p.notes.isEmpty()) Text("None yet", fontSize = TextSmall, color = Muted)
+            p.notes.forEach { Text(it, fontSize = TextBody, modifier = Modifier.padding(top = 3.dp)) }
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton("＋ Gift idea", Modifier.weight(1f), onClick = onGift)
                 SheetButton("＋ Note", Modifier.weight(1f), onClick = onNote)
@@ -158,8 +158,8 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
     val dayShown = day.coerceAtMost(maxDay)
     ModalBottomSheet(onDismissRequest = { onDone(null) }, sheetState = sheet, containerColor = Surface2) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 22.dp)) {
-            Text("${p.name}'s birthday", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Pick the month, then the day", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
+            Text("${p.name}'s birthday", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("Pick the month, then the day", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
             PickLabel("Month")
             MONTHS.chunked(6).forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -176,19 +176,19 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).border(1.dp, Outline, RoundedCornerShape(14.dp)).clickable { knowYear = !knowYear }
                 .padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("I know the year", fontSize = 14.5.sp)
-                    Text("Optional. Shows their age.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                    Text("I know the year", fontSize = TextBody)
+                    Text("Optional. Shows their age.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
                 }
                 Switch(knowYear, { knowYear = it }, colors = SwitchDefaults.colors(checkedTrackColor = Primary, uncheckedTrackColor = Outline))
             }
             if (knowYear) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 fun bump(by: Int) { year = (year + by).coerceIn(1900, today.year) }
                 StepCell("−10") { bump(-10) }; StepCell("−1") { bump(-1) }
-                Text("$year", fontSize = 20.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("$year", fontSize = TextTitle, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clickable { typingYear = true }.padding(vertical = 6.dp))
                 StepCell("+1") { bump(1) }; StepCell("+10") { bump(10) }
             }
-            Text(People.pickerPreview(month, dayShown, y, today), fontSize = 14.sp, color = Color(0xFFCDD8F5),
+            Text(People.pickerPreview(month, dayShown, y, today), fontSize = TextBody, color = Color(0xFFCDD8F5),
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).background(PrimaryTint, RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp))
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p.birthday != null) SheetButton("Remove", Modifier.weight(1f)) { onDone("") }
@@ -205,12 +205,12 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
 
 @Composable
 private fun PickLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
+    Text(text.uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
 
 @Composable
 private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    Text(text, fontSize = 13.5.sp, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+    Text(text, fontSize = TextSmall, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
         color = if (on) Primary else if (enabled) TextMain else Color(0xFF3A4152),
         modifier = modifier.clip(shape).then(if (on) Modifier.background(PrimaryTint) else Modifier)
             .border(1.dp, if (on) Primary else if (enabled) Outline else Color(0xFF1F2533), shape)
@@ -219,7 +219,7 @@ private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modi
 
 @Composable
 private fun StepCell(text: String, onClick: () -> Unit) =
-    Text(text, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, Outline, RoundedCornerShape(10.dp))
+    Text(text, fontSize = TextBody, modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, Outline, RoundedCornerShape(10.dp))
         .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
 
 // ---- Errands by place ----
@@ -358,17 +358,17 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         BackTitle("Errands", errands?.let { "${it.sumOf { e -> e.items.size }} to do at ${it.size} places" }, onBack)
         SharedPill(vault)
         errands?.let { es ->
-            if (es.isEmpty()) Text("Add @tesco or @b&q to any task and it shows here.", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
+            if (es.isEmpty()) Text("Add @tesco or @b&q to any task and it shows here.", fontSize = TextBody, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
             ListCard(Modifier.padding(top = 6.dp)) {
                 Column {
                     es.forEachIndexed { i, e ->
                         if (i > 0) HorizontalDivider(color = Outline)
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(e.place?.let { "${e.tag} · ${it.label}" } ?: e.tag, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (e.place != null) TextMain else Muted)
-                                Text(Errands.summary(e, 6), fontSize = 12.5.sp, color = Muted)
+                                Text(e.place?.let { "${e.tag} · ${it.label}" } ?: e.tag, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (e.place != null) TextMain else Muted)
+                                Text(Errands.summary(e, 6), fontSize = TextCaption, color = Muted)
                             }
-                            Text("${e.items.size}", fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${e.items.size}", fontSize = TextBody, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                     }
                 }
@@ -377,7 +377,7 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         GroupLabel("Places")
         ListCard(Modifier.padding(top = 6.dp)) {
             Column {
-                if (places.isEmpty()) Text("No places yet. Search for a shop, pick it on the map, or add where you are.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(14.dp))
+                if (places.isEmpty()) Text("No places yet. Search for a shop, pick it on the map, or add where you are.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(14.dp))
                 places.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     QuietRow("📍", "${p.tag} · ${p.label}", "${p.radius} m · edit", onClick = {
@@ -386,7 +386,7 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
             }
         }
-        Text("＋ Add place", color = Primary, fontSize = 14.sp, modifier = Modifier.clickable { adding = true }.padding(vertical = 14.dp))
+        Text("＋ Add place", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { adding = true }.padding(vertical = 14.dp))
         DeckCard {
             Box(Modifier.padding(horizontal = 14.dp)) {
                 SettingRow("Nudge me when I arrive", "Once per visit · no location history kept") {
@@ -399,7 +399,7 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Shopping list items go under ${ErrandNudges.shopTag(ctx)}. Windows shows this list but doesn't nudge.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 14.dp))
+        Text("Shopping list items go under ${ErrandNudges.shopTag(ctx)}. Windows shows this list but doesn't nudge.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(vertical = 14.dp))
     }
     if (adding) AddPlaceSheet(
         onSearch = { adding = false; searching = true },

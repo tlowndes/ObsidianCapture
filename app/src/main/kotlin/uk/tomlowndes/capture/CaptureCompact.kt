@@ -42,7 +42,7 @@ internal val CAPTURE_KINDS = listOf(LogKind.TASK, LogKind.EVENT, LogKind.IDEA, L
 /** The small header above a row. */
 @Composable
 internal fun MiniLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
+    Text(text.uppercase(Locale.UK), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
 
 /** A header and one line of chips that scrolls sideways when it runs out of room. */
 @Composable
@@ -60,7 +60,7 @@ internal fun MiniSection(label: String, content: @Composable RowScope.() -> Unit
 internal fun MiniChip(label: String, on: Boolean, colour: Color = TextMain, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(
-        label, fontSize = 13.sp, maxLines = 1, color = if (on) Primary else colour, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        label, fontSize = TextSmall, maxLines = 1, color = if (on) Primary else colour, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.clip(shape).background(if (on) PrimaryTint else Color.Transparent)
             .border(1.dp, if (on) Primary else Outline, shape).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp)
     )
@@ -101,7 +101,7 @@ internal fun PriorityMini(priority: Priority, onPick: (Priority) -> Unit) = Mini
                 .clickable { onPick(p) }.padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (p == Priority.NONE) Text("None", fontSize = 13.sp, color = if (on) Primary else TextMain) else PriorityFlag(p)
+            if (p == Priority.NONE) Text("None", fontSize = TextSmall, color = if (on) Primary else TextMain) else PriorityFlag(p)
         }
     }
 }
@@ -131,7 +131,7 @@ internal fun CompactField(value: String, onValue: (String) -> Unit, hint: String
     val shape = RoundedCornerShape(10.dp)
     androidx.compose.foundation.text.BasicTextField(
         value = value, onValueChange = onValue, singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = TextMain),
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = TextSmall, color = TextMain),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(Primary),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = if (uri) androidx.compose.ui.text.input.KeyboardType.Uri else androidx.compose.ui.text.input.KeyboardType.Text,
@@ -140,7 +140,7 @@ internal fun CompactField(value: String, onValue: (String) -> Unit, hint: String
         modifier = Modifier.padding(top = 4.dp).fillMaxWidth(),
         decorationBox = { inner ->
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().clip(shape).border(1.dp, Outline, shape).padding(horizontal = 10.dp, vertical = 7.dp)) {
-                if (value.isEmpty()) Text(hint, fontSize = 13.sp, color = Muted)
+                if (value.isEmpty()) Text(hint, fontSize = TextSmall, color = Muted)
                 inner()
             }
         }

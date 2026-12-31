@@ -57,7 +57,7 @@ internal suspend fun dueCount(ctx: android.content.Context, vault: Uri): Int = w
 @Composable
 internal fun TaskPeekPill(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
-        if (count > 0) "✓ $count" else "✓", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        if (count > 0) "✓ $count" else "✓", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold,
         modifier = modifier.clip(CircleShape).background(Primary).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp)
     )
 }
@@ -100,8 +100,8 @@ internal fun TaskPeekSheet(vault: Uri?, snack: SnackbarHostState, onAll: () -> U
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Surface1) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tasks", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("All tasks ›", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                Text("Tasks", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("All tasks ›", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { onDismiss(); onAll() }.padding(horizontal = 10.dp, vertical = 6.dp))
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -130,9 +130,9 @@ internal fun TaskPeekSheet(vault: Uri?, snack: SnackbarHostState, onAll: () -> U
                             }
                         }, size = 22.dp)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(Tags.strip(t.text), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Tags.strip(t.text), fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val meta = listOfNotNull(t.due?.let { dueLabel(it) }, subs.takeIf { it.isNotEmpty() }?.let { "${it.size} steps" }).joinToString(" · ")
-                            if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, color = if (t.due?.isBefore(today) == true) Warn else Muted)
+                            if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, color = if (t.due?.isBefore(today) == true) Warn else Muted)
                         }
                     }
                 }

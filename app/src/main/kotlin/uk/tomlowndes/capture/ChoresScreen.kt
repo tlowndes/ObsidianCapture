@@ -98,14 +98,14 @@ fun ChoresScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Text("‹ Deck", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text("‹ Deck", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
         val all = chores
         val due = all?.let { Chores.due(it, today).size } ?: 0
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Home", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Home", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             SharedPill(vault)
-            if (due > 0) Text("$due need doing", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+            if (due > 0) Text("$due need doing", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
                 modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))
         }
         if (all == null) return@Column
@@ -114,15 +114,15 @@ fun ChoresScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             ListCard(Modifier.combinedClickable(onClick = { done(c) }, onLongClick = { editing = c })) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(c.ageLabel(today), fontSize = 12.sp, color = if (fill >= Chores.DUE) choreColour(fill) else Muted)
+                        Text(c.label, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(c.ageLabel(today), fontSize = TextCaption, color = if (fill >= Chores.DUE) choreColour(fill) else Muted)
                     }
                     ChoreBar(fill, Modifier.padding(top = 8.dp))
                 }
             }
         }
-        Text("Tap = done today · hold = edit", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
-        Text("＋ Add chore", color = Primary, fontSize = 14.sp, modifier = Modifier.clickable { adding = true }.padding(vertical = 10.dp))
+        Text("Tap = done today · hold = edit", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
+        Text("＋ Add chore", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { adding = true }.padding(vertical = 10.dp))
     }
 
     if (adding || editing != null) {
@@ -137,7 +137,7 @@ fun ChoresScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                     OutlinedTextField(name, { name = it }, singleLine = true, colors = fieldColors(), placeholder = { Text("🧹 Hoover downstairs") })
                     OutlinedTextField(every, { every = it.filter(Char::isDigit).take(3) }, singleLine = true, colors = fieldColors(),
                         label = { Text("Every how many days") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    if (c != null) Text("Remove chore", color = Warn, fontSize = 14.sp, modifier = Modifier.clickable {
+                    if (c != null) Text("Remove chore", color = Warn, fontSize = TextBody, modifier = Modifier.clickable {
                         editing = null; act { v -> Chores.remove(v, c) }
                     }.padding(top = 6.dp))
                 }

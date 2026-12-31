@@ -484,7 +484,7 @@ fun TasksScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // ⚡ Reshuffle (energy-reshuffle-v1) on Upcoming; after a reshuffle it shows today's level.
                 if (upcoming) Text(
-                    "⚡ " + (reshuffled?.label ?: "Reshuffle"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Amber,
+                    "⚡ " + (reshuffled?.label ?: "Reshuffle"), fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = Amber,
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(PrimaryTint)
                         .border(1.dp, Color(0xFF4A3B1E), RoundedCornerShape(999.dp)).clickable { reshuffling = true }
                         .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -502,7 +502,7 @@ fun TasksScreen(
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Outline)) {
                     Box(Modifier.fillMaxWidth(doneToday.toFloat() / planned).fillMaxHeight().clip(CircleShape).background(Green))
                 }
-                Text("$doneToday of $planned done today", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+                Text("$doneToday of $planned done today", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 5.dp))
             }
         }
         ServerCopyBanner(onClick = onOpenSettings)
@@ -516,7 +516,7 @@ fun TasksScreen(
         if (!chores && !railView) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when { calendar -> "CALENDAR"; everything -> "FOUND"; upcoming -> "LATER"; else -> "TODAY" } + if (calendar) "" else " · ${nested.top.size}",
-                fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f)
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f)
             )
             val active: String? = note?.let { VaultTasks.noteName(it) } ?: when (filter) {
                 TaskFilter.WORK -> "Work"
@@ -530,9 +530,9 @@ fun TasksScreen(
                     .clickable { filtering = true }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Filter", fontSize = 13.sp, color = if (active != null) TextMain else Muted)
+                Text("Filter", fontSize = TextSmall, color = if (active != null) TextMain else Muted)
                 if (active != null) Text(
-                    active, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
+                    active, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
                     modifier = Modifier.widthIn(max = 90.dp).clip(CircleShape).background(PrimaryTint).padding(horizontal = 6.dp)
                 )
             }
@@ -550,7 +550,7 @@ fun TasksScreen(
         )
         if (filtering) ModalBottomSheet(onDismissRequest = { filtering = false }, containerColor = Bg) {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-                Text("Filter", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+                Text("Filter", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
                 // All, Work and Personal (with counts), the most used other tags, then short tasks.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // From a note in Vault: just that note's tasks until the chip is tapped.
@@ -570,19 +570,19 @@ fun TasksScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PriorityFlag(Priority.MEDIUM)
                             Text("High+")
-                            Text("$urgent", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("$urgent", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                     })
                 }
                 // Sort (priority-flags-v1), remembered like the filter.
-                Text("SORT", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                Text("SORT", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppChip(sort == TaskSort.DUE, { pickSort(TaskSort.DUE); filtering = false }, { Text("📅 Due date") })
                     AppChip(sort == TaskSort.PRIORITY, { pickSort(TaskSort.PRIORITY); filtering = false }, { Text("! Priority") })
                 }
                 Text(
                     if (sort == TaskSort.PRIORITY) "Grouped by flag, earliest due first in each." else "Day groups, with flagged tasks at the top of each.",
-                    fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)
+                    fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
@@ -642,7 +642,7 @@ fun TasksScreen(
                         tag != null || filter != null -> "Nothing here with this filter on."
                         upcoming -> "Nothing lined up for later."
                         else -> "Nothing left for today. Later has the rest, and ＋ adds one."
-                    }, fontSize = 14.sp, color = Muted, modifier = Modifier.padding(vertical = 14.dp)
+                    }, fontSize = TextBody, color = Muted, modifier = Modifier.padding(vertical = 14.dp)
                 )
             }
             sections.forEach { s ->
@@ -679,13 +679,13 @@ fun TasksScreen(
                                                 }
                                             }
                                             if (TicketRail.railId(t.raw) == null) {
-                                                Text("▤", fontSize = 16.sp, color = Muted,
+                                                Text("▤", fontSize = TextBody, color = Muted,
                                                     modifier = Modifier.clip(CircleShape).clickable { printTickets(listOf(t)) }.padding(horizontal = 10.dp, vertical = 8.dp))
                                             }
                                             (Deck.minutes(t) ?: TaskViews.SHORT_MIN).let { m -> StartPill(m) { onStartFocus(t, m) } }
                                         } else {
                                             t.due?.let { DuePill(it) { rescheduling = t } }
-                                                ?: Text("＋ date", fontSize = 12.sp, color = Muted, modifier = Modifier.clickable { rescheduling = t })
+                                                ?: Text("＋ date", fontSize = TextCaption, color = Muted, modifier = Modifier.clickable { rescheduling = t })
                                         }
                                     }
                                     } }
@@ -723,9 +723,9 @@ fun TasksScreen(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("▤", color = Paper, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
-                        Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("Print ›", color = Paper, fontSize = 13.sp)
+                        Text("▤", color = Paper, fontSize = TextBody, modifier = Modifier.padding(end = 10.dp))
+                        Text("Print ${unprinted.size} not on the rail", color = Paper, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("Print ›", color = Paper, fontSize = TextSmall)
                     }
                 }
             }
@@ -862,16 +862,16 @@ fun TasksScreen(
         val steps = Subtasks.nest(tasks.toList(), tasks.toList()).children[p].orEmpty()
         ModalBottomSheet(onDismissRequest = { stepsOf = null }, containerColor = Bg) {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-                Text(TaskViews.plainText(p), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(TaskViews.plainText(p), fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
                 Text(
                     listOfNotNull(TaskViews.tags(p).firstOrNull(), "${steps.size} step${if (steps.size == 1) "" else "s"} left").joinToString(" · "),
-                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                    fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                 )
                 if (steps.isNotEmpty()) ListCard {
                     steps.forEachIndexed { i, c ->
                         if (i > 0) HorizontalDivider(color = Outline)
                         TaskRow(c, ticked = c in ticking || c in leaving, onTick = { tick(c) }, onOpen = { stepsOf = null; editing = c }) {
-                            Deck.minutes(c)?.let { m -> Text(TaskRules.minutesLabel(m), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                            Deck.minutes(c)?.let { m -> Text(TaskRules.minutesLabel(m), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                         }
                     }
                 }
@@ -898,13 +898,13 @@ private fun GroupHead(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         flag?.let { PriorityFlag(it) }
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = when { red -> Warn; muted -> Muted; else -> TextMain })
+        Text(title, fontSize = TextBody, fontWeight = FontWeight.Bold, color = when { red -> Warn; muted -> Muted; else -> TextMain })
         Text(
-            count, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (red) Warn else Muted,
+            count, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (red) Warn else Muted,
             modifier = Modifier.clip(CircleShape).background(if (red) OverdueTint else Surface2).padding(horizontal = 8.dp, vertical = 1.dp)
         )
         HorizontalDivider(Modifier.weight(1f), color = Outline)
-        if (action != null) Text(action, fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
+        if (action != null) Text(action, fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
     }
 }
 

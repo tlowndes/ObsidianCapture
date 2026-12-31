@@ -79,9 +79,9 @@ private fun NeedRow(icon: String, text: String, button: String, colour: Color, o
         Modifier.fillMaxWidth().clickable(onClick = onRow).padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Text(icon, fontSize = 16.sp)
-        Text(text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(button, color = OnPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        Text(icon, fontSize = TextBody)
+        Text(text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(button, color = OnPrimary, fontSize = TextSmall, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(CircleShape).background(colour).clickable(onClick = onButton).padding(horizontal = 16.dp, vertical = 8.dp))
     }
 }

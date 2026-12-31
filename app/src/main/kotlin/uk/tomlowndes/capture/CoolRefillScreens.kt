@@ -131,8 +131,8 @@ class PriceWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
 private fun DayTitle(title: String, color: Color, onBack: () -> Unit, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.weight(1f))
+        if (action != null) Text(action, color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(CircleShape).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }
@@ -196,8 +196,8 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(14.dp)) {
-                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
-                    Text(money(CoolOff.notSpent(all, YearMonth.from(today))), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ice)
+                    Text("NOT SPENT THIS MONTH", color = Muted, fontSize = TextCaption, letterSpacing = 1.sp)
+                    Text(money(CoolOff.notSpent(all, YearMonth.from(today))), fontSize = TextNumber, fontWeight = FontWeight.Bold, color = Ice)
                 }
                 CoolOff.due(all, now).forEach { c ->
                     TimesUp(c,
@@ -215,9 +215,9 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 }
                 val cooling = CoolOff.cooling(all).filter { !CoolOff.isDue(it, now) }
                 if (cooling.isEmpty() && CoolOff.due(all, now).isEmpty()) {
-                    Text("Nothing cooling.", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Nothing cooling.", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
                     Text("Want something? Add it here, or share the shop page and pick Cool-off. It asks again in 48 hours, and keeps an eye on the price.",
-                        color = Muted, fontSize = 13.sp)
+                        color = Muted, fontSize = TextSmall)
                     Big("＋ Add something", Ice) { adding = true }
                 }
                 if (cooling.isNotEmpty()) {
@@ -233,7 +233,7 @@ fun CoolOffScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                     }
                 }
                 Text("Hold an item to delete it. They live in ${CoolOff.NOTE}. Prices are checked about twice a day; a drop buzzes once.",
-                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
             }
         }
     }
@@ -262,11 +262,11 @@ private fun CoolRow(c: CoolItem, right: String, color: Color, onLong: () -> Unit
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(c.what, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, color = if (c.step == CoolStep.COOLING) TextMain else Muted)
+            Text(c.what, fontWeight = FontWeight.Bold, fontSize = TextBody, maxLines = 1, color = if (c.step == CoolStep.COOLING) TextMain else Muted)
             val sub = listOfNotNull(CoolOff.priceWords(c), hostOf(c.link)).joinToString(" · ")
-            if (sub.isNotEmpty()) Text((if (drop != null) "📉 " else "") + sub, fontSize = 12.sp, color = if (drop != null) Green else Muted, maxLines = 1)
+            if (sub.isNotEmpty()) Text((if (drop != null) "📉 " else "") + sub, fontSize = TextCaption, color = if (drop != null) Green else Muted, maxLines = 1)
         }
-        Text(right, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Text(right, color = color, fontSize = TextTitle, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
     }
 }
 
@@ -276,10 +276,10 @@ private fun TimesUp(c: CoolItem, onYes: () -> Unit, onMore: () -> Unit, onLetGo:
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Ice.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
-        Text(listOfNotNull(c.what, c.now?.let(::money)).joinToString(" · "), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = 13.sp) }
-        Text("Still want it?", color = Ice, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("${c.hours} HOURS AGO YOU WANTED", color = Muted, fontSize = TextCaption, letterSpacing = 1.sp)
+        Text(listOfNotNull(c.what, c.now?.let(::money)).joinToString(" · "), fontSize = TextTitle, fontWeight = FontWeight.Bold)
+        CoolOff.drop(c)?.let { Text("📉 ${CoolOff.priceWords(c)}", color = Green, fontSize = TextSmall) }
+        Text("Still want it?", color = Ice, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
         Big(if (c.link != null) "Yes, open the page" else "Yes, I'll buy it", Ice, onYes)
         CoolChoice("Not sure, ${CoolOff.HOURS}h more", onMore)
         CoolChoice("Let it go" + (c.now?.let { " · +${money(it)} not spent" } ?: ""), onLetGo)
@@ -288,7 +288,7 @@ private fun TimesUp(c: CoolItem, onYes: () -> Unit, onMore: () -> Unit, onLetGo:
 
 @Composable
 private fun CoolChoice(label: String, onClick: () -> Unit) =
-    Text(label, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+    Text(label, color = TextMain, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
         modifier = Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).padding(vertical = 13.dp))
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -374,9 +374,9 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             vault == null -> Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             all == null -> Text("Loading…", color = Muted, modifier = Modifier.padding(top = 12.dp))
             all.isEmpty() -> Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("No meds yet.", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("No meds yet.", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
                 Text("Add one with how many you've got. Each Did I? tick takes one off, and you get a buzz a week before you run out.",
-                    color = Muted, fontSize = 13.sp)
+                    color = Muted, fontSize = TextSmall)
                 Big("＋ Add a med", Lime) { adding = true }
             }
             else -> Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -390,11 +390,11 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(m.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                            Text("${mv.left} left", color = if (order || mv.left == 0) Lime else TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(m.name, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.weight(1f), maxLines = 1)
+                            Text("${mv.left} left", color = if (order || mv.left == 0) Lime else TextMain, fontSize = TextTitle, fontWeight = FontWeight.Bold)
                         }
                         Text("${Refill.perDayWords(m.perDay)} from Did I? \"${m.check}\" · ${Refill.runsOutWords(m, mv.left, today)}" +
-                            if (order) " · reorder now" else "", color = if (order) Lime else Muted, fontSize = 12.sp)
+                            if (order) " · reorder now" else "", color = if (order) Lime else Muted, fontSize = TextCaption)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             RefillButton(if (m.ordered) "✓ Ordered" else "Ordered", m.ordered, Modifier.weight(1f)) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -409,7 +409,7 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                     }
                 }
                 Text("Each Did I? tick takes one off; skipped days don't. Tap a med to correct the count, hold it to delete. They live in ${Refill.NOTE}.",
-                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
             }
         }
     }
@@ -445,7 +445,7 @@ fun RefillScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
 @Composable
 private fun RefillButton(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
-    Text(label, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1, color = if (on) Lime else TextMain,
+    Text(label, fontSize = TextCaption, textAlign = TextAlign.Center, maxLines = 1, color = if (on) Lime else TextMain,
         modifier = modifier.clip(RoundedCornerShape(8.dp)).background(Surface2).border(1.dp, if (on) Lime.copy(alpha = 0.5f) else Outline, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick).padding(vertical = 8.dp))
 
@@ -472,7 +472,7 @@ private fun AddMedDialog(checks: List<String>, onDismiss: () -> Unit, onAdd: (Me
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0.5, 1.0, 2.0, 3.0).forEach { d -> AppChip(perDay == d, { perDay = d }, { Text(Refill.perDayWords(d)) }) }
                 }
-                Text("Counts down when you tick", color = Muted, fontSize = 12.sp)
+                Text("Counts down when you tick", color = Muted, fontSize = TextCaption)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (checks.ifEmpty { listOf(Refill.CHECK) }).forEach { c -> AppChip(check == c, { check = c }, { Text(c) }) }
                 }

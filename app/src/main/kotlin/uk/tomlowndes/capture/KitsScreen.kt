@@ -258,11 +258,11 @@ private fun KitPage(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val u = k.useWhen
                 Text(when { u == null -> "Comes on every trip"; u.isEmpty() -> "Comes when you bring it"; else -> "Comes for ${Kits.comes(k)}" },
-                    color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                Text("Change", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    color = Muted, fontSize = TextBody, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                Text("Change", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable(onClick = onComes).padding(horizontal = 8.dp, vertical = 10.dp))
             }
-            if (lines.isEmpty() && pouches.isEmpty()) Text("Nothing in here yet.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+            if (lines.isEmpty() && pouches.isEmpty()) Text("Nothing in here yet.", color = Muted, fontSize = TextBody, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
             else ListCard(Modifier.padding(top = 4.dp)) {
                 lines.forEachIndexed { i, line ->
                     if (i > 0) HorizontalDivider(color = Outline)
@@ -275,7 +275,7 @@ private fun KitPage(
                 }
             }
         }
-        Text("＋ Add item", color = Primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        Text("＋ Add item", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp).clip(CircleShape).border(1.dp, Primary, CircleShape)
                 .clickable { onEdit(KitSlot(), null) }.padding(vertical = 14.dp))
     }
@@ -308,9 +308,9 @@ private fun KitLineRow(kit: String, line: KitLine, at: Int?, last: Int, onEdit: 
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             EmojiCell(line.item.emoji, Muted)
-            Text(line.item.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(line.item.name, fontSize = TextBody, modifier = Modifier.weight(1f))
             line.label?.let {
-                Text(it, color = Amber, fontSize = 12.sp, textAlign = TextAlign.End,
+                Text(it, color = Amber, fontSize = TextCaption, textAlign = TextAlign.End,
                     // No weight here: a weighted label stops short of the right edge by however much it's narrower.
                     modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, AmberTint, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 3.dp))
             }
@@ -331,7 +331,7 @@ private fun ComesSheet(k: Kit, onDismiss: () -> Unit, onRemove: (KitTrigger) -> 
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
-            Text("When does ${k.name} come?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
+            Text("When does ${k.name} come?", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
             ListCard {
                 val u = k.useWhen
                 if (u == null) KitRow("Every trip", sub = "Add a trigger to bring it only on some days")
@@ -355,10 +355,10 @@ private fun KitRow(text: String, emoji: String? = null, sub: String? = null, end
     ) {
         if (emoji != null) EmojiCell(emoji, Muted)
         Column(Modifier.weight(1f)) {
-            Text(text, fontSize = 16.sp, color = if (add) Primary else TextMain, fontWeight = if (add) FontWeight.SemiBold else FontWeight.Normal)
-            if (sub != null) Text(sub, color = Muted, fontSize = 13.sp)
+            Text(text, fontSize = TextBody, color = if (add) Primary else TextMain, fontWeight = if (add) FontWeight.SemiBold else FontWeight.Normal)
+            if (sub != null) Text(sub, color = Muted, fontSize = TextSmall)
         }
-        if (end != null) Text(end, color = Muted, fontSize = 16.sp)
+        if (end != null) Text(end, color = Muted, fontSize = TextBody)
     }
 }
 
@@ -368,7 +368,7 @@ private fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onPick: (T) -
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
         options.forEach { (value, label) ->
             val on = value == chosen
-            Text(label, fontSize = 13.sp, color = if (on) Primary else Muted, fontWeight = FontWeight.SemiBold,
+            Text(label, fontSize = TextSmall, color = if (on) Primary else Muted, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Surface1)
                     .border(1.dp, if (on) Primary else Outline, CircleShape).clickable { onPick(value) }
                     .padding(horizontal = 12.dp, vertical = 7.dp))
@@ -377,7 +377,7 @@ private fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onPick: (T) -
 }
 
 @Composable
-private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+private fun Label(text: String) = Text(text.uppercase(), color = Muted, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
     modifier = Modifier.padding(top = 14.dp))
 
 /** When an item comes: Always or a rule kind. The word or hours go in the box under it. */
@@ -410,7 +410,7 @@ private fun ItemSheet(e: ItemEdit, kit: Kit, kits: List<Kit>, onDismiss: () -> U
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(if (e.item == null) "Add to ${kit.name}" else "Edit ${e.item.name}", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(if (e.item == null) "Add to ${kit.name}" else "Edit ${e.item.name}", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(emoji, { emoji = it.trim().take(8) }, singleLine = true, modifier = Modifier.width(72.dp),
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), placeholder = { Text("🙂") })
@@ -433,10 +433,10 @@ private fun ItemSheet(e: ItemEdit, kit: Kit, kits: List<Kit>, onDismiss: () -> U
                 Choices(kits.map { it.name to "${it.emoji} ${it.name}" }, toKit) { toKit = it }
             }
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (e.item != null) Text("Delete", color = Warn, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                if (e.item != null) Text("Delete", color = Warn, fontSize = TextBody, fontWeight = FontWeight.Bold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onDelete).padding(vertical = 13.dp))
-                Text("Save", color = if (ok) OnPrimary else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                Text("Save", color = if (ok) OnPrimary else Muted, fontSize = TextBody, fontWeight = FontWeight.Bold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(if (ok) Primary else Surface2).clickable(enabled = ok) {
                         val item = KitItem(emoji.ifBlank { "•" }, name.trim())
@@ -463,7 +463,7 @@ private fun TriggerSheet(onDismiss: () -> Unit, onAdd: (KitTrigger) -> Unit) {
     val ok = (kind != KitRule.Kind.EVENT && kind != KitRule.Kind.LONG) || clean.isNotEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Bring this kit when…", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Bring this kit when…", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Choices(listOf(KitRule.Kind.EVENT to "Event says…", KitRule.Kind.LONG to "Out long", KitRule.Kind.RAIN to "Rain", KitRule.Kind.COLD to "Cold", KitRule.Kind.WEEKDAY to "Weekday"), kind) {
                 kind = it; arg = if (it == KitRule.Kind.LONG) "4" else ""
             }
@@ -473,7 +473,7 @@ private fun TriggerSheet(onDismiss: () -> Unit, onAdd: (KitTrigger) -> Unit) {
                 label = { Text(when (kind) { KitRule.Kind.EVENT -> "Word in the event title, e.g. work"; KitRule.Kind.LONG -> "Hours out or more"; else -> "Low of (°C) or less, blank for 5" }) },
                 keyboardOptions = if (kind == KitRule.Kind.EVENT) KeyboardOptions.Default else KeyboardOptions(keyboardType = KeyboardType.Number)
             )
-            Text("Add", color = if (ok) OnPrimary else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            Text("Add", color = if (ok) OnPrimary else Muted, fontSize = TextBody, fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clip(CircleShape).background(if (ok) Primary else Surface2)
                     .clickable(enabled = ok) { onAdd(KitTrigger(kind, clean)) }.padding(vertical = 13.dp))
@@ -491,8 +491,8 @@ private fun NewKitSheet(taken: Set<String>, onDismiss: () -> Unit, onAdd: (Strin
     val ok = name.isNotBlank() && name.trim().lowercase() !in taken
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("New kit", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("It comes when you bring it on Launch Pad, or once you add a trigger.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("New kit", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("It comes when you bring it on Launch Pad, or once you add a trigger.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 4.dp))
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(emoji, { emoji = it.trim().take(8) }, singleLine = true, modifier = Modifier.width(72.dp),
                     shape = RoundedCornerShape(14.dp), colors = fieldColors())
@@ -500,7 +500,7 @@ private fun NewKitSheet(taken: Set<String>, onDismiss: () -> Unit, onAdd: (Strin
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), placeholder = { Text("e.g. Gym bag") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
             }
-            Text("Add kit", color = if (ok) OnPrimary else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            Text("Add kit", color = if (ok) OnPrimary else Muted, fontSize = TextBody, fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clip(CircleShape).background(if (ok) Primary else Surface2)
                     .clickable(enabled = ok) { onAdd(name.trim(), emoji) }.padding(vertical = 13.dp))

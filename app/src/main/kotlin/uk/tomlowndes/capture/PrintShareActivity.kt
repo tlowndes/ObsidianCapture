@@ -77,10 +77,10 @@ private fun PrintShareScreen(text: String, subject: String?, from: String?, onDo
     }
     Scaffold(snackbarHost = { SnackbarHost(snack) }, containerColor = Bg) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            Text("‹ Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            Text("‹ Back", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onDone))
-            Text("Print slip", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-            Text(from?.let { "Shared from $it" } ?: "Shared text", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+            Text("Print slip", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text(from?.let { "Shared from $it" } ?: "Shared text", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
             if (text.isBlank()) { Text("Nothing to print: only text can be shared here.", color = Muted); return@Column }
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Title") },
                 shape = RoundedCornerShape(14.dp), colors = fieldColors())

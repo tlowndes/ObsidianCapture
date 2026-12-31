@@ -138,7 +138,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
             else -> {
             PadHeader("Night Pad", onBack, menu = listOf(PadAction("Print") { printing = NightPad.printDoc(items, ticked, t, LocalDate.now().plusDays(1)) }))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text("Edit kits", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                Text("Edit kits", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { editingKits = true }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 20.dp)) {
@@ -153,7 +153,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                     }) { setAlarm(ctx, wake, t) { scope.launch { snack.showSnackbar("No clock app found to set the alarm") } } }
                 }
                 val bag = items.count { it.group == KitGroup.BAG }
-                if (bag > 0) Text("Launch Pad will start with ${if (bag == 1) "this 1" else "these $bag"} already packed.", color = Muted, fontSize = 13.sp,
+                if (bag > 0) Text("Launch Pad will start with ${if (bag == 1) "this 1" else "these $bag"} already packed.", color = Muted, fontSize = TextSmall,
                     modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 PackedFold(items.filter { it.item.name in ticked }, packedOpen, { packedOpen = !packedOpen }) { i ->
                     ticked = ticked - i.item.name; prefs.nightTicks = ticked
@@ -178,7 +178,7 @@ fun NightPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                 if (next != null) Big("Next: ${verb(next)}", Violet) { tick(next) }
                 if (ticked.isNotEmpty()) StartAgain { ticked = emptySet(); prefs.nightTicks = ticked; prefs.nightBag = emptySet() }
                 Text("Tip: Heads Up can buzz you at 21:00 to open this. Switch it on in Heads Up's settings.",
-                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
             }
             }
             }
@@ -213,13 +213,13 @@ private fun NightPass(t: Trip) {
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("TOMORROW", color = Violet, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text("TOMORROW", color = Violet, fontWeight = FontWeight.Bold, fontSize = TextBody, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
+            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(NightLine))
         if (t.title == null) {
-            Text("Nothing planned", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("A slow day. Just charge up.", color = Muted, fontSize = 13.sp)
+            Text("Nothing planned", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+            Text("A slow day. Just charge up.", color = Muted, fontSize = TextSmall)
         } else Row(Modifier.fillMaxWidth()) {
             Cell("First up", "${t.title} ${t.start?.format(HM).orEmpty()}".trim(), Modifier.weight(1.4f))
             Cell("Leave", LaunchPad.leaveBy(t)?.format(HM) ?: "—", Modifier.weight(0.8f))
@@ -230,8 +230,8 @@ private fun NightPass(t: Trip) {
 
 @Composable
 private fun Cell(label: String, value: String, modifier: Modifier) = Column(modifier) {
-    Text(label.uppercase(Locale.UK), color = Muted, fontSize = 12.sp, letterSpacing = 0.6.sp)
-    Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Text(label.uppercase(Locale.UK), color = Muted, fontSize = TextCaption, letterSpacing = 0.6.sp)
+    Text(value, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
 @Composable
@@ -240,8 +240,8 @@ private fun NightRow(i: NightItem, done: Boolean, onTick: () -> Unit) =
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(end = 10.dp).clip(RoundedCornerShape(5.dp)).background(if (done) Green else Color.Transparent)
             .border(1.5.dp, if (done) Green else Muted, RoundedCornerShape(5.dp)).padding(8.dp))
-        Text("${i.item.emoji}  ${i.item.name}", fontSize = 15.sp, color = if (done) Muted else TextMain, modifier = Modifier.weight(1f))
-        (i.item.reason ?: i.kit)?.let { Text(it, color = if (i.item.reason != null) Amber else Violet, fontSize = 12.sp) }
+        Text("${i.item.emoji}  ${i.item.name}", fontSize = TextBody, color = if (done) Muted else TextMain, modifier = Modifier.weight(1f))
+        (i.item.reason ?: i.kit)?.let { Text(it, color = if (i.item.reason != null) Amber else Violet, fontSize = TextCaption) }
     }
 
 @Composable
@@ -251,22 +251,22 @@ private fun ReadyPass(t: Trip, items: List<NightItem>) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("READY FOR TOMORROW", color = NightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text("READY FOR TOMORROW", color = NightInk, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.weight(1f))
+            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
         listOf(KitGroup.CHARGE to "CHARGING", KitGroup.BAG to "BAG", KitGroup.WEAR to "WEAR").forEach { (g, label) ->
             val names = items.filter { it.group == g }.map { it.item.name }
             if (names.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
-                Text(label, color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.4f))
-                Text("${names.joinToString(", ")} ✓", color = NightInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                Text(label, color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.4f))
+                Text("${names.joinToString(", ")} ✓", color = NightInk, fontSize = TextSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
         }
         if (t.title != null) {
             Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
             Row(Modifier.fillMaxWidth()) {
-                Text("GATE: ${t.title}", color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(1f))
-                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                Text("GATE: ${t.title}", color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(1f))
+                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace) }
             }
         }
     }
@@ -278,13 +278,13 @@ private fun WakeCard(wake: LocalDateTime, ready: Int, onChange: () -> Unit, onSe
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("WAKE UP", fontSize = 12.sp, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+        Text("WAKE UP", fontSize = TextCaption, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
         Text("Alarm ${wake.format(HM)} gives you ${if (ready % 60 == 0) "${ready / 60} hour${if (ready > 60) "s" else ""}" else "$ready min"}",
-            fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            fontSize = TextBody, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Change", color = TextMain, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).clip(CircleShape)
+            Text("Change", color = TextMain, fontSize = TextSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).clip(CircleShape)
                 .border(1.dp, Outline, CircleShape).clickable(onClick = onChange).padding(vertical = 10.dp))
-            Text("Set alarm", color = NightInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
+            Text("Set alarm", color = NightInk, fontSize = TextSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
                 .clip(CircleShape).background(Violet).clickable(onClick = onSet).padding(vertical = 10.dp))
         }
     }
@@ -295,13 +295,13 @@ private fun PackedFold(done: List<NightItem>, open: Boolean, onFold: () -> Unit,
     if (done.isEmpty()) return
     Column(Modifier.padding(top = 8.dp, bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onFold).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Packed · ${done.size}", fontSize = 14.sp, color = Green, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-            Text(if (open) "Hide" else "Tap to undo", fontSize = 13.sp, color = Muted)
+            Text("Packed · ${done.size}", fontSize = TextBody, color = Green, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(if (open) "Hide" else "Tap to undo", fontSize = TextSmall, color = Muted)
         }
         if (open) done.forEach { i ->
             Row(Modifier.fillMaxWidth().clickable { onUndo(i) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(i.item.name, fontSize = 15.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text("Undo", fontSize = 13.sp, color = Amber, fontWeight = FontWeight.SemiBold)
+                Text(i.item.name, fontSize = TextBody, color = Muted, modifier = Modifier.weight(1f))
+                Text("Undo", fontSize = TextSmall, color = Amber, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -309,4 +309,4 @@ private fun PackedFold(done: List<NightItem>, open: Boolean, onFold: () -> Unit,
 
 @Composable
 private fun StartAgain(onClick: () -> Unit) =
-    Text("Start again", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp).clickable(onClick = onClick).padding(vertical = 8.dp))
+    Text("Start again", color = Muted, fontSize = TextBody, modifier = Modifier.padding(top = 10.dp).clickable(onClick = onClick).padding(vertical = 8.dp))

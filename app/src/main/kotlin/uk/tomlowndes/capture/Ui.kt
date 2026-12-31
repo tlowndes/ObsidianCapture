@@ -50,7 +50,14 @@ internal val OnPrimary = Color(0xFF0D1630)
 internal val TextMain = Color(0xFFE8ECF5)
 internal val Muted = Color(0xFFA3ABBF)
 internal val Faint = Color(0xFF7A8299)
-/** One page-title size for every main screen (polish step 2). */
+/** Five named text sizes (type scale). Screens use these; the raw numbers live only here. */
+internal val TextCaption = 12.sp
+internal val TextSmall = 13.sp
+internal val TextBody = 15.sp
+internal val TextTitle = 20.sp
+/** Numerals and hero text, such as the weather and big counts. */
+internal val TextNumber = 34.sp
+/** One page-title size for every main screen. */
 internal val TitleSize = 28.sp
 internal val Green = Color(0xFF5FD39A)
 internal val Amber = Color(0xFFF5C06A)

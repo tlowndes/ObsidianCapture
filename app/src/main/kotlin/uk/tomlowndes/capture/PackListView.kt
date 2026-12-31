@@ -116,8 +116,8 @@ internal fun PackListView(
                     if (count.full) "all $doneWord ✓" else if (pack) "$left left to pack" else "$left left to check",
                     if (!pack) p.checked?.let { "last done ${it.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}" } else null,
                 ).joinToString(" · ").replaceFirstChar { it.titlecase(Locale.UK) }
-                Text(if (editing) "Tap an item to change it" else sub, color = if (count.full && !editing) Green else Muted, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                if (editing) Text("Done", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                Text(if (editing) "Tap an item to change it" else sub, color = if (count.full && !editing) Green else Muted, fontSize = TextBody, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                if (editing) Text("Done", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { editing = false }.padding(horizontal = 8.dp, vertical = 10.dp))
             }
             p.sections.forEachIndexed { si, s ->
@@ -144,7 +144,7 @@ internal fun PackListView(
                         onEdit = { edit = PackEdit(si to ii, item, s.title) })
                 }
                 val body: @Composable ColumnScope.() -> Unit = {
-                    if (plain) Text(s.title, color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) else PadHeading(s.title)
+                    if (plain) Text(s.title, color = Muted, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) else PadHeading(s.title)
                     live.forEachIndexed { n, (ii, item) -> if (n > 0) HorizontalDivider(color = line); row(ii, item) }
                     if (gone.isNotEmpty()) {
                         val skips = gone.count { it.value.skipped }
@@ -156,13 +156,13 @@ internal fun PackListView(
                     }
                     if (editing) {
                         if (live.isNotEmpty()) HorizontalDivider(color = line)
-                        Text("＋ Add item", color = if (plain) Primary else PadInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        Text("＋ Add item", color = if (plain) Primary else PadInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(vertical = 12.dp))
                     }
                 }
                 if (plain) ListCard { Column(Modifier.padding(horizontal = 14.dp), content = body) } else PadCard(Modifier.padding(bottom = 10.dp), content = body)
             }
-            if (p.items.isEmpty() && !editing) Text("＋ Add the first item", color = Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            if (p.items.isEmpty() && !editing) Text("＋ Add the first item", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(4.dp).clickable { edit = PackEdit(null, null, p.sections.firstOrNull()?.title ?: "Things") }.padding(vertical = 10.dp))
         }
         UndoLine(undo)
@@ -195,7 +195,7 @@ private fun NightsSheet(nights: Int, onDismiss: () -> Unit, onChange: (Int) -> U
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("How long are you staying?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+            Text("How long are you staying?", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             NightsRow("Staying", nights, onChange)
         }
     }
@@ -203,7 +203,7 @@ private fun NightsSheet(nights: Int, onDismiss: () -> Unit, onChange: (Int) -> U
 
 @Composable
 private fun Pill(text: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(text, color = if (main) Color(0xFF1B1404) else TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    Text(text, color = if (main) Color(0xFF1B1404) else TextMain, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         modifier = modifier.clip(CircleShape).let { if (main) it.background(Amber) else it.border(1.dp, Outline, CircleShape) }
             .clickable(onClick = onClick).padding(vertical = 13.dp))
 }
@@ -212,18 +212,18 @@ private fun Pill(text: String, main: Boolean, modifier: Modifier, onClick: () ->
 private fun NightsRow(label: String, nights: Int, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(Surface1).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("🌙  $label", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text("🌙  $label", fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Step("−") { onChange((nights - 1).coerceAtLeast(1)) }
-        Text("$nights", color = Amber, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("$nights", color = Amber, fontSize = TextTitle, fontWeight = FontWeight.Bold)
         Step("+") { onChange((nights + 1).coerceAtMost(30)) }
-        Text("nights", color = Muted, fontSize = 14.sp)
+        Text("nights", color = Muted, fontSize = TextBody)
     }
 }
 
 @Composable
 private fun Step(s: String, onClick: () -> Unit) {
     Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).border(1.dp, Outline, RoundedCornerShape(9.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(s, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(s, fontSize = TextTitle, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -237,7 +237,7 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
     val skip by rememberUpdatedState(onSkip)
     var drag by remember(item) { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth()) {
-        if (drag < 0f) Text(if (item.skipped) "Put back" else "⤼ Skip", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd))
+        if (drag < 0f) Text(if (item.skipped) "Put back" else "⤼ Skip", color = ink, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd))
         Row(
             Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(if (plain) Surface1 else TextMain)
                 .pointerInput(item) {
@@ -250,9 +250,9 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             EmojiCell(item.emoji, soft)
-            Text(item.label(nights), fontSize = 16.sp, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
+            Text(item.label(nights), fontSize = TextBody, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
                 textDecoration = if (item.skipped) TextDecoration.LineThrough else null)
-            end?.let { Text(it, color = soft, fontSize = 13.sp) }
+            end?.let { Text(it, color = soft, fontSize = TextSmall) }
             if (!editing && !item.skipped && (end == null || done)) {
                 SkipSlot(
                     show = !done, onSkip = onSkip,
@@ -262,8 +262,8 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
                 )
             } else if (!editing) SkipSlot(show = false, onSkip = null, ink = if (plain) Muted else PadSoft, line = if (plain) Outline else PadLine, fill = if (plain) Surface2 else PadSkipFill)
             when {
-                editing -> Text("›", color = soft, fontSize = 16.sp)
-                item.skipped -> Text("Put back", color = if (plain) Amber else PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                editing -> Text("›", color = soft, fontSize = TextBody)
+                item.skipped -> Text("Put back", color = if (plain) Amber else PadAmber, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
                 end == null || done -> PadTick(done)
             }
         }
@@ -286,7 +286,7 @@ private fun PackItemSheet(e: PackEdit, sections: List<String>, onDismiss: () -> 
     val ok = name.isNotBlank() && target.isNotBlank()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(if (e.item == null) "Add item" else "Edit item", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(if (e.item == null) "Add item" else "Edit item", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(emoji, { emoji = it.trim().take(8) }, singleLine = true, modifier = Modifier.width(72.dp),
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), placeholder = { Text("🙂") })
@@ -294,11 +294,11 @@ private fun PackItemSheet(e: PackEdit, sections: List<String>, onDismiss: () -> 
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), placeholder = { Text("e.g. T-shirts") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
             }
-            Text("TYPE", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+            Text("TYPE", color = Muted, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                 sections.forEach { s ->
                     val on = s == section && newSection.isBlank()
-                    Text(s, fontSize = 13.sp, color = if (on) Primary else Muted, fontWeight = FontWeight.SemiBold,
+                    Text(s, fontSize = TextSmall, color = if (on) Primary else Muted, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Surface1).border(1.dp, if (on) Primary else Outline, CircleShape)
                             .clickable { section = s; newSection = "" }.padding(horizontal = 12.dp, vertical = 7.dp))
                 }
@@ -307,16 +307,16 @@ private fun PackItemSheet(e: PackEdit, sections: List<String>, onDismiss: () -> 
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(), label = { Text("Or a new type") })
             ToggleRow("Per day", "×nights", perDay) { perDay = it }
             if (perDay) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Extra spare", fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text("Extra spare", fontSize = TextBody, modifier = Modifier.weight(1f))
                 Step("−") { spare = (spare - 1).coerceAtLeast(0) }
-                Text("+$spare", color = Amber, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("+$spare", color = Amber, fontSize = TextBody, fontWeight = FontWeight.Bold)
                 Step("+") { spare = (spare + 1).coerceAtMost(9) }
             }
             if (e.item != null) ToggleRow("Skip this pack", "back on Repack", skipped) { skipped = it }
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (e.item != null) Text("Delete", color = Warn, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                if (e.item != null) Text("Delete", color = Warn, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onDelete).padding(vertical = 13.dp))
-                Text("Save", color = if (ok) OnPrimary else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("Save", color = if (ok) OnPrimary else Muted, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(if (ok) Primary else Surface2).clickable(enabled = ok) {
                         val base = e.item ?: PackItem("•", "")
                         onSave(base.copy(emoji = emoji.ifBlank { "•" }, name = name.trim(), perDay = perDay, spare = if (perDay) spare else 0,
@@ -331,8 +331,8 @@ private fun PackItemSheet(e: PackEdit, sections: List<String>, onDismiss: () -> 
 private fun ToggleRow(label: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 15.sp)
-        Text("  · $sub", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Text(label, fontSize = TextBody)
+        Text("  · $sub", color = Muted, fontSize = TextCaption, modifier = Modifier.weight(1f))
         Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Amber))
     }
 }
@@ -347,11 +347,11 @@ private fun RepackSheet(p: PackList, onDismiss: () -> Unit, onRepack: (nights: I
     val perDay = p.items.filter { it.perDay }.joinToString(", ") { it.name }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Repack?", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("Clears $n tick${if (n == 1) "" else "s"} so you can pack again. Your items stay.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+            Text("Repack?", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("Clears $n tick${if (n == 1) "" else "s"} so you can pack again. Your items stay.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             GroupLabel("Next stay")
             NightsRow("Nights at next place", nights) { nights = it }
-            if (perDay.isNotEmpty()) Text("$perDay become ×$nights.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+            if (perDay.isNotEmpty()) Text("$perDay become ×$nights.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Repack + print", false, Modifier.weight(1f)) { onRepack(nights, true) }
                 Pill("Repack", true, Modifier.weight(1f)) { onRepack(nights, false) }
@@ -369,8 +369,8 @@ internal fun PrintListSheet(doc: ListDoc, snack: SnackbarHostState, onDismiss: (
     LaunchedEffect(doc) { paper = withContext(Dispatchers.Default) { runCatching { SlipRender.drawList(doc) }.getOrNull() } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Print ${doc.title.lowercase(Locale.UK).replaceFirstChar { it.titlecase(Locale.UK) }}", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(doc.sub, color = Muted, fontSize = 13.sp)
+            Text("Print ${doc.title.lowercase(Locale.UK).replaceFirstChar { it.titlecase(Locale.UK) }}", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(doc.sub, color = Muted, fontSize = TextSmall)
             Box(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 120.dp).clip(RoundedCornerShape(6.dp)).background(Color.White).padding(vertical = 10.dp),
                 contentAlignment = Alignment.TopCenter) {
                 paper?.let { Image(it.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f), contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium) }

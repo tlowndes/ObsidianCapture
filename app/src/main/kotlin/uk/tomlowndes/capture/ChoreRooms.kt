@@ -119,7 +119,7 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
             AppChip(!dueOnly, { dueOnly = false }, { Text("All rooms") })
             AppChip(dueOnly, { dueOnly = true }, { Text("Needs doing · $dueCount") })
         }
-        if (text == null) Text("Reading Chores.md…", color = Muted, fontSize = 13.sp)
+        if (text == null) Text("Reading Chores.md…", color = Muted, fontSize = TextSmall)
         rooms.forEach { room ->
             val jobs = if (dueOnly) room.chores.filter { !it.ticked && it.fill(today) >= Chores.DUE } else room.chores
             if (dueOnly && jobs.isEmpty()) return@forEach
@@ -132,10 +132,10 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                     ).padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(room.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text(room.label, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                     if (open && room.chores.isNotEmpty()) Text(
-                        "↺ Reset", fontSize = 12.5.sp, color = Primary,
+                        "↺ Reset", fontSize = TextCaption, color = Primary,
                         modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Outline, RoundedCornerShape(10.dp))
                             .clickable { write("${room.name} reset · ${room.chores.size} jobs to do", undo = true) { Chores.resetIn(it, room.name, today) } }
                             .padding(horizontal = 9.dp, vertical = 4.dp)
@@ -160,12 +160,12 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                                 .border(2.dp, if (c.ticked) Green else Muted, RoundedCornerShape(6.dp))
                         )
                         Text(
-                            c.label, fontSize = 14.5.sp, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            c.label, fontSize = TextBody, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             textDecoration = if (c.ticked) TextDecoration.LineThrough else null, modifier = Modifier.padding(start = 10.dp).weight(1f)
                         )
                         Text(
                             if (c.ticked && c.done == today) "done today" else "every ${c.every}",
-                            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
+                            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         val fill = if (c.ticked) 0.0 else c.fill(today)
                         Box(Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Surface2)) {
@@ -175,17 +175,17 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                 }
                 HorizontalDivider(color = Outline)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(room.reset?.let { "Last reset " + if (it == today) "today" else it.format(RESET_DAY) } ?: "Not reset yet", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("＋ Add job", fontSize = 12.5.sp, color = Primary, modifier = Modifier.clickable { addingJob = room })
+                    Text(room.reset?.let { "Last reset " + if (it == today) "today" else it.format(RESET_DAY) } ?: "Not reset yet", fontSize = TextCaption, color = Muted, modifier = Modifier.weight(1f))
+                    Text("＋ Add job", fontSize = TextCaption, color = Primary, modifier = Modifier.clickable { addingJob = room })
                 }
             }
         }
         Text(
-            "＋ Add room", fontSize = 14.sp, color = Primary, textAlign = TextAlign.Center,
+            "＋ Add room", fontSize = TextBody, color = Primary, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, Outline, RoundedCornerShape(14.dp))
                 .clickable { addingRoom = true }.padding(12.dp)
         )
-        if (rooms.isNotEmpty()) Text("Hold a room to rename it or change its jobs.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
+        if (rooms.isNotEmpty()) Text("Hold a room to rename it or change its jobs.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 20.dp))
     }
 
     if (addingRoom || editingRoom != null) RoomSheet(
@@ -215,7 +215,7 @@ private fun RoomSheet(room: ChoreRoom?, onDismiss: () -> Unit, onDelete: (() -> 
     var every by remember { mutableStateOf(room?.chores?.groupingBy { it.every }?.eachCount()?.maxByOrNull { it.value }?.key ?: 7) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface2) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text(if (room == null) "Add a room" else "Edit ${room.name}", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            Text(if (room == null) "Add a room" else "Edit ${room.name}", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
             MiniLabel("Name"); CompactField(name, { name = it }, "Utility room")
             Spacer(Modifier.height(8.dp))
             MiniSection("Icon") { ROOM_ICONS.forEach { e -> MiniChip(e, icon == e) { icon = e } } }
@@ -223,7 +223,7 @@ private fun RoomSheet(room: ChoreRoom?, onDismiss: () -> Unit, onDelete: (() -> 
             MiniLabel("Jobs · one per line")
             OutlinedTextField(jobs, { jobs = it }, minLines = 3, colors = fieldColors(), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             MiniSection("How often") { HOW_OFTEN.forEach { (d, l) -> MiniChip(l, every == d) { every = d } } }
-            if (room != null) Text("Jobs you keep stay as they were (when last done, how often). New ones use this.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            if (room != null) Text("Jobs you keep stay as they were (when last done, how often). New ones use this.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onDelete != null) RoomButton("Remove", false, Modifier.weight(1f), Warn, onDelete)
                 else RoomButton("Cancel", false, Modifier.weight(1f), TextMain, onDismiss)
@@ -249,7 +249,7 @@ private fun JobSheet(room: String, onDismiss: () -> Unit, onSave: (Chore) -> Uni
     var every by remember { mutableStateOf(7) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface2) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("Add a job to $room", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            Text("Add a job to $room", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
             MiniLabel("Job"); CompactField(name, { name = it }, "Clean the shower")
             MiniSection("How often") { HOW_OFTEN.forEach { (d, l) -> MiniChip(l, every == d) { every = d } } }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -267,7 +267,7 @@ private fun JobSheet(room: String, onDismiss: () -> Unit, onSave: (Chore) -> Uni
 private fun RoomButton(label: String, primary: Boolean, modifier: Modifier, colour: Color = TextMain, onClick: () -> Unit) {
     val shape = RoundedCornerShape(999.dp)
     Text(
-        label, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (primary) Bg else colour,
+        label, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (primary) Bg else colour,
         modifier = modifier.clip(shape).background(if (primary) Primary else Color.Transparent).border(1.dp, if (primary) Primary else Outline, shape)
             .clickable(onClick = onClick).padding(vertical = 12.dp)
     )

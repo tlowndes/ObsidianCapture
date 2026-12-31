@@ -104,22 +104,22 @@ fun RecipesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Text("‹ Vault", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text("‹ Vault", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-        Text("Recipes", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-        Text("Share a recipe page to Flight Deck to save it here.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
+        Text("Recipes", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text("Share a recipe page to Flight Deck to save it here.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
         val all = list ?: return@Column
         if (all.isNotEmpty()) ListCard {
             all.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider(color = Outline)
                 Column(Modifier.fillMaxWidth().clickable { open = r.path }.padding(horizontal = 14.dp, vertical = 11.dp)) {
-                    Text(r.title, fontSize = 15.sp)
+                    Text(r.title, fontSize = TextBody)
                     Text(listOfNotNull(r.minutes?.let { TaskRules.minutesLabel(it) }, r.serves?.let { "serves $it" }, "${r.ingredients.size} ingredients").joinToString(" · "),
-                        fontSize = 12.sp, color = Muted)
+                        fontSize = TextCaption, color = Muted)
                 }
             }
         }
-        Text(if (busy) "Saving…" else "＋ Paste a recipe link", color = Primary, fontSize = 14.sp,
+        Text(if (busy) "Saving…" else "＋ Paste a recipe link", color = Primary, fontSize = TextBody,
             modifier = Modifier.clickable(enabled = !busy) { adding = true }.padding(vertical = 10.dp))
     }
 
@@ -149,11 +149,11 @@ fun RecipesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 @Composable
 private fun RecipeView(r: RecipeNote, onBack: () -> Unit, onCook: () -> Unit, onTick: (String, Boolean) -> Unit, onShop: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Text("‹ Recipes", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text("‹ Recipes", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-        Text(r.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(r.title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         Text(listOfNotNull(r.minutes?.let { TaskRules.minutesLabel(it) }, r.serves?.let { "serves $it" }, ReadStore.host(r.url)?.let { "from $it" }).joinToString(" · "),
-            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
+            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
         SectionLabel("Ingredients")
         ListCard {
             r.ingredients.forEachIndexed { i, ing ->
@@ -161,8 +161,8 @@ private fun RecipeView(r: RecipeNote, onBack: () -> Unit, onCook: () -> Unit, on
                 Row(Modifier.fillMaxWidth().clickable { onTick(ing.text, !ing.have) }.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TickBox(ing.have, onClick = { onTick(ing.text, !ing.have) })
-                    Text(ing.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    if (ing.have) Text("have", fontSize = 12.sp, color = Muted)
+                    Text(ing.text, fontSize = TextBody, modifier = Modifier.weight(1f))
+                    if (ing.have) Text("have", fontSize = TextCaption, color = Muted)
                 }
             }
         }
@@ -173,7 +173,7 @@ private fun RecipeView(r: RecipeNote, onBack: () -> Unit, onCook: () -> Unit, on
         }
         SectionLabel("Method · ${r.steps.size} steps")
         r.steps.forEachIndexed { i, s ->
-            Text("${i + 1}. $s", fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 10.dp))
+            Text("${i + 1}. $s", fontSize = TextBody, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 10.dp))
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -191,19 +191,19 @@ private fun CookMode(r: RecipeNote, onClose: () -> Unit) {
     val steps = r.steps.ifEmpty { listOf("No method saved for this one.") }
     Column(Modifier.fillMaxSize().background(Bg).padding(horizontal = 22.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("✕", fontSize = 20.sp, color = Muted, modifier = Modifier.clickable(onClick = onClose).padding(end = 14.dp))
-            Text(r.title, fontSize = 15.sp, color = Muted, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("${step + 1} / ${steps.size}", fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = Primary)
+            Text("✕", fontSize = TextTitle, color = Muted, modifier = Modifier.clickable(onClick = onClose).padding(end = 14.dp))
+            Text(r.title, fontSize = TextBody, color = Muted, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("${step + 1} / ${steps.size}", fontSize = TextSmall, fontFamily = FontFamily.Monospace, color = Primary)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(steps[step], fontSize = 26.sp, lineHeight = 36.sp, textAlign = TextAlign.Start)
+            Text(steps[step], fontSize = TitleSize, lineHeight = 36.sp, textAlign = TextAlign.Start)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("‹ Back", textAlign = TextAlign.Center, fontSize = 16.sp, color = if (step > 0) TextMain else Muted,
+            Text("‹ Back", textAlign = TextAlign.Center, fontSize = TextBody, color = if (step > 0) TextMain else Muted,
                 modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape)
                     .clickable(enabled = step > 0) { step-- }.padding(vertical = 16.dp))
             val last = step == steps.lastIndex
-            Text(if (last) "Done" else "Next ›", textAlign = TextAlign.Center, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = OnPrimary,
+            Text(if (last) "Done" else "Next ›", textAlign = TextAlign.Center, fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary,
                 modifier = Modifier.weight(1f).clip(CircleShape).background(Primary)
                     .clickable { if (last) onClose() else step++ }.padding(vertical = 16.dp))
         }

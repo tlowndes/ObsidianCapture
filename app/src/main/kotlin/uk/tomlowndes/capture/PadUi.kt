@@ -70,14 +70,14 @@ internal fun PadHeader(title: String, onBack: () -> Unit, onSwitch: (() -> Unit)
                     .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (onSwitch != null) Text("▾", color = Primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (onSwitch != null) Text("▾", color = Primary, fontSize = TextTitle, fontWeight = FontWeight.Bold)
             }
         }
         if (menu.isNotEmpty()) Box {
             IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, "More", tint = Muted) }
             DropdownMenu(open, { open = false }, containerColor = Surface2) {
-                menu.forEach { a -> DropdownMenuItem(text = { Text(a.label, fontSize = 15.sp) }, onClick = { open = false; a.onClick() }) }
+                menu.forEach { a -> DropdownMenuItem(text = { Text(a.label, fontSize = TextBody) }, onClick = { open = false; a.onClick() }) }
             }
         }
     }
@@ -93,18 +93,18 @@ internal fun PadSwitcher(heading: String, places: List<PadPlace>, current: Strin
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
-            Text(heading, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
+            Text(heading, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
             ListCard {
                 places.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.fillMaxWidth().background(if (p.key == current) PrimaryTint else Surface1).clickable { onPick(p.key) }
                         .padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(p.state, color = if (p.nudge) Amber else Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
+                        Text(p.title, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(p.state, color = if (p.nudge) Amber else Muted, fontSize = TextSmall, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
             }
-            Text("＋ New kit", color = Primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            Text("＋ New kit", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onNew).padding(horizontal = 14.dp, vertical = 12.dp))
         }
     }
@@ -118,14 +118,14 @@ internal fun PadCard(modifier: Modifier = Modifier, content: @Composable ColumnS
 /** A small heading inside a [PadCard]. */
 @Composable
 internal fun PadHeading(text: String) =
-    Text(text, color = PadSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+    Text(text, color = PadSoft, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
 
 /** An empty ring while it's to do, a green tick once it's done. */
 @Composable
 internal fun PadTick(done: Boolean) {
     // The same box either way, so ticks and rings share one column.
     Box(Modifier.size(22.dp).let { if (done) it else it.border(2.dp, Color(0xFF7D88A5), CircleShape) }, contentAlignment = Alignment.Center) {
-        if (done) Text("✓", color = PadGreen, fontSize = 17.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+        if (done) Text("✓", color = PadGreen, fontSize = TextTitle, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -135,7 +135,7 @@ internal val SkipSlotWidth = 58.dp
 @Composable
 internal fun SkipChip(onClick: () -> Unit, ink: Color = PadSoft, line: Color = PadLine, fill: Color = PadSkipFill) {
     Text(
-        "Skip", color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        "Skip", color = ink, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(fill).border(1.dp, line, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp)
     )
@@ -153,7 +153,7 @@ internal fun SkipSlot(show: Boolean, onSkip: (() -> Unit)?, ink: Color = PadSoft
 internal fun EmojiCell(emoji: String, dot: Color) {
     val width = with(LocalDensity.current) { 24.sp.toDp() }
     Box(Modifier.width(width), contentAlignment = Alignment.Center) {
-        Text(emoji.ifBlank { "•" }, color = dot, fontSize = 16.sp, maxLines = 1, softWrap = false)
+        Text(emoji.ifBlank { "•" }, color = dot, fontSize = TextBody, maxLines = 1, softWrap = false)
     }
 }
 
@@ -162,9 +162,9 @@ internal fun EmojiCell(emoji: String, dot: Color) {
 internal fun FoldRow(text: String, open: Boolean, ink: Color = PadSoft, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide" else "Show", onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("✓", color = if (ink == PadSoft) PadGreen else Green, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(text, color = ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text(if (open) "⌄" else "›", color = ink, fontSize = 16.sp)
+        Text("✓", color = if (ink == PadSoft) PadGreen else Green, fontSize = TextBody, fontWeight = FontWeight.Bold)
+        Text(text, color = ink, fontSize = TextBody, modifier = Modifier.weight(1f))
+        Text(if (open) "⌄" else "›", color = ink, fontSize = TextBody)
     }
 
 /** The last tick or skip, for a few seconds. It sits above the big button, where a snackbar would cover it. */
@@ -180,8 +180,8 @@ internal fun UndoLine(slot: UndoSlot) {
     val now = slot.last ?: return
     LaunchedEffect(now) { delay(10_000); slot.clear() }
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(now.first, color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
-        Text("Undo", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text(now.first, color = Muted, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        Text("Undo", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(CircleShape).clickable { slot.clear(); now.second() }.padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }

@@ -93,7 +93,7 @@ internal fun CalendarSection(vault: Uri?, startAdding: Boolean = false) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(hexColour(s.colour)))
-            Text(s.name, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(s.name, fontSize = TextBody, modifier = Modifier.weight(1f))
             AppSwitch(s.enabled) { on -> save(sources.map { if (it.id == s.id) it.copy(enabled = on) else it }) }
         }
     }
@@ -129,7 +129,7 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onAdd: (CalendarSource) -> U
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Add a Proton calendar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Add a Proton calendar", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             // The one place the spec allows steps text: it's needed to find the link in Proton.
             listOf(
                 "In Proton Calendar on the web: Settings › Share › Share with anyone",
@@ -137,8 +137,8 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onAdd: (CalendarSource) -> U
                 "Paste it here"
             ).forEachIndexed { i, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${i + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary)
-                    Text(step, fontSize = 13.sp, color = Muted)
+                    Text("${i + 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary)
+                    Text(step, fontSize = TextSmall, color = Muted)
                 }
             }
             OutlinedTextField(
@@ -146,7 +146,7 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onAdd: (CalendarSource) -> U
                 placeholder = { Text("https://calendar.proton.me/…/calendar.ics") }, modifier = Modifier.fillMaxWidth(),
                 isError = failed, shape = RoundedCornerShape(16.dp)
             )
-            if (failed) Text("⚠ Link didn't load", color = Amber, fontSize = 12.sp)
+            if (failed) Text("⚠ Link didn't load", color = Amber, fontSize = TextCaption)
             GroupLabel("Name")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Personal", "Work / interviews").forEach { n -> AppChip(!custom && name == n, { custom = false; name = n }, { Text(n) }) }

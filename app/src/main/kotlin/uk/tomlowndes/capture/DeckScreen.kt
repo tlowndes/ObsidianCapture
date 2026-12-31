@@ -514,7 +514,7 @@ fun DeckScreen(
             ) {
                 Text(
                     if (leave != null) "Leave by $leave" else "Travel",
-                    fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f)
+                    fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -582,7 +582,7 @@ fun DeckScreen(
             DraggableSection(section, drag, ::dropSection) { Section(section) }
         }
         if (!slotShown && drag.target == slotAt) SectionSlot(drag)
-        Text("✎ Edit the Deck", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+        Text("✎ Edit the Deck", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 18.dp).align(Alignment.CenterHorizontally).clip(CircleShape).clickable(onClick = onEditDeck).padding(horizontal = 14.dp, vertical = 8.dp))
         Box(Modifier.height(20.dp))
     }

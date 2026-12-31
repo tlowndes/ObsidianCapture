@@ -95,10 +95,10 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Manage habits", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Manage habits", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onBack) { Text("Done", color = Primary) }
         }
-        Text("Order here = order on home", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+        Text("Order here = order on home", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
         val all = list ?: return@Column
         val active = all.filter { !it.paused }
@@ -117,7 +117,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "≡", fontSize = 20.sp, color = Muted,
+                        "≡", fontSize = TextTitle, color = Muted,
                         modifier = Modifier.pointerInput(h.name) {
                             detectDragGestures(
                                 onDragStart = { dragging = list?.filter { !it.paused }?.indexOfFirst { it.name == h.name }; offset = 0f },
@@ -145,16 +145,16 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                     )
                     HabitIcon(h.emoji)
                     Column(Modifier.weight(1f)) {
-                        Text(h.name, fontSize = 14.5.sp, maxLines = 1)
-                        Text(Habits.summary(h), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
+                        Text(h.name, fontSize = TextBody, maxLines = 1)
+                        Text(Habits.summary(h), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
                     }
-                    Text("›", color = Muted, fontSize = 16.sp)
+                    Text("›", color = Muted, fontSize = TextBody)
                 }
             } }
         }
 
         Text(
-            "＋ Add habit", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            "＋ Add habit", color = Primary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, NextBorder, CircleShape)
                 .clickable { adding = true }.padding(vertical = 12.dp)
         )
@@ -170,10 +170,10 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                     ) {
                         HabitIcon(h.emoji, dim = true)
                         Column(Modifier.weight(1f)) {
-                            Text(h.name, fontSize = 14.5.sp, color = Muted, maxLines = 1)
-                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text(h.name, fontSize = TextBody, color = Muted, maxLines = 1)
+                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                         }
-                        Text("Resume", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        Text("Resume", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { save(all.map { if (it.name == h.name) Habits.resume(it, today) else it }) })
                     }
                 }
@@ -181,7 +181,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
         }
 
         Text(
-            "Open Habits note in Obsidian", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
+            "Open Habits note in Obsidian", color = Muted, fontSize = TextCaption, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 24.dp).clickable(onClick = onOpenNote).padding(8.dp)
         )
     }
@@ -207,7 +207,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
 @Composable
 private fun HabitIcon(emoji: String, dim: Boolean = false) {
     Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Surface2), contentAlignment = Alignment.Center) {
-        Text(emoji.ifEmpty { "•" }, fontSize = 15.sp, color = if (dim) Muted else TextMain)
+        Text(emoji.ifEmpty { "•" }, fontSize = TextBody, color = if (dim) Muted else TextMain)
     }
 }
 
@@ -252,8 +252,8 @@ private fun HabitSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (initial == null) "New habit" else "Edit habit", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (initial == null) "Add" else "Save", color = if (ok) Primary else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                Text(if (initial == null) "New habit" else "Edit habit", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(if (initial == null) "Add" else "Save", color = if (ok) Primary else Muted, fontSize = TextBody, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(CircleShape).clickable(enabled = ok) { onSave(built()) }.padding(horizontal = 10.dp, vertical = 6.dp))
             }
 
@@ -277,12 +277,12 @@ private fun HabitSheet(
                         Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (on) TagTint else Surface2)
                             .border(1.dp, if (on) Purple else Surface2, RoundedCornerShape(10.dp)).clickable { emoji = e },
                         contentAlignment = Alignment.Center
-                    ) { Text(e, fontSize = 17.sp) }
+                    ) { Text(e, fontSize = TextTitle) }
                 }
                 Box(
                     Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Surface2).clickable { typing = !typing },
                     contentAlignment = Alignment.Center
-                ) { Text("＋", fontSize = 15.sp, color = Muted) }
+                ) { Text("＋", fontSize = TextBody, color = Muted) }
             }
             if (typing) OutlinedTextField(
                 value = emoji, onValueChange = { emoji = it.trim().take(8) }, singleLine = true,
@@ -296,7 +296,7 @@ private fun HabitSheet(
                     listOf(false to "✓ Tick", true to "＋ Counter").forEach { (c, label) ->
                         val on = counter == c
                         Text(
-                            label, fontSize = 13.sp, textAlign = TextAlign.Center, color = if (on) TextMain else Muted,
+                            label, fontSize = TextSmall, textAlign = TextAlign.Center, color = if (on) TextMain else Muted,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) TagTint else Surface2)
                                 .clickable { counter = c }.padding(vertical = 9.dp)
@@ -325,7 +325,7 @@ private fun HabitSheet(
                 DayOfWeek.entries.forEachIndexed { i, d ->
                     val on = days.isEmpty() || d in days
                     Text(
-                        DAY_LETTERS[i], fontSize = 12.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
+                        DAY_LETTERS[i], fontSize = TextCaption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
                         color = if (on) TextMain else Muted,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) TagTint else Surface1)
                             .border(1.dp, if (on) Purple else Outline, RoundedCornerShape(10.dp))
@@ -344,10 +344,10 @@ private fun HabitSheet(
             }
 
             if (initial != null) Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                if (!initial.paused) Text("Pause", color = Muted, fontSize = 14.sp,
+                if (!initial.paused) Text("Pause", color = Muted, fontSize = TextBody,
                     modifier = Modifier.clip(CircleShape).clickable { onPause(initial) }.padding(8.dp))
                 else Box(Modifier)
-                if (!water) Text("Delete", color = Warn, fontSize = 14.sp,
+                if (!water) Text("Delete", color = Warn, fontSize = TextBody,
                     modifier = Modifier.clip(CircleShape).clickable { confirming = true }.padding(8.dp))
             }
         }
@@ -368,7 +368,7 @@ private fun HabitSheet(
 
 @Composable
 private fun SheetLabel(text: String) {
-    Text(text.uppercase(), fontSize = 12.sp, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
+    Text(text.uppercase(), fontSize = TextCaption, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
         modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
 }
 

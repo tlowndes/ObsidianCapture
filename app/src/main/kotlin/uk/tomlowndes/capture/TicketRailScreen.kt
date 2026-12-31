@@ -352,7 +352,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (embedded) 0.dp else 18.dp)) {
         if (!embedded) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Ticket Rail", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
+            Text("Ticket Rail", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Paper, modifier = Modifier.weight(1f))
         }
         val l = lists
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp)); return@Column }
@@ -377,13 +377,13 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             val wantSteps = prefs.ticketSteps
             return TicketRail.paperLabel(TicketRender.lengthOf(ts.map { TicketRail.ticket(it, "tsk000", today, now, if (wantSteps) TicketRail.stepsOf(it, l.open) else emptyList()) }))
         }
-        Text("${rail.size} on the rail${if (later.isNotEmpty()) " · ${later.size} for later" else ""} · ${clearedToday.size} cleared today", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        Text("${rail.size} on the rail${if (later.isNotEmpty()) " · ${later.size} for later" else ""} · ${clearedToday.size} cleared today", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
 
         cleared?.let { ClearedCard(it) }
 
         GroupLabel("On the rail")
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (rail.isEmpty()) Text("Nothing hanging yet. Print the morning run, or Print ticket from any task.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+            if (rail.isEmpty()) Text("Nothing hanging yet. Print the morning run, or Print ticket from any task.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             railNow.forEach { t ->
                 val id = TicketRail.railId(t.raw)!!
                 RailRow(TicketRail.code(id), Tags.strip(t.text), (TicketRail.slot(t.due, today).let { (a, b) -> listOf(a, b) } + listOfNotNull(stampOf(id))).filter { it.isNotBlank() }.joinToString(" · "),
@@ -391,7 +391,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             }
             if (later.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hanging for later", color = Muted, fontSize = 12.sp)
+                    Text("Hanging for later", color = Muted, fontSize = TextCaption)
                     Box(Modifier.weight(1f).padding(start = 8.dp).height(1.dp).background(Outline))
                 }
                 later.forEach { t ->
@@ -405,13 +405,13 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
 
         GroupLabel("Morning run")
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (run.isEmpty()) Text("Nothing due today that isn't already on the rail.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+            if (run.isEmpty()) Text("Nothing due today that isn't already on the rail.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             run.forEach { t ->
                 // Skip and ✓ Printed on every row (rail-skip-printed-v1).
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(Tags.strip(t.text), fontSize = 14.sp, maxLines = 2)
-                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        Text(Tags.strip(t.text), fontSize = TextBody, maxLines = 2)
+                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
                     }
                     RunPill("Skip", Muted, Outline, enabled = !busy) { skip(t) }
                     RunPill("✓ Printed", Paper, Color(0xFF5C5238), enabled = !busy) { mark(listOf(t)) }
@@ -420,20 +420,20 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             if (skipped.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))
                     .clickable { showSkipped = !showSkipped }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("⤼", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
-                    Text("${skipped.size} skipped today", fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(if (showSkipped) "Hide" else "Show", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("⤼", color = Muted, fontSize = TextBody, modifier = Modifier.padding(end = 8.dp))
+                    Text("${skipped.size} skipped today", fontSize = TextSmall, modifier = Modifier.weight(1f))
+                    Text(if (showSkipped) "Hide" else "Show", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
                 }
                 if (showSkipped) skipped.forEach { t ->
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(Tags.strip(t.text), color = Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(Tags.strip(t.text), color = Muted, fontSize = TextSmall, maxLines = 1, modifier = Modifier.weight(1f))
                         RunPill("Unskip", Primary, Outline) { PhoneSkips.unskip(ctx, listOf(t)) }
                     }
                 }
             }
             if (run.isNotEmpty()) Text(
                 if (busy) "Printing…" else "Print ${run.size} ticket${if (run.size == 1) "" else "s"} · ${paper(run)}",
-                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).background(if (busy) Paper.copy(alpha = 0.5f) else Paper)
                     .clickable(enabled = !busy) { print(run) }.padding(vertical = 12.dp)
             )
@@ -442,7 +442,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { GroupLabel("Coming up") }
             Box {
-                Text("Next $upDays days ▾", color = Paper, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                Text("Next $upDays days ▾", color = Paper, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).clickable { rangeOpen = true }.padding(horizontal = 6.dp, vertical = 4.dp))
                 DropdownMenu(rangeOpen, { rangeOpen = false }) {
                     listOf(7, 14, 30).forEach { n -> DropdownMenuItem({ Text("Next $n days") }, { upDays = n; rangeOpen = false }) }
@@ -450,7 +450,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
             }
         }
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (up.isEmpty()) Text("Nothing due in the next $upDays days that isn't printed.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+            if (up.isEmpty()) Text("Nothing due in the next $upDays days that isn't printed.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(4.dp))
             up.forEach { t ->
                 val on = t.raw in picked
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
@@ -458,22 +458,22 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Paper else Color.Transparent)
                         .border(2.dp, if (on) Paper else Muted, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                        if (on) Text("✓", color = PaperInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        if (on) Text("✓", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.Bold)
                     }
-                    Text(Tags.strip(t.text), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2)
-                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    Text(Tags.strip(t.text), fontSize = TextBody, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2)
+                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace,
                         modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp))
                 }
             }
             val chosen = up.filter { it.raw in picked }
             if (chosen.isNotEmpty()) Text(
                 if (busy) "Printing…" else "Print ${chosen.size} now · ${paper(chosen)}",
-                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).background(if (busy) Paper.copy(alpha = 0.5f) else Paper)
                     .clickable(enabled = !busy) { print(chosen) }.padding(vertical = 12.dp)
             )
             Text(
-                "+ New ticket for later", color = Paper, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                "+ New ticket for later", color = Paper, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape).border(1.5.dp, Paper, CircleShape)
                     .clickable(enabled = !busy) { newOpen = true }.padding(vertical = 12.dp)
             )
@@ -481,29 +481,29 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Print with the Daily Slip", fontSize = 14.sp)
-                Text("Up to ${TicketRail.MORNING_MAX} tickets under the slip each morning", color = Muted, fontSize = 12.sp)
+                Text("Print with the Daily Slip", fontSize = TextBody)
+                Text("Up to ${TicketRail.MORNING_MAX} tickets under the slip each morning", color = Muted, fontSize = TextCaption)
             }
             Switch(withSlip, { withSlip = it; prefs.ticketsWithSlip = it },
                 colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Print steps on the ticket", fontSize = 14.sp)
-                Text("Sub-tasks as tick boxes", color = Muted, fontSize = 12.sp)
+                Text("Print steps on the ticket", fontSize = TextBody)
+                Text("Sub-tasks as tick boxes", color = Muted, fontSize = TextCaption)
             }
             Switch(withSteps, { withSteps = it; prefs.ticketSteps = it },
                 colors = SwitchDefaults.colors(checkedTrackColor = Paper, checkedThumbColor = PaperInk))
         }
-        status?.takeIf { it != TicketMarks.warning }?.let { Text(it, color = if (it.endsWith("marked in the vault.")) Green else Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }
+        status?.takeIf { it != TicketMarks.warning }?.let { Text(it, color = if (it.endsWith("marked in the vault.")) Green else Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 10.dp)) }
         // printed-marks-v1: a ticket whose 🆔 didn't save is said plainly, not lost.
         TicketMarks.warning?.let {
-            Text("⚠ $it", color = Color(0xFFFFCF7A), fontSize = 12.5.sp, lineHeight = 17.sp,
+            Text("⚠ $it", color = Color(0xFFFFCF7A), fontSize = TextCaption, lineHeight = 17.sp,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF3A2A12)).padding(horizontal = 12.dp, vertical = 10.dp))
         }
 
         Text(
-            "Scan a ticket", color = PaperInk, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center,
+            "Scan a ticket", color = PaperInk, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp).clip(CircleShape).background(Paper)
                 .clickable {
                     scope.launch {
@@ -520,7 +520,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
 @Composable
 private fun RunPill(label: String, colour: Color, edge: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = colour, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        Text(label, color = colour, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.padding(horizontal = 3.dp).border(1.dp, edge, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
     }
 }
@@ -536,22 +536,22 @@ private fun RailRow(code: String, text: String, slot: String, dayTag: String? = 
             while (y < size.height) { drawRect(Color(0xFFB49A5E), Offset(0f, y), Size(w, 6.dp.toPx())); y += 10.dp.toPx() }
         } else Modifier)
         .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(code, color = PaperInk, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(76.dp))
+        Text(code, color = PaperInk, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.width(76.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, color = PaperInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
-                if (dayTag != null) Text(dayTag, color = Paper, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                Text(text, color = PaperInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+                if (dayTag != null) Text(dayTag, color = Paper, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextCaption,
                     modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(PaperInk).padding(horizontal = 6.dp, vertical = 1.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(slot, color = Color(0xFF4A5368), fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false))
+                Text(slot, color = Color(0xFF4A5368), fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false))
                 // Marked printed, not printed (rail-skip-printed-v1).
-                if (noPrint) Text("NO PRINT", color = Color(0xFF6B5F45), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                if (noPrint) Text("NO PRINT", color = Color(0xFF6B5F45), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextCaption,
                     modifier = Modifier.padding(start = 6.dp).border(1.dp, Color(0xFF6B5F45), CircleShape).padding(horizontal = 6.dp, vertical = 1.dp))
             }
         }
-        Text(if (noPrint) "Print" else "Reprint", color = Color(0xFF4A5368), fontSize = 12.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onReprint).padding(8.dp))
-        Text("Clear", color = PaperInk, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable(onClick = onClear).padding(8.dp))
+        Text(if (noPrint) "Print" else "Reprint", color = Color(0xFF4A5368), fontSize = TextCaption, modifier = Modifier.clip(CircleShape).clickable(onClick = onReprint).padding(8.dp))
+        Text("Clear", color = PaperInk, fontSize = TextCaption, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable(onClick = onClear).padding(8.dp))
     }
 }
 
@@ -563,10 +563,10 @@ private fun ClearedCard(r: ClearResult.Cleared) {
             .border(1.dp, Green.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("CLEARED", color = Green, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = 2.sp,
+        Text("CLEARED", color = Green, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTitle, letterSpacing = 2.sp,
             modifier = Modifier.rotate(-5f).border(3.dp, Green, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 4.dp))
-        Text(TicketRail.code(id), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 6.dp))
-        Text(Tags.strip(r.task.text), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Text("Ticked in ${TicketRail.source(r.task.path)} at ${r.at.format(HM)}", color = Muted, fontSize = 12.sp)
+        Text(TicketRail.code(id), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTitle, modifier = Modifier.padding(top = 6.dp))
+        Text(Tags.strip(r.task.text), fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text("Ticked in ${TicketRail.source(r.task.path)} at ${r.at.format(HM)}", color = Muted, fontSize = TextCaption)
     }
 }

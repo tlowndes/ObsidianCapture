@@ -72,7 +72,7 @@ internal fun EditTaskSheet(
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
         ) {
-            Text("Edit task", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Edit task", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(20.dp),
@@ -92,7 +92,7 @@ internal fun EditTaskSheet(
                 }
             }
             // Priority (priority-flags-v1): writes the Tasks plugin mark (🔺 ⏫ 🔼 🔽 ⏬); None takes it out.
-            Text("PRIORITY", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            Text("PRIORITY", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Priority.CHOICES.forEach { p ->
                     AppChip(priority == p, { priority = p }, {
@@ -109,7 +109,7 @@ internal fun EditTaskSheet(
             WorklogRow(linkId) { linkId = it }
             if (steps != null) SubtaskEditor(steps, onSnack)
             if (onBreakDown != null) Text(
-                "🌶 Break it down", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                "🌶 Break it down", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).background(PrimaryTint)
                     .clickable(onClick = onBreakDown).padding(vertical = 10.dp)
             )
@@ -117,31 +117,31 @@ internal fun EditTaskSheet(
             printedTag(t)?.let { tag ->
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     PrintedChip(tag)
-                    TicketMarks.line(t)?.let { Text(it, color = Paper, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 8.dp)) }
+                    TicketMarks.line(t)?.let { Text(it, color = Paper, fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
             val onRail = TicketRail.railId(t.raw) != null
             if (onPrintTicket != null && onRail) Text(
                 "▤ Reprint ticket ${TicketRail.code(TicketRail.railId(t.raw)!!)}",
-                color = PaperInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                color = PaperInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).background(Paper)
                     .clickable(onClick = onPrintTicket).padding(vertical = 10.dp)
             )
             // Not on the rail yet: Print ticket, Mark printed or Skip today (rail-skip-printed-v1).
             if (onPrintTicket != null && !onRail) Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("▤ Print ticket", color = PaperInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                Text("▤ Print ticket", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(Paper).clickable(onClick = onPrintTicket).padding(vertical = 10.dp))
-                if (onMarkPrinted != null) Text("✓ Mark printed", color = Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                if (onMarkPrinted != null) Text("✓ Mark printed", color = Paper, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Color(0xFF5C5238), CircleShape).clickable(onClick = onMarkPrinted).padding(vertical = 10.dp))
-                if (onSkip != null) Text("Skip today", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                if (onSkip != null) Text("Skip today", color = Muted, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(0.8f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onSkip).padding(vertical = 10.dp))
             }
             Text(
-                "Remove task", color = Warn, fontSize = 14.sp, textAlign = TextAlign.Center,
+                "Remove task", color = Warn, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).clickable(onClick = onRemove).padding(vertical = 8.dp)
             )
             Text(
-                "Save", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                "Save", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(CircleShape)
                     .background(if (text.isBlank()) Primary.copy(alpha = 0.4f) else Primary)
                     .clickable(enabled = text.isNotBlank()) { onSave(WorklogLink.with(text.trim(), linkId), due, repeat, minutes, priority) }

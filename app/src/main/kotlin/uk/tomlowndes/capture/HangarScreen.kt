@@ -190,9 +190,9 @@ fun HangarScreen(
         val aside = editing || adding
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (aside) IconButton(onClick = { editing = false; adding = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "Hangar", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            Text(if (editing) "Edit Hangar" else if (adding) "Add a tool" else "Hangar", fontSize = TextTitle, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).padding(start = if (aside) 0.dp else 4.dp))
-            if (tools != null) Text(if (aside) "Done" else "Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            if (tools != null) Text(if (aside) "Done" else "Customise", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(CircleShape).clickable { if (aside) { editing = false; adding = false } else if (onEdit != null) onEdit() else editing = true }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         val list = tools
@@ -203,7 +203,7 @@ fun HangarScreen(
             adding -> {
                 val rest = Hangar.available(list + HangarTool.PLAN)
                 Text(if (rest.isEmpty()) "Everything is in Hangar already." else "Tap Add and it goes on the end. Hold and drag a tile to move it.",
-                    color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                    color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
                 Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     rest.forEach { t -> AddRow(t) { save(list + t); adding = false } }
                 }
@@ -213,8 +213,8 @@ fun HangarScreen(
                     LaunchedEffect(before) { kotlinx.coroutines.delay(5000); undoOrder = null }
                     Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
                         .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Order saved", fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text("Undo", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        Text("Order saved", fontSize = TextSmall, modifier = Modifier.weight(1f))
+                        Text("Undo", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(CircleShape).clickable { save(before); undoOrder = null }.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
@@ -230,7 +230,7 @@ fun HangarScreen(
                         onHold = { t -> haptics.performHapticFeedback(HapticFeedbackType.LongPress); placing = Element.forTool(t) },
                         onOpen = { t -> if (t.ready) onOpen(t) })
                 }
-                Text("Customise", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                Text("Customise", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 16.dp).clip(CircleShape).clickable { onEdit?.invoke() ?: run { editing = true } }.padding(horizontal = 4.dp, vertical = 8.dp))
                 Box(Modifier.height(28.dp))
             }
@@ -324,11 +324,11 @@ private fun GridTile(t: HangarTool, status: Pair<String, String>, modifier: Modi
             .clickable(enabled = t.ready, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(t.icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(t.icon, fontSize = TextTitle, modifier = Modifier.clearAndSetSemantics { })
         // Two lines so a long name wraps at large text instead of clipping (care-welcome-v1).
-        Text(t.title, color = c, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, lineHeight = 15.sp,
+        Text(t.title, color = c, fontWeight = FontWeight.SemiBold, fontSize = TextSmall, maxLines = 2, lineHeight = 15.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        Text(status.second.ifEmpty { status.first }, color = Muted, fontSize = 12.sp, maxLines = 1,
+        Text(status.second.ifEmpty { status.first }, color = Muted, fontSize = TextCaption, maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
     if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp).clip(CircleShape).background(Green))
@@ -342,25 +342,25 @@ private fun SpareTile(icon: String, label: String, modifier: Modifier, onClick: 
             .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(icon, fontSize = 20.sp, color = Muted, modifier = Modifier.clearAndSetSemantics { })
-        Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-        Text(" ", fontSize = 12.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(icon, fontSize = TextTitle, color = Muted, modifier = Modifier.clearAndSetSemantics { })
+        Text(label, color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 2.dp))
+        Text(" ", fontSize = TextCaption, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 
 @Composable
 private fun FirstRun(onAdd: (HangarTool) -> Unit, onAddSet: (List<HangarTool>) -> Unit) {
-    Text("A few tools to start with. The rest can be added later.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+    Text("A few tools to start with. The rest can be added later.", color = Muted, fontSize = TextBody, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
     Hangar.onPhone(Hangar.STARTER).groupBy { it.group }.forEach { (group, tools) ->
         Box(Modifier.padding(top = 10.dp, bottom = 6.dp)) { GroupLabel(group) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tools.forEach { t -> AddRow(t) { onAdd(t) } }
         }
     }
-    Text("Use these", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    Text("Use these", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextBody, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable { onAddSet(Hangar.onPhone(Hangar.STARTER)) }.padding(vertical = 12.dp))
     var more by remember { mutableStateOf(false) }
-    Text(if (more) "Hide the other tools" else "More tools", color = Primary, fontSize = 14.sp,
+    Text(if (more) "Hide the other tools" else "More tools", color = Primary, fontSize = TextBody,
         modifier = Modifier.padding(top = 12.dp).clickable { more = !more }.padding(vertical = 6.dp))
     if (more) {
         // Errand Run is not here. It moved to Errands, and adding it on its own used to leave Hangar empty.
@@ -372,7 +372,7 @@ private fun FirstRun(onAdd: (HangarTool) -> Unit, onAddSet: (List<HangarTool>) -
             }
         }
     }
-    Text("You can change this later with Edit.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+    Text("You can change this later with Edit.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 14.dp))
 }
 
 @Composable
@@ -380,26 +380,26 @@ private fun AddRow(t: HangarTool, onAdd: () -> Unit) {
     val c = if (t.ready) t.colour() else Muted
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${t.icon} ${t.title}", color = c, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(t.blurb, color = Muted, fontSize = 13.sp)
+            Text("${t.icon} ${t.title}", color = c, fontWeight = FontWeight.Bold, fontSize = TextBody)
+            Text(t.blurb, color = Muted, fontSize = TextSmall)
         }
-        if (t.ready) Text("Add", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        if (t.ready) Text("Add", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextSmall,
             modifier = Modifier.clip(CircleShape).background(Primary).clickable(onClick = onAdd).padding(horizontal = 14.dp, vertical = 7.dp))
-        else Text("Soon", color = Muted, fontSize = 12.sp)
+        else Text("Soon", color = Muted, fontSize = TextCaption)
     }
 }
 
 @Composable
 private fun EditList(ctx: Context, list: List<HangarTool>, onSave: (List<HangarTool>) -> Unit) {
-    Text("Reorder with the arrows, or pin a tool to your home screen. ✕ takes it out of Hangar; its notes stay in the vault.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+    Text("Reorder with the arrows, or pin a tool to your home screen. ✕ takes it out of Hangar; its notes stay in the vault.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEachIndexed { i, t ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("↑", color = if (i > 0) TextMain else Outline, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Move ${t.title} up" }.clip(CircleShape).clickable(enabled = i > 0) { onSave(Hangar.move(list, i, -1)) }.padding(8.dp))
-                Text("↓", color = if (i < list.lastIndex) TextMain else Outline, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Move ${t.title} down" }.clip(CircleShape).clickable(enabled = i < list.lastIndex) { onSave(Hangar.move(list, i, 1)) }.padding(8.dp))
-                Text(t.title, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                if (t.ready) Text("Pin", color = Primary, fontSize = 13.sp, modifier = Modifier.clip(CircleShape).clickable { pinShortcut(ctx, t) }.padding(8.dp))
-                Text("✕", color = Warn, fontSize = 16.sp, modifier = Modifier.semantics { contentDescription = "Take ${t.title} out" }.clip(CircleShape).clickable { onSave(list - t) }.padding(horizontal = 12.dp, vertical = 8.dp))
+                Text("↑", color = if (i > 0) TextMain else Outline, fontSize = TextTitle, modifier = Modifier.semantics { contentDescription = "Move ${t.title} up" }.clip(CircleShape).clickable(enabled = i > 0) { onSave(Hangar.move(list, i, -1)) }.padding(8.dp))
+                Text("↓", color = if (i < list.lastIndex) TextMain else Outline, fontSize = TextTitle, modifier = Modifier.semantics { contentDescription = "Move ${t.title} down" }.clip(CircleShape).clickable(enabled = i < list.lastIndex) { onSave(Hangar.move(list, i, 1)) }.padding(8.dp))
+                Text(t.title, fontSize = TextBody, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                if (t.ready) Text("Pin", color = Primary, fontSize = TextSmall, modifier = Modifier.clip(CircleShape).clickable { pinShortcut(ctx, t) }.padding(8.dp))
+                Text("✕", color = Warn, fontSize = TextBody, modifier = Modifier.semantics { contentDescription = "Take ${t.title} out" }.clip(CircleShape).clickable { onSave(list - t) }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
     }

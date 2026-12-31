@@ -80,18 +80,18 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
     ) {
         when (item) {
             is NowItem.Line -> {
-                Text(item.text, fontSize = 14.sp, color = if (warn) Amber else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.action, fontSize = 13.sp, color = if (warn) Amber else Primary, fontWeight = FontWeight.SemiBold)
+                Text(item.text, fontSize = TextBody, color = if (warn) Amber else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.action, fontSize = TextSmall, color = if (warn) Amber else Primary, fontWeight = FontWeight.SemiBold)
             }
             is NowItem.Mood -> {
-                Text("How was today?", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("How was today?", fontSize = TextBody, modifier = Modifier.weight(1f))
                 Mood.FACES.forEachIndexed { i, f ->
-                    Text(f, fontSize = 19.sp, modifier = Modifier.clip(CircleShape).clickable { item.onPick(i + 1) }.padding(2.dp))
+                    Text(f, fontSize = TextTitle, modifier = Modifier.clip(CircleShape).clickable { item.onPick(i + 1) }.padding(2.dp))
                 }
             }
         }
         if (items.size > 1) Text(
-            "+${items.size - 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            "+${items.size - 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
@@ -101,7 +101,7 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
 @Composable
 internal fun SubLine(text: String, onClick: (() -> Unit)? = null, right: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(text, color = Muted, fontSize = TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp).padding(end = 8.dp))
         right()
     }
@@ -111,8 +111,8 @@ internal fun SubLine(text: String, onClick: (() -> Unit)? = null, right: @Compos
 @Composable
 internal fun SectionLabel(text: String, link: String? = null, onLink: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f))
-        if (link != null) Text(link, fontSize = 12.sp, color = Primary, modifier = if (onLink != null) Modifier.clickable(onClick = onLink) else Modifier)
+        Text(text.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f))
+        if (link != null) Text(link, fontSize = TextCaption, color = Primary, modifier = if (onLink != null) Modifier.clickable(onClick = onLink) else Modifier)
     }
 }
 
@@ -129,12 +129,12 @@ internal fun QuietRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        if (lead != null) lead() else if (icon != null) Text(icon, fontSize = 15.sp, modifier = Modifier.width(22.dp))
+        if (lead != null) lead() else if (icon != null) Text(icon, fontSize = TextBody, modifier = Modifier.width(22.dp))
         Text(
-            text, fontSize = 14.sp, color = textColour, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            text, fontSize = TextBody, color = textColour, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = if (strike) TextDecoration.LineThrough else null
         )
-        if (right != null) Text(right, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = rightColour, maxLines = 1)
+        if (right != null) Text(right, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = rightColour, maxLines = 1)
         trailing?.invoke()
     }
 }
@@ -201,7 +201,7 @@ private val PastFaint = Color(0xFF5C6478)
 @Composable
 private fun NowBadge() {
     Text(
-        "now", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        "now", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.border(1.dp, Color(0xFF2F3D63), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
     )
 }
@@ -219,16 +219,16 @@ internal fun RowScope.Tile(icon: String, title: String, sub: String?, dot: Boole
                 // The Deck's More tiles (deck-ticket-rail-hero-v1): a fixed icon box so every name lines up, one line
                 // of name, and the small line only when something needs you.
                 Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
-                    Text(icon, fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { })
+                    Text(icon, fontSize = TextTitle, modifier = Modifier.clearAndSetSemantics { })
                 }
-                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false,
+                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = TextCaption, maxLines = 1, softWrap = false,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (dot && sub != null) Text(sub, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (dot && sub != null) Text(sub, color = Muted, fontSize = TextCaption, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             } else {
-                Text(icon, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics { })
-                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
+                Text(icon, fontSize = TextTitle, modifier = Modifier.clearAndSetSemantics { })
+                Text(title, color = colour, fontWeight = FontWeight.SemiBold, fontSize = TextSmall, maxLines = 2,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-                Text(sub ?: " ", color = Muted, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center)
+                Text(sub ?: " ", color = Muted, fontSize = TextCaption, maxLines = 1, textAlign = TextAlign.Center)
             }
         }
         if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp).clip(CircleShape).background(Green))

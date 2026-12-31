@@ -59,17 +59,17 @@ fun NotebookScreen(onScan: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Notebook", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Notebook", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         }
-        Text(NotebookGuide.PAPER, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+        Text(NotebookGuide.PAPER, color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 14.dp)) {
             AppChip(tab == 0, { tab = 0 }, { Text("Day page") }, CircleShape)
             AppChip(tab == 1, { tab = 1 }, { Text("Key") }, CircleShape)
-            Text("Month · later", color = Muted.copy(alpha = 0.5f), fontSize = 13.sp,
+            Text("Month · later", color = Muted.copy(alpha = 0.5f), fontSize = TextSmall,
                 modifier = Modifier.align(Alignment.CenterVertically).border(1.dp, Outline, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp))
         }
         if (tab == 0) DayGuide() else KeyGuide()
-        Text("📓 Scan a page", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        Text("📓 Scan a page", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp, bottom = 20.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable { onScan() }.padding(vertical = 14.dp))
     }
 }
@@ -91,7 +91,7 @@ private fun DayGuide() {
         NotebookGuide.DAY_STEPS.forEach { s ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NumDot(s.n)
-                Text(s.text, fontSize = 14.sp, color = TextMain, modifier = Modifier.weight(1f))
+                Text(s.text, fontSize = TextBody, color = TextMain, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -103,12 +103,12 @@ private fun KeyGuide() {
         NotebookGuide.KEY.forEachIndexed { i, m ->
             if (i > 0) HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(m.mark, fontSize = 18.sp, color = Amber, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
-                Text(m.means, fontSize = 15.sp)
+                Text(m.mark, fontSize = TextTitle, color = Amber, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
+                Text(m.means, fontSize = TextBody)
             }
         }
     }
-    Text("Copy the key onto the first page of your notebook so it's always to hand.", fontSize = 13.sp, color = Muted,
+    Text("Copy the key onto the first page of your notebook so it's always to hand.", fontSize = TextSmall, color = Muted,
         modifier = Modifier.padding(top = 10.dp))
 }
 
@@ -121,21 +121,21 @@ private fun BoxScope.Area(x: Dp, y: Dp, w: Dp, h: Dp, label: String, hint: Strin
                 cornerRadius = CornerRadius(4.dp.toPx()))
         }.padding(horizontal = 5.dp, vertical = 3.dp)
     ) {
-        Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3F3520), letterSpacing = 0.4.sp)
-        Text(hint, fontSize = 8.sp, color = PageInk, lineHeight = 9.sp)
+        Text(label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF3F3520), letterSpacing = 0.4.sp)
+        Text(hint, fontSize = TextCaption, color = PageInk, lineHeight = 9.sp)
     }
 }
 
 @Composable
 private fun BoxScope.Num(n: Int, x: Dp, y: Dp) {
     Box(Modifier.offset(x, y).size(16.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
     }
 }
 
 @Composable
 private fun NumDot(n: Int) {
     Box(Modifier.size(20.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
     }
 }

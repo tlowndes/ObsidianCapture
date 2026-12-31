@@ -85,21 +85,21 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Notes", "Tasks", "Tools").forEach { c ->
                 val on = chip == c
-                Text(c, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) OnPrimary else Muted,
+                Text(c, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) OnPrimary else Muted,
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) Primary else Surface1)
                         .clickable { chip = c }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
         if (nothing) Text("Nothing matches. Try one word.", color = Muted, modifier = Modifier.padding(top = 20.dp))
         // Private notes stay out of search (care-welcome-v1); say where they are instead.
-        NoteIndex.privateHint(query)?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)) }
+        NoteIndex.privateHint(query)?.let { Text(it, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp)) }
         LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             if (taskHits.isNotEmpty() && (chip == "All" || chip == "Tasks")) {
                 item { GroupLabel("Tasks", Muted) }
                 items(taskHits, key = { "t" + it.raw }) { t ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(t.text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        t.due?.let { Text(dueLabel(it), fontSize = 12.sp, color = Muted) }
+                        Text(t.text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        t.due?.let { Text(dueLabel(it), fontSize = TextCaption, color = Muted) }
                     }
                 }
             }
@@ -110,9 +110,9 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                         Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
                             .clickable { picked = n }.padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text(VaultTasks.noteName(n.path), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(VaultTasks.noteName(n.path), fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         NoteSearch.folder(n.path).takeIf { it.isNotEmpty() }?.let {
-                            Text(it, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(it, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -122,8 +122,8 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                 items(savedHits, key = { "s" + it.ref.toString() }) { a ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
                         .clickable { onRead() }.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(a.title, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${a.words / 200 + 1} min read", fontSize = 12.sp, color = Muted)
+                        Text(a.title, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${a.words / 200 + 1} min read", fontSize = TextCaption, color = Muted)
                     }
                 }
             }
@@ -133,7 +133,7 @@ fun SearchScreen(vault: Uri?, snack: SnackbarHostState, onOpen: (Sub) -> Unit, o
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
                             .clickable { if (t.sub == null) onSettings() else onOpen(t.sub) }.padding(horizontal = 14.dp, vertical = 12.dp)
-                    ) { Text(t.label, fontSize = 15.sp, modifier = Modifier.weight(1f)); Text("›", color = Muted) }
+                    ) { Text(t.label, fontSize = TextBody, modifier = Modifier.weight(1f)); Text("›", color = Muted) }
                 }
             }
         }
@@ -166,7 +166,7 @@ internal fun AddToNoteDialog(note: VaultNote, onDismiss: () -> Unit, onAdd: (Str
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
-        title = { Text(VaultTasks.noteName(note.path), fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(VaultTasks.noteName(note.path), fontSize = TextTitle, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillSwitch(listOf("Task", "Line"), if (asTask) 0 else 1) { asTask = it == 0 }
@@ -183,7 +183,7 @@ internal fun AddToNoteDialog(note: VaultNote, onDismiss: () -> Unit, onAdd: (Str
                         AppChip(due == today.plusDays(1), { due = if (due == today.plusDays(1)) null else today.plusDays(1) }, { Text("Tomorrow") })
                         AppChip(custom, { picking = true }, { Text(if (custom) dueLabel(due!!) else "Date") })
                     }
-                    Text("Goes under ## Tasks if the note has one, otherwise at the end.", fontSize = 12.sp, color = Muted)
+                    Text("Goes under ## Tasks if the note has one, otherwise at the end.", fontSize = TextCaption, color = Muted)
                 }
             }
         },

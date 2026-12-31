@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CaptureTheme {
                 Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
-                    Text("Saving to Read It Later…", color = Muted, fontSize = 16.sp)
+                    Text("Saving to Read It Later…", color = Muted, fontSize = TextBody)
                 }
             }
         }
@@ -597,6 +597,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
 @Composable
 private fun BackLine(to: Spot?, onBack: () -> Unit) {
     if (to == null) return
-    Text("‹ " + if (to.sub == null && !to.settings) to.tab.label else "Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+    Text("‹ " + if (to.sub == null && !to.settings) to.tab.label else "Back", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clickable(onClick = onBack).padding(start = 18.dp, top = 10.dp, end = 18.dp))
 }

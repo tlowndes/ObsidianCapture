@@ -76,8 +76,8 @@ import java.time.LocalDateTime
 private fun RunTitle(title: String, color: Color, onBack: () -> Unit, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.weight(1f))
+        if (action != null) Text(action, color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(CircleShape).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }

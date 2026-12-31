@@ -99,8 +99,8 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
     fun fail(e: Throwable) = onSnack(e.message ?: "Couldn't save that")
 
     val list = rows
-    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = 12.sp, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    if (list == null) { Text("Loading…", color = Muted, fontSize = 13.sp); return }
+    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = TextCaption, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    if (list == null) { Text("Loading…", color = Muted, fontSize = TextSmall); return }
 
     list.forEach { row -> androidx.compose.runtime.key(row.id) {
         val c = row.task
@@ -115,7 +115,7 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
             }, size = 22.dp)
             BasicTextField(
                 value = text, onValueChange = { text = it }, singleLine = true, enabled = !row.done,
-                textStyle = TextStyle(color = if (row.done) Muted else TextMain, fontSize = 15.sp, textDecoration = if (row.done) TextDecoration.LineThrough else null),
+                textStyle = TextStyle(color = if (row.done) Muted else TextMain, fontSize = TextBody, textDecoration = if (row.done) TextDecoration.LineThrough else null),
                 cursorBrush = SolidColor(Primary),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
@@ -127,10 +127,10 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
             )
             if (!row.done) {
-                Text("✕", color = Muted, fontSize = 16.sp, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable {
+                Text("✕", color = Muted, fontSize = TextBody, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable {
                     scope.launch { runCatching { ops.remove(c) }.onSuccess { rows = rows?.filter { it.id != row.id } }.onFailure(::fail) }
                 }.padding(8.dp))
-                Text("≡", color = Muted, fontSize = 20.sp, modifier = Modifier.padding(start = 2.dp).pointerInput(row.id, list.size) {
+                Text("≡", color = Muted, fontSize = TextTitle, modifier = Modifier.padding(start = 2.dp).pointerInput(row.id, list.size) {
                     detectDragGesturesAfterLongPress(
                         onDrag = { change, amount -> change.consume(); drag += amount.y },
                         onDragCancel = { drag = 0f },
@@ -171,13 +171,13 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth().height(rowH), verticalAlignment = Alignment.CenterVertically) {
-        Text("＋", color = Primary, fontSize = 20.sp, modifier = Modifier.size(22.dp))
+        Text("＋", color = Primary, fontSize = TextTitle, modifier = Modifier.size(22.dp))
         BasicTextField(
             value = draft, onValueChange = { draft = it }, singleLine = true,
-            textStyle = TextStyle(color = TextMain, fontSize = 15.sp), cursorBrush = SolidColor(Primary),
+            textStyle = TextStyle(color = TextMain, fontSize = TextBody), cursorBrush = SolidColor(Primary),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { add() }),
-            decorationBox = { inner -> Box { if (draft.isEmpty()) Text("Add a step", color = Muted, fontSize = 15.sp); inner() } },
+            decorationBox = { inner -> Box { if (draft.isEmpty()) Text("Add a step", color = Muted, fontSize = TextBody); inner() } },
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         )
     }

@@ -43,9 +43,9 @@ internal fun FocusBar(hidden: Boolean, onOpen: () -> Unit) {
             .border(1.dp, NextBorder, RoundedCornerShape(14.dp)).clickable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(if (s.running) "▶" else "⏸", color = Primary, fontSize = 14.sp)
-        Text(s.task, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("%d:%02d".format(left / 60, left % 60), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Primary, fontSize = 14.sp)
-        Text("Open ›", color = Primary, fontSize = 13.sp)
+        Text(if (s.running) "▶" else "⏸", color = Primary, fontSize = TextBody)
+        Text(s.task, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("%d:%02d".format(left / 60, left % 60), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Primary, fontSize = TextBody)
+        Text("Open ›", color = Primary, fontSize = TextSmall)
     }
 }

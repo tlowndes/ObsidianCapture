@@ -33,7 +33,7 @@ private fun hhmm(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
 private fun TimeChip(minutes: Int, onPick: (Int) -> Unit) {
     val ctx = LocalContext.current
     Text(
-        hhmm(minutes), fontWeight = FontWeight.Bold, fontSize = 14.sp,
+        hhmm(minutes), fontWeight = FontWeight.Bold, fontSize = TextBody,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Surface2).clickable {
             TimePickerDialog(ctx, { _, h, m -> onPick(h * 60 + m) }, minutes / 60, minutes % 60, true).show()
         }.padding(horizontal = 12.dp, vertical = 6.dp)

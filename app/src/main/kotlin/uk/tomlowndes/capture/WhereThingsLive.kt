@@ -149,9 +149,9 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("What's on screen", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("What's on screen", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         }
-        Text("Tap + Deck to put a tool on the Deck. Tap a name to switch it off.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+        Text("Tap + Deck to put a tool on the Deck. Tap a name to switch it off.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         val s = state
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted); return@Column }
         if (s == null) { Text("Loading…", color = Muted); return@Column }
@@ -172,8 +172,8 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).clickable { showOff = !showOff }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("${off.size} switched off" + if (showOff) "" else " · " + off.take(3).joinToString(", ") { it.label } + if (off.size > 3) "…" else "",
-                    fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text(if (showOff) "Hide" else "Show ›", fontSize = 13.sp, color = Muted)
+                    fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
+                Text(if (showOff) "Hide" else "Show ›", fontSize = TextSmall, color = Muted)
             }
             if (showOff) Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
                 off.forEachIndexed { i, e ->
@@ -183,7 +183,7 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             }
         }
         Text("Heads Up works on the phone only. Switching something off keeps its notes in the vault.",
-            color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp, bottom = 28.dp))
+            color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 14.dp, bottom = 28.dp))
     }
     editing?.let { e -> PlaceSheet(vault, prefs, snack, e, onDone = { editing = null; reload++ }) { editing = null } }
 }
@@ -198,8 +198,8 @@ private fun PlaceRow(e: Element, p: Lives, onSet: ((Lives) -> Unit)? = null, onC
     val alwaysOn = e == Element.NEXT_STEP
     Row(Modifier.fillMaxWidth().clickable(enabled = !alwaysOn, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(e.icon, fontSize = 17.sp, color = if (on) TextMain else Muted, modifier = Modifier.width(30.dp))
-        Text(e.label, fontSize = 14.5.sp, color = if (on) TextMain else Muted, modifier = Modifier.weight(1f))
+        Text(e.icon, fontSize = TextTitle, color = if (on) TextMain else Muted, modifier = Modifier.width(30.dp))
+        Text(e.label, fontSize = TextBody, color = if (on) TextMain else Muted, modifier = Modifier.weight(1f))
         val word = e.pill(p)
         val (fg, bg) = when (p) {
             Lives.HANGAR -> Primary to PrimaryTint
@@ -207,11 +207,11 @@ private fun PlaceRow(e: Element, p: Lives, onSet: ((Lives) -> Unit)? = null, onC
             Lives.OFF -> Muted to Surface2
         }
         if (onSet != null && e.hangarOk) DeckSwitch(e.label, p == Lives.BOTH) { onSet(if (it) Lives.BOTH else Lives.HANGAR) }
-        else if (alwaysOn) Text(word, fontSize = 12.5.sp, color = Muted)
+        else if (alwaysOn) Text(word, fontSize = TextCaption, color = Muted)
         else {
-            Text(word, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg,
+            Text(word, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = fg,
                 modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp))
-            Text("›", fontSize = 18.sp, color = Muted, modifier = Modifier.padding(start = 8.dp))
+            Text("›", fontSize = TextTitle, color = Muted, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -222,7 +222,7 @@ private fun DeckSwitch(label: String, onDeck: Boolean, onChange: (Boolean) -> Un
     Row(Modifier.clip(CircleShape).border(1.dp, Outline, CircleShape)) {
         listOf(false to "Hangar", true to "+ Deck").forEach { (deck, word) ->
             val picked = deck == onDeck
-            Text(word, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            Text(word, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                 color = if (!picked) Muted else if (deck) Green else Primary,
                 modifier = Modifier.background(if (!picked) Color.Transparent else if (deck) Green.copy(alpha = 0.14f) else PrimaryTint)
                     .clickable { if (!picked) onChange(deck) }
@@ -245,7 +245,7 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Surface2) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("${e.icon} ${e.label}", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+            Text("${e.icon} ${e.label}", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             val s = state ?: return@Column
             val now = s.place(e)
             e.choices.forEach { p ->
@@ -266,14 +266,14 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
                                 .onSuccess { onDone() }.onFailure { snack.showSnackbar("Couldn't save: ${it.message}") }
                         }
                     }.padding(14.dp), verticalAlignment = Alignment.Top) {
-                    Text(if (picked) "●" else "○", color = if (picked) Primary else Muted, fontSize = 16.sp, modifier = Modifier.width(28.dp))
+                    Text(if (picked) "●" else "○", color = if (picked) Primary else Muted, fontSize = TextBody, modifier = Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(words.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(words.second, fontSize = 12.5.sp, color = Muted)
+                        Text(words.first, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+                        Text(words.second, fontSize = TextCaption, color = Muted)
                     }
                 }
             }
-            if (e.hangarOk) Text("To move a tile, hold it and drag.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            if (e.hangarOk) Text("To move a tile, hold it and drag.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

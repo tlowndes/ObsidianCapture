@@ -35,12 +35,12 @@ internal fun RoutinesCard(list: List<Routine>, onPlay: (Routine) -> Unit) {
         list.forEach { r ->
             HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().clickable { onPlay(r) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(r.steps.firstOrNull()?.emoji?.ifEmpty { null } ?: "▶", fontSize = 15.sp, modifier = Modifier.padding(end = 10.dp))
+                Text(r.steps.firstOrNull()?.emoji?.ifEmpty { null } ?: "▶", fontSize = TextBody, modifier = Modifier.padding(end = 10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(r.name, fontSize = 13.5.sp)
-                    Text("${r.steps.size} steps · ${TaskRules.minutesLabel(r.minutes)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text(r.name, fontSize = TextSmall)
+                    Text("${r.steps.size} steps · ${TaskRules.minutesLabel(r.minutes)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                 }
-                Text("▶ Start", fontSize = 12.sp, color = Primary, fontWeight = FontWeight.SemiBold,
+                Text("▶ Start", fontSize = TextCaption, color = Primary, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))
             }
         }
@@ -53,9 +53,9 @@ internal fun HighlightsCard(p: Passage, index: Int, count: Int, onOpen: () -> Un
     DeckCard {
         CardHead("From your reading", "${index + 1} of $count")
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
-            Text("“${p.text}”", fontSize = 15.sp, fontStyle = FontStyle.Italic, lineHeight = 22.sp,
+            Text("“${p.text}”", fontSize = TextBody, fontStyle = FontStyle.Italic, lineHeight = 22.sp,
                 fontFamily = FontFamily.Serif)
-            Text(p.title, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 8.dp))
+            Text(p.title, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 8.dp))
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeckButton("Open note", primary = false, modifier = Modifier.weight(1f), onClick = onOpen)
                 DeckButton("♡ Keep", primary = false, modifier = Modifier.weight(1f), onClick = onKeep)

@@ -212,7 +212,7 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
             else -> {
                 PadHeader("Launch Pad", onBack, menu = menu)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text("Edit kits", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    Text("Edit kits", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(CircleShape).clickable { editingKits = true }.padding(horizontal = 8.dp, vertical = 6.dp))
                 }
                 Column(Modifier.fillMaxSize()) {
@@ -240,11 +240,11 @@ private fun LateBanner(timing: Timing, trimmed: Int) {
         Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(AmberTint).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Running ${timing.lateBy} min late", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Amber)
+        Text("Running ${timing.lateBy} min late", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Amber)
         Text(
             (timing.arriveAt?.let { "That's fine. Leave now and you'll get there about ${it.format(HM)}." } ?: "That's fine. Leave when you can.") +
                 if (trimmed > 0) " Only the essentials are left on the list." else "",
-            color = TextMain, fontSize = 13.sp
+            color = TextMain, fontSize = TextSmall
         )
     }
 }
@@ -276,7 +276,7 @@ private fun LeftCard(
             Row(Modifier.fillMaxWidth().clickable { onStamp(s.check) }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 EmojiCell(s.check.emoji, PadSoft)
-                Text(s.check.question, color = PadInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(s.check.question, color = PadInk, fontSize = TextBody, modifier = Modifier.weight(1f))
                 SkipSlot(show = false, onSkip = null)
                 PadTick(false)
             }
@@ -302,8 +302,8 @@ private fun LeftCard(
                     HorizontalDivider(color = PadLine)
                     Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         EmojiCell(s.check.emoji, PadSoft)
-                        Text(s.check.name, color = PadSoft, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                        Text(s.at?.format(HM).orEmpty(), color = PadSoft, fontSize = 13.sp)
+                        Text(s.check.name, color = PadSoft, fontSize = TextBody, modifier = Modifier.weight(1f))
+                        Text(s.at?.format(HM).orEmpty(), color = PadSoft, fontSize = TextSmall)
                     }
                 }
             }
@@ -322,13 +322,13 @@ private fun GrabRow(i: KitItem, done: Boolean, skipped: Boolean, night: Boolean,
             EmojiCell(i.emoji, PadSoft)
             // The name and its reason share all the room up to the tick, which keeps the ticks in one column.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(i.name, color = if (done) PadSoft else PadInk, fontSize = 16.sp,
+                Text(i.name, color = if (done) PadSoft else PadInk, fontSize = TextBody,
                     textDecoration = if (skipped) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f, fill = false))
-                if (night) Text("  ☾ last night", color = PassViolet, fontSize = 12.sp)
-                else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (night) Text("  ☾ last night", color = PassViolet, fontSize = TextCaption)
+                else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = TextCaption, fontWeight = FontWeight.SemiBold)
             }
             SkipSlot(show = onSkip != null && !done && !skipped, onSkip = onSkip)
-            if (skipped) Text("Put back", color = PadAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) else PadTick(done)
+            if (skipped) Text("Put back", color = PadAmber, fontSize = TextSmall, fontWeight = FontWeight.SemiBold) else PadTick(done)
         }
         if (onSkip != null) DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text("Skip today") }, onClick = { menu = false; onSkip() })
@@ -346,10 +346,10 @@ private fun DestinationCard(t: Trip, timing: Timing, left: Int) {
         Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
             .border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp)
     ) {
-        Text(t.title ?: "Everyday list", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
+        Text(t.title ?: "Everyday list", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, color = TextMain)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(LaunchPad.leaveBy(t)?.let { "Leave by ${it.format(HM)}" } ?: "No leave-by yet", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
-            Text("$left left", fontSize = 13.sp, color = Amber, fontWeight = FontWeight.SemiBold)
+            Text(LaunchPad.leaveBy(t)?.let { "Leave by ${it.format(HM)}" } ?: "No leave-by yet", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+            Text("$left left", fontSize = TextSmall, color = Amber, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -359,8 +359,8 @@ private fun DestinationCard(t: Trip, timing: Timing, left: Int) {
 internal fun KitChips(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolean) -> Unit) {
     Column(Modifier.padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("ACTIVE KITS", fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("Tap to toggle · no swipe", fontSize = 12.sp, color = Faint)
+            Text("ACTIVE KITS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("Tap to toggle · no swipe", fontSize = TextCaption, color = Faint)
         }
         FlowRow(
             Modifier.padding(top = 8.dp),
@@ -369,7 +369,7 @@ internal fun KitChips(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolea
             kits.forEach { kit ->
                 val on = active.any { it.name == kit.name }
                 Text(
-                    kit.name, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    kit.name, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (on) Amber else Muted,
                     modifier = Modifier.clip(CircleShape).background(if (on) AmberTint else Surface1)
                         .border(1.dp, if (on) Amber else Outline, CircleShape)
@@ -382,5 +382,5 @@ internal fun KitChips(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolea
 
 @Composable
 internal fun Big(label: String, bg: Color, onClick: () -> Unit) =
-    Text(label, color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+    Text(label, color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
         modifier = Modifier.fillMaxWidth().clip(CircleShape).background(bg).clickable(onClick = onClick).padding(vertical = 15.dp))

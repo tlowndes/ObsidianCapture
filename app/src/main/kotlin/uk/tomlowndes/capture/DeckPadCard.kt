@@ -110,18 +110,18 @@ internal fun LeavingCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onShowing: 
         Modifier.fillMaxWidth().padding(top = 4.dp).clip(shape).background(Brush.linearGradient(listOf(LaunchTop, Surface1)))
             .border(1.dp, LaunchEdge, shape).clickable(onClick = onOpen).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
-        Text("↗ LEAVING SOON", color = Amber, fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
+        Text("↗ LEAVING SOON", color = Amber, fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
         HeroTitle(DeckPad.leavingHeadline(t.title, timing))
         Text(
             when {
                 live.isEmpty() -> "Nothing to grab"
                 next == null -> "All $got grabbed"
                 else -> "$got of ${live.size} grabbed · next: ${next.name.lowercase(Locale.UK)}"
-            }, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis
+            }, color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             if (next != null) {
-                Text("✓ Got ${next.name.lowercase(Locale.UK)}", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text("✓ Got ${next.name.lowercase(Locale.UK)}", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(Amber).clickable {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         prefs.launchTicks = prefs.launchTicks + next.name; tickRev++
@@ -160,15 +160,15 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(Modifier.width(58.dp)) {
-                    Text(a, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
-                    Text(b, fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    Text(a, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    Text(b, fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
                 }
                 Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(colour).clearAndSetSemantics { })
                 Column(Modifier.weight(1f)) {
-                    Text(e.title.ifBlank { "(no title)" }, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    e.location?.let { Text("📍 $it", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Text(e.title.ifBlank { "(no title)" }, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    e.location?.let { Text("📍 $it", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
+                if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
             }
         }
     }
@@ -219,8 +219,8 @@ internal fun DeckKitsRow(chips: List<KitChip>, picked: List<String>, onOpen: (St
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2236), Surface1)))
                 .border(1.dp, Outline, RoundedCornerShape(18.dp)).clickable { onOpen(c.name) }.padding(horizontal = 14.dp, vertical = 13.dp)
         ) {
-            Text("${c.emoji} ${c.name}", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(c.note ?: "${c.items} items", fontSize = 12.5.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            Text("${c.emoji} ${c.name}", fontSize = TextTitle, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(c.note ?: "${c.items} items", fontSize = TextCaption, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
         }
     }
     if (shown.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
@@ -242,15 +242,15 @@ internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Kits on the Deck", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Kits on the Deck", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("Done", color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onSave(on); onDismiss() }.padding(8.dp))
             }
-            Text("Pick up to 4 · ${on.size} of 4 chosen", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+            Text("Pick up to 4 · ${on.size} of 4 chosen", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
             on.forEachIndexed { i, n ->
                 val c = chips.firstOrNull { it.name == n }
                 Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(13.dp)).background(Bg).border(1.dp, Outline, RoundedCornerShape(13.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${c?.emoji.orEmpty()} $n", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("${c?.emoji.orEmpty()} $n", fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("▲", color = if (i > 0) Primary else Outline, modifier = Modifier.clickable(enabled = i > 0) { on = on.toMutableList().also { it.add(i - 1, it.removeAt(i)) } }.padding(10.dp))
                     Text("▼", color = if (i < on.lastIndex) Primary else Outline, modifier = Modifier.clickable(enabled = i < on.lastIndex) { on = on.toMutableList().also { it.add(i + 1, it.removeAt(i)) } }.padding(10.dp))
                     Text("×", color = Muted, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(enabled = on.size > 1) { on = on - n }.padding(10.dp))
@@ -260,11 +260,11 @@ internal fun DeckKitsSheet(chips: List<KitChip>, picked: List<String>, onSave: (
                 val c = chips.firstOrNull { it.name == n }
                 Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(13.dp)).border(1.dp, Outline, RoundedCornerShape(13.dp))
                     .clickable(enabled = on.size < 4) { on = on + n }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${c?.emoji.orEmpty()} $n", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("${c?.emoji.orEmpty()} $n", fontSize = TextBody, color = Muted, modifier = Modifier.weight(1f))
                     Text(if (on.size < 4) "＋" else "", color = Primary, fontWeight = FontWeight.Bold)
                 }
             }
-            Text(if (on.size >= 4 && rest.isNotEmpty()) "Take one off to make room." else "New kits are added on Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            Text(if (on.size >= 4 && rest.isNotEmpty()) "Take one off to make room." else "New kits are added on Launch Pad.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -281,14 +281,14 @@ internal fun HangarKitChips(chips: List<KitChip>, onOpen: (String?) -> Unit) {
                     .padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("${c.emoji} ${c.name}", fontSize = 13.sp, maxLines = 1)
+                Text("${c.emoji} ${c.name}", fontSize = TextSmall, maxLines = 1)
                 if (c.note != null) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Green))
-                    Text(c.note, fontSize = 12.sp, color = Muted, maxLines = 1)
+                    Text(c.note, fontSize = TextCaption, color = Muted, maxLines = 1)
                 }
             }
         }
-        Text("＋ New", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
+        Text("＋ New", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(CircleShape).background(PrimaryTint).border(1.dp, Primary, CircleShape).clickable { onOpen(null) }.padding(horizontal = 13.dp, vertical = 9.dp))
     }
 }

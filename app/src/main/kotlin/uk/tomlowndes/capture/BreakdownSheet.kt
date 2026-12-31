@@ -93,41 +93,41 @@ internal fun BreakdownSheet(t: TaskItem, vault: Uri?, prefs: AppPrefs, snack: Sn
 
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Break it down", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+            Text("Break it down", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(name, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("How small?", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(end = 8.dp))
+                Text("How small?", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(end = 8.dp))
                 (1..Breakdown.LEVELS).forEach { i ->
-                    Text("🌶", fontSize = 18.sp, modifier = Modifier.alpha(if (i <= level) 1f else 0.25f).clickable { level = i }.padding(horizontal = 3.dp))
+                    Text("🌶", fontSize = TextTitle, modifier = Modifier.alpha(if (i <= level) 1f else 0.25f).clickable { level = i }.padding(horizontal = 3.dp))
                 }
             }
             when {
                 !ready -> Text("Turn on Claude from the phone in Settings, or add the server there. Type demo as the address to try it.",
-                    fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
+                    fontSize = TextSmall, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
                 loading -> Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    Text("$who is thinking…", fontSize = 13.sp, color = Muted)
+                    Text("$who is thinking…", fontSize = TextSmall, color = Muted)
                 }
-                error != null -> Text(error!!, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(vertical = 10.dp))
+                error != null -> Text(error!!, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 10.dp))
                 else -> ListCard {
                     steps.forEachIndexed { i, s ->
                         if (i > 0) HorizontalDivider(color = Outline)
                         Row(Modifier.fillMaxWidth().clickable { if (i in off) off.remove(i) else off.add(i) }.padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("${i + 1}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${i + 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                             TickBox(done = i !in off, onClick = { if (i in off) off.remove(i) else off.add(i) }, outline = Amber)
-                            Text(s.text, fontSize = 13.5.sp, color = if (i in off) Muted else TextMain, modifier = Modifier.weight(1f))
-                            s.minutes?.let { Text("${it}m", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                            Text(s.text, fontSize = TextSmall, color = if (i in off) Muted else TextMain, modifier = Modifier.weight(1f))
+                            s.minutes?.let { Text("${it}m", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                         }
                     }
                 }
             }
             val keep = steps.filterIndexed { i, _ -> i !in off }
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Try again", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+                Text("Try again", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape)
                         .clickable(enabled = ready && !loading) { asks++ }.padding(vertical = 11.dp))
-                Text("Add ${keep.size} steps", fontSize = 13.sp, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("Add ${keep.size} steps", fontSize = TextSmall, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(if (keep.isEmpty() || loading) Primary.copy(alpha = 0.4f) else Primary)
                         .clickable(enabled = keep.isNotEmpty() && !loading) {
                             val uri = vault ?: return@clickable

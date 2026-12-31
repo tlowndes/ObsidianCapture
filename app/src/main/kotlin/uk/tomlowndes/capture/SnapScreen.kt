@@ -174,16 +174,16 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Snap anything", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Snap anything", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
-        Text("A letter, receipt, whiteboard, list or screenshot", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
+        Text("A letter, receipt, whiteboard, list or screenshot", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
 
         if (key == null) {
             ListCard {
                 Text("Snap anything uses Claude. Add your Claude key in Settings › Jarvis › Advanced to turn it on (under 1p a photo).",
-                    fontSize = 14.sp, modifier = Modifier.padding(14.dp))
+                    fontSize = TextBody, modifier = Modifier.padding(14.dp))
             }
-            Text("📓 Scan a notebook page instead (no Claude)", color = Primary, fontSize = 14.sp,
+            Text("📓 Scan a notebook page instead (no Claude)", color = Primary, fontSize = TextBody,
                 modifier = Modifier.clickable(onClick = onScanPage).padding(vertical = 10.dp))
             return@Column
         }
@@ -193,12 +193,12 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SnapMode.values().forEach { m -> AppChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.label) }) }
             }
-            Text("📷 Take a photo", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            Text("📷 Take a photo", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Primary).clickable { takePhoto() }.padding(vertical = 14.dp))
-            Text("🖼 Photos and screenshots", color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
+            Text("🖼 Photos and screenshots", color = Muted, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).border(1.dp, Outline, CircleShape)
                     .clickable { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(vertical = 13.dp))
-            Text("📓 Scan a notebook page (Bullet Journal marks)", color = Muted, fontSize = 13.sp,
+            Text("📓 Scan a notebook page (Bullet Journal marks)", color = Muted, fontSize = TextSmall,
                 modifier = Modifier.clickable(onClick = onScanPage).padding(vertical = 14.dp))
             return@Column
         }
@@ -206,12 +206,12 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AsyncImage(shot, null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.weight(1f)) {
-                Text(if (reading) "Reading…" else result?.title ?: "Couldn't read it", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                result?.what?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.5.sp, color = Muted) }
+                Text(if (reading) "Reading…" else result?.title ?: "Couldn't read it", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+                result?.what?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = TextCaption, color = Muted) }
             }
         }
         val r = result ?: run {
-            if (!reading) Text("Try again", color = Primary, fontSize = 14.sp, modifier = Modifier.clickable { use(shot) }.padding(vertical = 12.dp))
+            if (!reading) Text("Try again", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { use(shot) }.padding(vertical = 12.dp))
             return@Column
         }
         SectionLabel("Keep")
@@ -220,9 +220,9 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TickBox(item.keep, onClick = { result = r.copy(items = r.items.mapIndexed { j, x -> if (j == i) x.copy(keep = !x.keep) else x }) })
                     Column(Modifier.weight(1f)) {
-                        Text(item.kind.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = when (item.kind) { SnapKind.NOTE -> Purple; else -> Primary })
-                        Text(item.text, fontSize = 14.5.sp, color = if (item.keep) TextMain else Muted)
-                        Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                        Text(item.kind.label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = when (item.kind) { SnapKind.NOTE -> Purple; else -> Primary })
+                        Text(item.text, fontSize = TextBody, color = if (item.keep) TextMain else Muted)
+                        Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                     }
                 }
             }
@@ -232,8 +232,8 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
             ListCard {
                 Row(Modifier.fillMaxWidth().clickable { steps = !steps }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Steps under one task", fontSize = 14.sp)
-                        Text("Instead of $taskCount separate tasks", fontSize = 12.sp, color = Muted)
+                        Text("Steps under one task", fontSize = TextBody)
+                        Text("Instead of $taskCount separate tasks", fontSize = TextCaption, color = Muted)
                     }
                     AppSwitch(steps) { steps = it }
                 }
@@ -247,8 +247,8 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
         ListCard {
             Row(Modifier.fillMaxWidth().clickable { keepPhoto = !keepPhoto }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("🖼 Keep the photo", fontSize = 14.sp)
-                    Text("Saves it to ${prefs.imagesDir} and links it in the inbox note", fontSize = 12.sp, color = Muted)
+                    Text("🖼 Keep the photo", fontSize = TextBody)
+                    Text("Saves it to ${prefs.imagesDir} and links it in the inbox note", fontSize = TextCaption, color = Muted)
                 }
                 AppSwitch(keepPhoto) { keepPhoto = it }
             }

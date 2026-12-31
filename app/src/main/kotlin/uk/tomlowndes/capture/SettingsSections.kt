@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun SubPageTitle(title: String, onBack: () -> Unit) {
     Text(
-        "‹ $title", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+        "‹ $title", fontSize = TextTitle, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 12.dp, bottom = 12.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onBack).padding(vertical = 4.dp)
     )
 }
@@ -70,7 +70,7 @@ internal fun Segmented(options: List<String>, selected: Int, onPick: (Int) -> Un
         options.forEachIndexed { i, o ->
             val on = i == selected
             Text(
-                o, fontSize = 12.sp, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                o, fontSize = TextCaption, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent)
                     .clickable { onPick(i) }.padding(horizontal = 9.dp, vertical = 4.dp)
             )
@@ -117,7 +117,7 @@ internal fun SwipesSection(prefs: AppPrefs) {
             ).forEachIndexed { i, (title, sub, c) ->
                 if (i > 0) HorizontalDivider(color = Outline)
                 Box(Modifier.clickable { picking = title }.padding(horizontal = 14.dp)) {
-                    SettingRow(title, sub) { Text(c.short + " ›", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold) }
+                    SettingRow(title, sub) { Text(c.short + " ›", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -127,7 +127,7 @@ internal fun SwipesSection(prefs: AppPrefs) {
         SwipePreview(right, toRight = true)
         Box(Modifier.height(8.dp))
         SwipePreview(left.takeIf { it != SwipeChoice.NOTHING } ?: longLeft, toRight = false)
-        Text("Swipes only work in the list, and are off while you're selecting tasks.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
+        Text("Swipes only work in the list, and are off while you're selecting tasks.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
     }
     picking?.let { title ->
         val current = when (title) { "Swipe right" -> right; "Swipe left" -> left; else -> longLeft }
@@ -148,12 +148,12 @@ internal fun SwipePreview(c: SwipeChoice, toRight: Boolean) {
     val shape = RoundedCornerShape(14.dp)
     Box(Modifier.fillMaxWidth().height(46.dp).clip(shape).border(1.dp, Outline, shape).background(if (c == SwipeChoice.NOTHING) Surface2 else c.colour)) {
         if (c != SwipeChoice.NOTHING) Text(
-            c.label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary,
+            c.label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary,
             modifier = Modifier.align(if (toRight) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 16.dp)
         )
         Box(
             Modifier.fillMaxHeight().fillMaxWidth(0.68f).align(if (toRight) Alignment.CenterEnd else Alignment.CenterStart).background(Surface1)
                 .padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart
-        ) { Text(if (c == SwipeChoice.NOTHING) "Nothing happens" else "Book MOT", fontSize = 13.sp, color = if (c == SwipeChoice.NOTHING) Muted else TextMain) }
+        ) { Text(if (c == SwipeChoice.NOTHING) "Nothing happens" else "Book MOT", fontSize = TextSmall, color = if (c == SwipeChoice.NOTHING) Muted else TextMain) }
     }
 }

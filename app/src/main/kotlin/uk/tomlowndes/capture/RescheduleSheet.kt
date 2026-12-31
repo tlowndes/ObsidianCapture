@@ -62,9 +62,9 @@ internal fun RescheduleSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 26.dp)) {
-            Text("MOVE", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("MOVE", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             Text(
-                TaskViews.plainText(t), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                TaskViews.plainText(t), fontSize = TextTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
             )
             Upcoming.presets(today).chunked(2).forEach { pair ->
@@ -82,10 +82,10 @@ internal fun RescheduleSheet(
                                 .border(1.dp, if (on) Primary else Outline, RoundedCornerShape(14.dp))
                                 .clickable { onMove(d) }.padding(horizontal = 12.dp, vertical = 11.dp)
                         ) {
-                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (on) Primary else TextMain)
+                            Text(label, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (on) Primary else TextMain)
                             Text(
                                 listOf(d.format(dayFmt), busy).filter { it.isNotEmpty() }.joinToString(" · "),
-                                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if ((ev ?: 0) >= 3) Amber else Muted,
+                                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if ((ev ?: 0) >= 3) Amber else Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)
                             )
                         }
@@ -94,16 +94,16 @@ internal fun RescheduleSheet(
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)), fontSize = TextSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 val canBack = month.isAfter(YearMonth.from(today))
-                Text("‹", fontSize = 18.sp, color = if (canBack) Muted else Outline,
+                Text("‹", fontSize = TextTitle, color = if (canBack) Muted else Outline,
                     modifier = Modifier.clip(CircleShape).clickable(enabled = canBack) { month = month.minusMonths(1) }.padding(horizontal = 12.dp))
-                Text("›", fontSize = 18.sp, color = Muted,
+                Text("›", fontSize = TextTitle, color = Muted,
                     modifier = Modifier.clip(CircleShape).clickable { month = month.plusMonths(1) }.padding(horizontal = 12.dp))
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                    Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 }
             }
             val first = month.atDay(1)
@@ -121,11 +121,11 @@ internal fun RescheduleSheet(
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("No date", fontSize = 13.sp, color = Muted,
+                Text("No date", fontSize = TextSmall, color = Muted,
                     modifier = Modifier.clip(CircleShape).clickable { onMove(null) }.padding(horizontal = 4.dp, vertical = 8.dp))
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "Move", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnPrimary,
+                    "Move", fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary,
                     modifier = Modifier.clip(CircleShape).background(Primary).clickable { onMove(picked) }.padding(horizontal = 20.dp, vertical = 9.dp)
                 )
             }
@@ -143,7 +143,7 @@ private fun DayCell(d: LocalDate, today: LocalDate, selected: Boolean, events: I
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            d.dayOfMonth.toString(), fontSize = 13.sp,
+            d.dayOfMonth.toString(), fontSize = TextSmall,
             fontWeight = if (selected || d == today) FontWeight.Bold else FontWeight.Normal,
             color = when { selected -> OnPrimary; past -> Outline; d == today -> Primary; else -> TextMain }
         )

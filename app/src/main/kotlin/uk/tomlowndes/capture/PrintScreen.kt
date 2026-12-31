@@ -322,9 +322,9 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 18.dp)) {
-        Text("‹ Back", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        Text("‹ Back", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
-        Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(when (mode) { SlipMode.DAILY -> "Daily Slip"; SlipMode.WEEK -> "Week slip"; SlipMode.LIST -> "Print a list"; SlipMode.KITS -> "Print a kit" }, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
         Text(when {
             mode == SlipMode.WEEK -> "The week ahead, one day under another."
@@ -332,7 +332,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
             mode == SlipMode.KITS -> "A kit's checklist, as tick boxes."
             day == today -> "Today's weather, calendar and to-dos on your pocket printer."
             else -> "$dayName's weather, calendar and to-dos."
-        }, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+        }, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
         ModeSwitch(SlipMode.values().map { it.label }, mode.ordinal) { mode = SlipMode.values()[it] }
         Spacer(Modifier.height(4.dp))
 
@@ -352,14 +352,14 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 SlipMode.LIST -> if (sources == null) "Reading the vault…" else "Pick a list or type one."
                 SlipMode.DAILY -> "Getting the day's details…"
                 SlipMode.KITS -> if (kits == null) "Reading your kits…" else "No kits yet. Make one in Launch Pad."
-            }, color = Color.DarkGray, fontSize = 13.sp, modifier = Modifier.padding(24.dp))
+            }, color = Color.DarkGray, fontSize = TextSmall, modifier = Modifier.padding(24.dp))
             else {
                 Image(b.asImageBitmap(), "Preview of the slip", Modifier.fillMaxWidth(0.86f).wrapContentHeight(Alignment.Top, unbounded = true),
                     contentScale = ContentScale.FillWidth, alignment = Alignment.TopCenter, filterQuality = FilterQuality.Medium)
                 // A long slip fades out at the bottom; tap for the whole thing (print-top-v1).
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
                     .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))))
-                Text("Tap to see the whole slip", color = Color(0xFF3C62C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                Text("Tap to see the whole slip", color = Color(0xFF3C62C8), fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
             }
         }
@@ -375,13 +375,13 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 mode == SlipMode.LIST -> "Print list"
                 mode == SlipMode.KITS -> "Print ${kitName ?: "kit"}" + (kitImg?.let { " · " + TicketRail.paperLabel(it.height) } ?: "")
                 else -> Slip.printLabel(day, today)
-            }, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            }, fontWeight = FontWeight.SemiBold, fontSize = TextBody)
         }
-        status?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
+        status?.let { Text(it, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
 
         // One printer line under the button (print-top-v1): name, text size, Change.
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
             AppChip(!large, { large = false; SlipText.save(ctx, false) }, { Text("Normal") })
             AppChip(large, { large = true; SlipText.save(ctx, true) }, { Text("Large") })
@@ -394,7 +394,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 kits.orEmpty().forEach { k -> AppChip(kitName == k.name, { kitName = k.name }, { Text("${k.emoji ?: ""} ${k.name}".trim()) }) }
                 packLists.filter { p -> kits.orEmpty().none { it.name == p.name } }.forEach { p -> AppChip(kitName == p.name, { kitName = p.name }, { Text("${p.emoji} ${p.name}".trim()) }) }
             }
-            Text("Edit the list in Launch Pad.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+            Text("Edit the list in Launch Pad.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
         } else if (mode == SlipMode.LIST) {
             GroupLabel("From")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -404,7 +404,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 AppChip(listPath == null, { listPath = null }, { Text("📝 Type a list") })
             }
             if (sources != null && sources?.lists.isNullOrEmpty()) Text("No list notes found. Notes with shopping, packing or list in the name show here, or print one from the Vault reader's 🧾.",
-                fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
             if (listPath == null) OutlinedTextField(
                 value = typed, onValueChange = { typed = it }, minLines = 4,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = fieldColors(),
@@ -527,7 +527,7 @@ private fun ModeSwitch(options: List<String>, selected: Int, onPick: (Int) -> Un
     Row(Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape).padding(3.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == selected
-            Text(o, fontSize = 14.sp, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+            Text(o, fontSize = TextBody, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) PrimaryTint else Color.Transparent)
                     .semantics { this.selected = on; role = Role.Tab }.clickable { onPick(i) }.padding(vertical = 8.dp))
@@ -546,11 +546,11 @@ private fun DayTile(top: String, num: String, on: Boolean, width: Dp? = null, on
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            top, fontSize = 12.sp, color = if (on) Primary else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            top, fontSize = TextCaption, color = if (on) Primary else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = if (fixed) Modifier.fillMaxWidth() else Modifier
         )
         if (num.isNotEmpty() || fixed) Text(
-            num.ifEmpty { " " }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain,
+            num.ifEmpty { " " }, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (on) Primary else TextMain,
             textAlign = TextAlign.Center, modifier = if (fixed) Modifier.fillMaxWidth() else Modifier
         )
     }
@@ -579,22 +579,22 @@ internal fun PrinterPicker(onPick: (SlipPrinterInfo) -> Unit, onDismiss: () -> U
         title = { Text("Choose your printer") },
         text = {
             Column {
-                Text("Switch the printer on. It shows up here as something like M02 Pro.", fontSize = 13.sp, color = Muted)
+                Text("Switch the printer on. It shows up here as something like M02 Pro.", fontSize = TextSmall, color = Muted)
                 Spacer(Modifier.height(8.dp))
-                error?.let { Text(it, color = Warn, fontSize = 13.sp) }
+                error?.let { Text(it, color = Warn, fontSize = TextSmall) }
                 sorted.forEach { d ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onPick(d) }.padding(vertical = 10.dp, horizontal = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(d.name, fontWeight = if (SlipPrinter.looksLikePrinter(d.name)) FontWeight.SemiBold else FontWeight.Normal)
-                        Text(d.address.takeLast(5), fontSize = 12.sp, color = Muted, fontFamily = FontFamily.Monospace)
+                        Text(d.address.takeLast(5), fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace)
                     }
                 }
                 if (scanning) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.width(16.dp).height(16.dp), strokeWidth = 2.dp, color = Primary)
-                    Text("  Looking…", fontSize = 13.sp, color = Muted)
-                } else if (found.isEmpty() && error == null) Text("Nothing found.", fontSize = 13.sp, color = Muted)
+                    Text("  Looking…", fontSize = TextSmall, color = Muted)
+                } else if (found.isEmpty() && error == null) Text("Nothing found.", fontSize = TextSmall, color = Muted)
             }
         },
         confirmButton = { if (!scanning) TextButton(onClick = { found.clear(); round++ }) { Text("Look again", color = Primary) } },

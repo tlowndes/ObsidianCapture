@@ -256,17 +256,17 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (lines.isEmpty()) "Scan a page" else "Review scan", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (lines.isEmpty()) "Scan a page" else "Review scan", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
 
         val shot = photo
         if (shot == null) {
-            Text("• task  ○ event  – note  ★ idea  × done", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
+            Text("• task  ○ event  – note  ★ idea  × done", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
             if (key == null) Text("Add your Claude key in Settings › Jarvis › Advanced for the best reading of handwriting. Without it the page is read on the phone.",
-                fontSize = 13.sp, color = Amber, modifier = Modifier.padding(bottom = 12.dp))
-            Text("📓 Scan a page", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                fontSize = TextSmall, color = Amber, modifier = Modifier.padding(bottom = 12.dp))
+            Text("📓 Scan a page", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Primary).clickable { scan() }.padding(vertical = 14.dp))
-            Text("🖼 Pick from photos", color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
+            Text("🖼 Pick from photos", color = Muted, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).border(1.dp, Outline, CircleShape)
                     .clickable { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(vertical = 13.dp))
             return@Column
@@ -276,20 +276,20 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
             reading -> {
                 AsyncImage(shot, "Scanned page", contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Outline, RoundedCornerShape(16.dp)))
-                Text(if (key != null) "Claude is reading your page…" else "Reading the page…", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))
+                Text(if (key != null) "Claude is reading your page…" else "Reading the page…", color = Muted, fontSize = TextBody, modifier = Modifier.padding(vertical = 12.dp))
             }
-            read && lines.isEmpty() -> Text("No writing found. Try again in better light, flat on the table.", color = Muted, fontSize = 14.sp,
+            read && lines.isEmpty() -> Text("No writing found. Try again in better light, flat on the table.", color = Muted, fontSize = TextBody,
                 modifier = Modifier.padding(vertical = 12.dp))
             lines.isNotEmpty() -> {
                 Text(day.format(DAY) + " · ${lines.size} line" + (if (lines.size == 1) "" else "s") + " · tap any line to edit",
-                    color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp).clickable { picking = true })
+                    color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp).clickable { picking = true })
                 val unsure = lines.sumOf { it.unsure.size }
                 val warn = listOfNotNull(
                     if (!foundDate) "No date box found, so it's dated today. Tap the date to change it." else null,
                     if (unsure > 0) "$unsure word" + (if (unsure == 1) "" else "s") + " Claude wasn't sure of " + (if (unsure == 1) "is" else "are") + " in amber. Tap to fix." else null,
                 )
                 warn.forEach { w ->
-                    Text(w, fontSize = 13.sp, color = Color(0xFFF2D49A), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    Text(w, fontSize = TextSmall, color = Color(0xFFF2D49A), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                         .clip(RoundedCornerShape(12.dp)).background(AmberTint).border(1.dp, Color(0xFF5C4A22), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp))
                 }
@@ -302,12 +302,12 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
 
         val count = rows.count { it.saves }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Retake", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            Text("Retake", color = TextMain, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).border(1.dp, Outline, RoundedCornerShape(14.dp))
                     .clickable(enabled = !reading && !saving) { scan() }.padding(vertical = 13.dp))
             val can = !reading && !saving && count > 0
             Text(when { saving -> "Adding…"; count == 0 && lines.isNotEmpty() -> "Nothing new"; else -> "Add all $count" },
-                color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(2f).clip(RoundedCornerShape(14.dp)).background(if (can) Primary else Primary.copy(alpha = 0.4f))
                     .clickable(enabled = can) { save() }.padding(vertical = 13.dp))
         }
@@ -351,11 +351,11 @@ private fun ScanCard(row: ScanRow, onMark: () -> Unit, onEdit: () -> Unit, onDro
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onMark), contentAlignment = Alignment.Center) {
-            Text(l.kind.mark, fontSize = 18.sp, color = Amber)
+            Text(l.kind.mark, fontSize = TextTitle, color = Amber)
         }
         Column(Modifier.weight(1f).clickable(onClick = onEdit)) {
             val words = highlighted(l.text + (l.time?.let { " · " + it.format(HM) } ?: ""), l.unsure)
-            Text(words, fontSize = 14.5.sp, color = if (faded) Muted else TextMain,
+            Text(words, fontSize = TextBody, color = if (faded) Muted else TextMain,
                 textDecoration = if (l.kind == ScanKind.DONE) TextDecoration.LineThrough else null)
             val (sub, chip) = when {
                 row.already -> "Already added" to "skipped"
@@ -364,7 +364,7 @@ private fun ScanCard(row: ScanRow, onMark: () -> Unit, onEdit: () -> Unit, onDro
                 else -> l.kind.label to l.kind.goes
             }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(sub, fontSize = 12.sp, color = Muted)
+                Text(sub, fontSize = TextCaption, color = Muted)
                 val (bg, fg) = when {
                     faded || l.kind == ScanKind.DONE -> Surface2 to Muted
                     l.kind == ScanKind.EVENT -> TaskTint to Green
@@ -372,10 +372,10 @@ private fun ScanCard(row: ScanRow, onMark: () -> Unit, onEdit: () -> Unit, onDro
                     l.kind == ScanKind.NOTE -> Surface2 to Muted
                     else -> PrimaryTint to Primary
                 }
-                Text(chip, fontSize = 11.sp, color = fg, modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 1.dp))
+                Text(chip, fontSize = TextCaption, color = fg, modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 1.dp))
             }
         }
-        Text("✕", color = Muted, fontSize = 15.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onDrop).padding(4.dp))
+        Text("✕", color = Muted, fontSize = TextBody, modifier = Modifier.clip(CircleShape).clickable(onClick = onDrop).padding(4.dp))
     }
 }
 

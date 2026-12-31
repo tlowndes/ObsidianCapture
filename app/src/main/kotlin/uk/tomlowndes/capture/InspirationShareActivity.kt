@@ -152,32 +152,32 @@ class InspirationShareActivity : ComponentActivity() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦ Inspiration", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
-                    Text("✕", fontSize = 18.sp, color = Muted, modifier = Modifier.clip(CircleShape).clickable { if (!busy) finish() }.padding(8.dp))
+                    Text("✦ Inspiration", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
+                    Text("✕", fontSize = TextTitle, color = Muted, modifier = Modifier.clip(CircleShape).clickable { if (!busy) finish() }.padding(8.dp))
                 }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))) {
                     Box(Modifier.fillMaxWidth().height(180.dp).background(Surface2), contentAlignment = Alignment.Center) {
                         if (image != null) AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        else Text("🖼", fontSize = 28.sp, color = Muted)
+                        else Text("🖼", fontSize = TitleSize, color = Muted)
                         if (picture != null) {
-                            Text("Screenshot", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Color.White,
+                            Text("Screenshot", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Color.White,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x8C000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                             Box(
                                 Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(Color(0x99000000)).clickable { picture = null },
                                 contentAlignment = Alignment.Center
-                            ) { Text("✕", fontSize = 13.sp, color = Color.White) }
+                            ) { Text("✕", fontSize = TextSmall, color = Color.White) }
                         }
                     }
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text(name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (real) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(host, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text(name, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (real) TextMain else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(host, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
                 if (picture == null && url.isNotBlank()) Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFF46507A), RoundedCornerShape(12.dp))
                         .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center
-                ) { Text("＋ Screenshot", color = Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                ) { Text("＋ Screenshot", color = Primary, fontWeight = FontWeight.SemiBold, fontSize = TextBody) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     tags.forEach { t ->
                         val (bg, fg) = when {
@@ -185,7 +185,7 @@ class InspirationShareActivity : ComponentActivity() {
                             t == Inspiration.BASE_TAG -> PrimaryTint to Primary
                             else -> Color(0xFF1D2A2A) to Teal
                         }
-                        Text(t, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = fg,
+                        Text(t, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = fg,
                             modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }
