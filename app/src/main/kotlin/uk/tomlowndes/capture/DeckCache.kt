@@ -17,7 +17,7 @@ internal object DeckCache {
             .put("day", LocalDate.now().toString())
             .put("tasks", JSONArray(d.tasks.map { JSONObject().put("raw", it.raw).put("path", it.path) }))
             .put("unread", d.unread)
-            .put("layout", DeckConfig.withLayout(null, d.layout))
+            .put("layout", DeckConfig.withBlocks(DeckConfig.withLayout(null, d.layout), d.layout.blocks))
             .put("stuck", JSONArray(d.stuck.map { FlightNotes.stuckLine(it) }))
             .put("focusMin", d.focusMin)
             .put("dayDone", JSONObject().put("plannedOn", d.dayDone.plannedOn).put("shutDownOn", d.dayDone.shutDownOn)
@@ -32,6 +32,13 @@ internal object DeckCache {
         }
         d.habits?.let { h -> o.put("habits", habitsText(h)) }
         d.calendars?.let { o.put("calendars", CalendarConfig.withSources(null, it)) }
+        p(ctx).edit().putString("deck", o.toString()).apply()
+    }
+
+    /** Just the order, so the Deck opens in it before the vault has been read again. */
+    fun saveBlocks(ctx: Context, blocks: List<DeckBlock>) = runCatching {
+        val o = JSONObject(p(ctx).getString("deck", null) ?: return@runCatching)
+        o.put("layout", DeckConfig.withBlocks(o.optString("layout"), blocks))
         p(ctx).edit().putString("deck", o.toString()).apply()
     }
 

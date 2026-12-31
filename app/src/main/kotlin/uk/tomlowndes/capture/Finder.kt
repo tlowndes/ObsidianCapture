@@ -6,7 +6,7 @@ package uk.tomlowndes.capture
  */
 data class FindTool(val label: String, val words: String, val sub: Sub?) {
     /** Settings has its own group and chip in search. */
-    val isSetting get() = sub == null || sub == Sub.PLACES
+    val isSetting get() = sub == null || sub == Sub.PLACES || sub == Sub.ARRANGE
 }
 
 object Finder {
@@ -28,6 +28,7 @@ object Finder {
         FindTool("Worklog", "worklog timer time track hours clock api key", null),
         FindTool("Settings", "settings reminders text size tasks display backups", null),
         FindTool("What's on screen", "what's whats on screen deck hangar tiles customise", Sub.PLACES),
+        FindTool("Arrange the Deck", "arrange order move drag sort sections deck", Sub.ARRANGE),
     )
 
     /** Words of [query], lower case; empty when the query is blank. */

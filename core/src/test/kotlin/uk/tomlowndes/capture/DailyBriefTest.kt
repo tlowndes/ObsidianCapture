@@ -124,6 +124,32 @@ class DailyBriefTest {
         assertEquals(3, d.things.size)
     }
 
+    @Test fun `only marking as read counts as read, and it undoes`() {
+        val v = FileVault(tmp.root)
+        DailyBrief.save(v, DailyBrief.merge(DailyBrief.base(input()), reply))
+        DailyBrief.markHeard(v, day)
+        DailyBrief.markOpened(v, day)
+        assertFalse(DailyBrief.load(v, day)!!.read)
+        DailyBrief.markRead(v, day.plusDays(1))
+        assertFalse(DailyBrief.load(v, day)!!.read)
+        DailyBrief.markRead(v, day)
+        val d = DailyBrief.load(v, day)!!
+        assertTrue(d.read)
+        assertTrue(DailyBrief.parse(DailyBrief.render(d))!!.read)
+        DailyBrief.markRead(v, day, read = false)
+        assertFalse(DailyBrief.load(v, day)!!.read)
+        assertTrue(DailyBrief.load(v, day)!!.opened)
+    }
+
+    @Test fun `a note with no read line is unread`() {
+        val v = FileVault(tmp.root)
+        DailyBrief.save(v, DailyBrief.merge(DailyBrief.base(input()), reply))
+        VaultIo.write(v, DailyBrief.PATH, v.read(DailyBrief.PATH)!!.replace("read: false\n", ""))
+        assertFalse(DailyBrief.load(v, day)!!.read)
+        DailyBrief.markRead(v, day)
+        assertTrue(DailyBrief.load(v, day)!!.read)
+    }
+
     @Test fun `app waits for the box till quarter to seven`() {
         assertFalse(DailyBrief.appMayWrite(day.atTime(6, 30)))
         assertTrue(DailyBrief.appMayWrite(day.atTime(6, 45)))

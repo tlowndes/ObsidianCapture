@@ -44,6 +44,8 @@ data class BriefDoc(
     val heard: Boolean = false,
     /** Opened on the phone or PC: once it has, the box doesn't swap in a late version. */
     val opened: Boolean = false,
+    /** Marked as read by hand (deck-arrange-v1): only this takes the card off the Deck. */
+    val read: Boolean = false,
     val opening: String = "",
     val stats: List<BriefRow> = emptyList(),
     val today: List<BriefRow> = emptyList(),
@@ -128,7 +130,7 @@ object DailyBrief {
         cur?.let { audio += BriefChapter(chapterKey(it.first), it.first, it.second) }
         return BriefDoc(
             date = date, writer = fm("writer") ?: WRITER_APP, made = fm("made"),
-            heard = fm("heard") == "true", opened = fm("opened") == "true",
+            heard = fm("heard") == "true", opened = fm("opened") == "true", read = fm("read") == "true",
             opening = items("Opening").joinToString(" "),
             stats = items("Stats").map { row(it) },
             today = items("Today").map { row(it) },
@@ -161,7 +163,7 @@ object DailyBrief {
     fun render(d: BriefDoc): String = buildString {
         append("---\ndate: ${d.date}\nwriter: ${d.writer}\n")
         d.made?.let { append("made: \"$it\"\n") }
-        append("news: ${d.news.isNotEmpty()}\nheard: ${d.heard}\nopened: ${d.opened}\n---\n")
+        append("news: ${d.news.isNotEmpty()}\nheard: ${d.heard}\nopened: ${d.opened}\nread: ${d.read}\n---\n")
         fun sec(name: String, ls: List<String>) { if (ls.isNotEmpty()) { append("\n## $name\n"); ls.forEach { append(it).append('\n') } } }
         sec("Opening", listOf(d.opening).filter { it.isNotBlank() })
         sec("Stats", d.stats.map { "- ${it.label} | ${it.text}" })
@@ -188,18 +190,21 @@ object DailyBrief {
         else VaultIo.write(v, PATH, body)
     }
 
-    private fun mark(v: Vault, day: LocalDate, key: String) {
+    private fun mark(v: Vault, day: LocalDate, key: String, on: Boolean = true) {
         val ls = v.read(PATH)?.split("\n")?.toMutableList() ?: return
-        if (Md.fmGet(ls, "date")?.trim() != day.toString() || Md.fmGet(ls, key)?.trim() == "true") return
-        Md.fmSet(ls, key, "true")
+        if (Md.fmGet(ls, "date")?.trim() != day.toString() || (Md.fmGet(ls, key)?.trim() == "true") == on) return
+        Md.fmSet(ls, key, "$on")
         VaultIo.write(v, PATH, ls.joinToString("\n"))
     }
 
-    /** Played to the end, on the phone or the PC: the Deck card shrinks to one row. */
+    /** Played to the end, on the phone or the PC. */
     fun markHeard(v: Vault, day: LocalDate) = mark(v, day, "heard")
 
     /** Opened on the phone or the PC: the box won't swap in a late version now. */
     fun markOpened(v: Vault, day: LocalDate) = mark(v, day, "opened")
+
+    /** Marked as read, or [read] false to undo it: the phone's Deck card goes until the next day's brief. */
+    fun markRead(v: Vault, day: LocalDate, read: Boolean = true) = mark(v, day, "read", read)
 
     /** The app writes its own only from [APP_FROM], so the box (with the news) gets first go. */
     fun appMayWrite(now: LocalDateTime) = !now.toLocalTime().isBefore(APP_FROM)
