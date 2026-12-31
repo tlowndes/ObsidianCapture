@@ -44,10 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -62,7 +62,6 @@ import androidx.compose.ui.zIndex
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,7 +79,7 @@ private data class ItemEdit(val slot: KitSlot, val item: KitItem? = null)
 internal fun KitsView(
     vault: Uri?, snack: SnackbarHostState, start: String? = null, startNew: Boolean = false,
     /** The pad's name, and its own first page: [homeTitle] with [homeState] in the switcher and [homeMenu] behind ⋯. */
-    pad: String, homeTitle: String, homeIcon: String, homeState: String, homeMenu: List<PadAction>,
+    pad: String, homeTitle: String, homeIcon: String, homeState: String, homeMenu: List<PadAction>, homeSub: String? = null, homeSubColour: Color = Muted,
     onBack: () -> Unit, onChanged: () -> Unit = {}, home: @Composable () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -135,11 +134,11 @@ internal fun KitsView(
     }
 
     val all = kits
-    if (all.isNullOrEmpty()) { PadHeader(homeTitle, onBack, menu = homeMenu); home(); return }
+    if (all.isNullOrEmpty()) { PadHeader(homeTitle, onBack, menu = homeMenu, sub = homeSub, subColour = homeSubColour); home(); return }
     val k = all.firstOrNull { it.name == pick } ?: all.first()
 
     // Pages: the pad itself, then each kit and list. A pouch only has a page while it's open.
-    // v2: no horizontal swiping; tap a chip or Edit kits to change page.
+    // v2: no horizontal swiping; tap the page's name to change page.
     val order: List<String?> = listOf<String?>(null) + all.map { it.name } + lists.filter { it.inside == null || it.name == pick }.map { it.name }
 
     val today = LocalDate.now()
@@ -150,15 +149,20 @@ internal fun KitsView(
     val parent = pageList?.takeIf { it.inside != null }?.let { p ->
         lists.firstOrNull { l -> l.items.any { it.link.equals(p.name, true) } }?.name ?: all.firstOrNull { it.name.equals(p.inside, true) }?.name
     }
-    BackHandler(enabled = parent != null) { pick = parent }
+    // Back from a kit goes to what it was opened from: the list that links it, else the pad (unless it opened on this kit).
+    val toHome = parent == null && pick != null && pick != start
+    val goBack = { if (parent != null) pick = parent else if (toHome) pick = null else onBack() }
+    BackHandler(enabled = parent != null || toHome) { goBack() }
     PadHeader(
         title = when {
             pageList != null -> "${pageList.emoji} ${pageList.name}"
             pageKit != null -> "${pageKit.emoji} ${pageKit.name}"
             else -> homeTitle
         },
-        onBack = { if (parent != null) pick = parent else onBack() },
-        onSwitch = null,
+        onBack = goBack,
+        onSwitch = { switching = true },
+        back = parent ?: if (toHome) homeTitle else LocalBackTo.current,
+        sub = if (pageKey == null) homeSub else null, subColour = homeSubColour,
         menu = when {
             pageList != null -> buildList {
                 val plain = pageList.name in plainKits
@@ -167,7 +171,7 @@ internal fun KitsView(
                 add(PadAction("🧾 Print") { printing = PackLists.printDoc(pageList, lists, today) })
                 if (pageList.kind == PackKind.PACK) add(PadAction("↺ Repack") { ask = PackAsk.REPACK })
                 else add(PadAction("✓ Mark checked") { saveLists(listOf(PackLists.markChecked(pageList, today))) })
-                add(PadAction(if (plain) "Show on a light card" else "Show as a plain list") {
+                add(PadAction(if (plain) "Show on cards" else "Show as a plain list") {
                     plainKits = if (plain) plainKits - pageList.name else plainKits + pageList.name
                     AppPrefs(ctx).plainKits = plainKits
                 })
@@ -194,7 +198,7 @@ internal fun KitsView(
 
     if (switching) PadSwitcher(
         pad,
-        listOf(PadPlace(null, "$homeIcon $homeTitle", homeState)) + all.map { PadPlace(it.name, "${it.emoji} ${it.name}", Kits.comes(it)) } +
+        listOf(PadPlace(null, "$homeIcon $homeTitle".trim(), homeState)) + all.map { PadPlace(it.name, "${it.emoji} ${it.name}", Kits.comes(it)) } +
             lists.filter { it.inside == null }.map { PadPlace(it.name, "${it.emoji} ${it.name}", PackLists.state(it, lists, today), nudge = PackLists.due(it, today)) },
         current = pageKey, onDismiss = { switching = false }, onNew = { switching = false; newKit = true },
     ) { switching = false; pick = it }
@@ -275,9 +279,7 @@ private fun KitPage(
                 }
             }
         }
-        Text("＋ Add item", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp).clip(CircleShape).border(1.dp, Primary, CircleShape)
-                .clickable { onEdit(KitSlot(), null) }.padding(vertical = 14.dp))
+        WideButton("＋ Add item", Modifier.padding(top = 8.dp, bottom = 14.dp), primary = false) { onEdit(KitSlot(), null) }
     }
 }
 
@@ -329,7 +331,7 @@ private fun KitLineRow(kit: String, line: KitLine, at: Int?, last: Int, onEdit: 
 @Composable
 private fun ComesSheet(k: Kit, onDismiss: () -> Unit, onRemove: (KitTrigger) -> Unit, onAdd: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
             Text("When does ${k.name} come?", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
             ListCard {

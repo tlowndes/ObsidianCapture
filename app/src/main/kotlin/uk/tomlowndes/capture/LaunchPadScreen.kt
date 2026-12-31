@@ -4,28 +4,22 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,25 +33,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private val PassViolet = Color(0xFF5B45C9)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Hangar's ＋ New kit tile: Launch Pad opens with the New kit sheet up. */
@@ -114,7 +103,6 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
     var toPrint by remember { mutableStateOf(PrintOpen.took("LAUNCH")) }
     var checked by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
-    var editingKits by remember { mutableStateOf(startKit != null) }
 
     val undo = remember { UndoSlot() }
     var folded by remember { mutableStateOf(true) }
@@ -199,33 +187,42 @@ fun LaunchPadScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, star
         if ((ticked - night).isNotEmpty() || skipped.isNotEmpty()) add(PadAction("Start again") { startAgain() })
     }
 
+    val toGo = items.count { it.name !in ticked && it.name !in skipped } + did.count { it.at == null }
+    val by = t?.let { LaunchPad.leaveBy(it) }
+    val headline = when {
+        t?.title == null -> "Everyday list · $toGo left"
+        by == null || timing == null -> "${t.title} · $toGo left"
+        late -> "${t.title} · leave by ${by.format(HM)}"
+        (timing.minutesLeft ?: 99) < 60 -> "${t.title}. Leave in ${timing.minutesLeft} min, by ${by.format(HM)}"
+        else -> "${t.title}. Leave by ${by.format(HM)} · $toGo left"
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        when {
-            vault == null -> { PadHeader("Launch Pad", onBack); Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp)) }
-            t == null || k == null || timing == null -> { PadHeader("Launch Pad", onBack); Text("Loading today's trip…", color = Muted, modifier = Modifier.padding(top = 12.dp)) }
-            editingKits || startKit != null -> KitsView(vault, snack, start = startKit?.takeIf { it != NEW_KIT } ?: k?.firstOrNull()?.name, startNew = startKit == NEW_KIT,
-                pad = "Launch Pad", homeTitle = "Edit kits", homeIcon = "", homeState = "",
-                homeMenu = emptyList(), onBack = { if (startKit != null) onBack() else editingKits = false }, onChanged = { reload++ }) {
-                Text("Pick a kit to edit.", color = Muted, modifier = Modifier.padding(top = 12.dp))
-            }
-            else -> {
-                PadHeader("Launch Pad", onBack, menu = menu)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text("Edit kits", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).clickable { editingKits = true }.padding(horizontal = 8.dp, vertical = 6.dp))
+        if (vault == null) { PadHeader("Launch Pad", onBack); NoVault(); return@Column }
+        // The kits sit behind the page's name; Today is the first of them.
+        KitsView(
+            vault, snack, start = startKit?.takeIf { it != NEW_KIT }, startNew = startKit == NEW_KIT,
+            pad = "Launch Pad", homeTitle = "Today", homeIcon = "", homeState = if (t == null || k == null) "" else "${items.size - items.count { it.name !in ticked && it.name !in skipped }} of ${items.size}",
+            homeMenu = if (t == null || k == null) emptyList() else menu, homeSub = headline.takeIf { t != null && k != null }, homeSubColour = if (t?.title != null) Amber else Muted,
+            onBack = onBack, onChanged = { reload++ },
+        ) {
+            if (t == null || k == null || timing == null) LoadingLine("Loading today's trip…")
+            else Column(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    if (late) LateBanner(timing, all.size - items.size)
+                    LeftList(packs, ticked, skipped, night, did, folded, onFold = { folded = !folded }, onTick = ::tick, onSkip = ::skip, onUnskip = ::unskip, onStamp = ::stamp)
+                    KitLines(k, active) { kit, on -> toggleKit(kit, on) }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Column(Modifier.fillMaxSize()) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        DestinationCard(t, timing, items.count { it.name !in ticked && it.name !in skipped })
-                        KitChips(k, active) { kit, on -> toggleKit(kit, on) }
-                        if (late) LateBanner(timing, all.size - items.size)
-                        LeftCard(packs, ticked, skipped, night, did, folded, onFold = { folded = !folded }, onTick = ::tick, onSkip = ::skip, onUnskip = ::unskip, onStamp = ::stamp)
-                        Spacer(Modifier.height(16.dp))
+                UndoLine(undo)
+                Row(Modifier.padding(top = 4.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when {
+                        nextItem != null -> {
+                            WideButton("Got ${nextItem.name.lowercase(Locale.UK)}", Modifier.weight(1f)) { tick(nextItem.name) }
+                            WideButton("Skip", Modifier.width(96.dp), primary = false) { skip(nextItem.name) }
+                        }
+                        nextDid != null -> WideButton("${nextDid.check.name}: yes, done") { stamp(nextDid.check) }
+                        else -> WideButton("All set, go") { scope.launch { snack.showSnackbar("Have a good one") }; onBack() }
                     }
-                    UndoLine(undo)
-                    if (nextItem == null && nextDid == null) Box(Modifier.padding(bottom = 14.dp)) {
-                        Big("All set, go", Amber) { scope.launch { snack.showSnackbar("Have a good one") }; onBack() }
-                    } else Box(Modifier.height(14.dp))
                 }
             }
         }
@@ -250,7 +247,7 @@ private fun LateBanner(timing: Timing, trimmed: Int) {
 
 /** What's left to grab, then the Did I? checks. What's done or skipped folds into the last line. */
 @Composable
-private fun LeftCard(
+private fun LeftList(
     packs: List<KitPack>, ticked: Set<String>, skipped: Set<String>, night: Set<String>, did: List<DidStatus>, folded: Boolean,
     onFold: () -> Unit, onTick: (String) -> Unit, onSkip: (String) -> Unit, onUnskip: (String) -> Unit, onStamp: (DidCheck) -> Unit,
 ) {
@@ -258,128 +255,59 @@ private fun LeftCard(
     val left = packs.map { p -> p.kit to p.items.filter { it.name !in ticked && it.name !in skipped } }.filter { it.second.isNotEmpty() }
     val gone = items.filter { it.name in ticked || it.name in skipped }
     val didDone = did.filter { it.at != null }
-    val didLeft = did.filter { it.at == null }
-    if (items.isEmpty() && did.isEmpty()) return
-    PadCard {
-        // One kit is just a list; two or more get a small heading each.
-        left.forEachIndexed { g, (kit, rows) ->
-            if (g > 0) HorizontalDivider(color = PadLine)
-            if (packs.size > 1) PadHeading(kit.name)
-            rows.forEachIndexed { n, i ->
-                if (n > 0) HorizontalDivider(color = PadLine)
-                GrabRow(i, done = false, skipped = false, night = false, onTap = { onTick(i.name) }, onSkip = { onSkip(i.name) })
+    // One kit is just a list; two or more get a small heading each.
+    left.forEach { (kit, rows) ->
+        if (packs.size > 1) PadHeading(kit.name)
+        rows.forEach { i -> GrabRow(i, done = false, skipped = false, night = false, onTap = { onTick(i.name) }, onSkip = { onSkip(i.name) }) }
+    }
+    did.filter { it.at == null }.forEach { s ->
+        LineRow("${s.check.emoji}  ${s.check.question}", onClick = { onStamp(s.check) }, lead = { TickBox(false, { onStamp(s.check) }) })
+    }
+    val skips = gone.count { it.name in skipped }
+    val lastNight = gone.count { it.name in night && it.name !in skipped }
+    val grabbed = gone.size - skips - lastNight
+    val words = listOfNotNull(
+        "$grabbed grabbed".takeIf { grabbed > 0 }, "$lastNight packed last night".takeIf { lastNight > 0 },
+        "${didDone.size} checked".takeIf { didDone.isNotEmpty() }, "$skips skipped".takeIf { skips > 0 },
+    ).joinToString(" · ")
+    if (words.isNotEmpty()) PadCard(Modifier.padding(top = 10.dp)) {
+        FoldRow(words, !folded, onClick = onFold)
+        if (!folded) {
+            gone.forEach { i ->
+                val skip = i.name in skipped
+                GrabRow(i, done = true, skipped = skip, night = i.name in night, onTap = { if (skip) onUnskip(i.name) else onTick(i.name) }, onSkip = null)
             }
-        }
-        didLeft.forEachIndexed { n, s ->
-            if (n > 0 || left.isNotEmpty()) HorizontalDivider(color = PadLine)
-            Row(Modifier.fillMaxWidth().clickable { onStamp(s.check) }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                EmojiCell(s.check.emoji, PadSoft)
-                Text(s.check.question, color = PadInk, fontSize = TextBody, modifier = Modifier.weight(1f))
-                SkipSlot(show = false, onSkip = null)
-                PadTick(false)
-            }
-        }
-        val skips = gone.count { it.name in skipped }
-        val lastNight = gone.count { it.name in night && it.name !in skipped }
-        val grabbed = gone.size - skips - lastNight
-        val packed = grabbed + lastNight
-        val words = listOfNotNull(
-            "Packed · $packed".takeIf { packed > 0 }, "Tap to undo".takeIf { packed > 0 },
-            "${didDone.size} checked".takeIf { didDone.isNotEmpty() }, "$skips skipped".takeIf { skips > 0 },
-        ).joinToString(" · ")
-        if (words.isNotEmpty()) {
-            if (left.isNotEmpty() || didLeft.isNotEmpty()) HorizontalDivider(color = PadLine)
-            FoldRow(words, !folded, onClick = onFold)
-            if (!folded) {
-                gone.forEach { i ->
-                    val skip = i.name in skipped
-                    HorizontalDivider(color = PadLine)
-                    GrabRow(i, done = true, skipped = skip, night = i.name in night, onTap = { if (skip) onUnskip(i.name) else onTick(i.name) }, onSkip = null)
-                }
-                didDone.forEach { s ->
-                    HorizontalDivider(color = PadLine)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        EmojiCell(s.check.emoji, PadSoft)
-                        Text(s.check.name, color = PadSoft, fontSize = TextBody, modifier = Modifier.weight(1f))
-                        Text(s.at?.format(HM).orEmpty(), color = PadSoft, fontSize = TextSmall)
-                    }
-                }
+            didDone.forEach { s ->
+                LineRow("${s.check.emoji}  ${s.check.name}", titleColour = Muted, trailing = { Text(s.at?.format(HM).orEmpty(), color = Muted, fontSize = TextSmall) })
             }
         }
     }
 }
 
 /** One thing to take. Tap ticks it (or puts it back when it's done); hold to skip it for today. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GrabRow(i: KitItem, done: Boolean, skipped: Boolean, night: Boolean, onTap: () -> Unit, onSkip: (() -> Unit)?) {
     var menu by remember(i.name) { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (onSkip != null) menu = true }, onClick = onTap).padding(vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EmojiCell(i.emoji, PadSoft)
-            // The name and its reason share all the room up to the tick, which keeps the ticks in one column.
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(i.name, color = if (done) PadSoft else PadInk, fontSize = TextBody,
-                    textDecoration = if (skipped) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f, fill = false))
-                if (night) Text("  ☾ last night", color = PassViolet, fontSize = TextCaption)
-                else if (!done && i.reason != null) Text("  ${i.reason}", color = PadAmber, fontSize = TextCaption, fontWeight = FontWeight.SemiBold)
-            }
-            SkipSlot(show = onSkip != null && !done && !skipped, onSkip = onSkip)
-            if (skipped) Text("Put back", color = PadAmber, fontSize = TextSmall, fontWeight = FontWeight.SemiBold) else PadTick(done)
-        }
+        LineRow("${i.emoji.ifBlank { "•" }}  ${i.name}", sub = if (night) "☾ last night" else if (!done) i.reason else null, subColour = if (night) Violet else Muted,
+            titleColour = if (done) Muted else TextMain, strike = skipped, onClick = onTap, onHold = { if (onSkip != null) menu = true },
+            lead = { TickBox(done && !skipped, onTap) },
+            trailing = { if (onSkip != null) SkipLink(onSkip) else if (skipped) Text("Put back", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold) })
         if (onSkip != null) DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text("Skip today") }, onClick = { menu = false; onSkip() })
         }
     }
 }
 
-/**
- * Which other kits come today: a line each, to bring it or leave it. A kit that comes every trip only shows here once
- * it has been left at home.
- */
+/** Which kits come today: a line each, to bring it or leave it at home. */
 @Composable
-private fun DestinationCard(t: Trip, timing: Timing, left: Int) {
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(Surface1)
-            .border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp)
-    ) {
-        Text(t.title ?: "Everyday list", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, color = TextMain)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(LaunchPad.leaveBy(t)?.let { "Leave by ${it.format(HM)}" } ?: "No leave-by yet", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
-            Text("$left left", fontSize = TextSmall, color = Amber, fontWeight = FontWeight.SemiBold)
+internal fun KitLines(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolean) -> Unit) {
+    SectionLabel("Kits today")
+    kits.forEach { kit ->
+        val on = active.any { it.name == kit.name }
+        Row(Modifier.fillMaxWidth().clickable { onToggle(kit, on) }.padding(horizontal = 2.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${kit.emoji}  ${kit.name} ${if (on) "comes" else "stays home"}", fontSize = TextBody, color = if (on) TextMain else Muted, modifier = Modifier.weight(1f))
+            Text(if (on) "Leave it" else "Bring it", fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold)
         }
     }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun KitChips(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolean) -> Unit) {
-    Column(Modifier.padding(bottom = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("ACTIVE KITS", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("Tap to toggle · no swipe", fontSize = TextCaption, color = Faint)
-        }
-        FlowRow(
-            Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            kits.forEach { kit ->
-                val on = active.any { it.name == kit.name }
-                Text(
-                    kit.name, fontSize = TextSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) Amber else Muted,
-                    modifier = Modifier.clip(CircleShape).background(if (on) AmberTint else Surface1)
-                        .border(1.dp, if (on) Amber else Outline, CircleShape)
-                        .clickable { onToggle(kit, on) }.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Big(label: String, bg: Color, onClick: () -> Unit) =
-    Text(label, color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).background(bg).clickable(onClick = onClick).padding(vertical = 15.dp))

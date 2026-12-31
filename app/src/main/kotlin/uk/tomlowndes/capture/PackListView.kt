@@ -60,7 +60,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -125,7 +124,7 @@ internal fun PackListView(
                 val gone = if (editing) emptyList() else rows.filter { (_, i) -> i.skipped || PackLists.isDone(i, lists) }
                 val live = rows - gone.toSet()
                 if (rows.isEmpty() && !editing) return@forEachIndexed
-                val line = if (plain) Outline else PadLine
+                val line = Outline
                 @Composable fun row(ii: Int, item: PackItem) {
                     val child = PackLists.linked(item, lists)
                     PackRow(item, p.nights, PackLists.isDone(item, lists), plain, editing, end = child?.let { "${PackLists.count(it, lists)} ›" },
@@ -144,31 +143,31 @@ internal fun PackListView(
                         onEdit = { edit = PackEdit(si to ii, item, s.title) })
                 }
                 val body: @Composable ColumnScope.() -> Unit = {
-                    if (plain) Text(s.title, color = Muted, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) else PadHeading(s.title)
+                    PadHeading(s.title)
                     live.forEachIndexed { n, (ii, item) -> if (n > 0) HorizontalDivider(color = line); row(ii, item) }
                     if (gone.isNotEmpty()) {
                         val skips = gone.count { it.value.skipped }
                         val shown = s.title in open
                         if (live.isNotEmpty()) HorizontalDivider(color = line)
                         FoldRow(listOfNotNull("${gone.size - skips} $doneWord".takeIf { gone.size > skips }, "$skips skipped".takeIf { skips > 0 }).joinToString(" · "),
-                            shown, ink = if (plain) Muted else PadSoft) { open = if (shown) open - s.title else open + s.title }
+                            shown) { open = if (shown) open - s.title else open + s.title }
                         if (shown) gone.forEach { (ii, item) -> HorizontalDivider(color = line); row(ii, item) }
                     }
                     if (editing) {
                         if (live.isNotEmpty()) HorizontalDivider(color = line)
-                        Text("＋ Add item", color = if (plain) Primary else PadInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
+                        Text("＋ Add item", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.fillMaxWidth().clickable { edit = PackEdit(null, null, s.title) }.padding(vertical = 12.dp))
                     }
                 }
-                if (plain) ListCard { Column(Modifier.padding(horizontal = 14.dp), content = body) } else PadCard(Modifier.padding(bottom = 10.dp), content = body)
+                if (plain) Column(Modifier.padding(horizontal = 2.dp).padding(bottom = 10.dp), content = body) else PadCard(Modifier.padding(bottom = 10.dp), content = body)
             }
             if (p.items.isEmpty() && !editing) Text("＋ Add the first item", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(4.dp).clickable { edit = PackEdit(null, null, p.sections.firstOrNull()?.title ?: "Things") }.padding(vertical = 10.dp))
         }
         UndoLine(undo)
         if (count.full && !editing) Row(Modifier.padding(bottom = 14.dp)) {
-            if (pack) Pill("↺ Repack for next time", true, Modifier.weight(1f)) { undo.clear(); repacking = true }
-            else Pill("✓ Mark checked", true, Modifier.weight(1f)) { undo.clear(); save(listOf(PackLists.markChecked(p, today))) }
+            if (pack) WideButton("↺ Repack for next time") { undo.clear(); repacking = true }
+            else WideButton("✓ Mark checked") { undo.clear(); save(listOf(PackLists.markChecked(p, today))) }
         }
     }
 
@@ -193,19 +192,12 @@ internal fun PackListView(
 @Composable
 private fun NightsSheet(nights: Int, onDismiss: () -> Unit, onChange: (Int) -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Bg) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
             Text("How long are you staying?", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             NightsRow("Staying", nights, onChange)
         }
     }
-}
-
-@Composable
-private fun Pill(text: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(text, color = if (main) Color(0xFF1B1404) else TextMain, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-        modifier = modifier.clip(CircleShape).let { if (main) it.background(Amber) else it.border(1.dp, Outline, CircleShape) }
-            .clickable(onClick = onClick).padding(vertical = 13.dp))
 }
 
 @Composable
@@ -232,14 +224,12 @@ private fun Step(s: String, onClick: () -> Unit) {
 @Composable
 private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, editing: Boolean, end: String?, onTap: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit) {
     val limit = with(LocalDensity.current) { 84.dp.toPx() }
-    val ink = if (plain) TextMain else PadInk
-    val soft = if (plain) Muted else PadSoft
     val skip by rememberUpdatedState(onSkip)
     var drag by remember(item) { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth()) {
-        if (drag < 0f) Text(if (item.skipped) "Put back" else "⤼ Skip", color = ink, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd))
+        if (drag < 0f) Text(if (item.skipped) "Put back" else "⤼ Skip", color = TextMain, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd))
         Row(
-            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(if (plain) Surface1 else TextMain)
+            Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(), 0) }.background(if (plain) Bg else Surface1)
                 .pointerInput(item) {
                     detectHorizontalDragGestures(
                         onDragEnd = { if (drag < -limit) skip(); drag = 0f },
@@ -249,22 +239,15 @@ private fun PackRow(item: PackItem, nights: Int, done: Boolean, plain: Boolean, 
                 .combinedClickable(onClick = onTap, onLongClick = onEdit).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            EmojiCell(item.emoji, soft)
-            Text(item.label(nights), fontSize = TextBody, color = if (done || item.skipped) soft else ink, modifier = Modifier.weight(1f),
+            if (!editing && !item.skipped && (end == null || done)) TickBox(done, onTap)
+            EmojiCell(item.emoji, Muted)
+            Text(item.label(nights), fontSize = TextBody, color = if (done || item.skipped) Muted else TextMain, modifier = Modifier.weight(1f),
                 textDecoration = if (item.skipped) TextDecoration.LineThrough else null)
-            end?.let { Text(it, color = soft, fontSize = TextSmall) }
-            if (!editing && !item.skipped && (end == null || done)) {
-                SkipSlot(
-                    show = !done, onSkip = onSkip,
-                    ink = if (plain) Muted else PadSoft,
-                    line = if (plain) Outline else PadLine,
-                    fill = if (plain) Surface2 else PadSkipFill,
-                )
-            } else if (!editing) SkipSlot(show = false, onSkip = null, ink = if (plain) Muted else PadSoft, line = if (plain) Outline else PadLine, fill = if (plain) Surface2 else PadSkipFill)
+            end?.let { Text(it, color = Muted, fontSize = TextSmall) }
+            if (!editing && !item.skipped && !done && end == null) SkipLink(onSkip)
             when {
-                editing -> Text("›", color = soft, fontSize = TextBody)
-                item.skipped -> Text("Put back", color = if (plain) Amber else PadAmber, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
-                end == null || done -> PadTick(done)
+                editing -> Text("›", color = Muted, fontSize = TextBody)
+                item.skipped -> Text("Put back", color = Amber, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -333,7 +316,7 @@ private fun ToggleRow(label: String, sub: String, on: Boolean, onChange: (Boolea
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = TextBody)
         Text("  · $sub", color = Muted, fontSize = TextCaption, modifier = Modifier.weight(1f))
-        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Amber))
+        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary))
     }
 }
 
@@ -353,8 +336,8 @@ private fun RepackSheet(p: PackList, onDismiss: () -> Unit, onRepack: (nights: I
             NightsRow("Nights at next place", nights) { nights = it }
             if (perDay.isNotEmpty()) Text("$perDay become ×$nights.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Repack + print", false, Modifier.weight(1f)) { onRepack(nights, true) }
-                Pill("Repack", true, Modifier.weight(1f)) { onRepack(nights, false) }
+                WideButton("Repack + print", Modifier.weight(1f), primary = false) { onRepack(nights, true) }
+                WideButton("Repack", Modifier.weight(1f)) { onRepack(nights, false) }
             }
         }
     }
