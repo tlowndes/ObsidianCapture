@@ -92,7 +92,8 @@ import java.util.Locale
 
 @Composable
 private fun IdeaList(
-    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, images: Map<String, Uri>, onOpen: (String?) -> Unit
+    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, images: Map<String, Uri>, startFive: String? = null,
+    onFiveStarted: () -> Unit = {}, onOpen: (String?) -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -129,8 +130,15 @@ private fun IdeaList(
     var showDone by remember { mutableStateOf(false) }
     var sheetFor by remember { mutableStateOf<IdeaSummary?>(null) }
     // One In, One Out: making a sixth project active asks which one makes room first.
-    var fiveFor by remember { mutableStateOf<IdeaSummary?>(null) }
     var fiveOpen by remember { mutableStateOf(false) }
+    var fiveFor by remember { mutableStateOf<IdeaSummary?>(null) }
+    LaunchedEffect(startFive) {
+        if (startFive != null) {
+            fiveFor = ideas.orEmpty().firstOrNull { it.title == startFive }
+            fiveOpen = fiveFor != null
+            onFiveStarted()
+        }
+    }
     var fiveDone by remember { mutableStateOf(false) }
     var pickOpen by remember { mutableStateOf(false) }
 
@@ -363,7 +371,8 @@ private fun entryLabel(heading: String): String = runCatching {
 
 @Composable
 private fun IdeaDetail(
-    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, title: String, images: MutableMap<String, Uri>, onBack: () -> Unit
+    vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, title: String, images: MutableMap<String, Uri>, onBack: () -> Unit,
+    onNeedsRoom: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -603,7 +612,10 @@ private fun IdeaDetail(
 
     if (sheet && d != null) ProjectSheet(
         title, d.status, d.area, d.type,
-        onStatus = { s -> run { setStatus(title, s) } },
+        onStatus = { s ->
+            if (s == "active" && d.status != "active" && ActiveSlots.needsRoom(ProjectsCache.load(ctx).orEmpty())) onNeedsRoom(title)
+            else run { setStatus(title, s) }
+        },
         onArea = { a -> run { setArea(title, a) } },
         onType = { t -> run { setType(title, t) } },
         couldContinue = if (d.status == "shelved") d.couldContinue else null,
@@ -935,7 +947,8 @@ internal fun ProjectsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostSta
     var open by remember { mutableStateOf<String?>(null) }
     val images = remember { mutableMapOf<String, Uri>() }
     BackHandler { if (open != null) open = null else onBack() }
+    var fiveStart by remember { mutableStateOf<String?>(null) }
     val title = open
-    if (title != null) IdeaDetail(vault, prefs, snack, title, images) { open = null }
-    else IdeaList(vault, prefs, snack, images) { open = it }
+    if (title != null) IdeaDetail(vault, prefs, snack, title, images, { open = null }) { fiveStart = it; open = null }
+    else IdeaList(vault, prefs, snack, images, fiveStart, { fiveStart = null }) { open = it }
 }
