@@ -93,7 +93,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val RecRed = Color(0xFFFF8A80)
+private val RecRed = Warn
 private val RecRing1 = Color(0xFF3A1D1D)
 private val RecRing2 = Color(0xFF241414)
 private val MicRing = Color(0xFF1B2440)

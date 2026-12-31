@@ -173,7 +173,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
                     .border(1.dp, if (listening) Warn else Outline, CircleShape).clickable { toggleMic() }
                     .padding(horizontal = if (listening) 16.dp else 0.dp),
                 contentAlignment = Alignment.Center
-            ) { Text(if (listening) "■ Stop" else "🎤", fontSize = if (listening) 13.sp else 17.sp, color = if (listening) Warn else TextMain) }
+            ) { Text(if (listening) "■ Stop" else "🎤", fontSize = if (listening) TextSmall else TextBody, color = if (listening) Warn else TextMain) }
             if (!noteOpen) Box(Modifier.height(46.dp).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { noteOpen = true }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) { Text("+ Note", fontSize = TextSmall) }
             Box(

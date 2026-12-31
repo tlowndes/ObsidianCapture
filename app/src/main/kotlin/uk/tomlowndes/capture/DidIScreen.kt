@@ -57,7 +57,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val PassInk = Color(0xFF0D1630)
+private val PassInk = OnPrimary
 private val PassRule = Color(0xFFB7BFD2)
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 

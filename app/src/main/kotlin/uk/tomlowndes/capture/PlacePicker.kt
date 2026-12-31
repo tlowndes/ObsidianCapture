@@ -247,7 +247,7 @@ internal fun PlaceEditorScreen(
             Text("📍", fontSize = TextNumber, modifier = Modifier.align(Alignment.Center).padding(bottom = 40.dp)) // tip sits on the centre
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("←", fontSize = TextTitle, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface2).clickable(onClick = onCancel).padding(horizontal = 12.dp, vertical = 6.dp))
-                Text(draft.original?.let { "Edit ${it.tag}" } ?: "Drag the map to place the pin", fontSize = if (draft.original != null) 16.sp else 13.sp,
+                Text(draft.original?.let { "Edit ${it.tag}" } ?: "Drag the map to place the pin", fontSize = if (draft.original != null) 16.sp else TextSmall,
                     fontWeight = if (draft.original != null) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface2).padding(horizontal = 12.dp, vertical = 8.dp))
             }

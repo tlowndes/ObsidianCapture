@@ -129,13 +129,13 @@ private fun BoxScope.Area(x: Dp, y: Dp, w: Dp, h: Dp, label: String, hint: Strin
 @Composable
 private fun BoxScope.Num(n: Int, x: Dp, y: Dp) {
     Box(Modifier.offset(x, y).size(16.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = PaperInk)
     }
 }
 
 @Composable
 private fun NumDot(n: Int) {
     Box(Modifier.size(20.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = PaperInk)
     }
 }
