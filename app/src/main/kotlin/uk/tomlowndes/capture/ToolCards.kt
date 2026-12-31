@@ -63,12 +63,13 @@ internal val HangarTool.cardLine: String
         HangarTool.REFILL -> "Days left for each med"
         HangarTool.COOL_OFF -> "What's waiting, time left"
         HangarTool.PRINT -> "Tickets, slips and lists"
+        HangarTool.PROJECTS -> "Active projects and their next steps"
         else -> blurb
     }
 
 /** The tools that can be a card, the ones with something to do on them first. The rest have a section of their own. */
 internal val CARD_TOOLS: List<HangarTool> = listOf(
-    HangarTool.DRINKS, HangarTool.ERRANDS, HangarTool.HOME, HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD,
+    HangarTool.DRINKS, HangarTool.PROJECTS, HangarTool.ERRANDS, HangarTool.HOME, HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD,
     HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.PRINT,
 ).let { first -> first + HangarTool.values().filter { t -> t !in first && t.ready && Element.forTool(t)?.deckTile == true } }
 
@@ -88,7 +89,7 @@ internal fun ToolCard(
         HangarTool.REFILL -> RefillCard(vault, refresh, onOpen)
         HangarTool.COOL_OFF -> CoolOffCard(vault, refresh, onOpen)
         HangarTool.PRINT -> PrintCard(vault, refresh, onPrint, onOpen)
-        HangarTool.PROJECTS -> ProjectsCard(onOpen)
+        HangarTool.PROJECTS -> ProjectsCard(vault, prefs, refresh, onOpen)
         else -> {
             val status = rememberToolStatus(vault, prefs, listOf(tool), refresh)
             RowSurface(tool.title, status(tool).first, icon = tool.icon, link = "Open ›", iconColour = tool.colour(), modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
@@ -121,10 +122,10 @@ private fun ToolShell(t: HangarTool, onOpen: () -> Unit, sub: String? = null, co
 @Composable
 private fun CardNote(text: String) = Text(text, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(start = 2.dp, top = 10.dp))
 
-/** Up to [MAX_ROWS] of [items], then how many more there are. */
+/** Up to [max] of [items], then how many more there are. */
 @Composable
-private fun <T> CardRows(items: List<T>, onOpen: () -> Unit, row: @Composable (T, Boolean) -> Unit) {
-    val shown = items.take(MAX_ROWS)
+private fun <T> CardRows(items: List<T>, onOpen: () -> Unit, max: Int = MAX_ROWS, row: @Composable (T, Boolean) -> Unit) {
+    val shown = items.take(max)
     val more = items.size - shown.size
     Column(Modifier.padding(top = 4.dp)) {
         shown.forEachIndexed { i, it -> row(it, i < shown.lastIndex || more > 0) }
@@ -422,19 +423,24 @@ private fun PrintCard(vault: Uri?, refresh: Int, onPrint: (Printable) -> Unit, o
     }
 }
 
-/** One In, One Out on the Deck: the active count against the slots, and the three most recently touched. */
+// ---- Projects (one-in-one-out-v1) ----
+
+/** Every active project with its next step, up to the five slots. One without a next step says so in amber. */
 @Composable
-private fun ProjectsCard(onOpen: () -> Unit) {
+private fun ProjectsCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onOpen: () -> Unit) {
     val ctx = LocalContext.current
-    val all = remember { ProjectsCache.load(ctx).orEmpty() }
-    val active = ActiveSlots.counted(all)
-    val n = active.size
-    ToolShell(HangarTool.PROJECTS, onOpen, sub = if (n > ActiveSlots.LIMIT) "$n active, ${ActiveSlots.LIMIT} slots" else "Active $n of ${ActiveSlots.LIMIT}") {
-        active.sortedByDescending { it.modified }.take(3).forEach { p ->
-            Text(
-                p.title + (p.next?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()),
-                fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
+    var all by remember { mutableStateOf(ProjectsCache.load(ctx)) }
+    LaunchedEffect(vault, refresh) {
+        val uri = vault ?: return@LaunchedEffect
+        all = withContext(Dispatchers.IO) { runCatching { IdeaStore(ctx, uri, prefs).list().also { ProjectsCache.save(ctx, it) } } }.getOrDefault(all)
+    }
+    val active = all?.let { list -> ActiveSlots.counted(list).sortedByDescending { it.modified } }
+    ToolShell(HangarTool.PROJECTS, onOpen, sub = active?.let { ActiveSlots.words(it.size) }) {
+        if (active == null) return@ToolShell CardNote("Loading…")
+        if (active.isEmpty()) return@ToolShell CardNote("Nothing active. Open it to pick a project.")
+        CardRows(active, onOpen, max = ActiveSlots.LIMIT) { p, line ->
+            val next = p.next?.takeIf { it.isNotBlank() }
+            LineRow("${p.title}: ${next ?: "no next step yet"}", titleColour = if (next == null) Amber else TextMain, divider = line, onClick = onOpen)
         }
     }
 }

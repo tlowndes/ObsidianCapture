@@ -87,7 +87,7 @@ class DeskHangar(
 )
 
 /** Tools that can't be used on a PC: Heads Up buzzes you on the phone, and Receipt Quest prints from it. Hidden on Windows, kept in the shared order. */
-internal val PHONE_ONLY = setOf(HangarTool.HEADS_UP, HangarTool.RECEIPT_QUEST, HangarTool.DRINKS, HangarTool.DAY_RECEIPT, HangarTool.PRINT)
+internal val PHONE_ONLY = setOf(HangarTool.HEADS_UP, HangarTool.RECEIPT_QUEST, HangarTool.DRINKS, HangarTool.DAY_RECEIPT, HangarTool.PRINT, HangarTool.PROJECTS)
 
 /** Puts Windows' new order of [shown] back into [all], leaving each phone-only tool in its place. */
 internal fun withPhoneOnly(all: List<HangarTool>, shown: List<HangarTool>): List<HangarTool> {

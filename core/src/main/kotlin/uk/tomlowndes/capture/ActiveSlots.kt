@@ -25,6 +25,9 @@ object ActiveSlots {
     /** How many slots are free, never below zero. */
     fun free(all: List<IdeaSummary>, busySpell: Boolean = false): Int = (limit(busySpell) - counted(all).size).coerceAtLeast(0)
 
+    /** How many of the five are taken: "Active 4 of 5", or "14 active, 5 slots" while there are too many. */
+    fun words(n: Int): String = if (n > LIMIT) "$n active, $LIMIT slots" else "Active $n of $LIMIT"
+
     /** The sheet's list: every counted project, the one left longest untouched first. */
     fun oldestFirst(all: List<IdeaSummary>): List<IdeaSummary> = counted(all).sortedBy { it.modified }
 

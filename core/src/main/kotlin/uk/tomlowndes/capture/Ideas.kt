@@ -15,10 +15,11 @@ data class IdeaSummary(
 /** One dated entry in an idea's Log. [heading] is the text after `### `. */
 data class IdeaEntry(val heading: String, val text: String, val images: List<String>)
 
-/** [type], [area] come from frontmatter; [next] is the first open checkbox in the note. */
+/** [type], [area] come from frontmatter; [next] is the first open checkbox in the note, [nextNote] what `## Next step` says in plain words. */
 data class IdeaDoc(
     val title: String, val status: String, val summary: String, val entries: List<IdeaEntry>,
-    val type: String? = null, val area: String? = null, val next: String? = null, val couldContinue: Boolean = false
+    val type: String? = null, val area: String? = null, val next: String? = null, val couldContinue: Boolean = false,
+    val nextNote: String? = null
 )
 
 /**
@@ -75,7 +76,7 @@ class IdeaStore(private val vault: Vault, private val prefs: VaultPrefs) {
             doc.entries.size, doc.entries.sumOf { it.images.size },
             doc.entries.firstOrNull { it.images.isNotEmpty() }?.images?.first(),
             doc.status, maxOf(note.modified, logEntry?.modified ?: 0L),
-            doc.type, doc.area, doc.next, doc.couldContinue
+            doc.type, doc.area, doc.next ?: doc.nextNote, doc.couldContinue
         )
     }.let { sorted(it, byUpdated = true) }
 

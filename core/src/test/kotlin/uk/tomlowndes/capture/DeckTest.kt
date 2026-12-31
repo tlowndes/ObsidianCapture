@@ -145,8 +145,7 @@ class DeckTest {
         val v = FileVault(tmp.root)
         val l = DeckLayout().toggled(HomeCard.MOOD)
         DeckConfig.save(v, l)
-        // Loading adds Projects to the cards once, as it does for every config saved before it existed.
-        assertEquals(l.copy(toolCards = listOf(HangarTool.DRINKS, HangarTool.PROJECTS)), DeckConfig.load(v))
+        assertEquals(l, DeckConfig.load(v))
     }
 
     @Test fun `Plan today and Shut down done are shared through the config`() {
@@ -160,7 +159,7 @@ class DeckTest {
         assertEquals(true, d.shutDown(today))
         assertEquals(false, d.planned(today.plusDays(1)))
         // Other keys are kept.
-        assertEquals(DeckLayout().toggled(HomeCard.MOOD).copy(toolCards = listOf(HangarTool.DRINKS, HangarTool.PROJECTS)), DeckConfig.load(v))
+        assertEquals(DeckLayout().toggled(HomeCard.MOOD), DeckConfig.load(v))
     }
 
     @Test fun `an older day never overwrites a later one`() {
@@ -247,20 +246,6 @@ class DeckTest {
         assertEquals(DeckItem(tool = HangarTool.HOME), later.last())
         assertEquals(false, errands in DeckItem.inOrder(l.copy(toolCards = listOf(HangarTool.DRINKS))))
         assertEquals(emptyList<HangarTool>(), DeckConfig.layout(DeckConfig.withBlocks(null, moved, emptyList())).toolCards)
-    }
-
-    @Test fun `Projects joins the Deck cards once and removing it sticks`() {
-        assertEquals(listOf(HangarTool.DRINKS, HangarTool.PROJECTS), DeckConfig.layout(DeckConfig.withProjectsOnce(null)).toolCards)
-        // A config saved before Projects existed gets it, and Drinks stays.
-        val old = "{\"deckCards\":[\"${HangarTool.DRINKS.id}\"]}"
-        val once = DeckConfig.withProjectsOnce(old)
-        assertEquals(listOf(HangarTool.DRINKS, HangarTool.PROJECTS), DeckConfig.layout(once).toolCards)
-        // Taking it off in Arrange the Deck is saved, and the next load leaves it off.
-        val removed = DeckConfig.withBlocks(once, emptyList(), listOf(HangarTool.DRINKS))
-        assertEquals(removed, DeckConfig.withProjectsOnce(removed))
-        assertEquals(listOf(HangarTool.DRINKS), DeckConfig.layout(DeckConfig.withProjectsOnce(removed)).toolCards)
-        // Running it again changes nothing.
-        assertEquals(once, DeckConfig.withProjectsOnce(once))
     }
 
     @Test fun `phone sections put the agenda after the weather and they move apart`() {

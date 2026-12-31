@@ -146,6 +146,28 @@ class PlacesTest {
         assertFalse(Places.printAdded(Places.withState(null, s, 1L)))
     }
 
+    @Test fun `Projects arrives as a Deck card once, keeps Drinks and the order, and stays off once removed`() {
+        val order = listOf(DeckItem(DeckBlock.NOW), DeckItem(tool = HangarTool.DRINKS), DeckItem(DeckBlock.WEATHER))
+        val on = PlaceState(hangar = listOf(HangarTool.DRINKS), tiles = listOf(HangarTool.DRINKS))
+        fun arrive(json: String?) = Places.withState(json, Places.withProjects(Places.state(json)), 2L, projects = true)
+        // A vault from before the card list existed, one with a saved order, and one where every card was taken off.
+        val old = Places.withState(null, on, 1L)
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.PROJECTS), Places.state(arrive(old)).cardTools())
+        val saved = arrive(DeckConfig.withBlocks(old, order, listOf(HangarTool.DRINKS)))
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.PROJECTS), Places.state(saved).cardTools())
+        assertEquals(order, Places.state(saved).layout.blocks)
+        assertEquals(listOf(HangarTool.PROJECTS), Places.state(arrive(DeckConfig.withBlocks(old, order, emptyList()))).cardTools())
+        assertTrue(Places.projectsAdded(saved))
+        // A small tile again, from Arrange the Deck; then Off, from What's on screen. Later saves leave both alone.
+        val tile = Places.state(saved).withoutCard(HangarTool.PROJECTS)
+        val small = DeckConfig.withBlocks(saved, tile.layout.blocks, tile.layout.toolCards)
+        assertEquals(listOf(HangarTool.DRINKS), Places.state(small).cardTools())
+        assertTrue(HangarTool.PROJECTS in Places.state(small).tileTools())
+        val off = Places.withState(small, Places.state(small).with(Element.PROJECTS, Lives.OFF), 3L)
+        assertFalse(HangarTool.PROJECTS in Places.state(off).deckTools())
+        assertTrue(Places.projectsAdded(off))
+    }
+
     @Test fun `Daily Brief comes back once, and switching it off again sticks`() {
         val off = PlaceState(hangar = Places.KEPT).with(Element.BRIEF, Lives.OFF)
         val s = Places.withBrief(off)

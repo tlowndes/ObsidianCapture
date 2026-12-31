@@ -181,9 +181,7 @@ private fun IdeaList(
                 }
                 Text(
                     listOfNotNull(
-                        ActiveSlots.counted(ideas.orEmpty()).size.let { n ->
-                            if (n > ActiveSlots.LIMIT) "$n active, ${ActiveSlots.LIMIT} slots" else "Active $n of ${ActiveSlots.LIMIT}"
-                        },
+                        ActiveSlots.words(ActiveSlots.counted(ideas.orEmpty()).size),
                         counts[ProjectGroup.PAUSED]?.let { "$it paused" },
                         counts[ProjectGroup.IDEAS]?.let { if (it == 1) "1 idea" else "$it ideas" }
                     ).joinToString(" · ").ifEmpty { "${prefs.ideasDir} · ${ideas?.size ?: 0}" },
@@ -263,12 +261,12 @@ private fun IdeaList(
                 reload()
                 if (!wrote) { snack.showSnackbar("Couldn't save. Nothing was changed."); return@launch }
                 if (plan.isNotEmpty() && snack.showSnackbar("Paused ${plan.size} ${if (plan.size == 1) "project" else "projects"}", "Undo") == SnackbarResult.ActionPerformed) {
-                    withContext(Dispatchers.IO) {
-                        runCatching { val store = IdeaStore(ctx, uri, prefs); ActiveSlots.apply(ActiveSlots.undo(plan)) { t, st -> store.setStatus(t, st) } }
+                    val back = withContext(Dispatchers.IO) {
+                        runCatching { val store = IdeaStore(ctx, uri, prefs); ActiveSlots.apply(ActiveSlots.undo(plan)) { t, st -> store.setStatus(t, st) } }.getOrDefault(false)
                     }
                     reload()
+                    if (!back) snack.showSnackbar("Couldn't undo. They're still paused.")
                 }
-                fiveDone = true
             }
         },
         onDismiss = { pickOpen = false }

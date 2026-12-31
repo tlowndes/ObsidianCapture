@@ -39,6 +39,7 @@ enum class Element(
     MOOD("mood", "Mood at night", "☾", "Day", card = HomeCard.MOOD),
     JOURNAL("journal", "Journal check-in", "📓", "Day", card = HomeCard.HIGHLIGHTS),
 
+    PROJECTS("projects", "Projects", "▣", "Work and learning", HangarTool.PROJECTS),
     READ_LATER("read", "Read it later", "📖", "Work and learning", card = HomeCard.READ_LATER),
     READING("reading", "From your reading", "❝", "Work and learning", card = HomeCard.READING),
 
@@ -277,7 +278,7 @@ object Places {
     /** True once Projects has been put on Hangar and the Deck (see [withProjects]) for this vault. */
     fun projectsAdded(json: String?): Boolean = parse(json).optBoolean(PROJECTS_ADDED, false)
 
-    /** Projects arrives on the Deck (Hangar + Deck), once. Taking it off later sticks. */
+    /** Projects arrives in Hangar and on the Deck as a full card, once. Turning it into a tile or taking it off later sticks. */
     fun withProjects(s: PlaceState): PlaceState = s.copy(
         hangar = (s.hangar + HangarTool.PROJECTS).distinct(),
         tiles = (listOf(HangarTool.PROJECTS) + s.tiles).distinct(),
@@ -315,7 +316,9 @@ object Places {
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
     fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false): String {
-        val o = JSONObject(DeckConfig.withLayout(json, s.layout))
+        val laid = DeckConfig.withLayout(json, s.layout)
+        // Which tools are cards is Arrange the Deck's to save; Projects arriving is the one time it's set from here.
+        val o = JSONObject(if (projects) DeckConfig.withToolCards(laid, s.layout.toolCards) else laid)
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
         o.put(TILES, Hangar.format(s.tiles))
