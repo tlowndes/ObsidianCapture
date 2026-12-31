@@ -1,6 +1,7 @@
 package uk.tomlowndes.capture
 
 import org.junit.Assert.assertEquals
+import org.junit.Test
 
 /** Oracle-box notes (Daily Brief, Email.md, Shared list.md, Inbox/) read from either place; new ones go in the old place. */
 class BoxNotesPathsTest {
