@@ -85,7 +85,7 @@ internal fun PathField(label: String, value: String, onChange: (String) -> Unit)
 }
 
 @Composable
-fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenHabits: () -> Unit, onOpenPrint: () -> Unit = {}) {
+fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenPrint: () -> Unit = {}) {
     val ctx = LocalContext.current
     var notesOpen by remember { mutableStateOf(false) }
     var cardsOn by remember { mutableStateOf<DeckLayout?>(null) }
