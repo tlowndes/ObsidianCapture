@@ -24,11 +24,8 @@ enum class Element(
     SPEND("spend", "Spent this month", "🧾", "Money", card = HomeCard.SPEND),
 
     CHORES("chores", "Home chores", "🏠", "Home", HangarTool.HOME, HomeCard.CHORES),
-    MEALS("meals", "Meals", "🍽", "Home", HangarTool.MEALS, HomeCard.MEALS),
     RECIPES("recipes", "Recipes", "🍳", "Home", card = HomeCard.RECIPES),
     ERRANDS("errands", "Errands", "📍", "Home", HangarTool.ERRANDS),
-    INBOX("inbox", "Inbox", "✉", "Home", HangarTool.INBOX, HomeCard.INBOX),
-    PEOPLE("people", "People", "👥", "Home", HangarTool.PEOPLE, HomeCard.PEOPLE),
 
     NEXT_STEP("next", "Next step", "◎", "Day", card = HomeCard.NEXT_STEP),
     BRIEF("brief", "Daily Brief", "☀", "Day", HangarTool.BRIEF, HomeCard.BRIEF),
@@ -37,15 +34,11 @@ enum class Element(
     TOP_TASKS("top", "Top tasks", "✓", "Day", card = HomeCard.TOP_TASKS),
     UPCOMING("upcoming", "Later", "📆", "Day", view = "UPCOMING"),
     PLAN("plan", "Plan today · Shut down", "☑", "Day", HangarTool.PLAN, HomeCard.PLAN),
-    HABITS("habits", "Habits", "✿", "Day", HangarTool.HABITS, HomeCard.HABITS),
     STUCK("stuck", "Stuck? Pick one.", "⚑", "Day", card = HomeCard.STUCK),
     ROUTINES("routines", "Routines", "🔁", "Day", card = HomeCard.ROUTINES),
     MOOD("mood", "Mood at night", "☾", "Day", card = HomeCard.MOOD),
     JOURNAL("journal", "Journal check-in", "📓", "Day", card = HomeCard.HIGHLIGHTS),
 
-    PROJECTS("projects", "Projects", "💡", "Work and learning", HangarTool.PROJECTS, HomeCard.PROJECTS),
-    JOBS("jobs", "Jobs", "💼", "Work and learning", HangarTool.JOBS, HomeCard.JOBS),
-    LEARN("learn", "Learn", "🧠", "Work and learning", HangarTool.LEARN, HomeCard.LEARN),
     READ_LATER("read", "Read it later", "📖", "Work and learning", card = HomeCard.READ_LATER),
     READING("reading", "From your reading", "❝", "Work and learning", card = HomeCard.READING),
 
@@ -191,16 +184,15 @@ object Places {
 
     /** The tools the cut takes out of Hangar and sets Off (declutter-v1). They stay in Settings › What's on screen. */
     val CUT = listOf(
-        HangarTool.BRIEF, HangarTool.MEALS, HangarTool.NIGHT_PAD,
+        HangarTool.BRIEF, HangarTool.NIGHT_PAD,
         HangarTool.COOL_OFF, HangarTool.REFILL,
-        HangarTool.HABITS,
     )
 
     /**
      * Tools that leave Hangar but keep their place in the main app, because that is where they now live: Home chores
      * (Tasks › Chores), Projects and Jobs (Vault). They are not set Off.
      */
-    val MOVED_OUT = listOf(HangarTool.HOME, HangarTool.PROJECTS, HangarTool.JOBS)
+    val MOVED_OUT = listOf(HangarTool.HOME)
 
     /**
      * The one-off Hangar cut (declutter-v1): Hangar is down to [KEPT]; the [CUT] tools are Off and the [MOVED_OUT] ones
