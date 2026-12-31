@@ -64,16 +64,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -175,7 +170,7 @@ private fun ReadList(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), shape = CircleShape, colors = fieldColors()
         )
         when {
-            vault == null -> Text("Pick your vault in Settings first.", color = Muted)
+            vault == null -> NoVault()
             articles != null && shown.isEmpty() -> Text(
                 when {
                     query.isNotBlank() -> "Nothing matches."
@@ -443,7 +438,6 @@ private fun BarButton(icon: String, label: String, onClick: () -> Unit) {
 
 // ---------------------------------------------------------------- markdown (blocks are parsed by MdBlocks in core)
 
-private val HighlightTint = Color(0x33F5C451)
 
 /** Inline markdown text: tap a link to open it, long-press anywhere for [onLongPress]. */
 @Composable

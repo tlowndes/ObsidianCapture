@@ -49,7 +49,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -139,7 +138,7 @@ class InspirationShareActivity : ComponentActivity() {
         val image: Any? = picture ?: meta?.image
 
         Box(
-            Modifier.fillMaxSize().background(Color(0x99000000))
+            Modifier.fillMaxSize().background(Scrim)
                 .clickable(remember { MutableInteractionSource() }, null) { if (!busy) finish() }
                 .imePadding(),
             contentAlignment = Alignment.BottomCenter
@@ -159,12 +158,12 @@ class InspirationShareActivity : ComponentActivity() {
                         if (image != null) AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         else Text("🖼", fontSize = TitleSize, color = Muted)
                         if (picture != null) {
-                            Text("Screenshot", fontSize = TextCaption, color = Color.White,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x8C000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("Screenshot", fontSize = TextCaption, color = OnPicture,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Scrim).padding(horizontal = 6.dp, vertical = 2.dp))
                             Box(
-                                Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(Color(0x99000000)).clickable { picture = null },
+                                Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(Scrim).clickable { picture = null },
                                 contentAlignment = Alignment.Center
-                            ) { Text("✕", fontSize = TextSmall, color = Color.White) }
+                            ) { Text("✕", fontSize = TextSmall, color = OnPicture) }
                         }
                     }
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -173,7 +172,7 @@ class InspirationShareActivity : ComponentActivity() {
                     }
                 }
                 if (picture == null && url.isNotBlank()) Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFF46507A), RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, DashedLine, RoundedCornerShape(12.dp))
                         .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center
                 ) { Text("＋ Screenshot", color = Primary, fontWeight = FontWeight.SemiBold, fontSize = TextBody) }
@@ -182,7 +181,7 @@ class InspirationShareActivity : ComponentActivity() {
                         val (bg, fg) = when {
                             t.startsWith("site/") -> PinkTint to Pink
                             t == Inspiration.BASE_TAG -> PrimaryTint to Primary
-                            else -> Color(0xFF1D2A2A) to Teal
+                            else -> TealTint to Teal
                         }
                         Text(t, fontSize = TextCaption, color = fg,
                             modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp))

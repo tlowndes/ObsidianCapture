@@ -25,11 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -48,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import coil.compose.AsyncImage
@@ -171,10 +166,7 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
 
     BackHandler { if (result != null || photo != null) { result = null; photo = null } else onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Snap anything", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        }
+        PageHead("Snap anything", onBack)
         Text("A letter, receipt, whiteboard, list or screenshot", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 12.dp))
 
         if (key == null) {

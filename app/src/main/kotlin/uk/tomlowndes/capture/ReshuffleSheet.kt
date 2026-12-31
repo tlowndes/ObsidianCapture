@@ -96,8 +96,8 @@ internal fun ReshuffleSheet(
                             .clickable { level = l }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(l.label, fontSize = TextSmall, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color(0xFF1B1305) else TextMain)
-                        Text(l.fits(usual).toString(), fontSize = TextCaption, color = if (on) Color(0xFF4A3912) else Muted)
+                        Text(l.label, fontSize = TextSmall, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) AmberInk else TextMain)
+                        Text(l.fits(usual).toString(), fontSize = TextCaption, color = if (on) AmberInkSoft else Muted)
                     }
                 }
             }

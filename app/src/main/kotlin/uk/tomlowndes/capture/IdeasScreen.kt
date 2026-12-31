@@ -42,7 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -175,7 +174,7 @@ private fun IdeaList(
                             Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                                 StatusGlyph("done")
                                 Text("Done · ${done.size}", color = Muted, fontSize = TextBody, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                                Text(if (open) "⌄" else "›", color = Muted, fontSize = TextBody)
+                                Text(if (open) "▾" else "›", color = Muted, fontSize = TextBody)
                             }
                             HorizontalDivider(color = Outline)
                         }
@@ -498,8 +497,8 @@ private fun IdeaDetail(
                         pending.forEach { u ->
                             Box {
                                 AsyncImage(u, null, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                                Text("✕", color = Color.White, fontSize = TextCaption,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).clip(CircleShape).background(Color(0xAA000000))
+                                Text("✕", color = OnPicture, fontSize = TextCaption,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).clip(CircleShape).background(PictureScrim)
                                         .clickable { pending.remove(u) }.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
@@ -691,7 +690,7 @@ private fun StatusGlyph(status: String, size: androidx.compose.ui.unit.Dp = 16.d
                     lineTo(center.x - r * 0.1f, center.y + r * 0.35f)
                     lineTo(center.x + r * 0.5f, center.y - r * 0.35f)
                 }
-                drawPath(p, Color(0xFF1A1433), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(p, VioletInk, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             else -> {
                 drawCircle(Green, r - stroke / 2, style = Stroke(stroke))
@@ -754,7 +753,7 @@ private fun ProjectSheet(
 @Composable
 private fun SheetOption(on: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Color(0xFF1B2440) else Color.Transparent)
+        modifier.clip(RoundedCornerShape(12.dp)).background(if (on) SelectTint else Color.Transparent)
             .border(1.dp, if (on) Primary else Outline, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) { content() }

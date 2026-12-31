@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -216,5 +215,5 @@ private fun TickSquare(on: Boolean, onClick: () -> Unit) {
         Modifier.size(24.dp).clip(shape).background(if (on) Green else Color.Transparent)
             .border(1.8.dp, if (on) Green else Muted, shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { if (on) Text("✓", fontSize = TextSmall, fontWeight = FontWeight.Bold, color = Color(0xFF0B1F17)) }
+    ) { if (on) Text("✓", fontSize = TextSmall, fontWeight = FontWeight.Bold, color = TickInk) }
 }

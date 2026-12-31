@@ -1,11 +1,8 @@
 package uk.tomlowndes.capture
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,22 +41,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -94,9 +81,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val RecRed = Warn
-private val RecRing1 = Color(0xFF3A1D1D)
-private val RecRing2 = Color(0xFF241414)
-private val MicRing = Color(0xFF1B2440)
 
 private enum class Phase { IDLE, RECORDING, SENDING }
 
@@ -701,12 +685,12 @@ fun JarvisScreen(
                 Box(Modifier.fillMaxWidth().padding(top = 34.dp), contentAlignment = Alignment.Center) {
                     if (rec && !locked) LockPill(Modifier.align(Alignment.TopCenter).offset(y = (-36).dp))
                     Box(
-                        Modifier.size(micSize + if (rec) 60.dp else 28.dp).clip(CircleShape).background(if (rec) RecRing2 else Color.Transparent),
+                        Modifier.size(micSize + if (rec) 60.dp else 28.dp).clip(CircleShape).background(if (rec) RecRingOuter else Color.Transparent),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             Modifier.size(micSize + 28.dp).clip(CircleShape).background(
-                                when { rec -> RecRing1; phase == Phase.SENDING -> Surface1; else -> MicRing }
+                                when { rec -> RecRingInner; phase == Phase.SENDING -> Surface1; else -> SelectTint }
                             ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -727,7 +711,7 @@ fun JarvisScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         when { rec -> "●"; phase == Phase.SENDING -> "…"; else -> "🎙" },
-                                        fontSize = TextBig, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
+                                        fontSize = TextBig, color = if (rec) RecInk else OnPrimary
                                     )
                                     Text(
                                         when {
@@ -739,7 +723,7 @@ fun JarvisScreen(
                                             else -> "Hold to talk"
                                         },
                                         fontSize = TextBody, fontWeight = FontWeight.Bold,
-                                        color = when { rec && cancelling -> Muted; rec -> Color(0xFF2A0F0E); phase == Phase.SENDING -> Muted; else -> OnPrimary }
+                                        color = when { rec && cancelling -> Muted; rec -> RecInk; phase == Phase.SENDING -> Muted; else -> OnPrimary }
                                     )
                                 }
                             }
@@ -869,7 +853,7 @@ fun JarvisScreen(
                         ) {
                             Text(
                                 when { rec -> "●"; phase == Phase.SENDING -> "…"; else -> "🎙" },
-                                fontSize = TextTitle, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
+                                fontSize = TextTitle, color = if (rec) RecInk else OnPrimary
                             )
                         }
                     }

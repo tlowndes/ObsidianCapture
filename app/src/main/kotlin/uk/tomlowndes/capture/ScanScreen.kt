@@ -26,11 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -57,7 +52,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.google.mlkit.vision.common.InputImage
@@ -254,10 +248,7 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
 
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (lines.isEmpty()) "Scan a page" else "Review scan", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        }
+        PageHead(if (lines.isEmpty()) "Scan a page" else "Review scan", onBack)
 
         val shot = photo
         if (shot == null) {
@@ -289,8 +280,8 @@ fun ScanScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: (
                     if (unsure > 0) "$unsure word" + (if (unsure == 1) "" else "s") + " Claude wasn't sure of " + (if (unsure == 1) "is" else "are") + " in amber. Tap to fix." else null,
                 )
                 warn.forEach { w ->
-                    Text(w, fontSize = TextSmall, color = Color(0xFFF2D49A), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        .clip(RoundedCornerShape(12.dp)).background(AmberTint).border(1.dp, Color(0xFF5C4A22), RoundedCornerShape(12.dp))
+                    Text(w, fontSize = TextSmall, color = AmberText, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(AmberTint).border(1.dp, AmberLine, RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp))
                 }
                 rows.forEachIndexed { i, row -> ScanCard(row, onMark = {
@@ -386,7 +377,7 @@ private fun highlighted(text: String, unsure: List<String>): AnnotatedString = b
     marks.forEach { r ->
         if (r.first < at) return@forEach
         append(text.substring(at, r.first))
-        withStyle(SpanStyle(color = Color(0xFFFFD48A), background = AmberTint)) { append(text.substring(r.first, r.last + 1)) }
+        withStyle(SpanStyle(color = AmberText, background = AmberTint)) { append(text.substring(r.first, r.last + 1)) }
         at = r.last + 1
     }
     append(text.substring(at))
