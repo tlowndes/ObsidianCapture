@@ -57,11 +57,10 @@ internal fun MiniSection(label: String, content: @Composable RowScope.() -> Unit
 
 @Composable
 internal fun MiniChip(label: String, on: Boolean, colour: Color = TextMain, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
     Text(
-        label, fontSize = TextSmall, maxLines = 1, color = if (on) Primary else colour, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.clip(shape).background(if (on) PrimaryTint else Color.Transparent)
-            .border(1.dp, if (on) Primary else Outline, shape).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp)
+        label, fontSize = TextLink, maxLines = 1, color = if (on) OnPrimary else colour, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(PillShape).background(if (on) Primary else Color.Transparent)
+            .border(1.dp, if (on) Primary else Outline, PillShape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp)
     )
 }
 
