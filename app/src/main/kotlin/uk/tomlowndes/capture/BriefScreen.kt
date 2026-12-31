@@ -74,7 +74,8 @@ internal sealed class BriefState {
     /** None and no Claude key: the page can't write one. */
     object NoClaude : BriefState()
     data class Ready(val doc: BriefDoc) : BriefState()
-    data class Failed(val message: String) : BriefState()
+    /** [reading] when it was the vault that couldn't be read, so trying again reads it and never writes over one. */
+    data class Failed(val message: String, val reading: Boolean = false) : BriefState()
 }
 
 /**
@@ -151,9 +152,17 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<BriefState>(BriefState.Loading) }
-    LaunchedEffect(vault, refresh) {
+    var again by remember { mutableIntStateOf(0) }
+    LaunchedEffect(vault, refresh, again) {
         val uri = vault ?: return@LaunchedEffect
-        state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather) { state = BriefState.Writing } }
+        state = withContext(Dispatchers.IO) {
+            runCatching { loadOrWriteBrief(ctx, prefs, uri, weather) { state = BriefState.Writing } }.getOrElse { BriefState.Failed("Couldn't read today's: ${it.message}", reading = true) }
+        }
+    }
+    // Remembered for the next time the Deck opens, so a brief you've read doesn't show for a moment first.
+    (state as? BriefState.Ready)?.doc?.let { d ->
+        val read = BriefMark.isRead(d)
+        LaunchedEffect(d.date, read) { DeckCache.setBriefRead(ctx, if (read) d.date.toString() else null) }
     }
     fun write() {
         val uri = vault ?: return
@@ -168,10 +177,13 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
         }
     }
     when (val s = state) {
-        is BriefState.Loading, is BriefState.NoClaude -> {}
+        // Says so rather than leaving a gap, which looked the same as a brief you'd read (deck-cards-v1).
+        is BriefState.Loading -> if (vault != null && DeckCache.briefRead(ctx) != LocalDate.now().toString())
+            RowSurface("Daily Brief", "Getting today's…", icon = "☀", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
+        is BriefState.NoClaude -> RowSurface("Daily Brief", "None today. Turn on Claude in Settings and the app can write it.", icon = "☀", link = "Open ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
         is BriefState.Waiting -> RowSurface("Daily Brief", "Today's isn't written yet", icon = "☀", link = "Read ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
         is BriefState.Writing -> RowSurface("Daily Brief", "Writing today's…", icon = "☀", link = "Read ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
-        is BriefState.Failed -> RowSurface("Daily Brief", s.message, icon = "☀", link = "Try again", modifier = Modifier.padding(bottom = 10.dp), onClick = { write() })
+        is BriefState.Failed -> RowSurface("Daily Brief", s.message, icon = "☀", link = "Try again", modifier = Modifier.padding(bottom = 10.dp), onClick = { if (s.reading) again++ else write() })
         is BriefState.Ready -> if (!BriefMark.isRead(s.doc)) SurfaceCard(Modifier.padding(bottom = 10.dp), onClick = onOpen) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Text("☀", fontSize = TextTitle, color = Primary, modifier = Modifier.clearAndSetSemantics { }) }

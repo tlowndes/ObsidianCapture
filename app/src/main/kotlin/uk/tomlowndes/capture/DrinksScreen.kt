@@ -1,5 +1,6 @@
 package uk.tomlowndes.capture
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,10 @@ import java.util.Locale
 /** Each drink keeps one of these, by its place in the list. */
 private fun drinkColour(i: Int) = listOf(Primary, Amber, Green, Violet, Coral, Pink)[i % 6]
 
+/** One change to the drinks, then a fresh read and the widget told. The Deck's card and the page share it. */
+internal suspend fun changeDrinks(ctx: Context, uri: Uri, work: (Vault) -> Unit): Result<HabitsNote> =
+    withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); work(v); Habits.load(v) } }.onSuccess { DrinkWidgets.changed(ctx) }
+
 /** The Drinks tool (drinks-v1): one big button per drink, with Undo, and Edit for names and caffeine. */
 @Composable
 fun DrinksScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
@@ -66,8 +71,8 @@ fun DrinksScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     /** One vault change, then a fresh read and the widget and Deck told. */
     suspend fun change(work: (Vault) -> Unit): Boolean {
         val uri = vault ?: return false
-        val fresh = withContext(Dispatchers.IO) { runCatching { val v = appVault(ctx, uri); work(v); Habits.load(v) } }
-        fresh.onSuccess { note = it; DrinkWidgets.changed(ctx) }
+        val fresh = changeDrinks(ctx, uri, work)
+        fresh.onSuccess { note = it }
             .onFailure { snack.showSnackbar("Couldn't save it: ${it.message}") }
         return fresh.isSuccess
     }

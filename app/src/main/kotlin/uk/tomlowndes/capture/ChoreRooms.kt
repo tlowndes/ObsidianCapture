@@ -168,7 +168,7 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState, hero: Boolean
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(c.label, fontSize = TextBody, color = if (c.ticked) Muted else TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 textDecoration = if (c.ticked) TextDecoration.LineThrough else null)
-                            Text((if (c.every == 1) "every day" else "every ${c.every} days") + " · " + c.ageLabel(today).replace(" · every ${c.every}", ""), fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(choreWhen(c, today), fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         val fill = if (c.ticked) 0.0 else c.fill(today)
                         Box(Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Surface2)) {
@@ -278,3 +278,7 @@ private fun JobSheet(room: String, old: Chore?, onDismiss: () -> Unit, onRemove:
 private fun RoomButton(label: String, primary: Boolean, modifier: Modifier, colour: Color = TextMain, onClick: () -> Unit) {
     WideButton(label, modifier, primary, colour = if (primary) Primary else colour, onClick = onClick)
 }
+
+/** "every 4 days · 6 days": how often, then how long it's been. */
+internal fun choreWhen(c: Chore, today: LocalDate): String =
+    (if (c.every == 1) "every day" else "every ${c.every} days") + " · " + c.ageLabel(today).replace(" · every ${c.every}", "")
