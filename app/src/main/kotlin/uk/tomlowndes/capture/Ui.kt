@@ -50,6 +50,8 @@ internal val OnPrimary = Color(0xFF0D1630)
 internal val TextMain = Color(0xFFE8ECF5)
 internal val Muted = Color(0xFFA3ABBF)
 internal val Faint = Color(0xFF7A8299)
+/** One page-title size for every main screen (polish step 2). */
+internal val TitleSize = 28.sp
 internal val Green = Color(0xFF5FD39A)
 internal val Amber = Color(0xFFF5C06A)
 internal val Warn = Color(0xFFFF8A80)
@@ -192,7 +194,7 @@ internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 internal fun ScreenTitle(title: String, sub: String? = null, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(title, fontSize = TitleSize, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
         trailing()
     }
     if (sub != null) Text(sub, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))

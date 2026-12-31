@@ -480,7 +480,7 @@ fun TasksScreen(
             Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Tasks", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+            Text("Tasks", fontSize = TitleSize, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // ⚡ Reshuffle (energy-reshuffle-v1) on Upcoming; after a reshuffle it shows today's level.
                 if (upcoming) Text(
