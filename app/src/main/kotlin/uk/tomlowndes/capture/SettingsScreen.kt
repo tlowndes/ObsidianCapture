@@ -402,7 +402,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
                 TextButton(onClick = {
                     staleMin = STALE_STEPS.getOrNull(STALE_STEPS.indexOf(staleMin) + 1) ?: STALE_STEPS[0]
                     prefs.fallbackStaleMin = staleMin
-                }) { Text("$staleMin min ▾", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp) }
+                }) { Text("$staleMin min ▾", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp) }
             }
             val rs = VaultRoute.state
             val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
