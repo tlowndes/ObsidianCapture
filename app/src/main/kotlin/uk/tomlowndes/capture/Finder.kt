@@ -4,7 +4,10 @@ package uk.tomlowndes.capture
  * One search for things you remember a word of: tools and settings, as plain functions so they can be tested.
  * [sub] is the page to open; null means Settings.
  */
-data class FindTool(val label: String, val words: String, val sub: Sub?)
+data class FindTool(val label: String, val words: String, val sub: Sub?) {
+    /** Settings has its own group and chip in search. */
+    val isSetting get() = sub == null || sub == Sub.PLACES
+}
 
 object Finder {
     val TOOLS = listOf(
@@ -23,7 +26,8 @@ object Finder {
         FindTool("Sort notes", "sort trash inbox notes", Sub.SORT_NOTES),
         FindTool("Triage", "triage overdue", Sub.TRIAGE),
         FindTool("Worklog", "worklog timer time track hours clock api key", null),
-        FindTool("Settings", "settings reminders text size tasks what's on screen display backups", null),
+        FindTool("Settings", "settings reminders text size tasks display backups", null),
+        FindTool("What's on screen", "what's whats on screen deck hangar tiles customise", Sub.PLACES),
     )
 
     /** Words of [query], lower case; empty when the query is blank. */
