@@ -79,7 +79,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Where scanned notebook pages are kept (paper-planner-v1). */
-private const val SCANS = "99 - Meta/Scans"
+private const val SCANS = "${MetaPaths.HOME}/Scans"
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 

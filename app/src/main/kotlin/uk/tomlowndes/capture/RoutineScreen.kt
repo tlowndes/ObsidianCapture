@@ -100,7 +100,7 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
             Text(routine?.name ?: "Routine", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         val r = routine ?: run {
-            Text("Add routines in 99 - Meta/Routines.md: a ## heading each, then steps like \"- 🧘 Stretch · 10m\".", fontSize = 13.sp, color = Muted)
+            Text("Add routines in 99 - Meta/Flight Deck/Routines.md: a ## heading each, then steps like \"- 🧘 Stretch · 10m\".", fontSize = 13.sp, color = Muted)
             return@Column
         }
         val finished = step >= r.steps.size

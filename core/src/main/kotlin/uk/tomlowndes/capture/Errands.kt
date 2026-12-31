@@ -17,7 +17,7 @@ data class Errand(val place: Place?, val tag: String, val items: List<String>, v
  * Open items on the Shopping list go under the shopping place (@tesco unless changed).
  */
 object Errands {
-    const val PLACES = "99 - Meta/Places.md"
+    const val PLACES = "${MetaPaths.HOME}/Places.md"
     const val DEFAULT_SHOP = "@tesco"
     private val TAG = Regex("(?<![\\w@])@([A-Za-z][A-Za-z0-9&'_-]*)")
     private val LINE = Regex("^- (@\\S+) · (.+?) · (-?\\d+\\.\\d+), ?(-?\\d+\\.\\d+)(?: · (\\d+) ?m)?\\s*$")

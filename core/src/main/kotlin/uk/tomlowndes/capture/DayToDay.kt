@@ -19,8 +19,8 @@ private fun stampOf(s: String): LocalDateTime? = runCatching { LocalDateTime.par
 /** Makes a Day to day note from [starter] the first time it's needed. */
 private fun ensureNote(v: Vault, path: String, starter: String) {
     if (v.entry(path) != null) return
-    v.mkdirs(FlightNotes.DIR)
-    VaultIo.write(v, v.create(FlightNotes.DIR, path.substringAfterLast('/').removeSuffix(".md"), "md"), starter)
+    v.mkdirs(MetaPaths.HOME)
+    VaultIo.write(v, v.create(MetaPaths.HOME, path.substringAfterLast('/').removeSuffix(".md"), "md"), starter)
 }
 
 /** Keeps the note's header (everything before the first list line) and replaces the list with [body]. */
@@ -60,7 +60,7 @@ data class CoolItem(
  * letting it go adds to a "not spent" total. Items with a link have their price tracked while they cool.
  */
 object CoolOff {
-    const val NOTE = "${FlightNotes.DIR}/Cool-off.md"
+    const val NOTE = "${MetaPaths.HOME}/Cool-off.md"
     const val HOURS = 48
     val WAITS = listOf(24, 48, 168)
     /** Prices kept per item: the first plus the latest few. */
@@ -258,7 +258,7 @@ data class Med(
 
 /** Refill (hangar-phase3): counts meds down from Did I? ticks and buzzes to reorder a week before they run out. */
 object Refill {
-    const val NOTE = "${FlightNotes.DIR}/Refill.md"
+    const val NOTE = "${MetaPaths.HOME}/Refill.md"
     const val CHECK = "Meds"
     const val BOX = 28
     const val REORDER_DAYS = 7L

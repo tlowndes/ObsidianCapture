@@ -42,7 +42,9 @@ NOTE = "99 - Meta/Daily Brief.md"
 QUICK_TASK = "01 - Inbox/⚡ Quick Task.md"
 SKIP = ("99 - Meta", "01 - Inbox/Read Later")
 CONFIG = "99 - Meta/capture-config.json"
+CONFIG_NEW = "99 - Meta/Flight Deck/capture-config.json"
 EVENTS = "99 - Meta/Events.md"
+EVENTS_NEW = "99 - Meta/Flight Deck/Events.md"
 DAY_START, DAY_END = dt.time(9, 0), dt.time(18, 0)
 NEWS_CATS = ("Design", "AI", "Tech", "Security")
 NEWS_PER = 3
@@ -74,6 +76,11 @@ def read(vault, rel):
         return (vault / rel).read_text(encoding="utf-8").replace("\r", "")
     except (FileNotFoundError, IsADirectoryError):
         return None
+
+
+def read_moved(vault, new, old):
+    """Flight Deck data may already sit in 99 - Meta/Flight Deck/; otherwise use the old 99 - Meta/ path."""
+    return read(vault, new) if (vault / new).exists() else read(vault, old)
 
 
 def frontmatter(text):
@@ -222,7 +229,7 @@ def ics_events(text, zone, start, end):
 
 def events(vault, today, zone):
     out = []
-    cfg = read(vault, CONFIG)
+    cfg = read_moved(vault, CONFIG_NEW, CONFIG)
     try:
         cals = json.loads(cfg).get("calendars", []) if cfg else []
     except ValueError:
@@ -236,7 +243,7 @@ def events(vault, today, zone):
                 out += ics_events(r.read().decode("utf-8", "replace"), zone, today, today + dt.timedelta(days=7))
         except Exception as e:
             print("Calendar failed:", c.get("name"), e, file=sys.stderr)
-    for line in (read(vault, EVENTS) or "").split("\n"):
+    for line in (read_moved(vault, EVENTS_NEW, EVENTS) or "").split("\n"):
         m = re.match(r"^- ○ (\d{4}-\d{2}-\d{2})(?: (\d{1,2}:\d{2}))?(?: (\d+h(?:\d+m)?|\d+m))? (.+?)(?: 📍 (.+?))?(?: — (.+))?$", line.strip())
         if not m:
             continue

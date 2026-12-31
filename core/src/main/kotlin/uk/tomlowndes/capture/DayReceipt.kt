@@ -236,7 +236,7 @@ data class SavedReceipt(val date: LocalDate, val week: Boolean, val lines: List<
  * ever written here.
  */
 object ReceiptBook {
-    const val DIR = "${FlightNotes.DIR}/Day receipts"
+    const val DIR = "${MetaPaths.HOME}/Day receipts"
     const val WORDS = "$DIR/Total words.md"
 
     private val HEAD = Regex("^## (Week )?(\\d{4}-\\d{2}-\\d{2})\\b.*$")

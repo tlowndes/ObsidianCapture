@@ -51,7 +51,7 @@ data class Timing(val minutesLeft: Long?, val lateBy: Long, val arriveAt: LocalT
  * rules that add items for today's rain, cold, a long trip or an event whose title has a word in it.
  */
 object LaunchPad {
-    const val KIT = "${FlightNotes.DIR}/Launch Pad kit.md"
+    const val KIT = "${MetaPaths.HOME}/Launch Pad kit.md"
     const val RAIN_AT = 50
 
     val STARTER = """
@@ -176,8 +176,8 @@ object LaunchPad {
 
     fun load(v: Vault): Kit {
         if (v.entry(KIT) == null) {
-            v.mkdirs(FlightNotes.DIR)
-            VaultIo.write(v, v.create(FlightNotes.DIR, nameOf(KIT).removeSuffix(".md"), "md"), STARTER)
+            v.mkdirs(MetaPaths.HOME)
+            VaultIo.write(v, v.create(MetaPaths.HOME, nameOf(KIT).removeSuffix(".md"), "md"), STARTER)
         }
         val text = VaultIo.read(v, KIT)
         // Kits made before Night Pad get its Charge and Wear sections once.

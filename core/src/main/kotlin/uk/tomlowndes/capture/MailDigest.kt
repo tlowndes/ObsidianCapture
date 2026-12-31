@@ -43,8 +43,8 @@ object MailDigest {
     /** The other box script (jarvis-server/PROTON-INBOX-PROMPT.md) writes this JSON and watches [CHECK_NOW]. */
     const val INBOX_JSON = "99 - Meta/Inbox/inbox.json"
     const val CHECK_NOW = "99 - Meta/Inbox/check-now"
-    const val STATE = "99 - Meta/Email state.md"
-    const val SETTINGS = "99 - Meta/Email settings.md"
+    const val STATE = "${MetaPaths.HOME}/Email state.md"
+    const val SETTINGS = "${MetaPaths.HOME}/Email settings.md"
     /** The box checks every 30 minutes by default; after two missed checks the card says paused. */
     const val PAUSED_MIN = 75L
     val NEEDS_YOU = setOf(MailKind.REPLY, MailKind.JOB)

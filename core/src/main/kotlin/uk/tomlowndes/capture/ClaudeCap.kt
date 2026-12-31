@@ -23,7 +23,7 @@ data class CapSummary(val month: String, val capGbp: Double?, val shared: Boolea
  * every call through [PhoneBrain] checks [check] first.
  */
 object ClaudeCap {
-    const val DIR = "${FlightNotes.DIR}/Claude spend"
+    const val DIR = "${MetaPaths.HOME}/Claude spend"
     const val CAP = "$DIR/Cap.md"
     const val WARN = 0.8
     const val BOX = "Inbox (box)"

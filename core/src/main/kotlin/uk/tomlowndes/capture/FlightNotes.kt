@@ -19,9 +19,10 @@ data class FocusSession(val at: LocalDateTime, val task: String, val minutes: In
  * if they're missing.
  */
 object FlightNotes {
-    const val DIR = "99 - Meta"
-    const val STUCK = "$DIR/Stuck menu.md"
-    const val FOCUS_LOG = "$DIR/Focus log.md"
+    const val DIR = MetaPaths.META
+    const val HOME = MetaPaths.HOME
+    const val STUCK = "${MetaPaths.HOME}/Stuck menu.md"
+    const val FOCUS_LOG = "${MetaPaths.HOME}/Focus log.md"
 
     val STUCK_STARTER = """
         # Stuck menu
@@ -44,8 +45,8 @@ object FlightNotes {
     fun ensure(v: Vault) {
         listOf(STUCK to STUCK_STARTER, FOCUS_LOG to FOCUS_STARTER).forEach { (path, text) ->
             if (v.entry(path) == null) {
-                v.mkdirs(DIR)
-                VaultIo.write(v, v.create(DIR, nameOf(path).removeSuffix(".md"), "md"), text)
+                v.mkdirs(HOME)
+                VaultIo.write(v, v.create(HOME, nameOf(path).removeSuffix(".md"), "md"), text)
             }
         }
     }

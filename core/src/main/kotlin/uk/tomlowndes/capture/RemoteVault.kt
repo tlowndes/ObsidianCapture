@@ -18,38 +18,44 @@ import java.security.MessageDigest
 class RemoteVault(address: String, private val token: String, private val local: Vault? = null) : Vault {
     private val base = Jarvis.base(address)
 
+    private fun rawEntry(path: String): Vault.Entry? {
+        val c = open("GET", "/vault/entry?path=${q(path)}")
+        return try { if (c.responseCode == 404) null else entryOf(JSONObject(body(c))) } finally { c.disconnect() }
+    }
+
+    private fun rawExists(path: String) = path.isEmpty() || rawEntry(path) != null
+    private fun readAt(path: String) = MetaPaths.forRead(path, ::rawExists)
+    private fun writeAt(path: String) = MetaPaths.forWrite(path, ::rawExists)
+
     override fun read(path: String, max: Int): String? {
-        val c = open("GET", "/vault/file?path=${q(path)}")
+        val c = open("GET", "/vault/file?path=${q(readAt(path))}")
         return try {
             if (c.responseCode == 404) null else body(c).let { if (it.length > max) it.take(max) else it }
         } finally { c.disconnect() }
     }
 
-    override fun writeOnce(path: String, text: String) = put(path, text.toByteArray(Charsets.UTF_8))
+    override fun writeOnce(path: String, text: String) = put(writeAt(path), text.toByteArray(Charsets.UTF_8))
 
-    override fun writeBytes(path: String, bytes: ByteArray) = put(path, bytes)
+    override fun writeBytes(path: String, bytes: ByteArray) = put(writeAt(path), bytes)
 
-    override fun entry(path: String): Vault.Entry? {
-        val c = open("GET", "/vault/entry?path=${q(path)}")
-        return try { if (c.responseCode == 404) null else entryOf(JSONObject(body(c))) } finally { c.disconnect() }
-    }
+    override fun entry(path: String): Vault.Entry? = rawEntry(readAt(path))
 
     override fun list(dir: String): List<Vault.Entry> {
-        val a = JSONArray(get("/vault/list?dir=${q(dir)}"))
+        val a = JSONArray(get("/vault/list?dir=${q(readAt(dir))}"))
         return (0 until a.length()).map { entryOf(a.getJSONObject(it)) }
     }
 
-    override fun mkdirs(dir: String) { post("/vault/mkdirs", JSONObject().put("dir", dir)) }
+    override fun mkdirs(dir: String) { post("/vault/mkdirs", JSONObject().put("dir", writeAt(dir))) }
 
     override fun create(dir: String, base: String, ext: String): String =
-        JSONObject(post("/vault/create", JSONObject().put("dir", dir).put("base", base).put("ext", ext))).getString("path")
+        JSONObject(post("/vault/create", JSONObject().put("dir", writeAt(dir)).put("base", base).put("ext", ext))).getString("path")
 
     override fun move(path: String, toDir: String): String =
-        JSONObject(post("/vault/move", JSONObject().put("path", path).put("toDir", toDir))).getString("path")
+        JSONObject(post("/vault/move", JSONObject().put("path", writeAt(path)).put("toDir", writeAt(toDir)))).getString("path")
 
-    override fun delete(path: String) { post("/vault/delete", JSONObject().put("path", path)) }
+    override fun delete(path: String) { post("/vault/delete", JSONObject().put("path", writeAt(path))) }
 
-    override fun handle(path: String): Any = local?.handle(path) ?: "$base/vault/file?path=${q(path)}"
+    override fun handle(path: String): Any = local?.handle(path) ?: "$base/vault/file?path=${q(readAt(path))}"
 
     /** One call for the whole vault instead of a listing per folder. */
     override fun notes(skip: (String) -> Boolean): List<VaultNote> {

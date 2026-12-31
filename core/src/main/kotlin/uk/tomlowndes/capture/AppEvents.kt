@@ -22,7 +22,7 @@ data class AppEvent(
  * They join the Proton calendars (read only) everywhere the calendar shows, as calendar [CAL_ID].
  */
 object AppEvents {
-    const val PATH = "99 - Meta/Events.md"
+    const val PATH = "${MetaPaths.HOME}/Events.md"
     const val CAL_ID = "app"
     const val NAME = "Events"
     const val COLOUR = "#5fd3c8"

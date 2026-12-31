@@ -42,7 +42,7 @@ data class JournalEntry(val answers: Map<String, String> = emptyMap(), val note:
  */
 object Journal {
     const val DIR = "02 - Area/Journal"
-    const val PROMPTS = "${FlightNotes.DIR}/Journal prompts.md"
+    const val PROMPTS = "${MetaPaths.HOME}/Journal prompts.md"
     /** The Deck asks from this hour (24h) until today has an entry. */
     const val ASK_FROM = 19
 
@@ -92,8 +92,8 @@ object Journal {
     /** Makes the prompts note with the starter list if it's missing, so it can be edited in Obsidian. */
     fun ensurePrompts(v: Vault) {
         if (v.entry(PROMPTS) != null) return
-        v.mkdirs(FlightNotes.DIR)
-        VaultIo.write(v, v.create(FlightNotes.DIR, "Journal prompts", "md"), PROMPTS_STARTER)
+        v.mkdirs(MetaPaths.HOME)
+        VaultIo.write(v, v.create(MetaPaths.HOME, "Journal prompts", "md"), PROMPTS_STARTER)
     }
 
     fun path(day: LocalDate) = "$DIR/${day.year}-${"%02d".format(day.monthValue)}.md"
