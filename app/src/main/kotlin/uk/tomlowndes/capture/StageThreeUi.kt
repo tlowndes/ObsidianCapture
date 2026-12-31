@@ -128,7 +128,7 @@ internal fun HealthSettings(prefs: AppPrefs, vault: Uri?) {
         note = if (on) null else "Health Connect didn't allow it"
         if (on && vault != null) scope.launch { runCatching { HealthSync.sync(ctx, vault) } }
     }
-    SectionLabel("Health")
+    Box(Modifier.height(8.dp))
     DeckCard {
         Box(Modifier.padding(horizontal = 14.dp)) {
             SettingRow("Read sleep and steps", note ?: if (HealthSync.available(ctx)) "Health Connect · Pixel Watch or phone" else "Health Connect isn't on this phone") {

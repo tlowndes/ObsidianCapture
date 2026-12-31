@@ -157,8 +157,8 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         Element.GROUPS.forEach { g ->
             val rows = Element.values().filter { it.group == g && it != Element.PLAN && s.on(it) }
             if (rows.isEmpty()) return@forEach
-            Box(Modifier.padding(top = 16.dp, bottom = 4.dp)) { GroupLabel(g) }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
+            Box(Modifier.padding(start = 2.dp, top = 18.dp, bottom = 8.dp)) { GroupLabel(g) }
+            Column(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)) {
                 rows.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     PlaceRow(e, s.place(e), onSet = { p -> set(e, p) }) { editing = e }
@@ -167,14 +167,14 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         }
         val off = Element.values().filter { !s.on(it) }
         if (off.isNotEmpty()) {
-            Box(Modifier.padding(top = 16.dp, bottom = 4.dp)) { GroupLabel("Off") }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).clickable { showOff = !showOff }.padding(14.dp),
+            Box(Modifier.padding(start = 2.dp, top = 18.dp, bottom = 8.dp)) { GroupLabel("Off") }
+            Row(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape).clickable { showOff = !showOff }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("${off.size} switched off" + if (showOff) "" else " · " + off.take(3).joinToString(", ") { it.label } + if (off.size > 3) "…" else "",
                     fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
-                Text(if (showOff) "Hide" else "Show ›", fontSize = TextSmall, color = Muted)
+                Text(if (showOff) "Hide" else "Show ›", fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = Primary)
             }
-            if (showOff) Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
+            if (showOff) Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)) {
                 off.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     PlaceRow(e, Lives.OFF) { editing = e }

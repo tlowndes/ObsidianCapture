@@ -83,6 +83,11 @@ internal fun PathField(label: String, value: String, onChange: (String) -> Unit)
     )
 }
 
+/** One line of Settings: a name, what it's set to now, and a chevron. */
+@Composable
+private fun SettingsLink(title: String, now: String, nowColour: Color? = null, onClick: () -> Unit) =
+    RowSurface(title, now, subColour = nowColour ?: Muted, onClick = onClick, trailing = { Text("›", fontSize = TextTitle, color = Muted) })
+
 @Composable
 fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false, onPickVault: () -> Unit, onOpenPlaces: () -> Unit = {}, onOpenPrint: () -> Unit = {}) {
     val ctx = LocalContext.current
@@ -198,106 +203,84 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
 
     val guardSnack = remember { SnackbarHostState() }
     var page by remember { mutableStateOf(if (startOnBackups) SettingsPage.BACKUPS else SettingsPage.MAIN) }
-    BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
-    val back = { page = SettingsPage.MAIN }
+        val back = { page = if (page == SettingsPage.SWIPES) SettingsPage.TASKS else SettingsPage.MAIN }
+    BackHandler(enabled = page != SettingsPage.MAIN) { back() }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).verticalScroll(rememberScrollState())) {
         when (page) {
         // Settings tidy-v1: one short main page, the technical bits on their own pages.
         SettingsPage.MAIN -> {
+        // polish-search-settings-v1: three groups. Tasks settings share a page; everything else is one tap from here.
+        Box(Modifier.height(8.dp))
         ScreenTitle("Settings")
-        SectionLabel("Make it yours")
-        RowsCard(listOf(
-            { QuietRow("🔔", "Reminders", "›", onClick = { page = SettingsPage.REMINDERS }) },
-            { QuietRow("⌂", "What's on screen", "Deck and Hangar ›", onClick = onOpenPlaces) },
-            { QuietRow("Aa", "Display", (DisplayText.CHOICES.firstOrNull { it.second == DisplayText.scale }?.first ?: "Normal") + " ›", onClick = { page = SettingsPage.DISPLAY }) },
-        ))
-        // Optional systems only while their cards are on (care-welcome-v1).
-        cardsOn?.let { l ->
-            if (HomeCard.HABITS !in l.hidden) HealthSettings(prefs, vault)
-        }
-
-        var inline by remember { mutableStateOf(prefs.subtasksInline) }
-        DeckCard {
-            // Swipes (multiselect-swipes-v1) have their own page: on/off and what each swipe does.
-            Box(Modifier.clickable { page = SettingsPage.SWIPES }.padding(horizontal = 14.dp)) {
-                SettingRow("Swipe on tasks", if (prefs.taskSwipe) "Right ${prefs.swipeRight.short.lowercase()}, left ${prefs.swipeLeft.short.lowercase()}" else "Off") {
-                    Text("›", fontSize = TextTitle, color = Muted)
-                }
-            }
-            HorizontalDivider(color = Outline)
-            Box(Modifier.padding(horizontal = 14.dp)) {
-                SettingRow("Subtasks open") {
-                    Segmented(listOf("Under task", "Sheet"), if (inline) 0 else 1) { inline = it == 0; prefs.subtasksInline = inline }
-                }
-            }
-            HorizontalDivider(color = Outline)
-            // Energy reshuffle (energy-reshuffle-v1): what 100% means.
-            var usual by remember { mutableStateOf(prefs.reshuffleUsual) }
-            Box(Modifier.padding(horizontal = 14.dp)) {
-                SettingRow("Usual day", "Actions that fit at 100% on ⚡ Reshuffle") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("−", fontSize = TextTitle, color = if (usual > 1) Primary else Outline,
-                            modifier = Modifier.clip(CircleShape).clickable(enabled = usual > 1) { usual -= 1; prefs.reshuffleUsual = usual }.padding(horizontal = 10.dp))
-                        Text("$usual", fontSize = TextBody, fontWeight = FontWeight.Bold)
-                        Text("+", fontSize = TextTitle, color = if (usual < 30) Primary else Outline,
-                            modifier = Modifier.clip(CircleShape).clickable(enabled = usual < 30) { usual += 1; prefs.reshuffleUsual = usual }.padding(horizontal = 10.dp))
-                    }
-                }
-            }
-            HorizontalDivider(color = Outline)
-            // Quick Task guard (quick-task-guard-v1).
-            Box(Modifier.clickable { page = SettingsPage.BACKUPS }.padding(horizontal = 14.dp)) {
-                SettingRow("Quick Task backups", if (prefs.quickGuard) "Watching for odd changes" else "Off") {
-                    Text("›", fontSize = TextTitle, color = Muted)
-                }
-            }
-            HorizontalDivider(color = Outline)
-            // Fold the extra doors (fold-doors-v1): put the folded widgets back in the picker.
-            Box(Modifier.padding(horizontal = 14.dp)) {
-                var allW by remember { mutableStateOf(prefs.allWidgets) }
-                SettingRow("Show every widget", "Next step, Read It Later, Chores and the rest. Ones on your home screen always stay.") {
-                    AppSwitch(allW) { allW = it; prefs.allWidgets = it; Thread { WidgetFold.apply(ctx.applicationContext, prefs) }.start() }
-                }
-            }
-        }
-
-        SectionLabel("Connected")
-        // Vault status on top: can the app see your notes?
         val vaultName = vault?.let { Uri.decode(it.lastPathSegment ?: it.toString()).substringAfterLast(':').substringAfterLast('/') }
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C2744), Surface1)))
-                .border(1.dp, NextBorder, RoundedCornerShape(18.dp)).clickable(onClick = onPickVault).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
-            Column(Modifier.weight(1f)) {
-                Text(vaultName ?: "No vault chosen", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = TextCaption, color = Muted)
-            }
-            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = TextCaption, color = Muted)
+        var places by remember { mutableStateOf<PlaceState?>(null) }
+        LaunchedEffect(vault) {
+            val uri = vault ?: return@LaunchedEffect
+            places = withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull() }
+        }
+        SectionLabel("Display and vault")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsLink("Text size", DisplayText.CHOICES.firstOrNull { it.second == DisplayText.scale }?.first ?: "Normal") { page = SettingsPage.DISPLAY }
+            SettingsLink("Vault", vaultName ?: "Not picked yet. Tap to choose it.", if (vault == null) Amber else null, onClick = onPickVault)
+            SettingsLink("Folders", "Projects, images, the notes the app uses") { page = SettingsPage.VAULT }
+            SettingsLink("Reminders", "What the app nudges you about") { page = SettingsPage.REMINDERS }
         }
 
+        SectionLabel("What's on screen")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val onDeck = places?.let { p -> Element.values().filter { p.place(it) == Lives.BOTH || p.place(it) == Lives.MAIN }.sortedBy { e -> listOf(Element.RAIL, Element.PRINT, Element.NEXT_STEP).indexOf(e).let { i -> if (i < 0) 9 else i } }.map { it.label } }
+            SettingsLink("Deck", onDeck?.let { l -> l.take(3).joinToString(", ") + if (l.size > 3) " and ${l.size - 3} more" else "" } ?: "Cards and tools", onClick = onOpenPlaces)
+            val tools = places?.let { p -> Element.values().filter { it.hangarOk && it != Element.PLAN }.partition { p.on(it) } }
+            SettingsLink("Hangar", tools?.let { (on, off) -> "${on.size} tools" + if (off.isEmpty()) "" else ", ${off.size} off" } ?: "Tools", onClick = onOpenPlaces)
+            SettingsLink("Tasks", "Swipes, steps and your usual day") { page = SettingsPage.TASKS }
+            // Fold the extra doors (fold-doors-v1): put the folded widgets back in the picker.
+            var allW by remember { mutableStateOf(prefs.allWidgets) }
+            RowSurface("Show every widget", "Ones on your home screen always stay", trailing = {
+                AppSwitch(allW) { allW = it; prefs.allWidgets = it; Thread { WidgetFold.apply(ctx.applicationContext, prefs) }.start() }
+            })
+        }
+
+        SectionLabel("Account and help")
         var wlSetup by remember { mutableStateOf(false) }
         val wlSaved = remember(wlSetup) { SecretStore(ctx).worklogClient() != null }
-        RowsCard(listOf(
-            { QuietRow("⏱", "Worklog", (if (wlSaved) "Connected" else "Not set up") + " ›", onClick = { wlSetup = true }) },
-            { QuietRow("📅", "Calendars", "›", onClick = { page = SettingsPage.CALENDARS }) },
-            { QuietRow("✦", "Claude", (if (brainOn && ckMasked != null) "On this phone" else "Off") + " ›", onClick = { page = SettingsPage.JARVIS }) },
-            { QuietRow("🧾", "Printer", (SlipPrinter.saved(ctx)?.name ?: "Not paired") + " ›", onClick = onOpenPrint) },
-        ))
-
-        if (wlSetup) WorklogSetupDialog(onDismiss = { wlSetup = false }, onChanged = { })
-
-        SectionLabel("Behind the scenes")
         val latest = AppUpdate.release?.version ?: prefs.updateLatest?.removePrefix("v")
         val newer = latest != null && Updater.isNewer(latest, installed)
-        RowsCard(listOf(
-            { QuietRow("🗄", "Folders", "projects, images, the notes the app uses ›", onClick = { page = SettingsPage.VAULT }) },
-            { QuietRow("🛰", "Server", "Oracle, Tailscale, and sync fallback ›", onClick = { page = SettingsPage.ADVANCED }) },
-            { QuietRow("⬇", "Updates", (if (newer) "$latest available" else "$installed · up to date") + " ›", if (newer) Green else Muted, onClick = { page = SettingsPage.UPDATES }) },
-        ))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsLink("Printer", SlipPrinter.saved(ctx)?.name ?: "Not paired", onClick = onOpenPrint)
+            SettingsLink("Calendars", "Which ones show in the app") { page = SettingsPage.CALENDARS }
+            SettingsLink("Worklog", if (wlSaved) "Connected" else "Not set up") { wlSetup = true }
+            SettingsLink("Claude", if (brainOn && ckMasked != null) "On this phone" else "Off") { page = SettingsPage.JARVIS }
+            SettingsLink("Server", "Oracle, Tailscale and sync fallback") { page = SettingsPage.ADVANCED }
+            SettingsLink("Quick Task backups", if (prefs.quickGuard) "Watching for odd changes" else "Off") { page = SettingsPage.BACKUPS }
+            SettingsLink("About and updates", if (newer) "$latest is ready to install" else "Version $installed", if (newer) Green else null) { page = SettingsPage.UPDATES }
+        }
+        // Optional systems only while their cards are on (care-welcome-v1).
+        cardsOn?.let { l -> if (HomeCard.HABITS !in l.hidden) HealthSettings(prefs, vault) }
+        if (wlSetup) WorklogSetupDialog(onDismiss = { wlSetup = false }, onChanged = { })
         Box(Modifier.height(20.dp))
+        }
+
+        SettingsPage.TASKS -> {
+            SubPageTitle("Tasks", back)
+            var inline by remember { mutableStateOf(prefs.subtasksInline) }
+            // Energy reshuffle (energy-reshuffle-v1): what 100% means.
+            var usual by remember { mutableStateOf(prefs.reshuffleUsual) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsLink("Swipe on tasks", if (prefs.taskSwipe) "Right ${prefs.swipeRight.short.lowercase()}, left ${prefs.swipeLeft.short.lowercase()}" else "Off") { page = SettingsPage.SWIPES }
+                RowSurface("Subtasks open", trailing = {
+                    Segmented(listOf("Under task", "Sheet"), if (inline) 0 else 1) { inline = it == 0; prefs.subtasksInline = inline }
+                })
+                RowSurface("Usual day", "Actions that fit at 100% on ⚡ Reshuffle", trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("−", fontSize = TextTitle, color = if (usual > 1) Primary else Outline,
+                            modifier = Modifier.clip(CircleShape).clickable(enabled = usual > 1) { usual -= 1; prefs.reshuffleUsual = usual }.padding(horizontal = 14.dp, vertical = 8.dp))
+                        Text("$usual", fontSize = TextBody, fontWeight = FontWeight.Bold)
+                        Text("+", fontSize = TextTitle, color = if (usual < 30) Primary else Outline,
+                            modifier = Modifier.clip(CircleShape).clickable(enabled = usual < 30) { usual += 1; prefs.reshuffleUsual = usual }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    }
+                })
+            }
         }
 
         SettingsPage.BACKUPS -> {
@@ -306,8 +289,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             SnackbarHost(guardSnack)
         }
         SettingsPage.DISPLAY -> {
-            SubPageTitle("Display", back)
-            GroupLabel("Text size")
+            SubPageTitle("Text size", back)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                 DisplayText.CHOICES.forEach { (label, v) -> AppChip(DisplayText.scale == v, { DisplayText.save(ctx, v) }, { Text(label) }) }
             }
@@ -347,7 +329,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             fontSize = TextCaption, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         }
         SettingsPage.UPDATES -> {
-            SubPageTitle("Updates", back)
+            SubPageTitle("About and updates", back)
         SettingRow("Check for updates on launch") { AppSwitch(checks) { checks = it; prefs.updateChecks = it } }
         SettingRow("GitHub token", ghMasked ?: "Not set") {
             TextButton(onClick = { editingGh = true }) { Text(if (ghMasked == null) "Add" else "Change", color = Primary) }
@@ -443,4 +425,4 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
     }
 }
 
-private enum class SettingsPage { MAIN, DISPLAY, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, UPDATES, VAULT, ADVANCED }
+private enum class SettingsPage { MAIN, TASKS, DISPLAY, BACKUPS, SWIPES, REMINDERS, CALENDARS, JARVIS, UPDATES, VAULT, ADVANCED }

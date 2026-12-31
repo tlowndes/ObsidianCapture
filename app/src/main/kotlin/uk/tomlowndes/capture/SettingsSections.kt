@@ -65,13 +65,14 @@ internal fun SubPageTitle(title: String, onBack: () -> Unit) {
 /** A small two-or-more option switch, like "Under task | Sheet". */
 @Composable
 internal fun Segmented(options: List<String>, selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Surface2).padding(2.dp)) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.clip(shape).background(Bg).border(1.dp, Outline, shape).padding(3.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == selected
             Text(
-                o, fontSize = TextCaption, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent)
-                    .clickable { onPick(i) }.padding(horizontal = 9.dp, vertical = 4.dp)
+                o, fontSize = TextSmall, color = if (on) TextMain else Muted, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(SmallShape).background(if (on) Surface2 else Color.Transparent)
+                    .clickable { onPick(i) }.padding(horizontal = 11.dp, vertical = 8.dp)
             )
         }
     }
