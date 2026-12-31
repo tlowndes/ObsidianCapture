@@ -35,6 +35,17 @@ class IdeaNoteTest {
         assertTrue(ls.contains("![[shed-1.jpg]]"))
     }
 
+    @Test fun `the next step can be plain words, and a checkbox wins`() {
+        fun doc(next: String) = IdeaNote.parse("X", "---\nstatus: active\n---\n# X\n\n## Next step\n$next\n\n## Log\n\nNot this\n")
+        assertEquals("Book the slot", doc("\nBook the slot\nThen pay").nextNote)
+        assertEquals("Book the slot", doc("- [x] Find a garage\n- **Book** the slot").nextNote)
+        assertEquals("Book it", doc("1. Book it").nextNote)
+        assertEquals(null, doc("-").nextNote)
+        assertEquals(null, doc("- [ ] ").nextNote)
+        assertEquals(null, doc("").nextNote)
+        assertEquals("Ring them", doc("Some words\n- [ ] Ring them").next)
+    }
+
     @Test fun `photo embeds with a size still count as photos`() {
         val doc = IdeaNote.parse("X", "## Log\n\n### 2026-10-12 09:00\n\nText\n\n![[a.jpg|300]]\n")
         assertEquals(listOf("a.jpg"), doc.entries[0].images)

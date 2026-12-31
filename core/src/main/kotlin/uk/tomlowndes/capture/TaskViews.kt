@@ -23,7 +23,7 @@ object TaskViews {
     fun isWork(t: TaskItem) = tags(t).any { it in WORK_TAGS }
 
     /** Task text without its tags, for showing next to a tag chip. */
-    fun plainText(t: TaskItem) = t.text.replace(TAG, "").replace(Regex("\\s+"), " ").trim().ifBlank { t.text }
+    fun plainText(t: TaskItem) = t.text.replace(TAG, "").replace(Loan.STAMP, "").replace(Regex("\\s+"), " ").trim().ifBlank { t.text }
 
     /** Tags used across [tasks], most used first, for the filter chips. */
     fun topTags(tasks: List<TaskItem>, max: Int = 6): List<String> =

@@ -27,5 +27,7 @@ class FinderTest {
             TaskItem(raw = "- [ ] Buy milk", text = "Buy milk", due = null),
         )
         assertEquals(listOf("Send CV to Monzo"), Finder.tasks(tasks, "MONZO").map { it.text })
+        val loan = TaskNote.parse("- [ ] #task #lent Drill to Sam (lent 2026-12-31) 📅 2027-01-31")!!
+        assertEquals(listOf(loan), Finder.tasks(tasks + loan, "who's got"))
     }
 }

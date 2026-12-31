@@ -24,6 +24,7 @@ object Finder {
         FindTool("Weekly review", "weekly review sunday", Sub.WEEKLY),
         FindTool("Print", "printer receipt slip daily weekly list kit note", Sub.PRINTS),
         FindTool("Sort notes", "sort trash inbox notes", Sub.SORT_NOTES),
+        FindTool("Projects", "project active next step paused ideas five", Sub.PROJECTS),
         FindTool("Triage", "triage overdue", Sub.TRIAGE),
         FindTool("Worklog", "worklog timer time track hours clock api key", null),
         FindTool("Settings", "settings reminders text size tasks display backups", null),
@@ -41,10 +42,11 @@ object Finder {
         return TOOLS.filter { t -> val hay = (t.label + " " + t.words).lowercase(); w.all { hay.contains(it) } }
     }
 
-    /** Open tasks whose text contains every word of [query]. */
+    /** Open tasks whose text contains every word of [query]; "who's got", "lent" and the like list every loan (Lent Out). */
     fun tasks(tasks: List<TaskItem>, query: String, limit: Int = 20): List<TaskItem> {
         val w = words(query)
         if (w.isEmpty()) return emptyList()
+        if (Loan.isAsk(query)) return Loan.matching(tasks, query).take(limit)
         return tasks.filter { t -> val hay = t.text.lowercase(); w.all { hay.contains(it) } }.take(limit)
     }
 

@@ -11,6 +11,9 @@ import java.time.LocalDate
 object IdeaNote {
     private val IMAGE = Regex("^!\\[\\[(.+?)(?:\\|[^\\]]*)?]]$")
 
+    private val DONE_STEP = Regex("^[-*+]\\s+\\[[^ ]]")
+    private val BULLET = Regex("^(?:[-*+]|\\d+[.)])(?:\\s+(?:\\[ ])?|$)")
+
     fun safeName(s: String) = s.replace(Regex("[\\\\/:*?\"<>|#^\\[\\]]"), "-").replace(Regex("\\s+"), " ").trim().take(80).trim()
 
     fun logName(title: String) = "$title - Log"
@@ -55,8 +58,14 @@ object IdeaNote {
             title, Md.fmGet(lines, "status") ?: "idea", summaryOf(lines), entries,
             typeOf(lines), Md.fmGet(lines, "area")?.trim()?.lowercase()?.ifEmpty { null },
             Md.fmBody(lines).firstNotNullOfOrNull { TaskNote.parse(it)?.text },
-            Md.fmGet(lines, "could_continue")?.trim()?.lowercase() == "true"
+            Md.fmGet(lines, "could_continue")?.trim()?.lowercase() == "true", nextNote(lines)
         )
+    }
+
+    /** The first line written under `## Next step`, for notes that don't use a checkbox. Ticked steps and empty bullets don't count. */
+    private fun nextNote(lines: List<String>): String? = Md.sectionRange(lines, "Next step")?.firstNotNullOfOrNull { i ->
+        lines[i].trim().takeUnless { DONE_STEP.containsMatchIn(it) || it.startsWith("#") || it.startsWith("<!--") }
+            ?.replace(BULLET, "")?.replace("**", "")?.trim()?.ifEmpty { null }
     }
 
     /** Ticks the note's first open checkbox (the next step) where it stands, with today's ✅ date. */

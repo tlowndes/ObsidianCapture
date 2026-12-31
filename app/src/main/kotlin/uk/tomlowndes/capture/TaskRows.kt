@@ -173,6 +173,7 @@ internal fun TaskRow(
     t: TaskItem, ticked: Boolean, onTick: () -> Unit, onOpen: () -> Unit, sub: Boolean = false,
     steps: Int = 0, stepsOpen: Boolean = false, onSteps: () -> Unit = {},
     select: Boolean? = null, onLongPress: (() -> Unit)? = null, note: String? = null,
+    dateLine: String? = null,
     trailing: @Composable RowScope.() -> Unit
 ) {
     val printed = printedTag(t)
@@ -208,8 +209,8 @@ internal fun TaskRow(
             }
             val tags = TaskViews.tags(t).take(2)
             val mins = Deck.minutes(t)
-            // One quiet line: tags as words, the length, the repeat, then its steps.
-            val line = (tags.map { tagWord(it) } + listOfNotNull(note, mins?.let { "$it min" }, t.recurrence?.let { "↻ $it" })).joinToString(" · ")
+            // One quiet line: tags as words, the length, the repeat, then its steps. A loan shows its dates instead.
+            val line = dateLine ?: (tags.map { tagWord(it) } + listOfNotNull(note, mins?.let { "$it min" }, t.recurrence?.let { "↻ $it" })).joinToString(" · ")
             if (line.isNotEmpty() || steps > 0) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (line.isNotEmpty()) Text(line, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 // Subtasks pop out from here (subtasks-popout-v1): folded in place or in a sheet, per Settings.

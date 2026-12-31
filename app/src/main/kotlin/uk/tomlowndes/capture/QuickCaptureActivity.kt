@@ -64,7 +64,7 @@ class QuickCaptureActivity : ComponentActivity() {
         setContent { CaptureTheme { Sheet(link) } }
     }
 
-    private fun save(link: Boolean, value: String, due: LocalDate?) {
+    private fun save(link: Boolean, value: String, due: LocalDate?, loan: Loan?) {
         val vault = AppPrefs(this).vault
         if (vault == null) { done("Open Flight Deck once and pick your vault first"); return }
         busy = true
@@ -75,6 +75,10 @@ class QuickCaptureActivity : ComponentActivity() {
                         val url = if (Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(value)) value else "https://$value"
                         if (ReadLater.save(applicationContext, vault, url, null)) "Saved page to Read It Later"
                         else "Saved link only (couldn't fetch the page)"
+                    } else if (loan != null) {
+                        val day = due ?: loan.due
+                        VaultWriter(applicationContext, vault).addTask(loan.taskText(), day.toString())
+                        "Loan saved · ask ${dueLabel(day)}"
                     } else {
                         VaultWriter(applicationContext, vault).addTask(value, due?.toString())
                         "Task added" + (due?.let { " · due ${dueLabel(it)}" } ?: "")
@@ -97,7 +101,8 @@ class QuickCaptureActivity : ComponentActivity() {
         var showPicker by remember { mutableStateOf(false) }
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { focus.requestFocus() }
-        fun submit() { if (text.isNotBlank() && !busy) save(link, text.trim(), due) }
+        val loan = if (link) null else Loan.parse(text.trim(), LocalDate.now())
+        fun submit() { if (text.isNotBlank() && !busy) save(link, text.trim(), due, loan) }
 
         Box(
             Modifier.fillMaxSize().background(Scrim)
@@ -123,6 +128,19 @@ class QuickCaptureActivity : ComponentActivity() {
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = fieldColors()
                 )
+                if (loan != null) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Lent · I can save this as a loan", fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = Primary)
+                        Text(
+                            "${loan.item} · ${if (loan.kind == Loan.Kind.LENT) "to" else "from"} ${loan.person} · ask ${dueLabel(due ?: loan.due)}",
+                            fontSize = TextBody, color = TextMain
+                        )
+                    }
+                }
                 if (!link) {
                     val today = LocalDate.now()
                     val custom = due != null && due != today && due != today.plusDays(1)
@@ -138,7 +156,7 @@ class QuickCaptureActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text(
-                        when { busy && link -> "Saving…"; link -> "Save link"; else -> "Add task" },
+                        when { busy && link -> "Saving…"; link -> "Save link"; loan != null -> "Add loan"; else -> "Add task" },
                         fontWeight = FontWeight.Bold, fontSize = TextBody
                     )
                 }

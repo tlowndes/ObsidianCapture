@@ -44,14 +44,18 @@ data class DayQueue(
         ): DayQueue {
             val all = today(tasks, picks, today)
             val open = all.filter { it.raw !in skipped }
-            val order = if (maxMinutes == null) open
-            else open.filter { (Deck.minutes(it) ?: Int.MAX_VALUE) <= maxMinutes }.let { short -> short + open.filter { it !in short } }
-            val now = order.firstOrNull()
+            // Lent Out: loans are never Now, and a low-energy day doesn't hide them. They follow the rest of today.
+            val loans = open.filter { Loan.isLoanLine(it.raw) }
+            val work = open - loans.toSet()
+            val ordered = if (maxMinutes == null) work
+            else work.filter { (Deck.minutes(it) ?: Int.MAX_VALUE) <= maxMinutes }.let { short -> short + work.filter { it !in short } }
+            val now = ordered.firstOrNull()
+            val order = ordered + loans
             // A pick moved to another day is no longer one of today's; one that's gone from the list was done.
             val moved = tasks.filter { it.due != today }.map { key(it) }.toSet() - all.map { key(it) }.toSet()
             val mine = picks.distinct().filter { it !in moved }
             return DayQueue(
-                now = now, then = order.drop(1), slipped = slipped(tasks, today).size,
+                now = now, then = (ordered.drop(1) + loans), slipped = slipped(tasks, today).size,
                 place = now?.let { mine.indexOf(key(it)) + 1 } ?: 0, picks = mine.size, aside = all.size - open.size,
             )
         }

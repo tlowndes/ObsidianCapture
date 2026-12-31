@@ -258,6 +258,10 @@ object DeckConfig {
         (0 until a.length()).mapNotNull { i -> HangarTool.byId(a.optString(i)) }.distinct()
     } ?: DeckItem.STARTER
 
+    /** [json] with just which tools have a card; the order and everything else stay as they are. */
+    fun withToolCards(json: String?, toolCards: List<HangarTool>): String =
+        parse(json).put(TOOL_CARDS, JSONArray(toolCards.map { it.id })).toString(2)
+
     /** [json] with the phone Deck's order and its tool cards; an empty order goes back to the usual one. */
     fun withBlocks(json: String?, blocks: List<DeckItem>, toolCards: List<HangarTool>): String {
         val o = parse(json)
