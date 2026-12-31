@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -96,9 +95,9 @@ fun StuckScreen(
         if (big != null) {
             ListCard(border = NextBorder, bg = NextBg) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(big.emoji, fontSize = TextNumber)
+                    Text(big.emoji, fontSize = TextBig)
                     Text(big.name, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                    Text("${big.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+                    Text("${big.minutes} min", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Start", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextSmall, textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable { onStart(big) }.padding(vertical = 10.dp))
@@ -117,7 +116,7 @@ fun StuckScreen(
                     if (i > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.fillMaxWidth().clickable { pick = items.indexOf(it) }.padding(horizontal = 16.dp, vertical = 11.dp)) {
                         Text("${it.emoji} ${it.name}", fontSize = TextSmall, modifier = Modifier.weight(1f))
-                        Text("${it.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${it.minutes} min", fontSize = TextCaption, color = Muted)
                     }
                 }
             }

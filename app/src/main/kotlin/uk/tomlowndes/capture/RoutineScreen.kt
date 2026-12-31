@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -106,7 +105,7 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
         val finished = step >= r.steps.size
         Text(
             if (finished) "All done · ${done.size} of ${r.steps.size}" else "Step ${step + 1} of ${r.steps.size} · done by ${Routines.doneBy(r, step, LocalTime.now()).format(DateTimeFormatter.ofPattern("HH:mm"))}",
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
         )
         if (!finished) {
             val s = r.steps[step]
@@ -119,13 +118,13 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
                     drawArc(Primary, -90f, 360f * left / total.coerceAtLeast(1), false, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextNumber, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextBig, fontWeight = FontWeight.Bold)
                     Text("of ${s.minutes}:00", fontSize = TextCaption, color = Muted)
                 }
             }
             Text(s.label, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             habits?.all?.let { Routines.habitFor(s, it) }?.let {
-                Text("ticks the ${it.name} habit", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text("ticks the ${it.name} habit", fontSize = TextCaption, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
         ListCard(Modifier.padding(top = 14.dp)) {
@@ -136,7 +135,7 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
                 Row(Modifier.fillMaxWidth().background(if (cur) PrimaryTint else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(s.label, fontSize = TextSmall, color = when { cur -> Primary; past -> Muted; else -> TextMain }, modifier = Modifier.weight(1f),
                         textDecoration = if (past) TextDecoration.LineThrough else null)
-                    Text("${s.minutes}m", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${s.minutes}m", fontSize = TextCaption, color = Muted)
                 }
             }
         }

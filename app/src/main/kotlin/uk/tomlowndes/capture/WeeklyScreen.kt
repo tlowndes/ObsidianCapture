@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,7 +117,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
         val from = today.minusDays(6)
         Text(
             "Week ${today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)} · ${from.dayOfMonth}–${today.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}",
-            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
         )
         val r = review ?: return@Column
         recap?.let { rc ->
@@ -212,7 +211,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
             ListCard(border = Amber, bg = AmberTint) {
                 Row(Modifier.fillMaxWidth().clickable(onClick = onMigrate).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("NEW MONTH · $n FROM LAST MONTH", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
+                        Text("NEW MONTH · $n FROM LAST MONTH", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Amber)
                         Text("Carry on, redate or drop each one", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
                     }
                     Text("Migrate ›", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold)
@@ -226,7 +225,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
             .count { !it.start.toLocalDate().isBefore(mon) && !it.start.toLocalDate().isAfter(mon.plusDays(6)) }
         ListCard(border = NextBorder, bg = NextBg) {
             Column(Modifier.padding(16.dp)) {
-                Text("NEXT WEEK", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
+                Text("NEXT WEEK", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Primary)
                 Text(
                     listOf(
                         plural(r.nextTasks.size, "task", "tasks") + " with a due date",

@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,7 +97,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
             Text("Manage habits", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onBack) { Text("Done", color = Primary) }
         }
-        Text("Order here = order on home", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+        Text("Order here = order on home", fontSize = TextCaption, color = Muted,
             modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
         val all = list ?: return@Column
         val active = all.filter { !it.paused }
@@ -146,7 +145,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                     HabitIcon(h.emoji)
                     Column(Modifier.weight(1f)) {
                         Text(h.name, fontSize = TextBody, maxLines = 1)
-                        Text(Habits.summary(h), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1)
+                        Text(Habits.summary(h), fontSize = TextCaption, color = Muted, maxLines = 1)
                     }
                     Text("›", color = Muted, fontSize = TextBody)
                 }
@@ -171,7 +170,7 @@ fun ManageHabitsScreen(vault: Uri?, snack: SnackbarHostState, onOpenNote: () -> 
                         HabitIcon(h.emoji, dim = true)
                         Column(Modifier.weight(1f)) {
                             Text(h.name, fontSize = TextBody, color = Muted, maxLines = 1)
-                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("Paused ${h.pausedOn?.let { shortDate(it) }} · streak kept", fontSize = TextCaption, color = Muted)
                         }
                         Text("Resume", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { save(all.map { if (it.name == h.name) Habits.resume(it, today) else it }) })
@@ -325,7 +324,7 @@ private fun HabitSheet(
                 DayOfWeek.entries.forEachIndexed { i, d ->
                     val on = days.isEmpty() || d in days
                     Text(
-                        DAY_LETTERS[i], fontSize = TextCaption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
+                        DAY_LETTERS[i], fontSize = TextCaption, textAlign = TextAlign.Center,
                         color = if (on) TextMain else Muted,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) TagTint else Surface1)
                             .border(1.dp, if (on) Purple else Outline, RoundedCornerShape(10.dp))
@@ -368,7 +367,7 @@ private fun HabitSheet(
 
 @Composable
 private fun SheetLabel(text: String) {
-    Text(text.uppercase(), fontSize = TextCaption, letterSpacing = 1.1.sp, fontFamily = FontFamily.Monospace, color = Muted,
+    Text(text.uppercase(), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted,
         modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
 }
 

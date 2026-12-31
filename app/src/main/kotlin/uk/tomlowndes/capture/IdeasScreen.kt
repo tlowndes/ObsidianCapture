@@ -62,7 +62,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -148,7 +147,7 @@ private fun IdeaList(
                         counts[ProjectGroup.ACTIVE]?.let { "$it active" }, counts[ProjectGroup.PAUSED]?.let { "$it paused" },
                         counts[ProjectGroup.IDEAS]?.let { "$it ideas" }
                     ).joinToString(" · ").ifEmpty { "${prefs.ideasDir} · ${ideas?.size ?: 0}" },
-                    color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)
+                    color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)
                 )
             }
             if (searching) OutlinedTextField(
@@ -236,7 +235,7 @@ private fun ProjectRow(idea: IdeaSummary, onStatus: () -> Unit, onClick: () -> U
             }
             Text(
                 if (today) "Today" else modified.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)),
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (today) TextMain else Muted,
+                fontSize = TextCaption, color = if (today) TextMain else Muted,
                 modifier = Modifier.padding(start = 8.dp, top = 3.dp)
             )
         }
@@ -251,7 +250,7 @@ private fun AreaDot(area: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun MonoLabel(text: String, color: Color = Muted) {
-    Text(text.uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.2.sp, color = color, fontFamily = FontFamily.Monospace)
+    Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = color)
 }
 
 @Composable
@@ -415,7 +414,7 @@ private fun IdeaDetail(
             Text(
                 listOfNotNull(d?.area, d?.type, d?.entries?.firstOrNull()?.let { "last log " + entryLabel(it.heading).substringBefore(" · ").let { day -> if (day in setOf("Today", "Yesterday")) day.lowercase() else day } })
                     .joinToString(" · "),
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+                fontSize = TextCaption, color = Muted,
                 modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 16.dp).clickable(enabled = d != null) { sheet = true }
             )
 
@@ -575,11 +574,11 @@ private fun GitHubLine(a: GitHubRepo.Activity, onRepo: () -> Unit) {
                     append("$k ")
                     pushStyle(androidx.compose.ui.text.SpanStyle(color = TextMain)); append(v); pop()
                 },
-                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted
+                fontSize = TextCaption, color = Muted
             )
         }
         Box(Modifier.weight(1f))
-        Text("Repo ↗", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
+        Text("Repo ↗", fontSize = TextCaption, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
     }
     HorizontalDivider(color = Outline, modifier = Modifier.padding(bottom = 8.dp))
 }
@@ -608,7 +607,7 @@ private fun RoundIconButton(icon: String, onClick: () -> Unit) {
 private fun EntryRow(e: IdeaEntry, images: Map<String, Uri>, onEdit: () -> Unit, onImage: (Uri) -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
         Column(Modifier.padding(vertical = 10.dp)) {
-            Text(entryLabel(e.heading), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(entryLabel(e.heading), fontSize = TextCaption, color = Muted)
             if (e.text.isNotBlank()) Text(e.text, fontSize = TextBody, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp))
             if (e.images.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

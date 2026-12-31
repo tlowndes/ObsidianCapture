@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,7 +123,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
         val done = list?.filter { it.kind != JournalKind.LINE }?.let { JournalEntry(answers).answered(it) } ?: 0
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (asked > 0) Text("$done of $asked", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            if (asked > 0) Text("$done of $asked", fontSize = TextCaption, color = Muted)
         }
         Box(Modifier.padding(top = 8.dp, bottom = 6.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(Surface2)) {
             if (asked > 0) Box(Modifier.fillMaxWidth(done / asked.toFloat()).height(4.dp).clip(CircleShape).background(Primary))
@@ -157,7 +156,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
         }
         val chips = facts.parts()
         if (chips.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            chips.forEach { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+            chips.forEach { Text(it, fontSize = TextCaption, color = Muted,
                 modifier = Modifier.clip(CircleShape).background(Surface2).padding(horizontal = 9.dp, vertical = 3.dp)) }
         }
         if (noteOpen) OutlinedTextField(
@@ -195,7 +194,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
             ) { Text(if (saving) "Saving…" else "Save", fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary) }
         }
         if (listening) Text(heardNow.ifBlank { "Listening…" }, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
-        Text("Saves to ${Journal.path(today)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        Text("Saves to ${Journal.path(today)}", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
     }
 }

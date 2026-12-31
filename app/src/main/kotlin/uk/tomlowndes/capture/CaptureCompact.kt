@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +41,7 @@ internal val CAPTURE_KINDS = listOf(LogKind.TASK, LogKind.EVENT, LogKind.IDEA, L
 /** The small header above a row. */
 @Composable
 internal fun MiniLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted)
+    Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted)
 
 /** A header and one line of chips that scrolls sideways when it runs out of room. */
 @Composable

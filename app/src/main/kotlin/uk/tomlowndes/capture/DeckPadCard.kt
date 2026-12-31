@@ -46,7 +46,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,9 +59,6 @@ import java.time.LocalDateTime
 import java.util.Locale
 
 // deck-pads-calendar-v1: Launch Pad near leave-by, the calendar, and the kits. Getting tomorrow ready is in Shut down.
-
-private val LaunchTop = LaunchTint
-private val LaunchEdge = LaunchEdgeColour
 
 /** What the leaving card reads: today's trip and the kits. */
 private data class PadData(val trip: Trip, val kits: List<Kit>)
@@ -105,24 +101,19 @@ internal fun LeavingCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onShowing: 
     val live = packs.flatMap { it.items }.filter { it.name !in skipped }
     val got = live.count { it.name in ticked }
     val next = live.firstOrNull { it.name !in ticked }
-    val shape = HeroShape
-    Column(
-        Modifier.fillMaxWidth().padding(top = 4.dp).clip(shape).background(Brush.linearGradient(listOf(LaunchTop, Surface1)))
-            .border(1.dp, LaunchEdge, shape).clickable(onClick = onOpen).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
-    ) {
-        Text("↗ LEAVING SOON", color = Amber, fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
+    HeroCard("↗ Leaving soon", Modifier.padding(bottom = 10.dp), labelColour = Amber, onClick = onOpen) {
         HeroTitle(DeckPad.leavingHeadline(t.title, timing))
         Text(
             when {
                 live.isEmpty() -> "Nothing to grab"
                 next == null -> "All $got grabbed"
                 else -> "$got of ${live.size} grabbed · next: ${next.name.lowercase(Locale.UK)}"
-            }, color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis
+            }, color = Muted, fontSize = TextLink, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             if (next != null) {
                 Text("✓ Got ${next.name.lowercase(Locale.UK)}", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(Amber).clickable {
+                    modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(Primary).clickable {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         prefs.launchTicks = prefs.launchTicks + next.name; tickRev++
                     }.padding(horizontal = 14.dp, vertical = 10.dp))
@@ -145,34 +136,30 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
     val on = sources.orEmpty().filter { it.enabled }.associateBy { it.id }
     val events = UpNext.events(cache.filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }, now)
     if (events.isEmpty()) return
-    val shape = CardShape
-    // Up next (polish-main-v4): title on the left, the time on the right, All › in the heading.
     SectionLabel("Up next", "All ›", onOpen)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        events.forEachIndexed { i, e ->
-            if (i > 0) HorizontalDivider(color = Outline)
+    RowsCard(events.mapIndexed { i, e ->
+        @Composable {
             val (a, b) = UpNext.whenLines(e, now)
+            // Today is just the time; a later day comes before its time.
+            val soon = if (i == 0) UpNext.soon(e, now) else null
+            val at = if (b == "today" || b == "now") a else "${if (a == "Tmrw") "Tomorrow" else a} $b"
             val colour = if (e.calendarId == AppEvents.CAL_ID) hexColour(AppEvents.COLOUR) else on[e.calendarId]?.let { hexColour(it.colour) } ?: Primary
             Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClick = onOpen).padding(vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(colour).clearAndSetSemantics { })
+                Box(Modifier.size(8.dp).clip(CircleShape).background(colour).clearAndSetSemantics { })
                 Column(Modifier.weight(1f)) {
-                    Text(e.title.ifBlank { "(no title)" }, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    e.location?.let { Text("📍 $it", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Text(e.title.ifBlank { "(no title)" }, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    e.location?.let { Text(it, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(a, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
-                    Text(b, fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
-                    if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
+                    Text(at, fontSize = TextLink, color = Muted, maxLines = 1)
+                    soon?.let { Text(it, fontSize = TextSmall, color = Green, maxLines = 1) }
                 }
             }
         }
-    }
+    })
 }
 
 /** A kit for the chips and tiles: carry kits (Pocket, Backpack) and list kits (Packing, Car, Go bag). */

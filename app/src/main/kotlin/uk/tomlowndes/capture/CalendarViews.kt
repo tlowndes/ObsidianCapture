@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +107,7 @@ internal fun MonthView(
         Column(Modifier.swipeStep(month) { onMonth(month.plusMonths(it.toLong())) }) {
             Row(Modifier.fillMaxWidth()) {
                 listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                    Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    Text(it, fontSize = TextTiny, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 }
             }
             CalendarGrid.monthDays(month).chunked(7).forEach { week ->
@@ -147,7 +146,7 @@ internal fun MonthView(
         ListCard {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(picked.format(DAY_HEAD), fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (items.size == 1) "1 item" else "${items.size} items", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(if (items.size == 1) "1 item" else "${items.size} items", fontSize = TextCaption, color = Muted)
             }
             items.birthdays.forEach { DayLine("🎂", Warn, "$it's birthday") {} }
             items.allDay.forEach { e -> DayLine("all day", colours[e.calendarId] ?: Purple, e.title, e.location) { onEvent(e) } }
@@ -165,7 +164,7 @@ internal fun MonthView(
 private fun DayLine(time: String, bar: Color, title: String, place: String? = null, onClick: () -> Unit) {
     HorizontalDivider(color = Outline)
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(time, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.width(52.dp))
+        Text(time, fontSize = TextCaption, color = Muted, modifier = Modifier.width(52.dp))
         Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(bar))
         Text(title, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp).weight(1f, fill = false))
         if (place != null) Text(" · 📍 $place", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -196,9 +195,9 @@ internal fun WeekView(
             (0 until 7).forEach { i ->
                 val d = monday.plusDays(i.toLong())
                 Column(Modifier.weight(1f).clickable { onDay(d) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("MTWTFSS"[i].toString(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("MTWTFSS"[i].toString(), fontSize = TextTiny, color = Muted)
                     Text("${d.dayOfMonth}", fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (d == today) Primary else TextMain)
-                    Text(if (untimed[i] > 0) "${untimed[i]} task${if (untimed[i] > 1) "s" else ""}" else " ", fontSize = TextCaption, color = Muted)
+                    Text(if (untimed[i] > 0) "${untimed[i]} task${if (untimed[i] > 1) "s" else ""}" else " ", fontSize = TextTiny, color = Muted)
                 }
             }
         }
@@ -208,7 +207,7 @@ internal fun WeekView(
                 Column(Modifier.weight(1f).padding(horizontal = 1.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     list.take(2).forEach { e ->
                         val c = colours[e.calendarId] ?: Purple
-                        Text(e.title, fontSize = TextCaption, maxLines = 1, overflow = TextOverflow.Clip, color = c,
+                        Text(e.title, fontSize = TextTiny, maxLines = 1, overflow = TextOverflow.Clip, color = c,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(c.copy(alpha = 0.18f)).clickable { onEvent(e) }.padding(horizontal = 3.dp, vertical = 2.dp))
                     }
                 }
@@ -220,7 +219,7 @@ internal fun WeekView(
                 (0 until 24).forEach { h ->
                     val y = (h * HOUR_DP).dp
                     HorizontalDivider(Modifier.padding(start = 30.dp).offset(y = y), color = Surface2)
-                    Text("%02d".format(h), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Outline, modifier = Modifier.offset(y = y + 1.dp))
+                    Text("%02d".format(h), fontSize = TextTiny, color = Outline, modifier = Modifier.offset(y = y + 1.dp))
                 }
                 (0..7).forEach { i -> Box(Modifier.offset(x = 30.dp + col * i).width(1.dp).fillMaxSize().background(Surface2)) }
                 blocks.forEach { b ->
@@ -228,7 +227,7 @@ internal fun WeekView(
                     val len = (Duration.between(b.start, b.end).toMinutes().coerceAtLeast(20)) / 60f * HOUR_DP
                     val c = b.event?.let { colours[it.calendarId] ?: Purple } ?: if (b.task?.let { TaskViews.isWork(it) } == true) Amber else Primary
                     Text(
-                        b.title, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = Bg, lineHeight = 12.sp, overflow = TextOverflow.Clip,
+                        b.title, fontSize = TextTiny, fontWeight = FontWeight.SemiBold, color = Bg, lineHeight = 12.sp, overflow = TextOverflow.Clip,
                         modifier = Modifier.offset(x = 30.dp + col * b.day + 1.dp, y = top.dp).width(col - 3.dp).height(len.dp - 2.dp)
                             .clip(RoundedCornerShape(6.dp)).background(c)
                             .clickable { b.event?.let(onEvent) ?: b.task?.let(onTask) }.padding(horizontal = 3.dp, vertical = 2.dp)
@@ -259,7 +258,7 @@ internal fun EventSheet(
     var note by remember { mutableStateOf(e.note.orEmpty()) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface2) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("○ EVENT · ${calendar.uppercase(Locale.UK)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.8.sp, color = colour)
+            Text("○ EVENT · ${calendar.uppercase(Locale.UK)}", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = colour)
             if (editing) {
                 MiniLabel("Title"); CompactField(title, { title = it }, "Event")
             } else Text(e.title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
@@ -284,7 +283,7 @@ internal fun EventSheet(
                 ) {
                     Text("Proton Calendar", fontSize = TextBody, modifier = Modifier.weight(1f))
                     Text(
-                        proton ?: "Add to Proton", fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+                        proton ?: "Add to Proton", fontSize = TextCaption,
                         color = when { proton == null -> Primary; proton.endsWith("✓") -> Green; else -> Amber }
                     )
                 }

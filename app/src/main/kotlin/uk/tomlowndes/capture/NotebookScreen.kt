@@ -121,21 +121,21 @@ private fun BoxScope.Area(x: Dp, y: Dp, w: Dp, h: Dp, label: String, hint: Strin
                 cornerRadius = CornerRadius(4.dp.toPx()))
         }.padding(horizontal = 5.dp, vertical = 3.dp)
     ) {
-        Text(label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF3F3520), letterSpacing = 0.4.sp)
-        Text(hint, fontSize = TextCaption, color = PageInk, lineHeight = 9.sp)
+        Text(label, fontSize = TextTiny, fontWeight = FontWeight.Bold, color = Color(0xFF3F3520), letterSpacing = 0.4.sp)
+        Text(hint, fontSize = TextTiny, color = PageInk, lineHeight = 9.sp)
     }
 }
 
 @Composable
 private fun BoxScope.Num(n: Int, x: Dp, y: Dp) {
     Box(Modifier.offset(x, y).size(16.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
     }
 }
 
 @Composable
 private fun NumDot(n: Int) {
     Box(Modifier.size(20.dp).clip(CircleShape).background(Amber), contentAlignment = Alignment.Center) {
-        Text("$n", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
+        Text("$n", fontSize = TextTiny, fontWeight = FontWeight.Bold, color = Color(0xFF1D1608))
     }
 }

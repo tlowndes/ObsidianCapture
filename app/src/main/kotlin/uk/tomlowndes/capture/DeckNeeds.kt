@@ -54,8 +54,8 @@ internal fun DeckNeeds(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, r
     }
 
     val rows = mutableListOf<@Composable () -> Unit>()
-    needs.forEach { n -> rows.add { NeedRow(n.icon, n.text, "Open", n.tool.colour(), onRow = { onOpen(n.tool) }) { onOpen(n.tool) } } }
-    if (rows.isNotEmpty()) Box(Modifier.padding(top = 10.dp)) { RowsCard(rows) }
+    needs.forEach { n -> rows.add { NeedRow(n.icon, n.text, "Open", Primary, onRow = { onOpen(n.tool) }) { onOpen(n.tool) } } }
+    if (rows.isNotEmpty()) RowsCard(rows)
 }
 
 private fun toolNeeds(v: Vault, tools: List<HangarTool>): List<ToolNeed> {
@@ -76,12 +76,12 @@ private fun toolNeeds(v: Vault, tools: List<HangarTool>): List<ToolNeed> {
 @Composable
 private fun NeedRow(icon: String, text: String, button: String, colour: Color, onRow: () -> Unit, onButton: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onRow).padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onRow).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Text(icon, fontSize = TextBody)
+        Text(icon, fontSize = TextTitle)
         Text(text, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(button, color = OnPrimary, fontSize = TextSmall, fontWeight = FontWeight.Bold,
+        Text(button, color = OnPrimary, fontSize = TextLink, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(CircleShape).background(colour).clickable(onClick = onButton).padding(horizontal = 16.dp, vertical = 8.dp))
     }
 }

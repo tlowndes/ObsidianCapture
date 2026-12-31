@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -348,7 +347,7 @@ private fun DestinationCard(t: Trip, timing: Timing, left: Int) {
     ) {
         Text(t.title ?: "Everyday list", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, color = TextMain)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(LaunchPad.leaveBy(t)?.let { "Leave by ${it.format(HM)}" } ?: "No leave-by yet", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace)
+            Text(LaunchPad.leaveBy(t)?.let { "Leave by ${it.format(HM)}" } ?: "No leave-by yet", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
             Text("$left left", fontSize = TextSmall, color = Amber, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -359,7 +358,7 @@ private fun DestinationCard(t: Trip, timing: Timing, left: Int) {
 internal fun KitChips(kits: List<Kit>, active: List<Kit>, onToggle: (Kit, Boolean) -> Unit) {
     Column(Modifier.padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("ACTIVE KITS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("ACTIVE KITS", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Tap to toggle · no swipe", fontSize = TextCaption, color = Faint)
         }
         FlowRow(

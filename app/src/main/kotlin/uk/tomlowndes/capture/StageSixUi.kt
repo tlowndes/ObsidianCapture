@@ -3,6 +3,7 @@ package uk.tomlowndes.capture
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +53,7 @@ internal fun SharedPill(vault: Uri?) {
         val uri = vault ?: return@LaunchedEffect
         on = runCatching { VaultMirror.load(ctx, uri, { on = it }) { v -> SharedList.on(v) } }.getOrDefault(false)
     }
-    if (on) Text("👥 Shared", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+    if (on) Text("👥 Shared", fontSize = TextCaption, color = Primary,
         modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(99.dp)).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
@@ -69,7 +69,7 @@ internal fun CapBanner(prefs: AppPrefs, vault: Uri?, refresh: Int = 0) {
     val line = s?.let { ClaudeCap.banner(it) } ?: return
     val paused = s?.paused == true
     Text(line, fontSize = TextSmall, color = if (paused) Warn else Primary,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryTint).padding(horizontal = 14.dp, vertical = 10.dp))
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape).background(NextBg).border(1.dp, NextBorder, CardShape).padding(horizontal = 16.dp, vertical = 14.dp))
 }
 
 /** Settings › Claude: this month against the cap, by feature, the cap itself and "phone and PC share it". */
@@ -90,7 +90,7 @@ internal fun CapSettings(prefs: AppPrefs, vault: Uri?) {
         scope.launch { withContext(Dispatchers.IO) { runCatching { ClaudeCap.saveCap(appVault(ctx, uri), cap, shared) } }; tick++ }
     }
     SettingRow("This month", ClaudeCap.breakdown(cur)) {
-        Text(ClaudeCap.label(cur), fontSize = TextSmall, color = if (cur.paused) Warn else Muted, fontFamily = FontFamily.Monospace)
+        Text(ClaudeCap.label(cur), fontSize = TextSmall, color = if (cur.paused) Warn else Muted)
     }
     Text("Monthly cap", fontSize = TextBody, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
     val opts = listOf<Double?>(null) + ClaudeCap.CAPS

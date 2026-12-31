@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -133,7 +132,7 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(room.label, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${room.ticked} of ${room.chores.size}" + if (open) "" else " ›", fontSize = TextCaption, color = Muted)
                     if (open && room.chores.isNotEmpty()) Text(
                         "↺ Reset", fontSize = TextCaption, color = Primary,
                         modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Outline, RoundedCornerShape(10.dp))
@@ -165,7 +164,7 @@ internal fun ChoreRoomsView(vault: Uri?, snack: SnackbarHostState) {
                         )
                         Text(
                             if (c.ticked && c.done == today) "done today" else "every ${c.every}",
-                            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
+                            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         val fill = if (c.ticked) 0.0 else c.fill(today)
                         Box(Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(5.dp)).background(Surface2)) {

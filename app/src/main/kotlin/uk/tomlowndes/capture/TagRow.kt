@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -160,7 +159,7 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
             OutlinedTextField(
                 value = query, onValueChange = { query = it; picked = null },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(14.dp), singleLine = true,
-                prefix = { Text("# ", color = Muted, fontFamily = FontFamily.Monospace) },
+                prefix = { Text("# ", color = Muted) },
                 placeholder = { Text("garden") },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
                 colors = fieldColors()
@@ -179,7 +178,7 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
                             contentAlignment = Alignment.Center
                         ) { if (on) Text("✓", fontSize = TextCaption, color = OnPrimary) }
                         Text(tag, fontSize = TextBody, modifier = Modifier.weight(1f))
-                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = TextCaption, color = Muted)
                     }
                     HorizontalDivider(color = Outline)
                 }

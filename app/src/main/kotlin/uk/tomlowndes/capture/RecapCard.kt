@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,9 +49,9 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
             .background(Brush.verticalGradient(listOf(RecapTop, RecapBottom))).border(1.dp, NextBorder, RoundedCornerShape(18.dp))
             .padding(16.dp)
     ) {
-        Text("YOUR WEEK · ${r.from.dayOfMonth}–${r.to.format(dm).uppercase(Locale.UK)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Purple)
+        Text("YOUR WEEK · ${r.from.dayOfMonth}–${r.to.format(dm).uppercase(Locale.UK)}", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Purple)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) {
-            Text("${r.tasksDone}", fontSize = TextNumber, fontWeight = FontWeight.Bold)
+            Text("${r.tasksDone}", fontSize = TextBig, fontWeight = FontWeight.Bold)
             Text(" tasks done", fontSize = TextBody, color = Primary, modifier = Modifier.padding(bottom = 8.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +74,7 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            r.perDay.forEach { (d, _) -> Text(d.dayOfWeek.name.take(1), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            r.perDay.forEach { (d, _) -> Text(d.dayOfWeek.name.take(1), fontSize = TextCaption, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
         }
         (listOfNotNull(Recaps.bestLine(r), r.mood)).forEach { Text(it, fontSize = TextSmall, modifier = Modifier.padding(top = 8.dp)) }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,7 +90,7 @@ internal fun RecapCard(r: Recap, onSave: () -> Unit, onShare: () -> Unit) {
 private fun Tile(big: String, small: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(RecapTile).padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(big, fontSize = TextTitle, fontWeight = FontWeight.Bold)
-        Text(small, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(small, fontSize = TextCaption, color = Muted)
     }
 }
 

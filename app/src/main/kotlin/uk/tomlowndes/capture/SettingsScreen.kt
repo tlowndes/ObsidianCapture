@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -274,9 +273,9 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
             Column(Modifier.weight(1f)) {
                 Text(vaultName ?: "No vault chosen", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
-                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = TextCaption, color = Muted)
             }
-            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = TextCaption, color = Muted)
         }
 
         var wlSetup by remember { mutableStateOf(false) }
@@ -341,7 +340,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         Text(if (clever) "Clever is for everyday chat. Sorting, research, steps and summaries stay on Fast." else "Fast is the usual model. A quiet month stays very cheap.",
             fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
         SettingRow("On this phone", "Worked out from what Claude reports") {
-            Text(prefs.brainSpend.label(), fontSize = TextSmall, color = Muted, fontFamily = FontFamily.Monospace)
+            Text(prefs.brainSpend.label(), fontSize = TextSmall, color = Muted)
         }
         CapSettings(prefs, vault)
         Text("Used for the Daily Brief, print summaries and similar jobs. Capture itself is Task, Read later and Note.",
@@ -402,7 +401,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
                 TextButton(onClick = {
                     staleMin = STALE_STEPS.getOrNull(STALE_STEPS.indexOf(staleMin) + 1) ?: STALE_STEPS[0]
                     prefs.fallbackStaleMin = staleMin
-                }) { Text("$staleMin min ▾", color = Muted, fontFamily = FontFamily.Monospace, fontSize = TextSmall) }
+                }) { Text("$staleMin min ▾", color = Muted, fontSize = TextSmall) }
             }
             val rs = VaultRoute.state
             val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")

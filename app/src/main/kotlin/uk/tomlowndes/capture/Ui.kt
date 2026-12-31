@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
@@ -34,8 +35,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
@@ -50,18 +54,27 @@ internal val Surface2 = Color(0xFF1E2534)
 internal val Outline = Color(0xFF2A3245)
 internal val Primary = Color(0xFF7AA2FF)
 internal val OnPrimary = Color(0xFF0D1630)
-internal val TextMain = Color(0xFFE8ECF5)
-internal val Muted = Color(0xFFA3ABBF)
+internal val TextMain = Color(0xFFEEF1F8)
+internal val Muted = Color(0xFFB4BCD0)
 internal val Faint = Color(0xFF7A8299)
-/** Five named text sizes (type scale). Screens use these; the raw numbers live only here. */
+/** Named text sizes (type scale). Screens use these; the raw numbers live only here. */
 internal val TextCaption = 12.sp
 internal val TextSmall = 13.sp
-internal val TextBody = 15.sp
+internal val TextBody = 16.sp
 internal val TextTitle = 20.sp
 /** Numerals and hero text, such as the weather and big counts. */
 internal val TextNumber = 34.sp
 /** One page-title size for every main screen. */
-internal val TitleSize = 28.sp
+internal val TitleSize = 30.sp
+/** The task in the Now card. */
+internal val TextHero = 24.sp
+/** Links beside a heading, and small buttons. */
+internal val TextLink = 14.sp
+/** Clocks and single big symbols: the routine and Stuck? screens, and the Focus timer. */
+internal val TextBig = 40.sp
+internal val TextDisplay = 64.sp
+/** Only where space is fixed: calendar columns, and drawings of paper. */
+internal val TextTiny = 10.sp
 internal val Green = Color(0xFF5FD39A)
 internal val Amber = Color(0xFFF5C06A)
 internal val Warn = Color(0xFFFF8A80)
@@ -117,9 +130,20 @@ fun CaptureTheme(content: @Composable () -> Unit) {
             outline = Outline, outlineVariant = Outline,
             inverseSurface = Color(0xFFE3E9F7), inverseOnSurface = Color(0xFF141A2B),
         ),
+        typography = AppType,
         content = content
     )
     }
+}
+
+/** The system font with no extra letter spacing, and line height that follows the text size. */
+private val AppType = androidx.compose.material3.Typography().let { t ->
+    fun plain(s: androidx.compose.ui.text.TextStyle) = s.copy(letterSpacing = 0.sp, lineHeight = 1.3.em)
+    t.copy(
+        bodyLarge = plain(t.bodyLarge), bodyMedium = plain(t.bodyMedium), bodySmall = plain(t.bodySmall),
+        labelLarge = plain(t.labelLarge), labelMedium = plain(t.labelMedium), labelSmall = plain(t.labelSmall),
+        titleMedium = plain(t.titleMedium), titleSmall = plain(t.titleSmall),
+    )
 }
 
 /** The text size choice, kept on the phone and read once when the theme starts. */
@@ -191,7 +215,7 @@ internal fun AppChip(
 
 @Composable
 internal fun GroupLabel(text: String, color: Color = Muted) {
-    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, color = color, fontWeight = FontWeight.SemiBold)
+    Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, color = color, fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -229,46 +253,51 @@ internal fun PickDateDialog(initial: LocalDate?, onPick: (LocalDate?) -> Unit, o
     ) { DatePicker(state) }
 }
 
-/** The one card (look A): Surface1, a thin Outline edge, 14dp corners. Screens use this, not their own box. */
+/** The one card (look A): Surface1, a thin Outline edge, 16dp corners. Screens use this, not their own box. */
 @Composable
-internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape).padding(14.dp), content = content)
+internal fun SurfaceCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 14.dp),
+        content = content
+    )
 }
 
-/** The one hero card (look A): the next thing, on a navy tint with a blue edge. */
+/** The one row card (look A): an icon, a title with a muted line under it, and a link or [trailing] on the right. */
 @Composable
-internal fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(modifier.fillMaxWidth().clip(shape).background(NextBg).border(1.dp, NextBorder, shape).padding(16.dp), content = content)
+internal fun RowSurface(
+    title: String, sub: String? = null, icon: String? = null, link: String? = null, modifier: Modifier = Modifier,
+    linkColour: Color = Primary, titleColour: Color = TextMain, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
+) {
+    SurfaceCard(modifier, onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (icon != null) Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Text(icon, fontSize = TextTitle, color = Primary, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = TextBody, color = titleColour, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (sub != null) Text(sub, fontSize = TextSmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
+            if (link != null) Text(link, fontSize = TextLink, color = linkColour, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            trailing?.invoke()
+        }
+    }
 }
 
-/** The one main button (look A): filled Primary, dark text. */
+/** The one hero card (look A): what to do now, on a navy tint. One to a screen. */
 @Composable
-internal fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.clip(CircleShape).background(Primary).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = OnPrimary) }
-}
-
-/** The one quiet button (look A): outlined, Primary text. */
-@Composable
-internal fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Primary) }
+internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour: Color = Primary, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(HeroShape).background(NextBg).border(1.dp, NextBorder, HeroShape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Text(label.uppercase(Locale.UK), fontSize = TextCaption, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, color = labelColour)
+        content()
+    }
 }
 
 /** Named corner radii (look A): one card, one hero, one small chip, and a pill. */
-internal val CardShape = RoundedCornerShape(14.dp)
-internal val HeroShape = RoundedCornerShape(18.dp)
+internal val CardShape = RoundedCornerShape(16.dp)
+internal val HeroShape = RoundedCornerShape(20.dp)
 internal val SmallShape = RoundedCornerShape(8.dp)
 internal val PillShape = RoundedCornerShape(99.dp)
-/** Named tints for the Deck's gradient cards and the Launch Pad edge. */
-internal val DayTint = Color(0xFF221E16)
-internal val LaunchTint = Color(0xFF2C2414)
-internal val LaunchEdgeColour = Color(0xFF5E4A26)
 internal val NightTint = Color(0xFF1C2236)
 internal val PinnedEdge = Color(0xFF2F3D63)

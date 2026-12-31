@@ -33,7 +33,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,7 +82,7 @@ internal fun ReshuffleSheet(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$after of $shownToday", fontSize = TextNumber, fontWeight = FontWeight.Bold)
                     Text(
-                        "ACTIONS TODAY · ${level.label.uppercase()}", fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+                        "ACTIONS TODAY · ${level.label.uppercase()}", fontSize = TextCaption,
                         color = Muted, letterSpacing = 0.8.sp
                     )
                 }
@@ -155,7 +154,7 @@ internal fun ReshuffleSheet(
 
 @Composable
 private fun Label(text: String) = Text(
-    text.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, letterSpacing = 1.1.sp,
+    text.uppercase(), fontSize = TextSmall, color = Muted, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold,
     modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
 )
 
@@ -172,7 +171,7 @@ private fun MoveRow(text: String, to: String, on: Boolean, onClick: () -> Unit) 
             modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp)
         )
         Text(
-            to, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (on) Primary else Muted,
+            to, fontSize = TextCaption, color = if (on) Primary else Muted,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) PrimaryTint else Color.Transparent).padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }

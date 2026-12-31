@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +69,7 @@ internal fun DayTimeline(
 
     Column(Modifier.fillMaxSize()) {
         if (untimed.isNotEmpty()) {
-            Text("NOT TIMED YET · TAP TO GIVE IT A TIME", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Muted)
+            Text("NOT TIMED YET · TAP TO GIVE IT A TIME", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 untimed.forEach { t ->
                     Text(
@@ -86,7 +85,7 @@ internal fun DayTimeline(
             Box(Modifier.fillMaxWidth().height((hours * 60 * DP_PER_MIN).dp + 16.dp)) {
                 (0..hours).forEach { i ->
                     val y = (i * 60 * DP_PER_MIN).dp
-                    Text("%02d:00".format(first + i), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Outline, modifier = Modifier.offset(y = y - 6.dp))
+                    Text("%02d:00".format(first + i), fontSize = TextTiny, color = Outline, modifier = Modifier.offset(y = y - 6.dp))
                     HorizontalDivider(Modifier.padding(start = 44.dp).offset(y = y), color = Surface2)
                 }
                 blocks.forEach { b ->
@@ -117,7 +116,7 @@ internal fun DayTimeline(
                             Text(title, fontSize = TextSmall, color = if (past) Muted else fg, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 textDecoration = if (done) TextDecoration.LineThrough else null)
                             Text("${b.start.format(HM)}–${b.end.format(HM)}" + if (past) " · done" else if (!b.start.isAfter(now.toLocalTime())) " · ${Duration.between(now.toLocalTime(), b.end).toMinutes()} min left" else "",
-                                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                                fontSize = TextTiny, color = Muted)
                         }
                     }
                 }

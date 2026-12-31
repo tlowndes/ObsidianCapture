@@ -43,7 +43,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,7 +154,7 @@ internal fun PlaceSearchScreen(near: Pair<Double, Double>?, onPick: (PlaceHit) -
                                 Text(h.name, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (h.address.isNotEmpty()) Text(h.address, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            h.metres?.let { Text(PlaceSearch.distance(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
+                            h.metres?.let { Text(PlaceSearch.distance(it), fontSize = TextCaption, color = Muted) }
                         }
                     }
                 }
@@ -270,7 +269,7 @@ internal fun PlaceEditorScreen(
                     Text(listOfNotNull(if (clash) "replaces your saved $clean" else null, if (n > 0) "$n task${if (n == 1) "" else "s"} use this" else null, if (shop) "shopping list goes here" else null)
                         .joinToString(" · ").ifEmpty { "Add $clean to any task to do it here" }, fontSize = TextCaption, color = Muted)
                 }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            Text("HOW CLOSE COUNTS", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+            Text("HOW CLOSE COUNTS", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))) {
                 PlaceSearch.RADII.forEach { r ->
                     Text("$r m", fontSize = TextSmall, color = if (r == radius) Primary else Muted, fontWeight = if (r == radius) FontWeight.Bold else FontWeight.Normal,

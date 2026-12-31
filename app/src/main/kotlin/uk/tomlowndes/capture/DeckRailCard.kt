@@ -76,20 +76,22 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
         }
     }
 
-    val shape = CardShape
-    val status = when { rail == null -> ""; r.tickets.isEmpty() -> " · nothing waiting to print"; else -> " · ${r.tickets.size} waiting to print" }
-    Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(Surface1).border(1.dp, Outline, shape)
-            .clickable(onClick = onOpen).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text("▤", fontSize = TextBody, color = Paper)
-        Text("Ticket Rail$status", fontSize = TextBody, maxLines = 1, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-        if (printer && r.toPrint.isNotEmpty()) Text(
-            printing ?: "Print ${r.toPrint.size}",
-            fontSize = TextBody, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
-            modifier = Modifier.clip(CircleShape).background(Paper).clickable { printRun() }
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) else Text("Open ›", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+    // Two counts: tickets already hanging, and tasks still to print.
+    val status = when {
+        rail == null -> null
+        r.tickets.isEmpty() && r.toPrint.isEmpty() -> "Nothing waiting to print"
+        r.tickets.isEmpty() -> "${r.toPrint.size} to print"
+        r.toPrint.isEmpty() -> "${r.tickets.size} on the rail"
+        else -> "${r.tickets.size} on the rail · ${r.toPrint.size} to print"
     }
+    val canPrint = printer && r.toPrint.isNotEmpty()
+    RowSurface(
+        "Ticket Rail", status, icon = "▤", link = if (canPrint) null else "Open ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen,
+        trailing = if (canPrint) ({
+            Text(
+                printing ?: "Print ${r.toPrint.size}", fontSize = TextLink, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
+                modifier = Modifier.clip(CircleShape).background(Paper).clickable { printRun() }.padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }) else null
+    )
 }

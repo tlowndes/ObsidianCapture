@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,7 +265,7 @@ private fun TomorrowStep(
                 else -> "First up: ${t.title}" + (t.start?.let { ", ${it.format(HM)}" } ?: "")
             })
             val meta = listOfNotNull(t?.leaveBy?.let { "Leave by ${it.format(HM)}" }, t?.let { ShutDown.sky(it) }).joinToString(" · ")
-            if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, color = Muted)
         }
         // Night Pad's list and ticks, so what's packed tonight is ticked on Launch Pad in the morning.
         val items = if (t == null) emptyList() else NightPad.items(kits, t)

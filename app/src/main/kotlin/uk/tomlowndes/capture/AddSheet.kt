@@ -293,7 +293,7 @@ internal fun AddSheet(
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = fieldColors()
                 )
-                Text("OPTIONAL DETAILS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                Text("OPTIONAL DETAILS", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Faint, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically

@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -52,7 +51,7 @@ internal fun WorklogPlay(running: Boolean, startTs: Long, enabled: Boolean, onCl
     }
     if (running) {
         Text(
-            worklogElapsed(startTs, nowMs), color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+            worklogElapsed(startTs, nowMs), color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(CircleShape).background(Warn).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
         )
     } else {
@@ -195,7 +194,7 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text("WORKLOG", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Text("WORKLOG", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
         if (client == null) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { setup = true }.padding(14.dp),
@@ -218,7 +217,7 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
                 } else {
                 val r = running
                 if (isRunning && r != null) {
-                    Text(worklogElapsed(r.startTs, nowMs), color = Green, fontSize = TextNumber, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 6.dp))
+                    Text(worklogElapsed(r.startTs, nowMs), color = Green, fontSize = TextNumber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 }
                 val label = when {
                     busy -> "…"

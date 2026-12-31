@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -202,7 +201,7 @@ private fun Pass(today: LocalDate, status: List<DidStatus>, live: Map<String, Ha
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(if (cleared) "CLEARED TO LEAVE" else "DID I?", color = PassInk, fontWeight = FontWeight.Bold, fontSize = TextBody, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+            Text(today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption)
         }
         Rule()
         if (status.isEmpty()) Text("No checks yet. Add one below.", color = PassInk, fontSize = TextSmall)
@@ -214,19 +213,19 @@ private fun Pass(today: LocalDate, status: List<DidStatus>, live: Map<String, Ha
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = !done) { onStamp(s.check) }.padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${s.check.emoji}  ${s.check.name.uppercase(Locale.UK)}", color = PassInk.copy(alpha = if (done || house == true) 1f else 0.5f), fontSize = TextBody,
-                        fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                        modifier = Modifier.weight(1f))
                     Text(when { done -> "${s.at!!.format(HM)} ✓"; house == true -> "house ✓"; else -> "— tap" },
                         color = PassInk.copy(alpha = if (done || house == true) 1f else 0.5f), fontSize = TextBody,
-                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        fontWeight = FontWeight.Bold)
                 }
                 // The house's live answer under a linked check: "🏠 Locked", "🏠 1400 W · not done".
                 if (link != null) Text("🏠 " + (if (live == null) "asking the house…" else HomeDidI.words(st) + if (house == false) " · not done" else ""),
-                    color = if (house == false) Color(0xFFB3261E) else PassInk.copy(alpha = 0.6f), fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+                    color = if (house == false) Color(0xFFB3261E) else PassInk.copy(alpha = 0.6f), fontSize = TextCaption,
                     modifier = Modifier.padding(start = 26.dp))
             }
         }
         Rule()
-        Text(DidI.progress(status).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+        Text(DidI.progress(status).uppercase(Locale.UK), color = PassInk, fontSize = TextCaption)
     }
 }
 
@@ -241,7 +240,7 @@ private fun Flow(s: DidStatus, done: Int, total: Int, onSkip: () -> Unit, onYes:
             repeat(total) { i -> Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (i < done) Green else Outline)) }
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(s.check.emoji, fontSize = TextNumber)
+            Text(s.check.emoji, fontSize = TextBig)
             Text(s.check.question, fontSize = TitleSize, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text("Look at it now, then tap.", color = Muted, fontSize = TextBody)
         }
@@ -262,7 +261,7 @@ private fun Log(stamps: List<DidStamp>) {
         stamps.sortedByDescending { it.time }.forEachIndexed { i, s ->
             if (i > 0) HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(s.time.format(HM), color = Muted, fontFamily = FontFamily.Monospace, fontSize = TextSmall, modifier = Modifier.padding(end = 14.dp))
+                Text(s.time.format(HM), color = Muted, fontSize = TextSmall, modifier = Modifier.padding(end = 14.dp))
                 Text(s.name, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
             }
         }

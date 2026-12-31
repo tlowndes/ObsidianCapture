@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -105,7 +104,7 @@ fun ChoresScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Home", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             SharedPill(vault)
-            if (due > 0) Text("$due need doing", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+            if (due > 0) Text("$due need doing", fontSize = TextCaption, color = Primary,
                 modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))
         }
         if (all == null) return@Column

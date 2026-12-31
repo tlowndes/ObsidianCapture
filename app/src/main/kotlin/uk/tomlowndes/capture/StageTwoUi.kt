@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -367,7 +366,7 @@ internal fun CaseStudySheet(title: String, vault: Uri?, prefs: AppPrefs, snack: 
             if (busy) Thinking("Writing the draft… (about 30 seconds)")
             error?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
             draft?.let { d ->
-                Text("Draft · ${"%,d".format(Locale.UK, CaseStudy.words(d))} words", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                Text("Draft · ${"%,d".format(Locale.UK, CaseStudy.words(d))} words", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
                 Text(d, fontSize = TextBody, lineHeight = 21.sp, modifier = Modifier.padding(top = 6.dp))
                 Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SheetButton("Shorter", enabled = !busy) { write(CaseStudy.Tone.SHORTER) }
@@ -457,7 +456,7 @@ internal fun BriefingCard(vault: Uri?, prefs: AppPrefs, hasWeather: Boolean, fac
                     if (playing >= 0) { tts?.stop(); playing = -1 } else play()
                 }, contentAlignment = Alignment.Center) { Text(if (playing >= 0) "❚❚" else "▶", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold) }
                 Text("Your briefing", fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                lines?.let { Text(Briefing.length(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
+                lines?.let { Text(Briefing.length(it), fontSize = TextCaption, color = Muted) }
             }
             if (busy) Thinking("Writing today's briefing…")
             error?.let { Text(it, fontSize = TextCaption, color = Warn, modifier = Modifier.padding(top = 6.dp)) }

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +100,7 @@ internal fun SubtaskEditor(ops: StepOps, onSnack: (String) -> Unit) {
     fun fail(e: Throwable) = onSnack(e.message ?: "Couldn't save that")
 
     val list = rows
-    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = TextCaption, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    Text("SUB-TASKS${list?.let { " · ${it.size}" } ?: ""}", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
     if (list == null) { Text("Loading…", color = Muted, fontSize = TextSmall); return }
 
     list.forEach { row -> androidx.compose.runtime.key(row.id) {

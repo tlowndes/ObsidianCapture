@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +94,7 @@ private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
 @Composable
 private fun KindPill(k: MailKind, text: String = k.label) = Text(
-    text, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = kindColour(k),
+    text, fontSize = TextCaption, color = kindColour(k),
     modifier = Modifier.border(1.dp, kindColour(k).copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
 )
 
@@ -113,7 +112,7 @@ private fun MailRow(m: Mail, count: Int = 1, important: Boolean = false, expande
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(InboxSort.name(m.from), fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (count > 1) Text(" $count ", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
+                if (count > 1) Text(" $count ", fontSize = TextCaption, color = Muted,
                     modifier = Modifier.padding(start = 6.dp).border(1.dp, Outline, RoundedCornerShape(99.dp)).padding(horizontal = 3.dp))
             }
             Text(m.gist.ifEmpty { m.subject }, fontSize = TextCaption, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -249,7 +248,7 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
             if (hideOpen) {
                 ListCard(Modifier.padding(top = 8.dp)) {
                     Column {
-                        Text("NOT IMPORTANT: HIDE…", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
+                        Text("NOT IMPORTANT: HIDE…", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
                         Opt(if (n > 1) "Just these $n emails" else "Just this email", "Goes to Handled. New ones from $sender still show.") { mark("dismissed", "Hidden") }
                         Opt("Everything from $sender", "Hidden now and from now on. The box skips them too.") {
                             settings?.let { s -> putSettings(InboxSort.hide(s, m.from, false, today), "Hidden everything from $sender", undo = s) }
@@ -276,7 +275,7 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                             Row(Modifier.fillMaxWidth().clickable(onClick = flip).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                                 TickBox(done = on, onClick = flip)
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.first.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                                    Text(t.first.uppercase(), fontSize = TextCaption, color = Muted)
                                     Text(t.second, fontSize = TextBody)
                                     t.third?.let { Text(it, fontSize = TextCaption, color = Muted) }
                                 }
@@ -356,7 +355,7 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(TaskViews.money(now.total.setScale(0, java.math.RoundingMode.HALF_UP)), fontSize = TextTitle, fontWeight = FontWeight.Bold)
-                Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = TextCaption, color = Muted)
             }
             val cats = now.categories
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(99.dp))) {
@@ -378,7 +377,7 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
                         Text(r.shop, fontSize = TextBody)
                         Text("${r.source.emoji} ${r.source.label} · ${r.category.label}", fontSize = TextCaption, color = Muted)
                     }
-                    Text(TaskViews.money(r.amount), fontSize = TextBody, fontFamily = FontFamily.Monospace)
+                    Text(TaskViews.money(r.amount), fontSize = TextBody)
                 }
             }
             Text("Tap one to change the category", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))

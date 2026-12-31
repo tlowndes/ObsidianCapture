@@ -7,11 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -41,23 +39,28 @@ internal fun DeckToolTiles(vault: Uri?, prefs: AppPrefs, tools: List<HangarTool>
     SectionLabel("Tools", "Edit ›", onEdit)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tools.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { t -> DeckToolTile(t, status(t).let { (full, short) -> short.ifEmpty { full.takeIf { it.length <= 14 }.orEmpty() } }, Modifier.weight(1f).fillMaxHeight()) { onOpen(t) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { t -> ToolTile(t, status(t).let { (full, short) -> short.ifEmpty { full.takeIf { it.length <= 14 }.orEmpty() } }, Modifier.weight(1f), picked = t == HangarTool.PRINT) { onOpen(t) } }
                 repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** One tool as a tile, the same on the Deck and in Hangar. [picked] is the blue-edged one: Print on the Deck. */
 @Composable
-private fun DeckToolTile(t: HangarTool, status: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = CardShape
+internal fun ToolTile(t: HangarTool, status: String, modifier: Modifier, picked: Boolean = false, onClick: () -> Unit) {
+    ToolTileBody(t, status, modifier.clip(CardShape).background(if (picked) NextBg else Surface1).border(if (picked) 2.dp else 1.dp, if (picked) Primary else Outline, CardShape).clickable(onClick = onClick))
+}
+
+@Composable
+internal fun ToolTileBody(t: HangarTool, status: String, modifier: Modifier) {
     Column(
-        modifier.clip(shape).background(Surface1).border(1.dp, Outline, shape).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier.heightIn(min = 96.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Text(t.icon, fontSize = TextTitle, color = t.colour(), modifier = Modifier.clearAndSetSemantics { })
-        Text(t.title, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        Text(t.title, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 15.sp, textAlign = TextAlign.Center)
         if (status.isNotEmpty()) Text(status, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

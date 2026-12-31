@@ -79,7 +79,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -633,7 +632,7 @@ fun JarvisScreen(
     fun RecordingPanel() {
         Text(
             "%d:%02d".format(elapsed / 60_000, (elapsed / 1000) % 60),
-            fontSize = TextTitle, fontFamily = FontFamily.Monospace, color = RecRed,
+            fontSize = TextTitle, color = RecRed,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center
         )
         Row(
@@ -683,7 +682,7 @@ fun JarvisScreen(
             ScreenTitle(title.ifBlank { who }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (usesBrain(worker) || usesNano(worker)) Text(
-                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = TextCaption, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 5.dp)
                     )
@@ -728,7 +727,7 @@ fun JarvisScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         when { rec -> "●"; phase == Phase.SENDING -> "…"; else -> "🎙" },
-                                        fontSize = TextNumber, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
+                                        fontSize = TextBig, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
                                     )
                                     Text(
                                         when {
@@ -759,7 +758,7 @@ fun JarvisScreen(
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Chat · $who · ${chat.messages.size} messages".uppercase(Locale.UK),
-                        fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Faint,
+                        fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Faint,
                         modifier = Modifier.weight(1f)
                     )
                     Text(

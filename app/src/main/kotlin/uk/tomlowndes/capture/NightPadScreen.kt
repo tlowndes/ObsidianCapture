@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -214,7 +213,7 @@ private fun NightPass(t: Trip) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("TOMORROW", color = Violet, fontWeight = FontWeight.Bold, fontSize = TextBody, letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
-            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+            Text(tomorrow.format(DAY).uppercase(Locale.UK), color = Muted, fontSize = TextCaption)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(NightLine))
         if (t.title == null) {
@@ -230,7 +229,7 @@ private fun NightPass(t: Trip) {
 
 @Composable
 private fun Cell(label: String, value: String, modifier: Modifier) = Column(modifier) {
-    Text(label.uppercase(Locale.UK), color = Muted, fontSize = TextCaption, letterSpacing = 0.6.sp)
+    Text(label.uppercase(Locale.UK), color = Muted, fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
     Text(value, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
@@ -252,21 +251,21 @@ private fun ReadyPass(t: Trip, items: List<NightItem>) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("READY FOR TOMORROW", color = NightInk, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.weight(1f))
-            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+            Text(LocalDate.now().plusDays(1).format(DAY).uppercase(Locale.UK), color = NightInk, fontSize = TextCaption)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
         listOf(KitGroup.CHARGE to "CHARGING", KitGroup.BAG to "BAG", KitGroup.WEAR to "WEAR").forEach { (g, label) ->
             val names = items.filter { it.group == g }.map { it.item.name }
             if (names.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
-                Text(label, color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.4f))
+                Text(label, color = NightInk, fontSize = TextCaption, modifier = Modifier.weight(0.4f))
                 Text("${names.joinToString(", ")} ✓", color = NightInk, fontSize = TextSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
         }
         if (t.title != null) {
             Box(Modifier.fillMaxWidth().height(2.dp).background(ReadyRule))
             Row(Modifier.fillMaxWidth()) {
-                Text("GATE: ${t.title}", color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(1f))
-                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = TextCaption, fontFamily = FontFamily.Monospace) }
+                Text("GATE: ${t.title}", color = NightInk, fontSize = TextCaption, maxLines = 1, modifier = Modifier.weight(1f))
+                LaunchPad.leaveBy(t)?.let { Text("BOARD ${it.format(HM)}", color = NightInk, fontSize = TextCaption) }
             }
         }
     }
@@ -278,7 +277,7 @@ private fun WakeCard(wake: LocalDateTime, ready: Int, onChange: () -> Unit, onSe
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("WAKE UP", fontSize = TextCaption, letterSpacing = 1.2.sp, color = Muted, fontWeight = FontWeight.SemiBold)
+        Text("WAKE UP", fontSize = TextSmall, letterSpacing = 0.6.sp, color = Muted, fontWeight = FontWeight.Bold)
         Text("Alarm ${wake.format(HM)} gives you ${if (ready % 60 == 0) "${ready / 60} hour${if (ready > 60) "s" else ""}" else "$ready min"}",
             fontSize = TextBody, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

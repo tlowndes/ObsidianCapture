@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -137,7 +136,7 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onAdd: (CalendarSource) -> U
                 "Paste it here"
             ).forEachIndexed { i, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${i + 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary)
+                    Text("${i + 1}", fontSize = TextCaption, color = Primary)
                     Text(step, fontSize = TextSmall, color = Muted)
                 }
             }

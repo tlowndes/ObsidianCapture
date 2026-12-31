@@ -53,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,7 +80,7 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 private fun BackTitle(title: String, sub: String?, onBack: () -> Unit) {
     Text("‹ Deck", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(top = 10.dp))
     Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-    sub?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }
+    sub?.let { Text(it, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }
 }
 
 /** A one-field dialog for "＋ Gift idea", "＋ Note" and new names. */
@@ -184,7 +183,7 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
             if (knowYear) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 fun bump(by: Int) { year = (year + by).coerceIn(1900, today.year) }
                 StepCell("−10") { bump(-10) }; StepCell("−1") { bump(-1) }
-                Text("$year", fontSize = TextTitle, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("$year", fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clickable { typingYear = true }.padding(vertical = 6.dp))
                 StepCell("+1") { bump(1) }; StepCell("+10") { bump(10) }
             }
@@ -205,7 +204,7 @@ private fun BirthdaySheet(p: Person, onDone: (String?) -> Unit) {
 
 @Composable
 private fun PickLabel(text: String) =
-    Text(text.uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
+    Text(text.uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
 
 @Composable
 private fun PickCell(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -368,7 +367,7 @@ fun ErrandsScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                                 Text(e.place?.let { "${e.tag} · ${it.label}" } ?: e.tag, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (e.place != null) TextMain else Muted)
                                 Text(Errands.summary(e, 6), fontSize = TextCaption, color = Muted)
                             }
-                            Text("${e.items.size}", fontSize = TextBody, fontFamily = FontFamily.Monospace, color = Muted)
+                            Text("${e.items.size}", fontSize = TextBody, color = Muted)
                         }
                     }
                 }

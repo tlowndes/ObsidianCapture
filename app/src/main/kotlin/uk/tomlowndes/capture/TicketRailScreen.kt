@@ -411,7 +411,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(Tags.strip(t.text), fontSize = TextBody, maxLines = 2)
-                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace)
+                        Text(TicketRail.slot(t.due, today).first, color = Muted, fontSize = TextCaption)
                     }
                     RunPill("Skip", Muted, Outline, enabled = !busy) { skip(t) }
                     RunPill("✓ Printed", Paper, Color(0xFF5C5238), enabled = !busy) { mark(listOf(t)) }
@@ -461,7 +461,7 @@ fun TicketRailScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, cle
                         if (on) Text("✓", color = PaperInk, fontSize = TextSmall, fontWeight = FontWeight.Bold)
                     }
                     Text(Tags.strip(t.text), fontSize = TextBody, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2)
-                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace,
+                    Text(TicketRail.upChip(t.due!!), color = Muted, fontSize = TextCaption,
                         modifier = Modifier.border(1.dp, Outline, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp))
                 }
             }
@@ -540,13 +540,13 @@ private fun RailRow(code: String, text: String, slot: String, dayTag: String? = 
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text, color = PaperInk, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
-                if (dayTag != null) Text(dayTag, color = Paper, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextCaption,
+                if (dayTag != null) Text(dayTag, color = Paper, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTiny,
                     modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(5.dp)).background(PaperInk).padding(horizontal = 6.dp, vertical = 1.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(slot, color = Color(0xFF4A5368), fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false))
                 // Marked printed, not printed (rail-skip-printed-v1).
-                if (noPrint) Text("NO PRINT", color = Color(0xFF6B5F45), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextCaption,
+                if (noPrint) Text("NO PRINT", color = Color(0xFF6B5F45), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = TextTiny,
                     modifier = Modifier.padding(start = 6.dp).border(1.dp, Color(0xFF6B5F45), CircleShape).padding(horizontal = 6.dp, vertical = 1.dp))
             }
         }

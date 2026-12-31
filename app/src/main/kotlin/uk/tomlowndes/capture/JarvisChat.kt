@@ -80,7 +80,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +137,7 @@ internal fun MineBubble(text: String, caption: String) {
 @Composable
 internal fun JarvisRouteLine(text: String) {
     Text(
-        text, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 17.sp,
+        text, fontSize = TextCaption, color = Muted, lineHeight = 17.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2)
             .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp)
     )
@@ -172,8 +171,8 @@ internal fun JarvisAnswer(
     ) {
         val nano = m.via == NanoRoute.VIA
         Text(
-            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.sp,
-            fontFamily = FontFamily.Monospace, color = if (m.via != null && !nano) Amber else Primary
+            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold,
+            color = if (m.via != null && !nano) Amber else Primary
         )
         Text(remember(m.text) { chatMarkdown(m.text) }, fontSize = TextBody, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
         // Tower notes: any reply can be kept as a note; it waits on Check and save like a ramble does.
@@ -184,7 +183,7 @@ internal fun JarvisAnswer(
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
         if (nano) {
-            Text("on phone · free", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            Text("on phone · free", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
             Text(
                 "Try the server", fontSize = TextCaption, color = if (idle) Primary else Muted,
                 modifier = Modifier.padding(top = 8.dp).clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
@@ -215,7 +214,7 @@ internal fun JarvisAnswer(
                     }
                     Text("${msClock((audio.durMs * audio.pos).toLong())} / ${msClock(audio.durMs)}", fontSize = TextCaption, color = Muted)
                     Text(
-                        Jarvis.speedLabel(speed), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+                        Jarvis.speedLabel(speed), fontSize = TextCaption, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onSpeed)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
@@ -232,9 +231,9 @@ internal fun JarvisStreaming(text: String, nano: Boolean, who: String) {
         Modifier.padding(end = 36.dp).clip(AnswerShape).background(Surface1)
             .border(1.dp, Outline, AnswerShape).padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
-        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Primary)
+        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Primary)
         Text(remember(text) { chatMarkdown("$text ▍") }, fontSize = TextBody, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
-        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

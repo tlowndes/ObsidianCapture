@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -222,7 +221,7 @@ fun SnapScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onScanPag
                     Column(Modifier.weight(1f)) {
                         Text(item.kind.label, fontSize = TextCaption, fontWeight = FontWeight.Bold, color = when (item.kind) { SnapKind.NOTE -> Purple; else -> Primary })
                         Text(item.text, fontSize = TextBody, color = if (item.keep) TextMain else Muted)
-                        Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
+                        Snap.detail(item).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = TextCaption, color = Muted) }
                     }
                 }
             }

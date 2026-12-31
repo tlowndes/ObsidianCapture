@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -71,44 +70,30 @@ internal fun NowLine(items: List<NowItem>, index: Int, onNext: () -> Unit) {
                 onDragCancel = { dragX = 0f },
             ) { _, delta -> dragX += delta }
         }
-    // The Now hero card (polish-main-v4): a NOW label, the task big, and one Start button.
-    if (item is NowItem.Line && !warn) {
-        HeroCard(Modifier.padding(bottom = 12.dp).then(swipe)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("NOW", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary, modifier = Modifier.weight(1f))
-                if (items.size > 1) Text(
-                    "+${items.size - 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
-                    modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-            }
-            Text(item.text, fontSize = TitleSize, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-            Box(Modifier.padding(top = 12.dp)) { MainButton(item.action) { item.onClick() } }
-        }
-        return
-    }
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).then(swipe).clip(CardShape)
-            .background(if (warn) AmberTint else PrimaryTint)
-            .then(if (item is NowItem.Line) Modifier.clickable(onClick = item.onClick) else Modifier)
-            .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        when (item) {
-            is NowItem.Line -> {
-                Text(item.text, fontSize = TextBody, color = if (warn) Amber else TextMain, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.action, fontSize = TextSmall, color = if (warn) Amber else Primary, fontWeight = FontWeight.SemiBold)
-            }
-            is NowItem.Mood -> {
-                Text("How was today?", fontSize = TextBody, modifier = Modifier.weight(1f))
-                Mood.FACES.forEachIndexed { i, f ->
-                    Text(f, fontSize = TextTitle, modifier = Modifier.clip(CircleShape).clickable { item.onPick(i + 1) }.padding(2.dp))
-                }
-            }
-        }
-        if (items.size > 1) Text(
-            "+${items.size - 1}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
-            modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 8.dp, vertical = 2.dp)
+    val more: (@Composable () -> Unit)? = if (items.size > 1) ({
+        Text(
+            "+${items.size - 1}", fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Muted,
+            modifier = Modifier.clip(CircleShape).background(Surface2).clickable(onClick = onNext).padding(horizontal = 10.dp, vertical = 4.dp)
         )
+    }) else null
+    // A slim reminder in the shared row, so NowHero stays the only big card on the Deck.
+    when (item) {
+        is NowItem.Line -> {
+            // "🌙 Shut down · 3 left, then check in": what it is on the first line, the detail under it.
+            val (head, detail) = item.text.split(" · ", limit = 2).let { it[0] to it.getOrNull(1) }
+            RowSurface(
+                head, detail?.replaceFirstChar { it.uppercase() }, link = item.action, modifier = Modifier.padding(bottom = 10.dp).then(swipe),
+                linkColour = if (warn) Amber else Primary, titleColour = if (warn) Amber else TextMain, onClick = item.onClick, trailing = more
+            )
+        }
+        is NowItem.Mood -> RowSurface("How was today?", modifier = Modifier.padding(bottom = 10.dp), trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Mood.FACES.forEachIndexed { i, f ->
+                    Text(f, fontSize = TextTitle, modifier = Modifier.clip(CircleShape).clickable { item.onPick(i + 1) }.padding(4.dp))
+                }
+                more?.invoke()
+            }
+        })
     }
 }
 
@@ -122,12 +107,12 @@ internal fun SubLine(text: String, onClick: (() -> Unit)? = null, right: @Compos
     }
 }
 
-/** A small mono section label, with an optional link on the right. */
+/** A section heading, with an optional link on the right. */
 @Composable
 internal fun SectionLabel(text: String, link: String? = null, onLink: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Muted, modifier = Modifier.weight(1f))
-        if (link != null) Text(link, fontSize = TextCaption, color = Primary, modifier = if (onLink != null) Modifier.clickable(onClick = onLink) else Modifier)
+    Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { GroupLabel(text) }
+        if (link != null) Text(link, fontSize = TextLink, fontWeight = FontWeight.SemiBold, color = Primary, modifier = if (onLink != null) Modifier.clickable(onClick = onLink) else Modifier)
     }
 }
 
@@ -141,15 +126,15 @@ internal fun QuietRow(
     Row(
         Modifier.fillMaxWidth().background(if (highlight) PrimaryTint else Color.Transparent)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (lead != null) lead() else if (icon != null) Text(icon, fontSize = TextBody, modifier = Modifier.width(22.dp))
         Text(
             text, fontSize = TextBody, color = textColour, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = if (strike) TextDecoration.LineThrough else null
         )
-        if (right != null) Text(right, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = rightColour, maxLines = 1)
+        if (right != null) Text(right, fontSize = TextLink, color = rightColour, maxLines = 1)
         trailing?.invoke()
     }
 }
@@ -216,7 +201,7 @@ private val PastFaint = Faint
 @Composable
 private fun NowBadge() {
     Text(
-        "now", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
+        "now", fontSize = TextCaption, color = Primary,
         modifier = Modifier.border(1.dp, PinnedEdge, PillShape).padding(horizontal = 7.dp, vertical = 1.dp)
     )
 }

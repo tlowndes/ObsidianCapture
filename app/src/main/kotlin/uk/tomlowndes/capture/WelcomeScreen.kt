@@ -52,7 +52,7 @@ fun WelcomeScreen(vault: Uri?, onPick: () -> Unit, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding().padding(horizontal = 22.dp)) {
         if (vault == null) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
-            Text("◎", fontSize = TextNumber, color = Primary, textAlign = TextAlign.Center,
+            Text("◎", fontSize = TextBig, color = Primary, textAlign = TextAlign.Center,
                 modifier = Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(PrimaryTint)
                     .border(1.dp, Primary, RoundedCornerShape(22.dp)).padding(top = 12.dp))
             Text("Flight Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
@@ -99,7 +99,7 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
                     Line(c.hasInbox, if (c.hasInbox) "Can save to ${VaultWriter.INBOX}" else "No ${VaultWriter.INBOX} yet. One will be made.")
                     if (!c.hasQuickTask) { HorizontalDivider(color = Outline); Line(false, "No Quick Task note yet. One will be made.") }
                 }
-                Text("KEPT PRIVATE", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+                Text("KEPT PRIVATE", fontSize = TextSmall, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
                 Text("🔒 Refill and Did I? logs never reach Claude or search.", fontSize = TextSmall, color = Muted, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp))
             }
