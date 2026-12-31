@@ -2,9 +2,12 @@ package uk.tomlowndes.capture
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -224,4 +227,36 @@ internal fun PickDateDialog(initial: LocalDate?, onPick: (LocalDate?) -> Unit, o
         },
         dismissButton = { TextButton(onClick = { onPick(null) }) { Text("No date") } }
     ) { DatePicker(state) }
+}
+
+/** The one card (look A): Surface1, a thin Outline edge, 14dp corners. Screens use this, not their own box. */
+@Composable
+internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape).padding(14.dp), content = content)
+}
+
+/** The one hero card (look A): the next thing, on a navy tint with a blue edge. */
+@Composable
+internal fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(NextBg).border(1.dp, NextBorder, shape).padding(16.dp), content = content)
+}
+
+/** The one main button (look A): filled Primary, dark text. */
+@Composable
+internal fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).background(Primary).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = OnPrimary) }
+}
+
+/** The one quiet button (look A): outlined, Primary text. */
+@Composable
+internal fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Primary) }
 }
