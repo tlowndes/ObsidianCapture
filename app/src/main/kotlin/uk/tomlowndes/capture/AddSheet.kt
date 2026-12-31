@@ -359,7 +359,7 @@ internal fun AddSheet(
                 problem?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(top = 10.dp)) }
                 if (waiting > 0) Text(
                     if (waiting == 1) "1 thing is waiting to save. It will be tried again on its own." else "$waiting things are waiting to save. They will be tried again on their own.",
-                    fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)
+                    fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)
                 )
             }
             Row(
