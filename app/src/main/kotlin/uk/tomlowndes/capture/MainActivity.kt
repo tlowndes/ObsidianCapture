@@ -15,31 +15,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
@@ -54,12 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -477,7 +458,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // One bar (bottom-dock-v1 A): Deck, Tasks, ＋, Vault and Hangar. What needs you is on the Deck.
             androidx.compose.foundation.layout.Column {
             if (!hideNav) FocusBar(hidden = sub == Sub.FOCUS, onOpen = { show(Sub.FOCUS) })
-            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.RECIPES) Tab.VAULT else if (settings || sub != null) null else if (tab == Tab.READ) Tab.VAULT else tab,
+            if (!hideNav) NavBar(if (hangarOpen) null else if (sub == Sub.RECIPES) Tab.VAULT else if (settings) null else if (tab == Tab.READ) Tab.VAULT else tab,
                 hangarOpen = hangarOpen, onHangar = { hangarOpen = true }, onPeek = { peek = true }, onAdd = { adding = true }) {
                 if (it == Tab.TASKS && tab != Tab.TASKS) tasksNote = null
                 // A tap on the bar starts again from that tab.
@@ -487,6 +468,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         }
     ) { pad ->
         // Consumed so a screen's imePadding() only adds what the keyboard covers beyond the bottom bar.
+        androidx.compose.runtime.CompositionLocalProvider(LocalBackTo provides backName(trail.before)) {
         Box(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()) {
             if (hideNav) LaunchedEffect(vault, peek) { vault?.let { dueN = dueCount(ctx, it) } }
             when {
@@ -567,6 +549,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             // No tab bar here (reader, idea, note edit): a small ✓ pill opens the task peek.
             if (hideNav) TaskPeekPill(dueN, { peek = true }, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp))
         }
+        }
         if (peek) TaskPeekSheet(vault, snack, onAll = { tasksNote = null; go(Spot(Tab.TASKS)) }, onDismiss = { peek = false })
         if (adding) AddSheet(
             vault, prefs, snack, scope,
@@ -576,7 +559,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         )
         if (editDeck) {
             ModalBottomSheet(onDismissRequest = { editDeck = false; deckRev++ }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Surface2,
-                scrimColor = Color.Black.copy(alpha = 0.6f)) {
+                scrimColor = Scrim) {
                 CardsScreen(vault, snack, inSheet = true) { editDeck = false; deckRev++ }
             }
         }
@@ -584,7 +567,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             val hangarSheet = rememberModalBottomSheetState()
             // Opens halfway; drag up for the full list. A darker scrim so the screen behind doesn't show through.
             ModalBottomSheet(onDismissRequest = { hangarOpen = false }, sheetState = hangarSheet, containerColor = Bg,
-                scrimColor = Color.Black.copy(alpha = 0.6f)) {
+                scrimColor = Scrim) {
             HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
                 onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT },
                 onEdit = { hangarOpen = false; show(Sub.PLACES) }, onPlaced = { deckRev++ })
@@ -593,10 +576,30 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     }
 }
 
-/** "‹ Tasks": where back goes from Projects and Read later. */
+/** The name of the screen back goes to, as the page headers show it. */
+private fun backName(to: Spot?): String = when {
+    to == null -> Tab.DECK.label
+    to.settings -> "Settings"
+    to.article != null -> "Read later"
+    else -> when (to.sub) {
+        null -> to.tab.label
+        Sub.PRINTS, Sub.PRINT -> "Print"
+        Sub.PLAN -> "Shut down"
+        Sub.FIND -> "Search"
+        Sub.PLACES -> "What's on screen"
+        Sub.LAUNCH_PAD -> "Launch Pad"
+        Sub.NIGHT_PAD -> "Night Pad"
+        Sub.TICKET_RAIL -> "Ticket Rail"
+        Sub.NOTEBOOK -> "Notebook"
+        Sub.WEEKLY -> "Weekly review"
+        else -> "Back"
+    }
+}
+
+/** "‹ Tasks": where back goes from Read later. */
 @Composable
 private fun BackLine(to: Spot?, onBack: () -> Unit) {
     if (to == null) return
-    Text("‹ " + if (to.sub == null && !to.settings) to.tab.label else "Back", color = Muted, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clickable(onClick = onBack).padding(start = 18.dp, top = 10.dp, end = 18.dp))
+    Text("‹ " + backName(to), color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clickable(onClick = onBack).padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 4.dp))
 }
