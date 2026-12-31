@@ -17,7 +17,7 @@ internal object DeckCache {
             .put("day", LocalDate.now().toString())
             .put("tasks", JSONArray(d.tasks.map { JSONObject().put("raw", it.raw).put("path", it.path) }))
             .put("unread", d.unread)
-            .put("layout", DeckConfig.withBlocks(DeckConfig.withLayout(null, d.layout), d.layout.blocks))
+            .put("layout", layoutJson(d.layout))
             .put("stuck", JSONArray(d.stuck.map { FlightNotes.stuckLine(it) }))
             .put("focusMin", d.focusMin)
             .put("dayDone", JSONObject().put("plannedOn", d.dayDone.plannedOn).put("shutDownOn", d.dayDone.shutDownOn)
@@ -35,12 +35,18 @@ internal object DeckCache {
         p(ctx).edit().putString("deck", o.toString()).apply()
     }
 
-    /** Just the order, so the Deck opens in it before the vault has been read again. */
-    fun saveBlocks(ctx: Context, blocks: List<DeckBlock>) = runCatching {
+    private fun layoutJson(l: DeckLayout) = DeckConfig.withBlocks(DeckConfig.withLayout(null, l), l.blocks, l.toolCards)
+
+    /** Just the layout, so the Deck opens in it before the vault has been read again. */
+    fun saveLayout(ctx: Context, layout: DeckLayout) = runCatching {
         val o = JSONObject(p(ctx).getString("deck", null) ?: return@runCatching)
-        o.put("layout", DeckConfig.withBlocks(o.optString("layout"), blocks))
+        o.put("layout", layoutJson(layout))
         p(ctx).edit().putString("deck", o.toString()).apply()
     }
+
+    /** The day whose brief was last seen marked as read, so its card doesn't flash up while the note loads. */
+    fun briefRead(ctx: Context): String? = p(ctx).getString("brief_read", null)
+    fun setBriefRead(ctx: Context, day: String?) = p(ctx).edit().putString("brief_read", day).apply()
 
     fun load(ctx: Context): DeckData? = runCatching {
         val o = JSONObject(p(ctx).getString("deck", null) ?: return null)

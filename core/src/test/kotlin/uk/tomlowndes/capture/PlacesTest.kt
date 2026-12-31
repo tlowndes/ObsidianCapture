@@ -162,4 +162,34 @@ class PlacesTest {
         assertEquals(listOf("•", "○", "–", "★", "×"), NotebookGuide.KEY.map { it.mark })
         assertTrue(NotebookGuide.markdown().contains("## Key"))
     }
+
+    @Test
+    fun aToolIsACardOrATileNeverBoth() {
+        val s = PlaceState(tiles = listOf(HangarTool.PRINT, HangarTool.DRINKS), hangar = listOf(HangarTool.PRINT, HangarTool.DRINKS))
+        assertEquals(listOf(HangarTool.DRINKS), s.cardTools())
+        assertEquals(listOf(HangarTool.PRINT), s.tileTools() - HangarTool.HOME)
+        // Adding one that was off switches it on; taking the card away leaves a tile.
+        val more = s.withCard(HangarTool.REFILL)
+        assertEquals(Lives.BOTH, more.place(Element.REFILL))
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.REFILL), more.cardTools())
+        val less = more.withoutCard(HangarTool.REFILL)
+        assertEquals(listOf(HangarTool.DRINKS), less.cardTools())
+        assertTrue(HangarTool.REFILL in less.tileTools())
+        // A card whose tool is switched off isn't on the Deck at all.
+        assertTrue(s.with(Element.DRINKS, Lives.OFF).cardTools().isEmpty())
+        // Home needs its chores back on.
+        val home = PlaceState(layout = DeckLayout(hidden = setOf(HomeCard.CHORES))).withCard(HangarTool.HOME)
+        assertTrue(HangarTool.HOME in home.cardTools())
+    }
+
+    @Test
+    fun tickingShoppingTakesTheFirstMatchAndCanBePutBack() {
+        val note = listOf("# Shopping list", "- [ ] Milk", "- [x] Eggs", "- [ ] Bin bags 👥", "- [ ] Milk")
+        val done = Recipes.shoppingTicked(note, "Milk", true)
+        assertEquals("- [x] Milk", done[1])
+        assertEquals("- [ ] Milk", done[4])
+        assertEquals(note, Recipes.shoppingTicked(done, "Milk", false))
+        assertEquals("- [x] Bin bags 👥", Recipes.shoppingTicked(note, "Bin bags 👥", true)[3])
+        assertEquals(note, Recipes.shoppingTicked(note, "Bread", true))
+    }
 }

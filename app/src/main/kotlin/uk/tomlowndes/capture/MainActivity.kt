@@ -399,6 +399,15 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.PRINT -> show(Sub.PRINTS)
         }
     }
+    /** Opens the page a printable is printed from, ready to print it. */
+    fun openPrintable(p: Printable) {
+        p.ask?.let { PrintOpen.ask(it) }
+        when (p) {
+            Printable.TICKETS -> openTool(HangarTool.TICKET_RAIL)
+            Printable.NOTE -> go(Spot(Tab.VAULT))
+            else -> p.sub?.let { show(it) }
+        }
+    }
 
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Reminders.scheduleAll(ctx, prefs) }
     LaunchedEffect(Unit) {
@@ -490,14 +499,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.FIND -> SearchScreen(vault, snack, onOpen = { show(it) }, onSettings = { go(Spot(trail.here.tab, settings = true)) }, onRead = { go(Spot(Tab.READ)) }) { back() }
                 sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { show(Sub.MIGRATE) }) { back() }
                 sub == Sub.PRINT -> PrintScreen(vault, snack) { back() }
-                sub == Sub.PRINTS -> PrintSection(vault, onOpen = { p ->
-                    p.ask?.let { PrintOpen.ask(it) }
-                    when (p) {
-                        Printable.TICKETS -> openTool(HangarTool.TICKET_RAIL)
-                        Printable.NOTE -> go(Spot(Tab.VAULT))
-                        else -> p.sub?.let { show(it) }
-                    }
-                }) { back() }
+                sub == Sub.PRINTS -> PrintSection(vault, onOpen = ::openPrintable) { back() }
                 sub == Sub.MIGRATE -> MigrateScreen(vault, prefs, snack) { back() }
                 sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { back() }
                 sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { trail = trail.swap(Spot(tab, Sub.SCAN)) }) { back() }
@@ -510,7 +512,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
                 sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }
-                sub == Sub.ARRANGE -> ArrangeDeckScreen(vault, snack, onShowOrHide = { show(Sub.PLACES) }) { back(); deckRev++ }
+                sub == Sub.ARRANGE -> ArrangeDeckScreen(vault, prefs, snack, onShowOrHide = { show(Sub.PLACES) }) { back(); deckRev++ }
                 sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { back(); deckRev++ }
                 sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = {
                     // In the morning the Deck does the picking; in the evening it's Shut down.
@@ -522,13 +524,13 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onArrange = { show(Sub.ARRANGE) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
-                    onFind = { show(Sub.FIND) },
+                    onFind = { show(Sub.FIND) }, onPrint = ::openPrintable,
                 ) { go(Spot(tab, settings = true)) }
                 tab == Tab.CAPTURE -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onArrange = { show(Sub.ARRANGE) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
                     onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
-                    onFind = { show(Sub.FIND) },
+                    onFind = { show(Sub.FIND) }, onPrint = ::openPrintable,
                 ) { go(Spot(tab, settings = true)) }
                 tab == Tab.TASKS -> TasksScreen(
                     vault, prefs, snack, tasksNote, onClearNote = { tasksNote = null },

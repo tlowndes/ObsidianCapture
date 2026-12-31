@@ -235,6 +235,17 @@ object Recipes {
     /** The Shopping list note's text (moving it from the Inbox first if needed), or null if there isn't one. */
     fun shopping(v: Vault): String? { moveShopping(v); return v.read(SHOPPING) }
 
+    /** The shopping note with the first [item] ticked, or put back when [done] is false. [item] is as [shoppingOpen] gives it. */
+    fun shoppingTicked(lines: List<String>, item: String, done: Boolean): List<String> {
+        val was = if (done) " " else "x"
+        val at = lines.indexOfFirst { l -> TICK.matchEntire(l)?.let { it.groupValues[1].lowercase() == was && it.groupValues[2].trim() == item } == true }
+        if (at < 0) return lines
+        return lines.toMutableList().also { it[at] = it[at].replaceFirst(Regex("\\[[ xX]]"), if (done) "[x]" else "[ ]") }
+    }
+
+    fun tickShopping(v: Vault, item: String, done: Boolean = true) =
+        VaultIo.edit(v, SHOPPING) { lines -> val out = shoppingTicked(lines.toList(), item, done); lines.clear(); lines.addAll(out) }
+
     /** Adds [items] to the Shopping list note (made if missing). Returns how many were new. */
     fun addToShopping(v: Vault, items: List<String>): Int {
         moveShopping(v)

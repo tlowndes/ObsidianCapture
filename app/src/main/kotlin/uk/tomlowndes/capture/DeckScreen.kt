@@ -103,11 +103,11 @@ internal data class DeckData(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeckScreen(
+internal fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onArrange: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
     onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
-    onFind: () -> Unit = {},
+    onFind: () -> Unit = {}, onPrint: (Printable) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -116,7 +116,6 @@ fun DeckScreen(
     var rewalk by remember { mutableStateOf(false) }
     var energy by remember { mutableStateOf(prefs.energy) }
     var later by remember { mutableStateOf(prefs.laterToday) }
-    var showStrip by remember { mutableStateOf(prefs.weatherStrip) }
     // Show the last Deck straight away, then refresh from the vault.
     var data by remember { mutableStateOf(DeckCache.load(ctx) ?: DeckData()) }
     var vaultOk by remember { mutableStateOf(true) }
@@ -126,7 +125,9 @@ fun DeckScreen(
     // Something was added (or undone) from the ＋ sheet while the Deck was showing.
     LaunchedEffect(Unit) { snapshotFlow { VaultEdits.rev }.drop(1).collect { refresh++ } }
     var cal by remember { mutableStateOf(CalendarSync.cached(ctx)) }
-    var weather by remember { mutableStateOf<WeatherSummary?>(null) }
+    var weather by remember { mutableStateOf(WeatherFetch.cached(ctx)) }
+    /** True until a forecast has been asked for, so the card can say it's on its way rather than that it failed. */
+    var weatherLoading by remember { mutableStateOf(true) }
     var travel by remember { mutableStateOf<TravelLine?>(null) }
     LaunchedEffect(cal, refresh, data.calendars) {
         val on = data.calendars.orEmpty().filter { it.enabled }.map { it.id }.toSet()
@@ -136,7 +137,9 @@ fun DeckScreen(
     var canLocate by remember { mutableStateOf(WeatherFetch.allowed(ctx)) }
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { canLocate = it }
     LaunchedEffect(refresh, canLocate) {
+        weatherLoading = true
         weather = withContext(Dispatchers.IO) { runCatching { WeatherFetch.today(ctx, force = refresh > 0) }.getOrNull() }
+        weatherLoading = false
     }
 
     // Proton: sync on start, then every 30 min while Flight Deck is open.
@@ -370,26 +373,16 @@ fun DeckScreen(
     var pulling by remember { mutableStateOf(false) }
     LaunchedEffect(data) { pulling = false }
 
-    /**
-     * The smaller cards: weather and the agenda make up Also today.
-     * The Today heading stays on whichever of the two is showing; with both, it stays on the weather.
-     */
+    // Which tools are cards and which are tiles. Re-read after What's on screen, Arrange or a held Hangar tile changes them.
+    val places = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)) }
+    val cardTools = places.cardTools()
+
+    /** The smaller sections: Also today, spend, and reading and routines. */
     @Composable
     fun Section(section: DeckSection) {
-        val w = weather
-        // The forecast and Leave by sit at the top of the Deck; this section keeps the location ask.
-        val weatherOn = HomeCard.WEATHER !in hidden && (w == null && !canLocate)
         when (section) {
-            DeckSection.WEATHER -> {
-                if (HomeCard.WEATHER in hidden) return
-                val rows = mutableListOf<@Composable () -> Unit>()
-                if (w == null && !canLocate) rows.add {
-                    QuietRow("📍", "Weather", "Allow location ›", Primary, onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) })
-                }
-                if (rows.isEmpty()) return
-                SectionLabel("Also today")
-                RowsCard(rows)
-            }
+            // Weather has a card of its own now (deck-cards-v1).
+            DeckSection.WEATHER -> {}
             DeckSection.AGENDA -> {
                 val rows = mutableListOf<@Composable () -> Unit>()
                 // Events themselves are in Up next at the top now (deck-pads-calendar-v1); this keeps Connect and Reconnect.
@@ -402,7 +395,8 @@ fun DeckScreen(
                 }
                 home?.let { hb ->
                 }
-                if (HomeCard.CHORES !in hidden) Chores.due(chores, today).firstOrNull()?.let { c ->
+                // The Home card lists every chore that's due, so it isn't repeated here.
+                if (HomeCard.CHORES !in hidden && HangarTool.HOME !in cardTools) Chores.due(chores, today).firstOrNull()?.let { c ->
                     rows.add {
                         val fill = c.fill(today)
                         QuietRow(
@@ -413,7 +407,7 @@ fun DeckScreen(
                     }
                 }
                 if (rows.isEmpty()) return
-                if (!weatherOn) SectionLabel("Also today")
+                SectionLabel("Also today")
                 RowsCard(rows)
             }
             // Inbox moved to Hangar (hangar-dock-v2).
@@ -445,17 +439,14 @@ fun DeckScreen(
 
     PullToRefreshBox(isRefreshing = pulling, onRefresh = { pulling = true; rewalk = true; refresh++ }, modifier = Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        val headSky = weather?.takeIf { HomeCard.WEATHER !in hidden }
         val headDate = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK))
         DeckHeader(
             onOpenSettings = onOpenSettings,
             onPrint = null, // Print is a tile in Tools now (print-tile-v1)
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
-            sub = listOfNotNull(headDate, headSky?.let { "${it.high}° ${it.headline.replaceFirstChar { c -> c.lowercase() }}" }).joinToString(" · "),
-            onSub = headSky?.let { { showStrip = !showStrip; prefs.weatherStrip = showStrip } },
+            sub = headDate,
         )
-        val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
 
         /** What comes and goes by itself: it stays near the top wherever the sections are. */
         @Composable
@@ -463,7 +454,6 @@ fun DeckScreen(
             travel?.let { tr ->
                 RowSurface(
                     "Leave by ${tr.leaveBy.format(DateTimeFormatter.ofPattern("HH:mm"))}", tr.event.title, icon = "🚗", modifier = Modifier.padding(bottom = 10.dp),
-                    onClick = if (sky != null) ({ showStrip = !showStrip; prefs.weatherStrip = showStrip }) else null,
                     trailing = { Text("${tr.minutes} min", fontSize = TextLink, color = Muted) }
                 )
             }
@@ -471,7 +461,6 @@ fun DeckScreen(
             CapBanner(prefs, vault, refresh)
             ServerCopyChip(onClick = onOpenSettings)
             NowLine(nowItems, nowIdx) { nowIdx++ }
-            if (sky != null && showStrip) Box(Modifier.padding(bottom = 10.dp)) { WeatherCard(sky, null, true) { showStrip = false; prefs.weatherStrip = false } }
             // Launch Pad strip near leave-by.
             LeavingCard(vault, prefs, refresh, onShowing = { leaving = it }) { onOpenTool(HangarTool.LAUNCH_PAD) }
             DeckNeeds(vault, prefs, snack, refresh, onOpenTool)
@@ -481,6 +470,17 @@ fun DeckScreen(
         @Composable
         fun Block(block: DeckBlock) {
             when (block) {
+                // Always fully open (deck-cards-v1).
+                DeckBlock.WEATHER -> if (HomeCard.WEATHER !in hidden) {
+                    val w = weather
+                    val gap = Modifier.padding(bottom = 10.dp)
+                    when {
+                        w != null -> WeatherCard(w)
+                        !canLocate -> RowSurface("Weather", "Needs your rough location", icon = "🌦", modifier = gap, link = "Allow ›", onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) })
+                        weatherLoading -> RowSurface("Weather", "Getting the forecast…", icon = "🌦", modifier = gap)
+                        else -> RowSurface("Weather", "Couldn't get the forecast", icon = "🌦", modifier = gap, link = "Try again", onClick = { refresh++ })
+                    }
+                }
                 // Shown even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
                 DeckBlock.RAIL -> if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
                 DeckBlock.BRIEF -> if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh, snack) { onOpenSub(Sub.BRIEF) }
@@ -513,9 +513,8 @@ fun DeckScreen(
                     SlippedRow(queue.slipped, Modifier.padding(bottom = 10.dp)) { onOpenSub(Sub.TRIAGE) }
                 }
                 DeckBlock.TOOLS -> {
-                    // The tools set to Hangar + Deck (deck-tools-v1). Re-read after What's on screen or a held Hangar tile changes them.
-                    val tools = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)).deckTools() }
-                    DeckToolTiles(vault, prefs, tools, refresh, onEditDeck, onOpenTool)
+                    // The tools set to Hangar + Deck (deck-tools-v1) that don't have a card of their own.
+                    DeckToolTiles(vault, prefs, places.tileTools(), refresh, onEditDeck, onOpenTool)
                     // What helps you (wellbeing-v1): first week of the month, until closed.
                     helps?.let { p ->
                         HelpsCard(p, onAll = { helpsOpen = true }) {
@@ -528,21 +527,26 @@ fun DeckScreen(
                         StuckCard(data.stuck.take(3), onOpen = { onOpenSub(Sub.STUCK) }) { onStartFocus(TaskItem("", "${it.emoji} ${it.name}", null, null, ""), it.minutes) }
                     }
                 }
-                DeckBlock.ALSO -> { Section(DeckSection.WEATHER); Section(DeckSection.AGENDA) }
+                DeckBlock.ALSO -> Section(DeckSection.AGENDA)
                 DeckBlock.SPEND -> Section(DeckSection.SPEND)
                 DeckBlock.MORE -> Section(DeckSection.MORE)
             }
         }
 
-        val blocks = DeckBlock.inOrder(data.layout)
-        // Under Ticket Rail while that's first, as it always was; otherwise above everything.
-        val railFirst = HomeCard.RAIL !in hidden && blocks.first { it.shown(hidden) } == DeckBlock.RAIL
+        val rows = DeckItem.inOrder(data.layout).filter { r -> r.block?.shown(hidden) ?: (r.tool in cardTools) }
+        // Under Ticket Rail while that's first; otherwise above everything.
+        val railFirst = rows.firstOrNull()?.block == DeckBlock.RAIL
         if (!railFirst) Alerts()
-        blocks.forEach { b ->
+        rows.forEach { r ->
             // Sections made of cards bring their own gap; the ones under a heading get theirs here, so any two can meet.
-            val headed = b in setOf(DeckBlock.THEN, DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE)
-            key(b) { Column(Modifier.fillMaxWidth().holdToArrange(onArrange).then(if (headed) Modifier.gapBelow() else Modifier)) { Block(b) } }
-            if (railFirst && b == DeckBlock.RAIL) Alerts()
+            val headed = r.block in setOf(DeckBlock.THEN, DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE)
+            key(r.id) {
+                Column(Modifier.fillMaxWidth().holdToArrange(onArrange).then(if (headed) Modifier.gapBelow() else Modifier)) {
+                    r.block?.let { Block(it) }
+                    r.tool?.let { t -> ToolCard(t, vault, prefs, snack, refresh, chores, ::choreDone, onPrint, onChanged = { refresh++ }) { onOpenTool(t) } }
+                }
+            }
+            if (railFirst && r.block == DeckBlock.RAIL) Alerts()
         }
         Text("⠿ Arrange the Deck", fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 14.dp).align(Alignment.CenterHorizontally).clip(CircleShape).clickable(onClick = onArrange).padding(horizontal = 14.dp, vertical = 12.dp))
