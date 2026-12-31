@@ -196,7 +196,7 @@ internal fun calendarRows(
     return out
 }
 
-private val PastFaint = Color(0xFF5C6478)
+private val PastFaint = Faint
 
 @Composable
 private fun NowBadge() {

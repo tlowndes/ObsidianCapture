@@ -759,7 +759,7 @@ fun JarvisScreen(
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Chat · $who · ${chat.messages.size} messages".uppercase(Locale.UK),
-                        fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF5C6478),
+                        fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Faint,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
