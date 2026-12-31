@@ -25,6 +25,7 @@ object Finder {
         FindTool("Print", "printer receipt slip daily weekly list kit note", Sub.PRINTS),
         FindTool("Sort notes", "sort trash inbox notes", Sub.SORT_NOTES),
         FindTool("Projects", "project active next step paused ideas five", Sub.PROJECTS),
+        FindTool("Lent Out", "lent borrowed loan loans who's got whos back", Sub.LENT_OUT),
         FindTool("Triage", "triage overdue", Sub.TRIAGE),
         FindTool("Worklog", "worklog timer time track hours clock api key", null),
         FindTool("Settings", "settings reminders text size tasks display backups", null),

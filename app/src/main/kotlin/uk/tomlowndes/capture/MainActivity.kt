@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PROJECTS, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
+enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PROJECTS, LENT_OUT, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂");
@@ -352,7 +352,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
         // changed later than the phone did wins outright, tools added or removed there included.
         val before = prefs.deckTiles to prefs.hangarTools
-        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.projectsOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs) } }
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.projectsOnce(ctx, uri, prefs); PhonePlaces.lentOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs) } }
         if (prefs.deckTiles to prefs.hangarTools != before) deckRev++
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
@@ -384,6 +384,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.HEADS_UP -> { headsSwitch = false; show(Sub.HEADS_UP) }
             HangarTool.SORT_NOTES -> show(Sub.SORT_NOTES)
             HangarTool.PROJECTS -> show(Sub.PROJECTS)
+            HangarTool.LENT_OUT -> show(Sub.LENT_OUT)
             HangarTool.TICKET_RAIL -> { TasksOpen.view = TasksView.RAIL; tasksNote = null; go(Spot(Tab.TASKS)) }
             HangarTool.RECEIPT_QUEST -> show(Sub.RECEIPT_QUEST)
             HangarTool.DRINKS -> show(Sub.DRINKS)
@@ -509,6 +510,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
                 sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
                 sub == Sub.PROJECTS -> ProjectsScreen(vault, prefs, snack) { back() }
+                sub == Sub.LENT_OUT -> LentOutScreen(vault, prefs, snack) { back() }
                 sub == Sub.NOTEBOOK -> NotebookScreen(onScan = { show(Sub.SCAN) }) { back() }
                 sub == Sub.PLAN -> ShutDownScreen(vault, prefs, snack) { back() }
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }

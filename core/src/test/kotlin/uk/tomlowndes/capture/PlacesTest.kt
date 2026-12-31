@@ -168,6 +168,18 @@ class PlacesTest {
         assertTrue(Places.projectsAdded(off))
     }
 
+    @Test fun `Lent Out arrives in Hangar only, once, and its card waits to be added`() {
+        val before = PlaceState(hangar = listOf(HangarTool.DRINKS), tiles = listOf(HangarTool.DRINKS))
+        val json = Places.withState(Places.withState(null, before, 1L), Places.withLentOut(before), 2L, lent = true)
+        val s = Places.state(json)
+        assertTrue(Places.lentAdded(json))
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.LENT_OUT), s.hangar)
+        assertEquals(Lives.HANGAR, s.place(Element.LENT_OUT))
+        assertEquals(listOf(HangarTool.DRINKS), s.cardTools())
+        assertEquals(listOf(HangarTool.DRINKS, HangarTool.LENT_OUT), s.withCard(HangarTool.LENT_OUT).cardTools())
+        assertTrue(Places.lentAdded(Places.withState(json, s.with(Element.LENT_OUT, Lives.OFF), 3L)))
+    }
+
     @Test fun `Daily Brief comes back once, and switching it off again sticks`() {
         val off = PlaceState(hangar = Places.KEPT).with(Element.BRIEF, Lives.OFF)
         val s = Places.withBrief(off)

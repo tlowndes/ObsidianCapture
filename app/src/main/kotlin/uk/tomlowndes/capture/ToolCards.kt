@@ -56,6 +56,7 @@ internal val HangarTool.cardLine: String
     get() = when (this) {
         HangarTool.DRINKS -> "A ＋ for each drink"
         HangarTool.ERRANDS -> "What to get, with ticks"
+        HangarTool.LENT_OUT -> "Who's got what, with ticks"
         HangarTool.HOME -> "Chores that need doing, with ticks"
         HangarTool.DID_I -> "Meds, door, hob, one tap each"
         HangarTool.LAUNCH_PAD -> "Next trip, leave by, what's left"
@@ -69,7 +70,7 @@ internal val HangarTool.cardLine: String
 
 /** The tools that can be a card, the ones with something to do on them first. The rest have a section of their own. */
 internal val CARD_TOOLS: List<HangarTool> = listOf(
-    HangarTool.DRINKS, HangarTool.PROJECTS, HangarTool.ERRANDS, HangarTool.HOME, HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD,
+    HangarTool.DRINKS, HangarTool.PROJECTS, HangarTool.ERRANDS, HangarTool.LENT_OUT, HangarTool.HOME, HangarTool.DID_I, HangarTool.LAUNCH_PAD, HangarTool.NIGHT_PAD,
     HangarTool.REFILL, HangarTool.COOL_OFF, HangarTool.PRINT,
 ).let { first -> first + HangarTool.values().filter { t -> t !in first && t.ready && Element.forTool(t)?.deckTile == true } }
 
@@ -89,6 +90,7 @@ internal fun ToolCard(
         HangarTool.REFILL -> RefillCard(vault, refresh, onOpen)
         HangarTool.COOL_OFF -> CoolOffCard(vault, refresh, onOpen)
         HangarTool.PRINT -> PrintCard(vault, refresh, onPrint, onOpen)
+        HangarTool.LENT_OUT -> LentOutCard(vault, prefs, snack, refresh, onChanged, onOpen)
         HangarTool.PROJECTS -> ProjectsCard(vault, prefs, refresh, onOpen)
         else -> {
             val status = rememberToolStatus(vault, prefs, listOf(tool), refresh)
@@ -441,6 +443,23 @@ private fun ProjectsCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onOpen: () 
         CardRows(active, onOpen, max = ActiveSlots.LIMIT) { p, line ->
             val next = p.next?.takeIf { it.isNotBlank() }
             LineRow("${p.title}: ${next ?: "no next step yet"}", titleColour = if (next == null) Amber else TextMain, divider = line, onClick = onOpen)
+        }
+    }
+}
+
+// ---- Lent Out (lent-out-tile-v1) ----
+
+/** Lent and borrowed together, soonest back first. A tick means it's back. */
+@Composable
+private fun LentOutCard(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, refresh: Int, onChanged: () -> Unit, onOpen: () -> Unit) {
+    val today = LocalDate.now()
+    val book = rememberLoans(vault, prefs, snack, refresh, onChanged)
+    val loans = book.loans
+    ToolShell(HangarTool.LENT_OUT, onOpen, sub = loans?.takeIf { it.isNotEmpty() }?.let { Loan.totals(it) }) {
+        if (loans == null) return@ToolShell CardNote("Loading…")
+        if (loans.isEmpty()) return@ToolShell CardNote("Nothing lent or borrowed. Open it to add one.")
+        CardRows(loans, onOpen) { l, line ->
+            LineRow(l.title, l.sub, divider = line, onClick = onOpen, lead = { TickBox(done = false, onClick = { book.back(l) }) }, trailing = { LoanWhen(l, today) })
         }
     }
 }

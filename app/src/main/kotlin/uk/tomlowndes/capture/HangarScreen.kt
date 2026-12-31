@@ -68,7 +68,7 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.LAUNCH_PAD -> Amber
     HangarTool.HEADS_UP -> Primary
     HangarTool.SORT_NOTES -> Primary
-    HangarTool.PROJECTS -> Primary
+    HangarTool.PROJECTS, HangarTool.LENT_OUT -> Primary
     HangarTool.NIGHT_PAD -> Violet
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
@@ -114,6 +114,7 @@ internal fun rememberToolStatus(vault: Uri?, prefs: AppPrefs, tools: List<Hangar
     var day by remember { mutableStateOf<DayStatus?>(null) }
     var drinks by remember { mutableStateOf<HabitsNote?>(null) }
     var around by remember { mutableStateOf<AroundStatus?>(null) }
+    var loans by remember { mutableStateOf<List<OpenLoan>?>(null) }
     LaunchedEffect(vault, tools, refresh) {
         val uri = vault ?: return@LaunchedEffect
         if (tools?.contains(HangarTool.DID_I) == true)
@@ -138,12 +139,14 @@ internal fun rememberToolStatus(vault: Uri?, prefs: AppPrefs, tools: List<Hangar
                     )
                 }.getOrNull()
             }
+        if (tools?.contains(HangarTool.LENT_OUT) == true)
+            loans = withContext(Dispatchers.IO) { runCatching { Loan.open(VaultWriter(ctx, uri).listTasks()) }.getOrNull() }
         if (tools?.any { it.group == "Around home" } == true)
             around = withContext(Dispatchers.IO) { runCatching { loadAround(ctx, uri, prefs, tools.orEmpty()) }.getOrNull() }
         if (tools?.any { it == HangarTool.TICKET_RAIL || it == HangarTool.PRINT } == true)
             rail = withContext(Dispatchers.IO) { runCatching { RailStatus.load(ctx, uri) }.getOrNull() }
     }
-    return { statusOf(it, did, trip, prefs, rail, night, day, around, drinks) }
+    return { statusOf(it, did, trip, prefs, rail, night, day, around, drinks, loans) }
 }
 
 /**
@@ -256,12 +259,13 @@ internal fun hangarChanged(ctx: Context, prefs: AppPrefs, t: List<HangarTool>) {
 private fun statusOf(
     t: HangarTool, did: List<DidStatus>?, trip: Trip?, prefs: AppPrefs, rail: RailStatus? = null,
     night: Pair<Trip, List<NightItem>>? = null, day: DayStatus? = null,
-    around: AroundStatus? = null, drinks: HabitsNote? = null,
+    around: AroundStatus? = null, drinks: HabitsNote? = null, loans: List<OpenLoan>? = null,
 ): Pair<String, String> = when {
     t == HangarTool.DRINKS && drinks == null -> "Loading…" to ""
     t == HangarTool.DRINKS -> drinks!!.drinks.drinks.take(3).joinToString(" ") { "${it.emoji.ifEmpty { it.name.take(1) }}${Drinks.count(drinks, it, LocalDate.now())}" }.let { full ->
         full to drinks.drinks.drinks.sumOf { Drinks.count(drinks, it, LocalDate.now()) }.let { n -> if (n == 0) "None yet" else "$n today" }
     }
+    t == HangarTool.LENT_OUT -> loans?.let { Loan.totals(it) to Loan.tile(it, LocalDate.now()) } ?: ("Loading…" to "")
     !t.ready -> "Coming in the next update" to "soon"
     t == HangarTool.BRIEF -> "Read or listen to today's" to ""
     t.group == "Around home" && around == null -> "Loading…" to ""
