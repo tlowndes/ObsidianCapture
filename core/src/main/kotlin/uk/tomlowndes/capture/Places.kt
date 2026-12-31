@@ -245,6 +245,7 @@ object Places {
     private const val HANGAR_AT = "hangarAt"
     private const val NOTEBOOK_ADDED = "notebookAdded"
     private const val PRINT_ADDED = "printAdded"
+    private const val PROJECTS_ADDED = "projectsAdded"
     private const val BRIEF_BACK = "briefBack"
 
     private fun parse(json: String?): JSONObject =
@@ -273,6 +274,12 @@ object Places {
         s.copy(hangar = (s.hangar + new).distinct(), tiles = (new + s.tiles).distinct())
     }
 
+    /** True once Projects has been put on Hangar and the Deck (see [withProjects]) for this vault. */
+    fun projectsAdded(json: String?): Boolean = parse(json).optBoolean(PROJECTS_ADDED, false)
+
+    /** Projects arrives on the Deck (Hangar + Deck), once. Taking it off later sticks. */
+    fun withProjects(s: PlaceState): PlaceState = s.copy(hangar = (s.hangar + HangarTool.PROJECTS).distinct(), tiles = (listOf(HangarTool.PROJECTS) + s.tiles).distinct())
+
     /** True once Daily Brief has been switched back on (see [withBrief]) for this vault. */
     fun briefBack(json: String?): Boolean = parse(json).optBoolean(BRIEF_BACK, false)
 
@@ -293,17 +300,17 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief, projects = projects))
     }
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
@@ -314,6 +321,7 @@ object Places {
         if (notebook) o.put(NOTEBOOK_ADDED, true)
         if (print) o.put(PRINT_ADDED, true)
         if (brief) o.put(BRIEF_BACK, true)
+        if (projects) o.put(PROJECTS_ADDED, true)
         return o.toString(2)
     }
 

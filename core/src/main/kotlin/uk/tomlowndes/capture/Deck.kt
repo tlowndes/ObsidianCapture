@@ -248,6 +248,7 @@ object DeckConfig {
 
     private const val BLOCKS = "deckBlocks"
     private const val TOOL_CARDS = "deckCards"
+    private const val PROJECTS_ADDED = "deckProjectsAdded"
 
     private fun blocks(o: JSONObject): List<DeckItem> = o.optJSONArray(BLOCKS).let { a ->
         (0 until (a?.length() ?: 0)).mapNotNull { i -> DeckItem.byId(a!!.optString(i)) }.distinct()
@@ -258,20 +259,33 @@ object DeckConfig {
         (0 until a.length()).mapNotNull { i -> HangarTool.byId(a.optString(i)) }.distinct()
     } ?: DeckItem.STARTER
 
+    /** Projects joins the Deck's cards once, for configs saved before it existed. The flag keeps it from coming back after it's taken off. */
+    fun withProjectsOnce(json: String?): String? {
+        val o = parse(json)
+        if (o.optBoolean(PROJECTS_ADDED)) return json
+        o.put(TOOL_CARDS, JSONArray((toolCards(o) + HangarTool.PROJECTS).distinct().map { it.id }))
+        o.put(PROJECTS_ADDED, true)
+        return o.toString(2)
+    }
+
     /** [json] with the phone Deck's order and its tool cards; an empty order goes back to the usual one. */
     fun withBlocks(json: String?, blocks: List<DeckItem>, toolCards: List<HangarTool>): String {
         val o = parse(json)
         if (blocks.isEmpty()) o.remove(BLOCKS) else o.put(BLOCKS, JSONArray(blocks.map { it.id }))
         o.put(TOOL_CARDS, JSONArray(toolCards.map { it.id }))
+        o.put(PROJECTS_ADDED, true)
         return o.toString(2)
     }
 
-    fun saveBlocks(v: Vault, blocks: List<DeckItem>, toolCards: List<HangarTool>) {
+    fun saveBlocks(v: Vault, blocks: List<DeckItem>, toolCards: List<HangarTool>) =
+        saveText(v, withBlocks(v.read(PATH), blocks, toolCards))
+
+    private fun saveText(v: Vault, text: String) {
         if (v.entry(PATH) == null) {
             v.mkdirs(parentOf(PATH))
             v.create(parentOf(PATH), nameOf(PATH).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, PATH, withBlocks(v.read(PATH), blocks, toolCards))
+        VaultIo.write(v, PATH, text)
     }
 
     fun withLayout(json: String?, layout: DeckLayout): String {
@@ -284,7 +298,12 @@ object DeckConfig {
     private fun parse(json: String?): JSONObject =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
 
-    fun load(v: Vault): DeckLayout = layout(v.read(PATH))
+    fun load(v: Vault): DeckLayout {
+        val json = v.read(PATH)
+        val once = withProjectsOnce(json)
+        if (once != json) saveText(v, once!!)
+        return layout(once)
+    }
 
     // ---- A quieter Deck? (quiet-day-v1): asked once, on any device ----
 

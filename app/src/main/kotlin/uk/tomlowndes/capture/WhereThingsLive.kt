@@ -56,9 +56,9 @@ internal object PhonePlaces {
         Places.load(appVault(ctx, uri), Hangar.parse(prefs.hangarTools), deckTiles(prefs))
 
     /** Saves [s] to the vault and the phone, then starts or stops what depends on the Hangar list. */
-    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false) {
         val at = System.currentTimeMillis()
-        Places.save(appVault(ctx, uri), s, at, cut, notebook, print, brief)
+        Places.save(appVault(ctx, uri), s, at, cut, notebook, print, brief, projects)
         prefs.hangarTools = Hangar.format(s.hangar)
         prefs.deckTiles = Hangar.format(s.tiles)
         prefs.hangarAt = at
@@ -91,6 +91,13 @@ internal object PhonePlaces {
         val json = appVault(ctx, uri).read(DeckConfig.PATH)
         if (Places.notebookAdded(json) || !Places.cut(json)) return
         save(ctx, uri, prefs, Places.withNotebook(load(ctx, uri, prefs)), notebook = true)
+    }
+
+    /** Once per vault, after the cut: Projects goes on Hangar and the Deck (see [Places.withProjects]). */
+    fun projectsOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val json = appVault(ctx, uri).read(DeckConfig.PATH)
+        if (Places.projectsAdded(json) || !Places.cut(json)) return
+        save(ctx, uri, prefs, Places.withProjects(load(ctx, uri, prefs)), projects = true)
     }
 
     /** Once per vault, after the cut: Print and Drinks go on the Deck (print-tile-v1, see [Places.withPrint]). */
