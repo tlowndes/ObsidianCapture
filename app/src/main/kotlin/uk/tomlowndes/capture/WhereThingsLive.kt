@@ -134,7 +134,7 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)) {
                 rows.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
-                    PlaceRow(e, s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }) { editing = e }
+                    PlaceRow(e, s.place(e)) { editing = e }
                 }
             }
         }
@@ -160,9 +160,6 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     editing?.let { e -> PlaceSheet(vault, prefs, snack, e, onDone = { editing = null; reload++ }) { editing = null } }
 }
 
-/** Tools whose only spot outside Hangar was a More tile. The phone's Deck has none now, so here they're Hangar or off. */
-private val Element.hangarOnly get() = tool != null && view == null && (card == null || card == HomeCard.LEARN)
-
 /** One element: icon, name, and one coloured word for where it is. Tap to change. */
 @Composable
 private fun PlaceRow(e: Element, p: Lives, onClick: () -> Unit) {
@@ -187,7 +184,7 @@ private fun PlaceRow(e: Element, p: Lives, onClick: () -> Unit) {
     }
 }
 
-/** Tap a row, or long-press a Hangar tile: Off, Hangar, or Hangar + main app (settings-cleanup-v1). */
+/** Tap a row, or long-press a Hangar tile: Off, Hangar only, or Hangar + Deck (settings-cleanup-v1, deck-tools-v1). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, e: Element, onDone: () -> Unit, onDismiss: () -> Unit) {
@@ -202,12 +199,12 @@ internal fun PlaceSheet(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, 
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Text("${e.icon} ${e.label}", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             val s = state ?: return@Column
-            val now = s.place(e).let { if (it == Lives.BOTH && e.hangarOnly) Lives.HANGAR else it }
-            e.choices.filter { it != Lives.BOTH || !e.hangarOnly }.forEach { p ->
+            val now = s.place(e)
+            e.choices.forEach { p ->
                 val words = when (p) {
                     Lives.OFF -> "Off" to "Hidden everywhere. Its notes stay in the vault."
-                    Lives.HANGAR -> "Hangar" to "A Hangar tile only."
-                    Lives.BOTH -> "Hangar + main app" to ("Also " + e.mainSpot.replaceFirstChar { it.lowercase(Locale.UK) } + ".")
+                    Lives.HANGAR -> "Hangar only" to "A Hangar tile, nothing on the Deck."
+                    Lives.BOTH -> "Hangar + ${e.mainShort}" to e.bothWords
                     Lives.MAIN -> "On" to e.mainSpot
                 }
                 val picked = p == now || (p == Lives.BOTH && now == Lives.MAIN)

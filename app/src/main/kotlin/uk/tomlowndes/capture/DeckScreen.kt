@@ -495,14 +495,15 @@ fun DeckScreen(
             onFind = onFind,
             energy = energy, onEnergy = { energy = it; prefs.energy = it },
         )
-        // Ticket Rail sits at the top of the Deck (ticket-rail-deck-top): Off hides it, and an empty rail hides itself.
+        // Ticket Rail sits at the top of the Deck, even with nothing on it (deck-tools-v1). Only Off or Hangar only hides it.
         if (HomeCard.RAIL !in hidden) DeckRailCard(vault, snack, refresh) { onOpenTool(HangarTool.TICKET_RAIL) }
-        // Daily and Weekly receipt prints (deck-print-rows): each opens the print screen on that slip.
-        Box(Modifier.padding(top = 10.dp)) {
-            RowsCard(listOf(
-                @Composable { QuietRow("🧾", "Daily receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("DAILY"); onOpenSub(Sub.PRINT) }) },
-                @Composable { QuietRow("🧾", "Weekly receipt", "Print ›", rightColour = Primary, onClick = { PrintOpen.ask("WEEK"); onOpenSub(Sub.PRINT) }) },
-            ))
+        // Daily Slip and Week slip (deck-tools-v1): each opens the print screen ready to print.
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Print daily" to "DAILY", "Print weekly" to "WEEK").forEach { (label, slip) ->
+                Text("🧾 $label", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(14.dp))
+                        .clickable { PrintOpen.ask(slip); onOpenSub(Sub.PRINT) }.padding(horizontal = 6.dp, vertical = 14.dp))
+            }
         }
         val sky = weather?.takeIf { HomeCard.WEATHER !in hidden }
         if (sky != null || travel != null) {
@@ -558,6 +559,9 @@ fun DeckScreen(
         if (HomeCard.TODAY !in hidden) UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
         // Late tasks wait here until they're sorted; they don't take over Now.
         SlippedRow(queue.slipped, Modifier.padding(top = 12.dp)) { onOpenSub(Sub.TRIAGE) }
+        // The tools set to Hangar + Deck (deck-tools-v1). Re-read after What's on screen or a held Hangar tile changes them.
+        val tools = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)).deckTools() }
+        DeckToolTiles(vault, prefs, tools, refresh, onEditDeck, onOpenTool)
         // Talk me through it now lives in Stuck? (care-welcome-v1), not as a surprise card here.
         // What helps you (wellbeing-v1): first week of the month, until closed.
         helps?.let { p ->

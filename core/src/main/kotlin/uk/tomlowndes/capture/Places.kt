@@ -60,28 +60,36 @@ enum class Element(
 
     /** Where it shows in the main app when it's there, for the row's second line. */
     val mainSpot: String get() = when {
-        this == CHORES -> "Deck chore row + Tasks › Chores"
+        this == CHORES -> "Deck's Tools group, plus a row when a chore is due"
         this == RECIPES -> "Vault shortcut"
         this == NEXT_STEP -> "Always on the Deck"
         view != null -> "Tasks view"
         card != null && card in TILE_CARDS -> "More tile"
         card != null && card in PHONE_AS_TILE -> "Windows Deck card"
         card != null -> "Deck card"
-        else -> "More tile"
+        else -> "Deck's Tools group"
     }
 
-    /** What it can be set to, in the order the sheet shows them (settings-cleanup-v1): Off, Hangar, Hangar + main app. */
+    /** What it can be set to, in the order the sheet shows them (settings-cleanup-v1): Off, Hangar, Hangar + Deck. */
     val choices: List<Lives> get() = if (hangarOk) listOf(Lives.OFF, Lives.HANGAR, Lives.BOTH) else listOf(Lives.OFF, Lives.MAIN)
 
     /** One or two words for where it shows in the main app, for the row's label ("Deck", "Tasks", "Deck + Tasks"). */
     val mainShort: String get() = when {
-        this == CHORES -> "Deck + Tasks"
         this == RECIPES -> "Vault"
         view != null -> "Tasks"
         card != null && card in TILE_CARDS -> "More"
         card != null && card in PHONE_AS_TILE -> "Windows Deck"
-        card != null -> "Deck"
-        else -> "More"
+        else -> "Deck"
+    }
+
+    /** True when its place on the Deck is a tile in the phone's Tools group (deck-tools-v1), not a card of its own. */
+    val deckTile: Boolean get() = this == CHORES || (tool != null && card == null && view == null)
+
+    /** What Hangar + Deck adds, as a sentence for the sheet. */
+    val bothWords: String get() = when {
+        this == RAIL -> "Also at the top of the Deck."
+        deckTile -> "Also in the $mainSpot."
+        else -> "Also on the Deck."
     }
 
     /** The one coloured word on a row (settings-cleanup-v1): "Off", "Hangar", "Hangar + Deck", or "On". */
@@ -139,6 +147,12 @@ data class PlaceState(
 
     fun on(e: Element) = place(e) != Lives.OFF
 
+    /** The tools in the Deck's Tools group, in the order they were added (deck-tools-v1). Ticket Rail has its own row. */
+    fun deckTools(): List<HangarTool> {
+        val home = HangarTool.HOME.takeIf { HomeCard.CHORES !in layout.hidden }
+        return (tiles + listOfNotNull(home)).distinct().filter { t -> Element.forTool(t)?.let { it.deckTile && place(it) == Lives.BOTH } == true }
+    }
+
     /** True when the element shows in the main app (its card, Tasks view or More tile). */
     fun main(e: Element) = place(e).let { it == Lives.BOTH || it == Lives.MAIN }
 
@@ -154,7 +168,7 @@ data class PlaceState(
         e.view?.let { v -> s = s.copy(viewsOff = if (toMain) s.viewsOff - v else s.viewsOff + v) }
         e.tool?.let { t ->
             s = s.copy(hangar = if (toHangar) Hangar.add(s.hangar, t) else s.hangar - t)
-            // A plain tool's main-app spot is a More tile; a tool with a card keeps its tile list as it was.
+            // A plain tool's main-app spot is a tile in the Deck's Tools group; a tool with a card keeps its tile list as it was.
             if (e.card == null && e.view == null) s = s.copy(tiles = if (toMain) Hangar.add(s.tiles, t) else s.tiles - t)
             else if (!toHangar && !toMain) s = s.copy(tiles = s.tiles - t)
         }

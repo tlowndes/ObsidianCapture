@@ -118,7 +118,7 @@ internal object SlipText {
 /** Which printout the screen is making: the Daily Slip, the Week slip, a list or a kit (printables-v1). */
 private enum class SlipMode(val label: String) { DAILY("Daily"), WEEK("Week"), LIST("List"), KITS("Kits") }
 
-/** Set by the Deck's print rows so PrintScreen opens on Daily or Week (one shot, then back to Daily). */
+/** Set by the Deck's print buttons so PrintScreen opens on Daily or Week (one shot, then back to Daily). */
 object PrintOpen {
     private var next: String? = null
     fun ask(mode: String) { next = mode }
@@ -150,7 +150,7 @@ fun PrintScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     var day by remember { mutableStateOf(today) }
     var pickingDay by remember { mutableStateOf(false) }
     // Daily | Week (slip-week-v2). The Week slip is its own printout.
-    var mode by remember { mutableStateOf(SlipMode.values().firstOrNull { it.name == PrintOpen.take() } ?: SlipMode.DAILY) }
+    var mode by remember { mutableStateOf(PrintOpen.take().let { asked -> SlipMode.values().firstOrNull { it.name == asked } } ?: SlipMode.DAILY) }
     val weekMode = mode == SlipMode.WEEK
     var large by remember { mutableStateOf(SlipText.load(ctx)) }
     // List slip: a list note from the vault, or one typed here.

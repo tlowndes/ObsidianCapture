@@ -384,8 +384,8 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     withContext(Dispatchers.Main) { hangarChanged(ctx, prefs, now) }
                 }
                 if (now != saved) DeckConfig.saveHangar(v, now)
-                // More tiles live in the vault too, so Windows can set them.
-                Places.tiles(json)?.let { t -> if (Hangar.format(t) != prefs.deckTiles) prefs.deckTiles = Hangar.format(t) }
+                // The Deck's tools live in the vault too, so Windows can set them.
+                Places.tiles(json)?.let { t -> if (Hangar.format(t) != prefs.deckTiles) { prefs.deckTiles = Hangar.format(t); withContext(Dispatchers.Main) { deckRev++ } } }
             }
         }
         val t = Hangar.parse(prefs.hangarTools)
@@ -507,7 +507,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { back() }
                 sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { trail = trail.swap(Spot(tab, Sub.SCAN)) }) { back() }
                 sub == Sub.CHORES -> ChoresScreen(vault, snack) { back() }
-                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = {}) { back() }
+                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack) { back() }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
                 sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
@@ -575,7 +575,7 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 scrimColor = Color.Black.copy(alpha = 0.6f)) {
             HangarScreen(vault, prefs, snack, onOpen = { openTool(it) }, needs = dockDots,
                 onOpenKit = { openTool(HangarTool.LAUNCH_PAD); launchKit = it ?: NEW_KIT },
-                onEdit = { hangarOpen = false; show(Sub.PLACES) })
+                onEdit = { hangarOpen = false; show(Sub.PLACES) }, onPlaced = { deckRev++ })
             }
         }
     }

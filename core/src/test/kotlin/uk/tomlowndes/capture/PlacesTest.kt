@@ -28,7 +28,7 @@ class PlacesTest {
         assertEquals(Lives.MAIN, start.place(Element.UPCOMING))
     }
 
-    @Test fun `both and off for a plain tool use the More tiles`() {
+    @Test fun `both and off for a plain tool use the Deck tools`() {
         val both = start.with(Element.DID_I, Lives.BOTH)
         assertTrue(HangarTool.DID_I in both.tiles)
         assertEquals(Lives.BOTH, both.place(Element.DID_I))
@@ -36,6 +36,33 @@ class PlacesTest {
         assertFalse(HangarTool.DID_I in off.hangar)
         assertFalse(HangarTool.DID_I in off.tiles)
         assertEquals(Lives.OFF, off.place(Element.DID_I))
+    }
+
+    /** The 13 tools Tom picked to keep (deck-tools-v1). */
+    private val kept = listOf(
+        Element.LAUNCH_PAD, Element.HEADS_UP, Element.DID_I, Element.ERRANDS, Element.NOTEBOOK, Element.SORT_NOTES, Element.NIGHT_PAD,
+        Element.RECEIPT_QUEST, Element.CHORES, Element.COOL_OFF, Element.DRINKS, Element.RAIL, Element.DAY_RECEIPT,
+    )
+
+    @Test fun `every kept tool can be Hangar + Deck, and the choice is saved`() {
+        val none = PlaceState(DeckLayout(defaultCardOrder(), setOf(HomeCard.CHORES, HomeCard.RAIL)), emptyList(), emptyList())
+        kept.forEach { e ->
+            assertEquals(e.id, listOf(Lives.OFF, Lives.HANGAR, Lives.BOTH), e.choices)
+            assertEquals(e.id, "Hangar + Deck", e.pill(Lives.BOTH))
+            val both = Places.state(Places.withState(null, none.with(e, Lives.BOTH), 1L))
+            assertEquals(e.id, Lives.BOTH, both.place(e))
+            assertTrue(e.id, e.tool in both.hangar)
+            // Ticket Rail has its own row at the top; the rest are tiles in the Tools group.
+            assertEquals(e.id, if (e == Element.RAIL) emptyList<HangarTool>() else listOf(e.tool), both.deckTools())
+            val hangar = Places.state(Places.withState(null, both.with(e, Lives.HANGAR), 2L))
+            assertEquals(e.id, Lives.HANGAR, hangar.place(e))
+            assertTrue(e.id, hangar.deckTools().isEmpty())
+        }
+    }
+
+    @Test fun `no plain tool is on the Deck until it is picked`() {
+        val s = PlaceState(DeckLayout(defaultCardOrder(), setOf(HomeCard.CHORES)), kept.mapNotNull { it.tool })
+        assertTrue(s.deckTools().isEmpty())
     }
 
     @Test fun `Upcoming switches its Tasks view`() {
