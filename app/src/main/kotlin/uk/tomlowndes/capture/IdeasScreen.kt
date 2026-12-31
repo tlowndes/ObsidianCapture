@@ -130,17 +130,17 @@ private fun IdeaList(
     var showDone by remember { mutableStateOf(false) }
     var sheetFor by remember { mutableStateOf<IdeaSummary?>(null) }
     // One In, One Out: making a sixth project active asks which one makes room first.
+    var pickOpen by remember { mutableStateOf(false) }
     var fiveOpen by remember { mutableStateOf(false) }
     var fiveFor by remember { mutableStateOf<IdeaSummary?>(null) }
     LaunchedEffect(startFive) {
         if (startFive != null) {
             fiveFor = ideas.orEmpty().firstOrNull { it.title == startFive }
-            fiveOpen = fiveFor != null
+            if (ActiveSlots.counted(ideas.orEmpty()).size > ActiveSlots.LIMIT) pickOpen = true else fiveOpen = fiveFor != null
             onFiveStarted()
         }
     }
     var fiveDone by remember { mutableStateOf(false) }
-    var pickOpen by remember { mutableStateOf(false) }
 
     /** Writes the slot plan as one change: all of it, or none of it. Binning also logs why. */
     fun applySlots(picked: IdeaSummary, action: ActiveSlots.Action, incoming: IdeaSummary?) {
@@ -233,7 +233,9 @@ private fun IdeaList(
         ProjectSheet(
             p.title, p.status, p.area, p.type,
             onStatus = { s ->
-                if (s == "active" && p.status != "active" && ActiveSlots.needsRoom(ideas.orEmpty())) { fiveFor = p; fiveOpen = true }
+                if (s == "active" && p.status != "active" && ActiveSlots.needsRoom(ideas.orEmpty())) {
+                    if (ActiveSlots.counted(ideas.orEmpty()).size > ActiveSlots.LIMIT) pickOpen = true else { fiveFor = p; fiveOpen = true }
+                }
                 else saveTo { it.setStatus(p.title, s) }
             },
             onArea = { a -> saveTo { it.setArea(p.title, a) } },
@@ -850,7 +852,7 @@ private fun PickCard(count: Int, onPick: () -> Unit, onLater: () -> Unit) {
             .background(Surface2).border(1.dp, Amber, RoundedCornerShape(16.dp)).padding(14.dp)
     ) {
         Text("You've got $count active. Pick your five.", fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = TextMain)
-        Text("Choose which to finish, pause or bin. The rest stay as they are.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text("Tick five. The rest become Paused, with Undo.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppChip(true, onPick, { Text("Pick", fontSize = TextSmall) })
             AppChip(false, onLater, { Text("Later", fontSize = TextSmall) })
