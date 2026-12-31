@@ -34,8 +34,8 @@ data class RecipeNote(
  */
 object Recipes {
     const val FOLDER = "Recipes"
-    const val META = "99 - Meta"
-    const val SHOPPING = "$META/Shopping list.md"
+    const val META = MetaPaths.META
+    const val SHOPPING = "${MetaPaths.HOME}/Shopping list.md"
     /** Where the note lived before 1.38. [shopping] moves it to [SHOPPING] the first time it's read. */
     const val OLD_SHOPPING = "${VaultWriter.INBOX}/Shopping list.md"
     private const val UA =
@@ -229,7 +229,7 @@ object Recipes {
 
     /** Moves the old Inbox copy of the Shopping list into 99 - Meta, once, if there isn't one there yet. */
     fun moveShopping(v: Vault) {
-        if (v.entry(SHOPPING) == null && v.entry(OLD_SHOPPING) != null) runCatching { v.mkdirs(META); v.move(OLD_SHOPPING, META) }
+        if (v.entry(SHOPPING) == null && v.entry(OLD_SHOPPING) != null) runCatching { v.mkdirs(MetaPaths.HOME); v.move(OLD_SHOPPING, MetaPaths.HOME) }
     }
 
     /** The Shopping list note's text (moving it from the Inbox first if needed), or null if there isn't one. */
@@ -238,7 +238,7 @@ object Recipes {
     /** Adds [items] to the Shopping list note (made if missing). Returns how many were new. */
     fun addToShopping(v: Vault, items: List<String>): Int {
         moveShopping(v)
-        if (v.entry(SHOPPING) == null) VaultIo.write(v, v.create(META, "Shopping list", "md"), "# Shopping list\n\n")
+        if (v.entry(SHOPPING) == null) VaultIo.write(v, v.create(MetaPaths.HOME, "Shopping list", "md"), "# Shopping list\n\n")
         var added = 0
         VaultIo.edit(v, SHOPPING) { lines ->
             val (out, n) = withShopping(lines.joinToString("\n"), items)

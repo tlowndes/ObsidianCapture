@@ -25,9 +25,21 @@ from pathlib import Path
 
 HOME = Path(os.environ.get("SHARED_HOME", Path.home() / "shared"))
 SHOPPING = "99 - Meta/Shopping list.md"
+SHOPPING_NEW = "99 - Meta/Flight Deck/Shopping list.md"
 OLD_SHOPPING = "01 - Inbox/Shopping list.md"  # before 1.38; moved to SHOPPING on start if that isn't there yet
 CHORES = "99 - Meta/Chores.md"
+CHORES_NEW = "99 - Meta/Flight Deck/Chores.md"
 STATE = "99 - Meta/Shared list.md"
+
+
+def located(new, old):
+    """Use the Flight Deck copy when the tidy has moved it, otherwise the old 99 - Meta/ note."""
+    root = vault()
+    if (root / new).exists():
+        return new
+    if (root / old).exists():
+        return old
+    return new
 MARK = "👥"
 MAX_TEXT = 120
 LOCK = threading.Lock()
@@ -55,6 +67,10 @@ def vault():
 
 
 def read(rel):
+    if rel == SHOPPING:
+        rel = located(SHOPPING_NEW, SHOPPING)
+    elif rel == CHORES:
+        rel = located(CHORES_NEW, CHORES)
     p = vault() / rel
     try:
         return p.read_text(encoding="utf-8")
@@ -65,6 +81,10 @@ def read(rel):
 def write(rel, text):
     """Atomic write, only ever to one of the three notes above."""
     assert rel in (SHOPPING, CHORES, STATE)
+    if rel == SHOPPING:
+        rel = located(SHOPPING_NEW, SHOPPING)
+    elif rel == CHORES:
+        rel = located(CHORES_NEW, CHORES)
     p = vault() / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".shared-", suffix=".tmp")
@@ -292,8 +312,8 @@ def main():
     port = int(os.environ.get("PORT", "8787"))
     host = os.environ.get("HOST", "127.0.0.1")
     with LOCK:
-        old, new = vault() / OLD_SHOPPING, vault() / SHOPPING
-        if old.exists() and not new.exists():
+        old, new = vault() / OLD_SHOPPING, vault() / located(SHOPPING_NEW, SHOPPING)
+        if old.exists() and not (vault() / SHOPPING_NEW).exists() and not (vault() / SHOPPING).exists():
             new.parent.mkdir(parents=True, exist_ok=True)
             os.replace(old, new)  # the note moved to 99 - Meta in 1.38
         mark_state()

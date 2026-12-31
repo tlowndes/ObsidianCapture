@@ -146,11 +146,11 @@ enum class DeckSection(val cards: List<HomeCard>) {
 }
 
 /**
- * Flight Deck settings kept in the vault (`99 - Meta/capture-config.json`) so Obsidian Sync carries them.
+ * Flight Deck settings kept in the vault (`99 - Meta/Flight Deck/capture-config.json`) so Obsidian Sync carries them.
  * Other keys in the file are kept as they are.
  */
 object DeckConfig {
-    const val PATH = "99 - Meta/capture-config.json"
+    const val PATH = "${MetaPaths.HOME}/capture-config.json"
 
     fun layout(json: String?): DeckLayout {
         val o = parse(json)

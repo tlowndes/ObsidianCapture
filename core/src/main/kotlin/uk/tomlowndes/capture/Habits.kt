@@ -126,7 +126,7 @@ data class HabitsNote(val all: List<Habit>, val days: Map<LocalDate, HabitDay>, 
  * Other counters log as `Name=N` in the Done column. The drink tracker's list is under `## Drinks` ([Drinks]).
  */
 object Habits {
-    const val PATH = "${FlightNotes.DIR}/Habits.md"
+    const val PATH = "${MetaPaths.HOME}/Habits.md"
     const val WATER = "Water"
     const val WATER_GOAL = 2000
     const val GLASS_ML = 250
@@ -315,8 +315,8 @@ object Habits {
 
     fun ensure(v: Vault) {
         if (v.entry(PATH) == null) {
-            v.mkdirs(FlightNotes.DIR)
-            VaultIo.write(v, v.create(FlightNotes.DIR, "Habits", "md"), STARTER)
+            v.mkdirs(MetaPaths.HOME)
+            VaultIo.write(v, v.create(MetaPaths.HOME, "Habits", "md"), STARTER)
         }
     }
 
