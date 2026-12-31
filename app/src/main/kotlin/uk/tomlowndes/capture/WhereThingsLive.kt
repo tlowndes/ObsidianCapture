@@ -71,9 +71,9 @@ internal object PhonePlaces {
         Places.load(appVault(ctx, uri), Hangar.parse(prefs.hangarTools), deckTiles(prefs))
 
     /** Saves [s] to the vault and the phone, then starts or stops what depends on the Hangar list. */
-    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false) {
+    fun save(ctx: Context, uri: Uri, prefs: AppPrefs, s: PlaceState, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
         val at = System.currentTimeMillis()
-        Places.save(appVault(ctx, uri), s, at, cut, notebook, print)
+        Places.save(appVault(ctx, uri), s, at, cut, notebook, print, brief)
         prefs.hangarTools = Hangar.format(s.hangar)
         prefs.deckTiles = Hangar.format(s.tiles)
         prefs.hangarAt = at
@@ -113,6 +113,13 @@ internal object PhonePlaces {
         val json = appVault(ctx, uri).read(DeckConfig.PATH)
         if (Places.printAdded(json) || !Places.cut(json)) return
         save(ctx, uri, prefs, Places.withPrint(load(ctx, uri, prefs)), print = true)
+    }
+
+    /** Once per vault, after the cut: Daily Brief is switched back on (see [Places.withBrief]). */
+    fun briefOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
+        val json = appVault(ctx, uri).read(DeckConfig.PATH)
+        if (Places.briefBack(json) || !Places.cut(json)) return
+        save(ctx, uri, prefs, Places.withBrief(load(ctx, uri, prefs)), brief = true)
     }
 }
 

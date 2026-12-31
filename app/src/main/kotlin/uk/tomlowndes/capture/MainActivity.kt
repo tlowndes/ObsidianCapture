@@ -370,9 +370,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         // vault's copy up to date with the phone's otherwise.
         // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
         // changed later than the phone did wins outright, tools added or removed there included.
-        val tilesBefore = prefs.deckTiles
-        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs) } }
-        if (prefs.deckTiles != tilesBefore) deckRev++
+        val before = prefs.deckTiles to prefs.hangarTools
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs) } }
+        if (prefs.deckTiles to prefs.hangarTools != before) deckRev++
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
             runCatching {

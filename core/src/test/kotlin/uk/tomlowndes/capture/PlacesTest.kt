@@ -146,6 +146,17 @@ class PlacesTest {
         assertFalse(Places.printAdded(Places.withState(null, s, 1L)))
     }
 
+    @Test fun `Daily Brief comes back once, and switching it off again sticks`() {
+        val off = PlaceState(hangar = Places.KEPT).with(Element.BRIEF, Lives.OFF)
+        val s = Places.withBrief(off)
+        assertEquals(Lives.BOTH, s.place(Element.BRIEF))
+        assertFalse(HomeCard.BRIEF in s.layout.hidden)
+        val json = Places.withState(null, s, 1L, brief = true)
+        val later = Places.withState(json, Places.state(json).with(Element.BRIEF, Lives.OFF), 2L)
+        assertTrue(Places.briefBack(later))
+        assertEquals(Lives.OFF, Places.state(later).place(Element.BRIEF))
+    }
+
     @Test fun `notebook guide has four steps and the five marks`() {
         assertEquals(listOf(1, 2, 3, 4), NotebookGuide.DAY_STEPS.map { it.n })
         assertEquals(listOf("•", "○", "–", "★", "×"), NotebookGuide.KEY.map { it.mark })

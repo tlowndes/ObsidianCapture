@@ -230,6 +230,7 @@ object Places {
     private const val HANGAR_AT = "hangarAt"
     private const val NOTEBOOK_ADDED = "notebookAdded"
     private const val PRINT_ADDED = "printAdded"
+    private const val BRIEF_BACK = "briefBack"
 
     private fun parse(json: String?): JSONObject =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
@@ -257,6 +258,12 @@ object Places {
         s.copy(hangar = (s.hangar + new).distinct(), tiles = (new + s.tiles).distinct())
     }
 
+    /** True once Daily Brief has been switched back on (see [withBrief]) for this vault. */
+    fun briefBack(json: String?): Boolean = parse(json).optBoolean(BRIEF_BACK, false)
+
+    /** Daily Brief comes back after the cut switched it off: its Deck card and Hangar tile, once. Off again later sticks. */
+    fun withBrief(s: PlaceState): PlaceState = s.with(Element.BRIEF, Lives.BOTH)
+
     /** True once the Hangar cut (see [decluttered]) has been made for this vault. */
     fun cut(json: String?): Boolean = parse(json).optBoolean(CUT_DONE, false)
 
@@ -271,17 +278,17 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief))
     }
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false): String {
         val o = JSONObject(DeckConfig.withLayout(json, s.layout))
         o.put("hangar", Hangar.format(s.hangar))
         o.put(HANGAR_AT, at)
@@ -291,6 +298,7 @@ object Places {
         if (cut) o.put(CUT_DONE, true)
         if (notebook) o.put(NOTEBOOK_ADDED, true)
         if (print) o.put(PRINT_ADDED, true)
+        if (brief) o.put(BRIEF_BACK, true)
         return o.toString(2)
     }
 
