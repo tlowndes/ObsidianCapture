@@ -164,20 +164,20 @@ private fun TasksPanel(ctx: Context, data: WidgetTasks?, modifier: GlanceModifie
             Column(GlanceModifier.defaultWeight().clickable(openTasks)) {
                 Text(
                     Widgets.tasksTitle(data?.items?.size ?: 0), maxLines = 1,
-                    style = TextStyle(color = cp(TextMain), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    style = TextStyle(color = cp(TextMain), fontSize = TextTitle, fontWeight = FontWeight.Bold)
                 )
                 Text(
                     today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)),
-                    style = TextStyle(color = cp(Muted), fontSize = 12.sp)
+                    style = TextStyle(color = cp(Muted), fontSize = TextCaption)
                 )
             }
-            Text("↻", style = TextStyle(color = cp(Muted), fontSize = 20.sp),
+            Text("↻", style = TextStyle(color = cp(Muted), fontSize = TextTitle),
                 modifier = GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()))
             Box(
                 GlanceModifier.width(34.dp).height(34.dp).cornerRadius(17.dp).background(Primary)
                     .clickable(actionStartActivity(Widgets.quickCapture(ctx, false))),
                 contentAlignment = Alignment.Center
-            ) { Text("+", style = TextStyle(color = cp(OnPrimary), fontSize = 20.sp, fontWeight = FontWeight.Bold)) }
+            ) { Text("+", style = TextStyle(color = cp(OnPrimary), fontSize = TextTitle, fontWeight = FontWeight.Bold)) }
         }
         Spacer(GlanceModifier.height(8.dp))
         when {
@@ -195,7 +195,7 @@ private fun TasksPanel(ctx: Context, data: WidgetTasks?, modifier: GlanceModifie
 @Composable
 private fun Message(text: String, onClick: androidx.glance.action.Action) {
     Box(GlanceModifier.fillMaxSize().clickable(onClick), contentAlignment = Alignment.Center) {
-        Text(text, style = TextStyle(color = cp(Muted), fontSize = 13.sp))
+        Text(text, style = TextStyle(color = cp(Muted), fontSize = TextSmall))
     }
 }
 
@@ -208,10 +208,10 @@ private fun TaskRow(t: TaskItem, today: LocalDate, open: androidx.glance.action.
             colors = CheckboxDefaults.colors(checkedColor = cp(Primary), uncheckedColor = cp(Muted))
         )
         Column(GlanceModifier.defaultWeight().clickable(open)) {
-            Text(t.text, maxLines = 2, style = TextStyle(color = cp(TextMain), fontSize = 14.sp))
+            Text(t.text, maxLines = 2, style = TextStyle(color = cp(TextMain), fontSize = TextBody))
             val due = t.due
             if (due != null && due.isBefore(today)) {
-                Text("Overdue · ${dueLabel(due)}", style = TextStyle(color = cp(Warn), fontSize = 12.sp))
+                Text("Overdue · ${dueLabel(due)}", style = TextStyle(color = cp(Warn), fontSize = TextCaption))
             }
         }
     }
@@ -270,10 +270,10 @@ private fun ReadPanel(ctx: Context, data: WidgetRead?, modifier: GlanceModifier)
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 Widgets.readTitle(data?.unread ?: 0), maxLines = 1,
-                style = TextStyle(color = cp(TextMain), fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = cp(TextMain), fontSize = TextTitle, fontWeight = FontWeight.Bold),
                 modifier = GlanceModifier.defaultWeight().clickable(openList)
             )
-            Text("↻", style = TextStyle(color = cp(Muted), fontSize = 20.sp),
+            Text("↻", style = TextStyle(color = cp(Muted), fontSize = TextTitle),
                 modifier = GlanceModifier.padding(start = 8.dp).clickable(actionRunCallback<RefreshReadAction>()))
         }
         Spacer(GlanceModifier.height(6.dp))
@@ -283,9 +283,9 @@ private fun ReadPanel(ctx: Context, data: WidgetRead?, modifier: GlanceModifier)
             data.error != null -> Message(data.error, openList)
             next == null -> Message("All caught up", openList)
             else -> Column(GlanceModifier.fillMaxSize().clickable(openNext)) {
-                Text("Next up", style = TextStyle(color = cp(Muted), fontSize = 12.sp))
-                Text(next.title, maxLines = 3, style = TextStyle(color = cp(TextMain), fontSize = 14.sp, fontWeight = FontWeight.Medium))
-                ReadStore.host(next.url)?.let { Text(it, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = 12.sp)) }
+                Text("Next up", style = TextStyle(color = cp(Muted), fontSize = TextCaption))
+                Text(next.title, maxLines = 3, style = TextStyle(color = cp(TextMain), fontSize = TextBody, fontWeight = FontWeight.Medium))
+                ReadStore.host(next.url)?.let { Text(it, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = TextCaption)) }
             }
         }
     }
@@ -374,8 +374,8 @@ class DeckCaptureWidget : GlanceAppWidget() {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("＋", style = TextStyle(color = cp(Primary), fontSize = 26.sp, fontWeight = FontWeight.Bold))
-                    Text("Add", style = TextStyle(color = cp(TextMain), fontSize = 12.sp))
+                    Text("＋", style = TextStyle(color = cp(Primary), fontSize = TitleSize, fontWeight = FontWeight.Bold))
+                    Text("Add", style = TextStyle(color = cp(TextMain), fontSize = TextCaption))
                 }
             }
         }
@@ -391,5 +391,5 @@ private fun CaptureButton(label: String, bg: Color, fg: Color, intent: Intent, m
     Box(
         modifier.fillMaxSize().cornerRadius(16.dp).background(bg).clickable(actionStartActivity(intent)),
         contentAlignment = Alignment.Center
-    ) { Text(label, maxLines = 1, style = TextStyle(color = cp(fg), fontSize = 15.sp, fontWeight = FontWeight.Bold)) }
+    ) { Text(label, maxLines = 1, style = TextStyle(color = cp(fg), fontSize = TextBody, fontWeight = FontWeight.Bold)) }
 }

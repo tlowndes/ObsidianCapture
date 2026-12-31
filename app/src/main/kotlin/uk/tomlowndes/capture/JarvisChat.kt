@@ -128,8 +128,8 @@ internal fun MineBubble(text: String, caption: String) {
                 .padding(horizontal = 13.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.End
         ) {
-            Text(text, fontSize = 14.5.sp, lineHeight = 21.sp, color = OnPrimary)
-            Text(caption, fontSize = 12.sp, color = OnPrimary.copy(alpha = 0.7f), modifier = Modifier.padding(top = 2.dp))
+            Text(text, fontSize = TextBody, lineHeight = 21.sp, color = OnPrimary)
+            Text(caption, fontSize = TextCaption, color = OnPrimary.copy(alpha = 0.7f), modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -138,7 +138,7 @@ internal fun MineBubble(text: String, caption: String) {
 @Composable
 internal fun JarvisRouteLine(text: String) {
     Text(
-        text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 17.sp,
+        text, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, lineHeight = 17.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface2)
             .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp)
     )
@@ -172,21 +172,21 @@ internal fun JarvisAnswer(
     ) {
         val nano = m.via == NanoRoute.VIA
         Text(
-            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.sp,
+            (m.via?.let { if (nano) "on this phone" else it } ?: who).uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.sp,
             fontFamily = FontFamily.Monospace, color = if (m.via != null && !nano) Amber else Primary
         )
-        Text(remember(m.text) { chatMarkdown(m.text) }, fontSize = 14.5.sp, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
+        Text(remember(m.text) { chatMarkdown(m.text) }, fontSize = TextBody, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
         // Tower notes: any reply can be kept as a note; it waits on Check and save like a ramble does.
         Text(
-            "📝 Save as note", fontSize = 12.sp, color = Primary,
+            "📝 Save as note", fontSize = TextCaption, color = Primary,
             modifier = Modifier.padding(top = 8.dp).clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
                 .clickable(onClick = onSaveNote)
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
         if (nano) {
-            Text("on phone · free", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            Text("on phone · free", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
             Text(
-                "Try the server", fontSize = 12.sp, color = if (idle) Primary else Muted,
+                "Try the server", fontSize = TextCaption, color = if (idle) Primary else Muted,
                 modifier = Modifier.padding(top = 8.dp).clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
                     .clickable(enabled = idle, onClick = onTryServer).padding(horizontal = 10.dp, vertical = 4.dp)
             )
@@ -196,8 +196,8 @@ internal fun JarvisAnswer(
                 Box(
                     Modifier.size(28.dp).clip(CircleShape).background(PrimaryTint).clickable(onClick = onReadOut),
                     contentAlignment = Alignment.Center
-                ) { Text(if (reading) "■" else "▶", fontSize = 12.sp, color = Primary) }
-                Text(if (reading) "Reading out…" else "Read out · ${Jarvis.speedLabel(speed)}", fontSize = 12.sp, color = Muted)
+                ) { Text(if (reading) "■" else "▶", fontSize = TextCaption, color = Primary) }
+                Text(if (reading) "Reading out…" else "Read out · ${Jarvis.speedLabel(speed)}", fontSize = TextCaption, color = Muted)
             }
         }
         if (m.audio != null && audio != null) {
@@ -208,18 +208,18 @@ internal fun JarvisAnswer(
                 Box(
                     Modifier.size(28.dp).clip(CircleShape).background(PrimaryTint).clickable(onClick = onPlay),
                     contentAlignment = Alignment.Center
-                ) { Text(if (audio.here && audio.playing) "❚❚" else "▶", fontSize = 12.sp, color = Primary) }
+                ) { Text(if (audio.here && audio.playing) "❚❚" else "▶", fontSize = TextCaption, color = Primary) }
                 if (audio.here) {
                     Box(Modifier.width(90.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Surface2)) {
                         Box(Modifier.fillMaxWidth(audio.pos.coerceIn(0f, 1f)).height(4.dp).background(Primary))
                     }
-                    Text("${msClock((audio.durMs * audio.pos).toLong())} / ${msClock(audio.durMs)}", fontSize = 12.sp, color = Muted)
+                    Text("${msClock((audio.durMs * audio.pos).toLong())} / ${msClock(audio.durMs)}", fontSize = TextCaption, color = Muted)
                     Text(
-                        Jarvis.speedLabel(speed), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                        Jarvis.speedLabel(speed), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onSpeed)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                } else Text("Play · ${Jarvis.speedLabel(speed)}", fontSize = 12.sp, color = Muted)
+                } else Text("Play · ${Jarvis.speedLabel(speed)}", fontSize = TextCaption, color = Muted)
             }
         }
     }
@@ -232,9 +232,9 @@ internal fun JarvisStreaming(text: String, nano: Boolean, who: String) {
         Modifier.padding(end = 36.dp).clip(AnswerShape).background(Surface1)
             .border(1.dp, Outline, AnswerShape).padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
-        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Primary)
-        Text(remember(text) { chatMarkdown("$text ▍") }, fontSize = 14.5.sp, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
-        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Text((if (nano) "on this phone" else who).uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Primary)
+        Text(remember(text) { chatMarkdown("$text ▍") }, fontSize = TextBody, lineHeight = 21.sp, color = TextMain, modifier = Modifier.padding(top = 3.dp))
+        Text(if (nano) "📱 on phone…" else "⚡ streaming…", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -242,7 +242,7 @@ internal fun JarvisStreaming(text: String, nano: Boolean, who: String) {
 @Composable
 internal fun JarvisTyping() {
     Text(
-        "• • •", fontSize = 16.sp, color = Muted, letterSpacing = 3.sp,
+        "• • •", fontSize = TextBody, color = Muted, letterSpacing = 3.sp,
         modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(18.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )
@@ -255,8 +255,8 @@ internal fun JarvisError(msg: String, textKept: Boolean, canRetry: Boolean, onRe
         Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(14.dp)).background(ErrBg)
             .border(1.dp, ErrBorder, RoundedCornerShape(14.dp)).padding(14.dp)
     ) {
-        Text(msg, fontSize = 13.sp, color = Warn, fontWeight = FontWeight.SemiBold)
-        Text(if (textKept) "Your message is kept." else "Your recording is kept.", fontSize = 13.sp, color = Muted)
+        Text(msg, fontSize = TextSmall, color = Warn, fontWeight = FontWeight.SemiBold)
+        Text(if (textKept) "Your message is kept." else "Your recording is kept.", fontSize = TextSmall, color = Muted)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = onRetry, enabled = canRetry) { Text("Retry", color = Primary) }
             TextButton(onClick = onDiscard) { Text("Discard", color = Muted) }
@@ -272,9 +272,9 @@ internal fun JarvisFound(r: SortResult, onCheck: () -> Unit) {
             .border(1.dp, NextBorder, RoundedCornerShape(16.dp)).clickable(onClick = onCheck).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("✨", fontSize = 16.sp)
-        Text(foundLabel(r), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text("Check and save", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnPrimary,
+        Text("✨", fontSize = TextBody)
+        Text(foundLabel(r), fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text("Check and save", fontSize = TextSmall, fontWeight = FontWeight.Bold, color = OnPrimary,
             modifier = Modifier.clip(CircleShape).background(Primary).padding(horizontal = 12.dp, vertical = 7.dp))
     }
 }
@@ -289,14 +289,14 @@ internal fun JarvisDone(d: Jarvis.Done, onOpen: () -> Unit, onClose: () -> Unit)
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(24.dp).clip(CircleShape).background(Green), contentAlignment = Alignment.Center) {
-            Text("✓", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2117))
+            Text("✓", fontSize = TextSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2117))
         }
         Column(Modifier.weight(1f)) {
-            Text(d.title, fontSize = 13.sp)
-            if (d.detail.isNotBlank()) Text(d.detail, fontSize = 12.sp, color = Muted, maxLines = 1)
+            Text(d.title, fontSize = TextSmall)
+            if (d.detail.isNotBlank()) Text(d.detail, fontSize = TextCaption, color = Muted, maxLines = 1)
         }
-        Text("Open", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Green, modifier = Modifier.clickable(onClick = onOpen))
-        Text("✕", fontSize = 13.sp, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onClose).padding(start = 4.dp))
+        Text("Open", fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = Green, modifier = Modifier.clickable(onClick = onOpen))
+        Text("✕", fontSize = TextSmall, color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onClose).padding(start = 4.dp))
     }
 }
 

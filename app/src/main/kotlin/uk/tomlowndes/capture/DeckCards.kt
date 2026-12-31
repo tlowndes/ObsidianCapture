@@ -107,7 +107,7 @@ internal fun DeckHeader(
                 Text("Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, modifier = Modifier.semantics { heading() })
                 // Date and today's sky on one line (deck-polish-v1); tapping it opens the full forecast.
                 if (sub != null) Text(
-                    sub, fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    sub, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp).then(if (onSub != null) Modifier.clickable(onClick = onSub) else Modifier)
                 )
             }
@@ -116,7 +116,7 @@ internal fun DeckHeader(
             IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings", tint = Muted) }
         }
         if (onPrint != null) Text(
-            "Daily Slip", fontSize = 12.sp, color = Faint,
+            "Daily Slip", fontSize = TextCaption, color = Faint,
             modifier = Modifier.padding(top = 2.dp).clip(CircleShape).clickable(onClick = onPrint).padding(vertical = 4.dp)
         )
     }
@@ -134,7 +134,7 @@ internal fun EnergyPill(selected: Energy, onSelect: (Energy) -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
-        Text(selected.label, color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(selected.label, color = TextMain, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -154,7 +154,7 @@ internal fun EnergyChip(selected: Energy, onSelect: (Energy) -> Unit) {
             }
             Box(Modifier.clip(CircleShape).background(bg).clickable { onSelect(e) }.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Text(
-                    e.label, color = fg, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                    e.label, color = fg, fontSize = TextCaption, fontFamily = FontFamily.Monospace,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
@@ -167,10 +167,10 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
     DeckCard(border = WeatherBorder, bg = WeatherBg, modifier = Modifier.clickable(onClick = onToggle)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text((if (travel != null) "WEATHER & TRAVEL" else "WEATHER") + if (w.tomorrow) " · TOMORROW" else "", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = WeatherLabel)
-                if (w.parts.isNotEmpty()) Text(if (showStrip) "▴" else "▾", fontSize = 12.sp, color = Muted)
+                Text((if (travel != null) "WEATHER & TRAVEL" else "WEATHER") + if (w.tomorrow) " · TOMORROW" else "", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = WeatherLabel)
+                if (w.parts.isNotEmpty()) Text(if (showStrip) "▴" else "▾", fontSize = TextCaption, color = Muted)
             }
-            Text("${w.high}° / ${w.low}° · ${w.headline}", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+            Text("${w.high}° / ${w.low}° · ${w.headline}", fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
             if (showStrip && w.parts.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     w.parts.forEach { p ->
@@ -179,28 +179,28 @@ internal fun WeatherCard(w: WeatherSummary, travel: TravelLine?, showStrip: Bool
                                 .border(1.dp, if (p.rain >= 50) WeatherSlotWet else WeatherSlotBorder, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Text(p.name.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)
-                            Text(p.icon, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
-                            Text("${p.temp}°", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("${p.rain}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
+                            Text(p.name.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp, color = Muted)
+                            Text(p.icon, fontSize = TextTitle, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
+                            Text("${p.temp}°", fontSize = TextBody, fontWeight = FontWeight.Bold)
+                            Text("${p.rain}%", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = WeatherLabel, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
             }
-            Text(w.detail, fontSize = 13.sp, color = Muted, lineHeight = 19.sp)
-            w.tip?.let { Text(it, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp)) }
+            Text(w.detail, fontSize = TextSmall, color = Muted, lineHeight = 19.sp)
+            w.tip?.let { Text(it, fontSize = TextSmall, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp)) }
             w.tonight?.let {
                 HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
-                Text(it, fontSize = 13.sp, color = Muted, lineHeight = 18.sp)
+                Text(it, fontSize = TextSmall, color = Muted, lineHeight = 18.sp)
             }
             if (travel != null) {
                 HorizontalDivider(color = WeatherBorder, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
                 val hm = DateTimeFormatter.ofPattern("HH:mm")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("🚗 ${travel.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary)
+                    Text("🚗 ${travel.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary)
                     Column {
-                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = 14.sp)
-                        Text("Leave by ${travel.leaveBy.format(hm)} · ${travel.event.location}", fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${travel.event.title} · ${travel.event.start.format(hm)}", fontSize = TextBody)
+                        Text("Leave by ${travel.leaveBy.format(hm)} · ${travel.event.location}", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -215,8 +215,8 @@ internal fun StuckCard(items: List<StuckItem>, onOpen: () -> Unit, onStart: (Stu
         items.forEach { i ->
             HorizontalDivider(color = Outline)
             Row(Modifier.fillMaxWidth().clickable { onStart(i) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text("${i.emoji} ${i.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text("${i.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text("${i.emoji} ${i.name}", fontSize = TextBody, modifier = Modifier.weight(1f))
+                Text("${i.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             }
         }
     }
@@ -232,9 +232,9 @@ internal fun CardHead(title: String, trailing: String? = null, onTrailing: (() -
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(title, fontSize = TextBody, fontWeight = FontWeight.Bold)
         if (trailing != null) Text(
-            trailing, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            trailing, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
             modifier = if (onTrailing != null) Modifier.clickable(onClick = onTrailing) else Modifier
         )
     }
@@ -245,7 +245,7 @@ internal fun firstTag(t: TaskItem) = TaskViews.tags(t).firstOrNull()
 @Composable
 internal fun DeckButton(text: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(
-        text, textAlign = TextAlign.Center, fontSize = 13.sp,
+        text, textAlign = TextAlign.Center, fontSize = TextSmall,
         fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal,
         color = if (primary) OnPrimary else Muted,
         modifier = modifier.clip(CircleShape)
@@ -271,13 +271,13 @@ internal fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Uni
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(h.emoji.ifEmpty { h.name.take(1) }, fontSize = 13.sp)
+                    Text(h.emoji.ifEmpty { h.name.take(1) }, fontSize = TextSmall)
                     Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Surface2)) {
                         Box(Modifier.fillMaxWidth((v.toFloat() / h.goal.coerceAtLeast(1)).coerceIn(0f, 1f)).height(6.dp).background(if (over) Amber else Primary))
                     }
-                    Text(Habits.short(h, v), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
+                    Text(Habits.short(h, v), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (over) Amber else Muted)
                     Text(
-                        Habits.press(h), color = Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        Habits.press(h), color = Primary, fontSize = TextCaption, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint)
                             .clickable { onChange { it.add(h, h.step) } }.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -290,8 +290,8 @@ internal fun HabitsCard(n: HabitsNote, onChange: ((HabitDay) -> HabitDay) -> Uni
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     TickBox(done = on, onClick = { onChange { it.toggle(h) } })
-                    Text(h.label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    if (streak > 0) Text("🔥 $streak", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text(h.label, fontSize = TextBody, modifier = Modifier.weight(1f))
+                    if (streak > 0) Text("🔥 $streak", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
         }
@@ -305,8 +305,8 @@ internal fun RowCard(title: String, trailing: String, accent: Boolean = false, o
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, fontSize = 14.sp, color = if (accent) Primary else TextMain, fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal)
-            Text(trailing, fontSize = 13.sp, color = Muted, fontFamily = if (accent) FontFamily.Default else FontFamily.Monospace)
+            Text(title, fontSize = TextBody, color = if (accent) Primary else TextMain, fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal)
+            Text(trailing, fontSize = TextSmall, color = Muted, fontFamily = if (accent) FontFamily.Default else FontFamily.Monospace)
         }
     }
 }

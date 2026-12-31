@@ -77,13 +77,13 @@ fun SortNotesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("← Hangar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onBack() }.padding(bottom = 8.dp))
-            Text("${queue?.size ?: 0} left", fontSize = 13.sp)
+            Text("← Hangar", fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onBack() }.padding(bottom = 8.dp))
+            Text("${queue?.size ?: 0} left", fontSize = TextSmall)
         }
         Text("Sort notes", fontSize = TitleSize, fontWeight = FontWeight.Bold)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SortTab.entries.forEach { t ->
-                Text(t.label, fontSize = 13.sp, fontWeight = if (t == tab) FontWeight.Bold else FontWeight.Normal,
+                Text(t.label, fontSize = TextSmall, fontWeight = if (t == tab) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (t == tab) Primary else Surface1)
                         .clickable { tab = t }.padding(horizontal = 12.dp, vertical = 7.dp))
             }
@@ -91,8 +91,8 @@ fun SortNotesScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         undo?.let { m ->
             Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(Surface2).padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Moved to ${SortNotes.folderOf(m.to).ifBlank { "the vault" }}", fontSize = 14.sp)
-                Text("Undo", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Primary,
+                Text("Moved to ${SortNotes.folderOf(m.to).ifBlank { "the vault" }}", fontSize = TextBody)
+                Text("Undo", fontSize = TextBody, fontWeight = FontWeight.Bold, color = Primary,
                     modifier = Modifier.clickable {
                         val tree = vault ?: return@clickable
                         scope.launch {
@@ -145,23 +145,23 @@ private fun SortCard(
     Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(20.dp)).background(Surface1)
         .border(1.dp, Outline, RoundedCornerShape(20.dp)).padding(16.dp)) {
         if (item.old) {
-            Text("Over a year old · still relevant?", fontSize = 12.sp, color = Primary)
+            Text("Over a year old · still relevant?", fontSize = TextCaption, color = Primary)
             Chip("Yes, keep it", primary = true, onClick = onStillRelevant)
         }
-        Text(item.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-        Text(item.excerpt, fontSize = 14.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Text(item.title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(item.excerpt, fontSize = TextBody, color = Muted, modifier = Modifier.padding(top = 6.dp))
         if (item.suggestedTags.isNotEmpty()) {
-            Text("Suggested tags", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 12.dp))
+            Text("Suggested tags", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { item.suggestedTags.forEach { t -> Chip("#$t") { onTag(t) } } }
         }
         if (item.linkedFrom.isNotEmpty()) {
-            Text("Linked from " + item.linkedFrom.joinToString(", ") { "[[$it]]" }, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
+            Text("Linked from " + item.linkedFrom.joinToString(", ") { "[[$it]]" }, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
         }
         if (item.backlinkChoices.isNotEmpty()) {
-            Text("Add backlink", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 12.dp))
+            Text("Add backlink", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { item.backlinkChoices.forEach { t -> Chip("[[$t]]") { onBacklink(t) } } }
         }
-        Text("Move to", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 12.dp))
+        Text("Move to", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(item.suggestedFolder ?: "05 - Resources", primary = true) { onMove(item.suggestedFolder ?: "05 - Resources") }
             Chip(if (choosing) "Hide folders" else "Choose folder…") { onChoose() }
@@ -181,7 +181,7 @@ private fun SortCard(
 
 @Composable
 private fun Chip(label: String, primary: Boolean = false, onClick: () -> Unit) {
-    Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+    Text(label, fontSize = TextBody, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(if (primary) Primary else Surface2)
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 10.dp))
 }

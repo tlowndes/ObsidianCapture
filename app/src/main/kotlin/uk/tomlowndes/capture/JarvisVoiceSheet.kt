@@ -137,9 +137,9 @@ internal fun JarvisVoiceSheet(prefs: AppPrefs, onPick: (String, String) -> Unit,
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("${prefs.assistantName}'s voice", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text("${prefs.assistantName}'s voice", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
             val list = voices
-            if (list == null) Text("Loading…", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
+            if (list == null) Text("Loading…", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
             val rows = list.orEmpty() + Jarvis.Voice("", "Server default", "Whatever the server is set to", null)
             if (list != null) rows.forEach { v ->
                 val on = v.id == prefs.jarvisVoice
@@ -152,19 +152,19 @@ internal fun JarvisVoiceSheet(prefs: AppPrefs, onPick: (String, String) -> Unit,
                         colors = RadioButtonDefaults.colors(selectedColor = Primary, unselectedColor = Muted)
                     )
                     Column(Modifier.weight(1f)) {
-                        Text(v.label, fontSize = 15.sp)
-                        if (v.detail.isNotBlank()) Text(v.detail, fontSize = 12.sp, color = Muted)
+                        Text(v.label, fontSize = TextBody)
+                        if (v.detail.isNotBlank()) Text(v.detail, fontSize = TextCaption, color = Muted)
                     }
                     if (v.sampleUrl != null) Box(
                         Modifier.size(30.dp).clip(CircleShape).background(PrimaryTint).clickable { sample(v) },
                         contentAlignment = Alignment.Center
-                    ) { Text(if (sampling == v.id) "…" else "▶", fontSize = 12.sp, color = Primary) }
+                    ) { Text(if (sampling == v.id) "…" else "▶", fontSize = TextCaption, color = Primary) }
                 }
             }
-            failed?.let { Text(it, fontSize = 12.5.sp, color = Warn, modifier = Modifier.padding(top = 6.dp)) }
+            failed?.let { Text(it, fontSize = TextCaption, color = Warn, modifier = Modifier.padding(top = 6.dp)) }
             if (list != null && list.isEmpty() && failed == null)
-                Text("Your server doesn't list its voices yet, so it uses its own default.", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
-            else Text("The list comes from your server. ▶ plays a short sample.", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                Text("Your server doesn't list its voices yet, so it uses its own default.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            else Text("The list comes from your server. ▶ plays a short sample.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

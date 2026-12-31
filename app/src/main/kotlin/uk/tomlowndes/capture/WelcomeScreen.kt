@@ -52,15 +52,15 @@ fun WelcomeScreen(vault: Uri?, onPick: () -> Unit, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding().padding(horizontal = 22.dp)) {
         if (vault == null) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
-            Text("◎", fontSize = 36.sp, color = Primary, textAlign = TextAlign.Center,
+            Text("◎", fontSize = TextNumber, color = Primary, textAlign = TextAlign.Center,
                 modifier = Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(PrimaryTint)
                     .border(1.dp, Primary, RoundedCornerShape(22.dp)).padding(top = 12.dp))
-            Text("Flight Deck", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
+            Text("Flight Deck", fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
             Text("Your Obsidian vault on the phone. Tasks, read-it-later and a calm home screen. Everything stays as plain notes.",
-                fontSize = 14.sp, color = Muted, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 320.dp))
+                fontSize = TextBody, color = Muted, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 320.dp))
             Spacer(Modifier.weight(1.4f))
             BigButton("Pick your vault folder", onPick)
-            Text("The folder with .obsidian in it", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+            Text("The folder with .obsidian in it", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 28.dp))
         } else Checked(vault, onPick, onDone)
     }
@@ -88,8 +88,8 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text(if (c == null) "Checking…" else if (c.looksLikeVault) "All set" else "Not quite",
-                fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 30.dp).semantics { heading() })
-            Text(Uri.decode(vault.lastPathSegment ?: "").substringAfterLast(':'), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+                fontSize = TitleSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 30.dp).semantics { heading() })
+            Text(Uri.decode(vault.lastPathSegment ?: "").substringAfterLast(':'), fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
             if (c != null) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
                     Line(c.looksLikeVault, if (c.looksLikeVault) "Looks like a vault (.obsidian found)" else "No .obsidian folder here. Is this the vault itself?")
@@ -99,14 +99,14 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
                     Line(c.hasInbox, if (c.hasInbox) "Can save to ${VaultWriter.INBOX}" else "No ${VaultWriter.INBOX} yet. One will be made.")
                     if (!c.hasQuickTask) { HorizontalDivider(color = Outline); Line(false, "No Quick Task note yet. One will be made.") }
                 }
-                Text("KEPT PRIVATE", fontSize = 12.sp, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
-                Text("🔒 Refill and Did I? logs never reach Claude or search.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
+                Text("KEPT PRIVATE", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+                Text("🔒 Refill and Did I? logs never reach Claude or search.", fontSize = TextSmall, color = Muted, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Outline, RoundedCornerShape(16.dp)).padding(14.dp))
             }
         }
         if (c != null && !c.looksLikeVault) BigButton("Pick again", onPick)
         BigButton("Go to Deck", onDone, primary = c?.looksLikeVault == true)
-        Text("Change it later in Settings › Vault", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+        Text("Change it later in Settings › Vault", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 28.dp))
     }
 }
@@ -114,14 +114,14 @@ private fun Checked(vault: Uri, onPick: () -> Unit, onDone: () -> Unit) {
 @Composable
 private fun Line(ok: Boolean, text: String) {
     Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (ok) "✓" else "!", color = if (ok) Green else Amber, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(text, fontSize = 14.sp)
+        Text(if (ok) "✓" else "!", color = if (ok) Green else Amber, fontWeight = FontWeight.Bold, fontSize = TextBody)
+        Text(text, fontSize = TextBody)
     }
 }
 
 @Composable
 private fun BigButton(label: String, onClick: () -> Unit, primary: Boolean = true) {
-    Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (primary) OnPrimary else TextMain, textAlign = TextAlign.Center,
+    Text(label, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (primary) OnPrimary else TextMain, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(CircleShape)
             .then(if (primary) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))
             .clickable(onClick = onClick).padding(vertical = 14.dp))

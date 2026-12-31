@@ -92,7 +92,7 @@ fun ServerCopyBanner(onClick: () -> Unit) {
         Text(buildAnnotatedString {
             withStyle(SpanStyle(color = Amber, fontWeight = FontWeight.SemiBold)) { append("Using the server copy. ") }
             append("This phone last synced ${s.behindMin} min ago. Ticks and new tasks save to the server and reach Obsidian from there.")
-        }, fontSize = 13.sp, lineHeight = 19.sp)
+        }, fontSize = TextSmall, lineHeight = 19.sp)
     }
 }
 
@@ -107,7 +107,7 @@ fun ServerCopyChip(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
-        Text("server copy · phone ${s.behindMin} min behind", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text("server copy · phone ${s.behindMin} min behind", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }
 

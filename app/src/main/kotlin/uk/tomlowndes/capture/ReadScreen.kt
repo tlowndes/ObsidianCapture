@@ -241,13 +241,13 @@ private fun CardBody(
             Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape)
                 .background(if (!a.read && !a.ref.archived) Primary else Color.Transparent))
             Column(Modifier.weight(1f)) {
-                Text(a.title, fontSize = 15.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(a.title, fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     fontWeight = if (a.read) FontWeight.Medium else FontWeight.Bold, color = if (a.read) Muted else TextMain)
-                if (a.snippet.isNotBlank()) Text(a.snippet, fontSize = 12.5.sp, color = Muted, maxLines = 2,
+                if (a.snippet.isNotBlank()) Text(a.snippet, fontSize = TextCaption, color = Muted, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                 Text(
                     listOfNotNull(ReadStore.host(a.url), savedLabel(a.saved), minutes(a.words)).joinToString(" · "),
-                    fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)
+                    fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 5.dp)
                 )
             }
         }
@@ -345,19 +345,19 @@ private fun ArticleView(
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = ::leave) { Text("←", fontSize = 24.sp, color = TextMain) }
+            TextButton(onClick = ::leave) { Text("←", fontSize = TextTitle, color = TextMain) }
             Text(listOfNotNull(ReadStore.host(d?.url), d?.let { minutes(words) + " read" }).joinToString(" · "),
-                fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Box {
-                TextButton(onClick = { textMenu = true }) { Text("Aa", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain) }
+                TextButton(onClick = { textMenu = true }) { Text("Aa", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = TextMain) }
                 DropdownMenu(textMenu, { textMenu = false }, modifier = Modifier.background(Surface2)) {
                     Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { size = (size - 1.5f).coerceAtLeast(13f); prefs.readerSize = size }) {
-                            Text("A−", fontSize = 14.sp, color = TextMain)
+                            Text("A−", fontSize = TextBody, color = TextMain)
                         }
-                        Text("${size.toInt()}", color = Muted, fontSize = 13.sp)
+                        Text("${size.toInt()}", color = Muted, fontSize = TextSmall)
                         TextButton(onClick = { size = (size + 1.5f).coerceAtMost(27f); prefs.readerSize = size }) {
-                            Text("A+", fontSize = 19.sp, color = TextMain)
+                            Text("A+", fontSize = TextTitle, color = TextMain)
                         }
                     }
                     DropdownMenuItem(text = { Text("Sans", fontFamily = FontFamily.Default, color = if (!serif) Primary else TextMain) },
@@ -377,7 +377,7 @@ private fun ArticleView(
                 Text(d.title, fontSize = (size * 1.55f).sp, lineHeight = (size * 1.9f).sp, fontWeight = FontWeight.Bold,
                     fontFamily = body.fontFamily, modifier = Modifier.padding(top = 10.dp))
                 Text("Saved ${savedLabel(d.saved)}" + (if (ref.archived) " · archived" else "") + " · long-press a paragraph to highlight",
-                    fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+                    fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     blocks.forEach { b ->
                         val key = MdBlocks.highlightKey(b)
@@ -435,8 +435,8 @@ private fun ArticleView(
 private fun BarButton(icon: String, label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 18.sp, color = Primary)
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Muted)
+            Text(icon, fontSize = TextTitle, color = Primary)
+            Text(label, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = Muted)
         }
     }
 }
@@ -487,7 +487,7 @@ private fun MdBlockView(
             Rich(b.text, body.copy(color = Muted, fontStyle = FontStyle.Italic), onLink, Modifier.padding(start = 14.dp), onLongPress)
         }
         is MdBlock.Code -> Text(
-            b.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp, color = TextMain, softWrap = false,
+            b.text, fontFamily = FontFamily.Monospace, fontSize = TextSmall, lineHeight = 19.sp, color = TextMain, softWrap = false,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
                 .horizontalScroll(rememberScrollState()).padding(12.dp)
         )

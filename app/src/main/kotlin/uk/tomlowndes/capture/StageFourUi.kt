@@ -95,7 +95,7 @@ private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
 @Composable
 private fun KindPill(k: MailKind, text: String = k.label) = Text(
-    text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = kindColour(k),
+    text, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = kindColour(k),
     modifier = Modifier.border(1.dp, kindColour(k).copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 7.dp, vertical = 1.dp)
 )
 
@@ -109,16 +109,16 @@ private fun pillText(m: Mail, today: LocalDate): String = when (m.kind) {
 private fun MailRow(m: Mail, count: Int = 1, important: Boolean = false, expanded: Boolean? = null, onExpand: () -> Unit = {}, onClick: () -> Unit) {
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        Text(if (important) "★" else m.kind.emoji, fontSize = 15.sp, color = if (important) Star else kindColour(m.kind))
+        Text(if (important) "★" else m.kind.emoji, fontSize = TextBody, color = if (important) Star else kindColour(m.kind))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(InboxSort.name(m.from), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (count > 1) Text(" $count ", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                Text(InboxSort.name(m.from), fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (count > 1) Text(" $count ", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
                     modifier = Modifier.padding(start = 6.dp).border(1.dp, Outline, RoundedCornerShape(99.dp)).padding(horizontal = 3.dp))
             }
-            Text(m.gist.ifEmpty { m.subject }, fontSize = 12.5.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(m.gist.ifEmpty { m.subject }, fontSize = TextCaption, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (expanded != null) Text(if (expanded) "⌃" else "⌄", fontSize = 16.sp, color = Muted, modifier = Modifier.clickable(onClick = onExpand).padding(horizontal = 6.dp))
+        if (expanded != null) Text(if (expanded) "⌃" else "⌄", fontSize = TextBody, color = Muted, modifier = Modifier.clickable(onClick = onExpand).padding(horizontal = 6.dp))
         else KindPill(m.kind, pillText(m, today))
     }
 }
@@ -133,7 +133,7 @@ internal fun InboxCard(data: InboxData, onOpen: (List<Mail>) -> Unit, onAll: () 
     val deliveries = sec[InboxSection.DELIVERIES].orEmpty()
     SectionLabel("Inbox · " + MailDigest.heading(d, InboxSort.needsCount(sec), LocalDateTime.now()), "All ${d.items.size} ›", onAll)
     if (groups.isEmpty() && deliveries.isEmpty()) {
-        DeckCard { Text("Nothing needs you. ✓", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(14.dp)) }
+        DeckCard { Text("Nothing needs you. ✓", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(14.dp)) }
         return
     }
     DeckCard {
@@ -147,7 +147,7 @@ internal fun InboxCard(data: InboxData, onOpen: (List<Mail>) -> Unit, onAll: () 
             )
             if (bits.isNotEmpty()) {
                 if (groups.isNotEmpty()) HorizontalDivider(color = Outline)
-                Text(bits.joinToString(" · "), fontSize = 13.sp, color = Muted,
+                Text(bits.joinToString(" · "), fontSize = TextSmall, color = Muted,
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onAll).padding(horizontal = 14.dp, vertical = 10.dp))
             }
         }
@@ -217,18 +217,18 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(m.kind.emoji, fontSize = 20.sp, color = kindColour(m.kind))
+                Text(m.kind.emoji, fontSize = TextTitle, color = kindColour(m.kind))
                 Column(Modifier.weight(1f)) {
-                    Text(sender + if (n > 1) "  ·  $n emails" else "", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(m.subject + (m.date?.let { " · " + it.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK)) } ?: ""), fontSize = 12.sp, color = Muted)
+                    Text(sender + if (n > 1) "  ·  $n emails" else "", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+                    Text(m.subject + (m.date?.let { " · " + it.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK)) } ?: ""), fontSize = TextCaption, color = Muted)
                 }
                 KindPill(m.kind)
             }
             GroupLabel("Claude summary")
-            Text(m.summary.ifEmpty { m.gist }, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(m.summary.ifEmpty { m.gist }, fontSize = TextBody, modifier = Modifier.padding(top = 4.dp))
             if (n > 1) group.drop(1).forEach { o ->
                 Text("· " + (o.date?.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK))?.plus(" · ") ?: "") + o.gist.ifEmpty { o.subject },
-                    fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+                    fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))
             }
 
             // ★ Important / Not important
@@ -240,16 +240,16 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                         onClick = { if (isImportant) mark(null, "Not pinned") else mark(MailDigest.IMPORTANT, "★ Pinned to the top") },
                         onLongClick = { settings?.let { s -> putSettings(InboxSort.setAlwaysImportant(s, m.from, true), "★ Always important from $sender") } },
                     ).padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                    Text(if (isImportant) "★ Important" else "☆ Important", color = Star, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(if (isImportant) "★ Important" else "☆ Important", color = Star, fontWeight = FontWeight.SemiBold, fontSize = TextBody)
                 }
                 Box(Modifier.weight(1f).clip(shape).border(1.dp, if (hideOpen) Primary else Outline, shape).clickable { hideOpen = !hideOpen }.padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center) { Text("Not important", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                    contentAlignment = Alignment.Center) { Text("Not important", fontWeight = FontWeight.SemiBold, fontSize = TextBody) }
             }
-            Text("Long-press ★ to always pin $sender", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
+            Text("Long-press ★ to always pin $sender", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
             if (hideOpen) {
                 ListCard(Modifier.padding(top = 8.dp)) {
                     Column {
-                        Text("NOT IMPORTANT: HIDE…", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
+                        Text("NOT IMPORTANT: HIDE…", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
                         Opt(if (n > 1) "Just these $n emails" else "Just this email", "Goes to Handled. New ones from $sender still show.") { mark("dismissed", "Hidden") }
                         Opt("Everything from $sender", "Hidden now and from now on. The box skips them too.") {
                             settings?.let { s -> putSettings(InboxSort.hide(s, m.from, false, today), "Hidden everything from $sender", undo = s) }
@@ -276,9 +276,9 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                             Row(Modifier.fillMaxWidth().clickable(onClick = flip).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                                 TickBox(done = on, onClick = flip)
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.first.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                                    Text(t.second, fontSize = 14.sp)
-                                    t.third?.let { Text(it, fontSize = 12.sp, color = Muted) }
+                                    Text(t.first.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                                    Text(t.second, fontSize = TextBody)
+                                    t.third?.let { Text(it, fontSize = TextCaption, color = Muted) }
                                 }
                             }
                         }
@@ -288,7 +288,7 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
             // Deliveries and other dated emails: one button for the calendar
             if (calAsk != null) {
                 Box(Modifier.height(12.dp))
-                if (calStatus != null) Text("📅 $calStatus", fontSize = 13.sp, color = Green)
+                if (calStatus != null) Text("📅 $calStatus", fontSize = TextSmall, color = Green)
                 else SheetButton("📅 Add to Proton Calendar", Modifier.fillMaxWidth(), primary = m.kind == MailKind.DELIVERY) {
                     io({ v -> InboxSort.askCalendar(v, calAsk) }) { asks = asks + calAsk; snack.showSnackbar("Invite on its way to Proton Mail") }
                 }
@@ -314,8 +314,8 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
                 }
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("Snooze till tomorrow", color = Muted, fontSize = 13.sp, modifier = Modifier.clickable { mark("snooze:${today.plusDays(1)}", "Back tomorrow") })
-                Text("Dismiss", color = Muted, fontSize = 13.sp, modifier = Modifier.clickable { mark("dismissed", "Dismissed") })
+                Text("Snooze till tomorrow", color = Muted, fontSize = TextSmall, modifier = Modifier.clickable { mark("snooze:${today.plusDays(1)}", "Back tomorrow") })
+                Text("Dismiss", color = Muted, fontSize = TextSmall, modifier = Modifier.clickable { mark("dismissed", "Dismissed") })
             }
         }
     }
@@ -327,8 +327,8 @@ internal fun MailSheet(group: List<Mail>, vault: Uri?, snack: SnackbarHostState,
 private fun Opt(title: String, sub: String, onClick: () -> Unit) {
     HorizontalDivider(color = Outline)
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text(title, fontSize = 14.sp)
-        Text(sub, fontSize = 12.sp, color = Muted)
+        Text(title, fontSize = TextBody)
+        Text(sub, fontSize = TextCaption, color = Muted)
     }
 }
 
@@ -355,8 +355,8 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
     DeckCard {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(TaskViews.money(now.total.setScale(0, java.math.RoundingMode.HALF_UP)), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(TaskViews.money(now.total.setScale(0, java.math.RoundingMode.HALF_UP)), fontSize = TextTitle, fontWeight = FontWeight.Bold)
+                Text("  · ${today.dayOfMonth} days · from ${now.receipts.size} receipts", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             }
             val cats = now.categories
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(99.dp))) {
@@ -366,22 +366,22 @@ internal fun SpendCard(now: MonthSpend, last: MonthSpend, onPick: (Receipt) -> U
                 cats.forEach { (c, v) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(catColour(c)))
-                        Text(" ${c.label} ${TaskViews.money(v.setScale(0, java.math.RoundingMode.HALF_UP))}", fontSize = 12.sp, color = Muted)
+                        Text(" ${c.label} ${TaskViews.money(v.setScale(0, java.math.RoundingMode.HALF_UP))}", fontSize = TextCaption, color = Muted)
                     }
                 }
             }
-            Spend.compare(now, last, today)?.let { Text(it, fontSize = 12.5.sp, color = Amber, modifier = Modifier.padding(top = 8.dp)) }
+            Spend.compare(now, last, today)?.let { Text(it, fontSize = TextCaption, color = Amber, modifier = Modifier.padding(top = 8.dp)) }
             GroupLabel("Latest")
             now.latest.take(3).forEach { r ->
                 Row(Modifier.fillMaxWidth().clickable { onPick(r) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(r.shop, fontSize = 14.sp)
-                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label}", fontSize = 12.sp, color = Muted)
+                        Text(r.shop, fontSize = TextBody)
+                        Text("${r.source.emoji} ${r.source.label} · ${r.category.label}", fontSize = TextCaption, color = Muted)
                     }
-                    Text(TaskViews.money(r.amount), fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+                    Text(TaskViews.money(r.amount), fontSize = TextBody, fontFamily = FontFamily.Monospace)
                 }
             }
-            Text("Tap one to change the category", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            Text("Tap one to change the category", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -392,8 +392,8 @@ internal fun CategorySheet(r: Receipt, onPick: (SpendCategory?) -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = { onPick(null) }, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("${r.shop} · ${TaskViews.money(r.amount)}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("${r.date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${r.source.label}", fontSize = 12.sp, color = Muted)
+            Text("${r.shop} · ${TaskViews.money(r.amount)}", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("${r.date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))} · ${r.source.label}", fontSize = TextCaption, color = Muted)
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SpendCategory.values().forEach { c -> AppChip(c == r.category, { onPick(c) }, { Text(c.label) }) }
             }

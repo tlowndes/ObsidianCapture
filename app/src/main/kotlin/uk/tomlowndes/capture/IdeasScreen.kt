@@ -148,7 +148,7 @@ private fun IdeaList(
                         counts[ProjectGroup.ACTIVE]?.let { "$it active" }, counts[ProjectGroup.PAUSED]?.let { "$it paused" },
                         counts[ProjectGroup.IDEAS]?.let { "$it ideas" }
                     ).joinToString(" · ").ifEmpty { "${prefs.ideasDir} · ${ideas?.size ?: 0}" },
-                    color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)
+                    color = Muted, fontSize = TextCaption, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 3.dp, bottom = 8.dp)
                 )
             }
             if (searching) OutlinedTextField(
@@ -175,8 +175,8 @@ private fun IdeaList(
                         Column(Modifier.fillMaxWidth().clickable { showDone = !showDone }) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                                 StatusGlyph("done")
-                                Text("Done · ${done.size}", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                                Text(if (open) "⌄" else "›", color = Muted, fontSize = 16.sp)
+                                Text("Done · ${done.size}", color = Muted, fontSize = TextBody, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                                Text(if (open) "⌄" else "›", color = Muted, fontSize = TextBody)
                             }
                             HorizontalDivider(color = Outline)
                         }
@@ -189,7 +189,7 @@ private fun IdeaList(
             Modifier.align(Alignment.BottomEnd).padding(20.dp).size(56.dp).clip(RoundedCornerShape(18.dp)).background(Primary)
                 .clickable { if (vault == null) scope.launch { snack.showSnackbar("Pick your vault in Settings first") } else creating = true },
             contentAlignment = Alignment.Center
-        ) { Text("＋", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 24.sp) }
+        ) { Text("＋", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextTitle) }
     }
 
     sheetFor?.let { p ->
@@ -224,19 +224,19 @@ private fun ProjectRow(idea: IdeaSummary, onStatus: () -> Unit, onClick: () -> U
             Box(Modifier.padding(top = 2.dp).clip(CircleShape).clickable(onClick = onStatus).padding(2.dp)) { StatusGlyph(idea.status) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(idea.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(idea.title, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     idea.area?.let { AreaDot(it, Modifier.padding(start = 7.dp)) }
                 }
                 val line = idea.next ?: idea.snippet.takeIf { it.isNotBlank() }
                 Text(
-                    line ?: "No next step", fontSize = 12.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    line ?: "No next step", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontStyle = if (line == null) FontStyle.Italic else FontStyle.Normal, modifier = Modifier.padding(top = 2.dp)
                 )
             }
             Text(
                 if (today) "Today" else modified.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)),
-                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (today) TextMain else Muted,
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (today) TextMain else Muted,
                 modifier = Modifier.padding(start = 8.dp, top = 3.dp)
             )
         }
@@ -251,13 +251,13 @@ private fun AreaDot(area: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun MonoLabel(text: String, color: Color = Muted) {
-    Text(text.uppercase(Locale.UK), fontSize = 12.sp, letterSpacing = 1.2.sp, color = color, fontFamily = FontFamily.Monospace)
+    Text(text.uppercase(Locale.UK), fontSize = TextCaption, letterSpacing = 1.2.sp, color = color, fontFamily = FontFamily.Monospace)
 }
 
 @Composable
 private fun HeaderIcon(icon: String, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(icon, fontSize = 17.sp, color = Muted)
+        Text(icon, fontSize = TextTitle, color = Muted)
     }
 }
 @Composable
@@ -397,25 +397,25 @@ private fun IdeaDetail(
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("‹ Projects", color = Primary, fontSize = 14.sp,
+                Text("‹ Projects", color = Primary, fontSize = TextBody,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onBack).padding(vertical = 4.dp))
                 Box(Modifier.weight(1f))
                 // Portfolio case study builder (growth-v1).
-                if (d != null && claudeKey(ctx, prefs) != null) Text("✨ Case study", color = Purple, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                if (d != null && claudeKey(ctx, prefs) != null) Text("✨ Case study", color = Purple, fontSize = TextSmall, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CircleShape).border(1.dp, Purple.copy(alpha = 0.5f), CircleShape).clickable { casing = true }.padding(horizontal = 12.dp, vertical = 6.dp))
                 // Status, area and type for this project.
                 Box(Modifier.size(40.dp).clip(CircleShape).clickable(enabled = d != null) { sheet = true }, contentAlignment = Alignment.Center) {
-                    Text("⚙", fontSize = 19.sp, color = Muted)
+                    Text("⚙", fontSize = TextTitle, color = Muted)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(CircleShape).clickable(enabled = d != null) { sheet = true }.padding(3.dp)) { StatusGlyph(d?.status ?: "idea", 18.dp) }
-                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
             }
             Text(
                 listOfNotNull(d?.area, d?.type, d?.entries?.firstOrNull()?.let { "last log " + entryLabel(it.heading).substringBefore(" · ").let { day -> if (day in setOf("Today", "Yesterday")) day.lowercase() else day } })
                     .joinToString(" · "),
-                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
                 modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 16.dp).clickable(enabled = d != null) { sheet = true }
             )
 
@@ -428,18 +428,18 @@ private fun IdeaDetail(
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).border(1.5.dp, Muted, RoundedCornerShape(6.dp))
                             .clickable { run { tickNext(title) } })
-                        Text(next, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
+                        Text(next, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
             }
 
             Text(
                 d?.summary?.ifBlank { "Add a summary" } ?: "",
-                fontSize = 13.5.sp, lineHeight = 20.sp, color = if (d?.summary.isNullOrBlank()) Muted else TextMain,
+                fontSize = TextSmall, lineHeight = 20.sp, color = if (d?.summary.isNullOrBlank()) Muted else TextMain,
                 modifier = Modifier.fillMaxWidth().clickable(enabled = d != null) { editSummary = true }.padding(bottom = 12.dp)
             )
             github?.let { GitHubLine(it) { repo?.let { (o, r) -> openLink(ctx, "https://github.com/$o/$r") } } }
-            if (githubError) Text("Couldn't reach GitHub. Check the token in Settings.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+            if (githubError) Text("Couldn't reach GitHub. Check the token in Settings.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(bottom = 8.dp))
 
             val tabs = buildList {
                 add("Log" + (d?.entries?.size?.takeIf { it > 0 }?.let { " $it" } ?: ""))
@@ -452,7 +452,7 @@ private fun IdeaDetail(
                 tabs.forEachIndexed { i, t ->
                     val on = t == current
                     Text(
-                        t, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = if (on) TextMain else Muted,
+                        t, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = if (on) TextMain else Muted,
                         modifier = Modifier.clickable { tab = i }.drawBehind {
                             if (on) drawLine(Primary, Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
                         }.padding(vertical = 9.dp)
@@ -463,7 +463,7 @@ private fun IdeaDetail(
 
             when {
                 current.startsWith("Log") -> {
-                    if (d != null && d.entries.isEmpty()) Text("Nothing logged yet.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+                    if (d != null && d.entries.isEmpty()) Text("Nothing logged yet.", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(top = 12.dp))
                     d?.entries?.forEachIndexed { i, e -> EntryRow(e, images, onEdit = { editIndex = i }, onImage = { viewImage = it }) }
                 }
                 current == "Changelog" -> NotesText(notes.first.orEmpty())
@@ -474,7 +474,7 @@ private fun IdeaDetail(
                             openLink(ctx, "obsidian://open?vault=${Uri.encode(v)}&file=${Uri.encode(l.target)}")
                         }
                     }) {
-                        Text(l.label + if (l.web) "  ↗" else "", color = Primary, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))
+                        Text(l.label + if (l.web) "  ↗" else "", color = Primary, fontSize = TextBody, modifier = Modifier.padding(vertical = 12.dp))
                         HorizontalDivider(color = Outline)
                     }
                 }
@@ -488,7 +488,7 @@ private fun IdeaDetail(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RoundIconButton("📷") { takePhoto() }
                     Text(
-                        "Add to the log…", color = Muted, fontSize = 14.sp,
+                        "Add to the log…", color = Muted, fontSize = TextBody,
                         modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { composing = true }
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     )
@@ -499,7 +499,7 @@ private fun IdeaDetail(
                         pending.forEach { u ->
                             Box {
                                 AsyncImage(u, null, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                                Text("✕", color = Color.White, fontSize = 12.sp,
+                                Text("✕", color = Color.White, fontSize = TextCaption,
                                     modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).clip(CircleShape).background(Color(0xAA000000))
                                         .clickable { pending.remove(u) }.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
@@ -575,11 +575,11 @@ private fun GitHubLine(a: GitHubRepo.Activity, onRepo: () -> Unit) {
                     append("$k ")
                     pushStyle(androidx.compose.ui.text.SpanStyle(color = TextMain)); append(v); pop()
                 },
-                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted
             )
         }
         Box(Modifier.weight(1f))
-        Text("Repo ↗", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
+        Text("Repo ↗", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary, modifier = Modifier.clickable(onClick = onRepo))
     }
     HorizontalDivider(color = Outline, modifier = Modifier.padding(bottom = 8.dp))
 }
@@ -587,7 +587,7 @@ private fun GitHubLine(a: GitHubRepo.Activity, onRepo: () -> Unit) {
 /** The project's own Changelog or Decisions note, as it's written. */
 @Composable
 private fun NotesText(body: String) {
-    Text(body, fontSize = 13.sp, lineHeight = 19.sp, color = TextMain, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+    Text(body, fontSize = TextSmall, lineHeight = 19.sp, color = TextMain, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
 }
 
 private fun openLink(ctx: android.content.Context, url: String) {
@@ -600,7 +600,7 @@ private fun vaultName(vault: Uri?): String? = vault?.lastPathSegment?.substringA
 @Composable
 private fun RoundIconButton(icon: String, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clip(CircleShape).background(Surface2).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(icon, fontSize = 18.sp)
+        Text(icon, fontSize = TextTitle)
     }
 }
 
@@ -608,8 +608,8 @@ private fun RoundIconButton(icon: String, onClick: () -> Unit) {
 private fun EntryRow(e: IdeaEntry, images: Map<String, Uri>, onEdit: () -> Unit, onImage: (Uri) -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
         Column(Modifier.padding(vertical = 10.dp)) {
-            Text(entryLabel(e.heading), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-            if (e.text.isNotBlank()) Text(e.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(entryLabel(e.heading), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+            if (e.text.isNotBlank()) Text(e.text, fontSize = TextBody, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp))
             if (e.images.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     e.images.forEach { name ->
@@ -633,7 +633,7 @@ private fun TextEditDialog(
     var v by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = Surface1,
-        title = { Text(title, fontSize = 16.sp) },
+        title = { Text(title, fontSize = TextBody) },
         text = {
             OutlinedTextField(v, { v = it }, minLines = 4, maxLines = 12, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
@@ -712,7 +712,7 @@ private fun ProjectSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Box(Modifier.padding(top = 2.dp, bottom = 10.dp)) { MonoLabel("Status") }
             ProjectGroup.STATUSES.forEach { s ->
                 val on = ProjectGroup.of(s) == ProjectGroup.of(status)
@@ -720,16 +720,16 @@ private fun ProjectSheet(
                 Row(Modifier.fillMaxWidth().clickable { onStatus(s); onDismiss() }.padding(vertical = 13.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     StatusGlyph(s)
-                    Text(s.replaceFirstChar { it.uppercase() }, fontSize = 15.sp, color = if (on) Green else TextMain,
+                    Text(s.replaceFirstChar { it.uppercase() }, fontSize = TextBody, color = if (on) Green else TextMain,
                         modifier = Modifier.padding(start = 12.dp).weight(1f))
-                    if (on) Text("✓", color = Green, fontSize = 13.sp)
+                    if (on) Text("✓", color = Green, fontSize = TextSmall)
                 }
             }
             Box(Modifier.padding(top = 18.dp, bottom = 8.dp)) { MonoLabel("Area") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("work" to "Work", "personal" to "Personal").forEach { (a, label) ->
                     SheetOption(area == a, Modifier.weight(1f), { onArea(a); onDismiss() }) {
-                        AreaDot(a); Text(label, fontSize = 13.sp, color = if (area == a) Primary else TextMain, modifier = Modifier.padding(start = 7.dp))
+                        AreaDot(a); Text(label, fontSize = TextSmall, color = if (area == a) Primary else TextMain, modifier = Modifier.padding(start = 7.dp))
                     }
                 }
             }
@@ -737,15 +737,15 @@ private fun ProjectSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IdeaNote.TYPES.forEach { t ->
                     SheetOption(type == t, Modifier.weight(1f), { onType(t); onDismiss() }) {
-                        Text(t, fontSize = 13.sp, color = if (type == t) Primary else TextMain)
+                        Text(t, fontSize = TextSmall, color = if (type == t) Primary else TextMain)
                     }
                 }
             }
             couldContinue?.let { cc ->
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp).clickable { onCouldContinue(!cc); onDismiss() }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("Could continue", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Text(if (cc) "On" else "Off", color = if (cc) Primary else Muted, fontSize = 13.sp)
+                    Text("Could continue", fontSize = TextBody, modifier = Modifier.weight(1f))
+                    Text(if (cc) "On" else "Off", color = if (cc) Primary else Muted, fontSize = TextSmall)
                 }
             }
         }

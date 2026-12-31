@@ -70,11 +70,11 @@ internal fun DayTimeline(
 
     Column(Modifier.fillMaxSize()) {
         if (untimed.isNotEmpty()) {
-            Text("NOT TIMED YET · TAP TO GIVE IT A TIME", fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Muted)
+            Text("NOT TIMED YET · TAP TO GIVE IT A TIME", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 0.6.sp, color = Muted)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 untimed.forEach { t ->
                     Text(
-                        "⏰ " + TaskViews.plainText(t), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        "⏰ " + TaskViews.plainText(t), fontSize = TextCaption, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.width(170.dp).clip(RoundedCornerShape(10.dp)).background(Surface1)
                             .border(1.dp, if (TaskViews.isWork(t)) WorkEdge else PersonalEdge, RoundedCornerShape(10.dp))
                             .clickable { pick(t, null) }.padding(horizontal = 10.dp, vertical = 7.dp)
@@ -86,7 +86,7 @@ internal fun DayTimeline(
             Box(Modifier.fillMaxWidth().height((hours * 60 * DP_PER_MIN).dp + 16.dp)) {
                 (0..hours).forEach { i ->
                     val y = (i * 60 * DP_PER_MIN).dp
-                    Text("%02d:00".format(first + i), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Outline, modifier = Modifier.offset(y = y - 6.dp))
+                    Text("%02d:00".format(first + i), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Outline, modifier = Modifier.offset(y = y - 6.dp))
                     HorizontalDivider(Modifier.padding(start = 44.dp).offset(y = y), color = Surface2)
                 }
                 blocks.forEach { b ->
@@ -112,12 +112,12 @@ internal fun DayTimeline(
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(emoji, fontSize = 16.sp)
+                        Text(emoji, fontSize = TextBody)
                         Column {
-                            Text(title, fontSize = 13.sp, color = if (past) Muted else fg, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            Text(title, fontSize = TextSmall, color = if (past) Muted else fg, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 textDecoration = if (done) TextDecoration.LineThrough else null)
                             Text("${b.start.format(HM)}–${b.end.format(HM)}" + if (past) " · done" else if (!b.start.isAfter(now.toLocalTime())) " · ${Duration.between(now.toLocalTime(), b.end).toMinutes()} min left" else "",
-                                fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                         }
                     }
                 }

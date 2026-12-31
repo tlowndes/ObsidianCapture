@@ -99,16 +99,16 @@ private fun DrinkContent(ctx: Context, d: WidgetDrinks?) {
         val added = d?.added
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(if (added == null) "DRINKS · today" else "${added.name} added", maxLines = 1,
-                style = TextStyle(color = cp(Muted), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = cp(Muted), fontSize = TextCaption, fontWeight = FontWeight.Bold),
                 modifier = GlanceModifier.defaultWeight().clickable(open))
-            if (added != null) Text("Undo", style = TextStyle(color = cp(Primary), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            if (added != null) Text("Undo", style = TextStyle(color = cp(Primary), fontSize = TextSmall, fontWeight = FontWeight.Bold),
                 modifier = GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<DrinkUndoAction>(actionParametersOf(DrinkKey to added.name))))
         }
         Spacer(GlanceModifier.height(6.dp))
         when {
-            d == null -> Text("Loading…", style = TextStyle(color = cp(Muted), fontSize = 13.sp))
-            !d.hasVault -> Text("Open Flight Deck to pick your vault", style = TextStyle(color = cp(Muted), fontSize = 13.sp), modifier = GlanceModifier.clickable(open))
-            d.error != null -> Text(d.error, style = TextStyle(color = cp(Muted), fontSize = 13.sp), modifier = GlanceModifier.clickable(open))
+            d == null -> Text("Loading…", style = TextStyle(color = cp(Muted), fontSize = TextSmall))
+            !d.hasVault -> Text("Open Flight Deck to pick your vault", style = TextStyle(color = cp(Muted), fontSize = TextSmall), modifier = GlanceModifier.clickable(open))
+            d.error != null -> Text(d.error, style = TextStyle(color = cp(Muted), fontSize = TextSmall), modifier = GlanceModifier.clickable(open))
             else -> Row(GlanceModifier.fillMaxWidth()) {
                 d.drinks.forEachIndexed { i, (drink, count) ->
                     if (i > 0) Spacer(GlanceModifier.width(6.dp))
@@ -117,8 +117,8 @@ private fun DrinkContent(ctx: Context, d: WidgetDrinks?) {
                             .clickable(actionRunCallback<DrinkAddAction>(actionParametersOf(DrinkKey to drink.name))),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("${drink.emoji} $count".trim(), maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = 18.sp, fontWeight = FontWeight.Bold))
-                        Text(drink.name, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = 12.sp))
+                        Text("${drink.emoji} $count".trim(), maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = TextTitle, fontWeight = FontWeight.Bold))
+                        Text(drink.name, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = TextCaption))
                     }
                 }
             }

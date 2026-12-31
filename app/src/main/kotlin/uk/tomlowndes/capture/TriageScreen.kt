@@ -112,12 +112,12 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Sort", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("Done", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
+            Text("Sort", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Done", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         val q = queue ?: return@Column
         val total = q.size + done
-        Text("Slipped from earlier · ${(done + 1).coerceAtMost(total)} of $total", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text("Slipped from earlier · ${(done + 1).coerceAtMost(total)} of $total", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             (0 until total.coerceAtMost(30)).forEach { i ->
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i < done) Primary else Surface2))
@@ -125,8 +125,8 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
         }
         val t = q.firstOrNull()
         if (t == null) {
-            Text("All clear ✓", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 40.dp).fillMaxWidth(), textAlign = TextAlign.Center)
-            Text("Nothing left over from earlier.", fontSize = 13.sp, color = Muted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center)
+            Text("All clear ✓", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 40.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("Nothing left over from earlier.", fontSize = TextSmall, color = Muted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center)
             return@Column
         }
         Box(Modifier.fillMaxWidth().height(340.dp)) {
@@ -165,7 +165,7 @@ fun TriageScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             RoundButton("✕", "drop", Warn) { act(t, TriageMove.DROP) }
             RoundButton("→", "today", Green) { act(t, TriageMove.TODAY) }
         }
-        Text("Right = today · left = later · up = drop", fontSize = 12.sp, color = Muted, textAlign = TextAlign.Center,
+        Text("Right = today · left = later · up = drop", fontSize = TextCaption, color = Muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
     }
 
@@ -182,11 +182,11 @@ private fun TriageCard(t: TaskItem, today: LocalDate, modifier: Modifier, hint: 
             .border(1.dp, if (hint != null) Primary else Outline, RoundedCornerShape(22.dp)).padding(20.dp)
     ) {
         Text(Triage.label(t, today) + (Deck.minutes(t)?.let { " · ${TaskRules.minutesLabel(it)}" } ?: ""),
-            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-        Text(TaskViews.plainText(t), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-        TaskViews.tags(t).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" "), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Purple, modifier = Modifier.padding(top = 8.dp)) }
+            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(TaskViews.plainText(t), fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+        TaskViews.tags(t).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" "), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Purple, modifier = Modifier.padding(top = 8.dp)) }
         Box(Modifier.weight(1f))
-        if (hint != null) Text(hint, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = when (hint) { "TODAY" -> Green; "DROP" -> Warn; else -> Amber },
+        if (hint != null) Text(hint, fontSize = TextBody, fontWeight = FontWeight.Bold, color = when (hint) { "TODAY" -> Green; "DROP" -> Warn; else -> Amber },
             modifier = Modifier.align(Alignment.End).border(2.dp, when (hint) { "TODAY" -> Green; "DROP" -> Warn; else -> Amber }, RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp))
     }
@@ -196,8 +196,8 @@ private fun TriageCard(t: TaskItem, today: LocalDate, modifier: Modifier, hint: 
 private fun RoundButton(icon: String, label: String, colour: Color, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, colour, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Text(icon, fontSize = 22.sp, color = colour)
+            Text(icon, fontSize = TextTitle, color = colour)
         }
-        Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Text(label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

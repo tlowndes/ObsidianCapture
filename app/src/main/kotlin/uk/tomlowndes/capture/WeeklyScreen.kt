@@ -109,16 +109,16 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
 
     // As a step in Shut down ([inStep], daily-flow-v2) it sits under that screen's header and side padding.
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (inStep) 0.dp else 18.dp)) {
-        if (inStep) Text("Your week", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+        if (inStep) Text("Your week", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
         else Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Weekly review", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("Skip", color = Muted, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
+            Text("Weekly review", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Skip", color = Muted, fontSize = TextSmall, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         val from = today.minusDays(6)
         Text(
             "Week ${today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)} · ${from.dayOfMonth}–${today.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))}",
-            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
+            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
         )
         val r = review ?: return@Column
         recap?.let { rc ->
@@ -139,12 +139,12 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
                 if (i > 0) HorizontalDivider(color = Outline)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     TickBox(done = true, onClick = {})
-                    Text(d.text, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                    Text(d.text, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(start = 10.dp).weight(1f))
                 }
             }
             if (!allDone && r.done.size > 3) {
                 HorizontalDivider(color = Outline)
-                Text("+ ${r.done.size - 3} more ›", fontSize = 13.sp, color = Muted,
+                Text("+ ${r.done.size - 3} more ›", fontSize = TextSmall, color = Muted,
                     modifier = Modifier.fillMaxWidth().clickable { allDone = true }.padding(horizontal = 16.dp, vertical = 10.dp))
             }
         }
@@ -171,7 +171,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
                     ActionPill("Skip") { dropSkipped = true }
                 }
             } else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Nothing to drop this week", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                Text("Nothing to drop this week", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
                 ActionPill("Skip", onClick = onBack)
             }
         }
@@ -185,7 +185,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
                 shown.forEachIndexed { i, path ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(InboxNotes.title(path), fontSize = 13.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(InboxNotes.title(path), fontSize = TextSmall, maxLines = 1, modifier = Modifier.weight(1f))
                         ActionPill("Open") { openInObsidian(ctx, vault, path) }
                         ActionPill("File") {
                             filing = path
@@ -199,7 +199,7 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
                 }
                 if (!allInbox && inbox.size > 3) {
                     HorizontalDivider(color = Outline)
-                    Text("+ ${inbox.size - 3} more ›", fontSize = 13.sp, color = Muted,
+                    Text("+ ${inbox.size - 3} more ›", fontSize = TextSmall, color = Muted,
                         modifier = Modifier.fillMaxWidth().clickable { allInbox = true }.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
             }
@@ -212,10 +212,10 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
             ListCard(border = Amber, bg = AmberTint) {
                 Row(Modifier.fillMaxWidth().clickable(onClick = onMigrate).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("NEW MONTH · $n FROM LAST MONTH", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
-                        Text("Carry on, redate or drop each one", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
+                        Text("NEW MONTH · $n FROM LAST MONTH", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
+                        Text("Carry on, redate or drop each one", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
                     }
-                    Text("Migrate ›", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold)
+                    Text("Migrate ›", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -226,13 +226,13 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
             .count { !it.start.toLocalDate().isBefore(mon) && !it.start.toLocalDate().isAfter(mon.plusDays(6)) }
         ListCard(border = NextBorder, bg = NextBg) {
             Column(Modifier.padding(16.dp)) {
-                Text("NEXT WEEK", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
+                Text("NEXT WEEK", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Primary)
                 Text(
                     listOf(
                         plural(r.nextTasks.size, "task", "tasks") + " with a due date",
                         plural(events, "calendar event", "calendar events")
                     ).joinToString(" · "),
-                    fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)
+                    fontSize = TextBody, modifier = Modifier.padding(top = 6.dp)
                 )
             }
         }
@@ -246,9 +246,9 @@ fun WeeklyScreen(vault: Uri?, snack: SnackbarHostState, prefs: AppPrefs? = null,
             title = { Text("File ${InboxNotes.title(path)}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (projects.isEmpty()) Text("No projects found.", color = Muted, fontSize = 13.sp)
+                    if (projects.isEmpty()) Text("No projects found.", color = Muted, fontSize = TextSmall)
                     projects.forEach { pr ->
-                        Text(pr.title, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().clickable {
+                        Text(pr.title, fontSize = TextBody, modifier = Modifier.fillMaxWidth().clickable {
                             filing = null
                             inboxDo(path, { InboxNotes.file(it, path, "$ideas/${pr.title}") }, "Filed in ${pr.title}")
                         }.padding(vertical = 10.dp))
@@ -272,7 +272,7 @@ private fun plural(n: Int, one: String, many: String) = "$n ${if (n == 1) one el
 @Composable
 private fun ActionPill(text: String, onClick: () -> Unit) {
     Text(
-        text, fontSize = 12.sp, color = Primary, fontWeight = FontWeight.SemiBold,
+        text, fontSize = TextCaption, color = Primary, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 6.dp).clip(CircleShape).background(PrimaryTint).clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     )

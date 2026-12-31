@@ -149,8 +149,8 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { previous() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Shut down", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${at + 1} of ${steps.size}", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(end = 6.dp))
+            Text("Shut down", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${at + 1} of ${steps.size}", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(end = 6.dp))
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             steps.forEachIndexed { i, _ ->
@@ -167,7 +167,7 @@ fun ShutDownScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBac
                     val on = remember { CalendarSync.cached(ctx).flatMap { it.events }.count { !it.allDay && it.on(today) } }
                     JournalSheet(vault, on, snack) { next() }
                 }
-                Text("Skip check-in", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center,
+                Text("Skip check-in", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable { next() }.padding(vertical = 14.dp))
             }
             ShutStep.WEEK -> {
@@ -191,8 +191,8 @@ private fun LeftStep(l: TaskLists, today: LocalDate, moves: MutableMap<String, S
     var dating by remember { mutableStateOf<TaskItem?>(null) }
     fun moveOf(t: TaskItem) = moves[t.raw] ?: ShutMove(today.plusDays(1))
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text(ShutDown.question(left.size), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        if (done > 0) Text("You got $done done today.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
+        Text(ShutDown.question(left.size), fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
+        if (done > 0) Text("You got $done done today.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
         if (left.isNotEmpty()) ListCard(Modifier.padding(top = 12.dp)) {
             left.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(color = Outline)
@@ -218,10 +218,10 @@ private fun LeftRow(t: TaskItem, move: ShutMove, today: LocalDate, onChange: (Sh
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(TaskViews.plainText(t), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        Text(TaskViews.plainText(t), fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             color = if (move.drop) Muted else TextMain)
         Box {
-            Text("$word ▾", fontSize = 13.sp, color = if (move.drop) Warn else Primary)
+            Text("$word ▾", fontSize = TextSmall, color = if (move.drop) Warn else Primary)
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 ShutDown.days(today).forEach { d ->
                     DropdownMenuItem(text = { Text(ShutDown.word(ShutMove(d), today)) }, onClick = { open = false; onChange(ShutMove(d)) })
@@ -266,7 +266,7 @@ private fun TomorrowStep(
                 else -> "First up: ${t.title}" + (t.start?.let { ", ${it.format(HM)}" } ?: "")
             })
             val meta = listOfNotNull(t?.leaveBy?.let { "Leave by ${it.format(HM)}" }, t?.let { ShutDown.sky(it) }).joinToString(" · ")
-            if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         }
         // Night Pad's list and ticks, so what's packed tonight is ticked on Launch Pad in the morning.
         val items = if (t == null) emptyList() else NightPad.items(kits, t)
@@ -285,7 +285,7 @@ private fun TomorrowStep(
                         onClick = { toggle() }, lead = { TickBox(done = on, onClick = { toggle() }, outline = Primary) })
                 }
             })
-            if (shown.size < items.size) Text("+ ${items.size - shown.size} more ›", fontSize = 13.sp, color = Muted,
+            if (shown.size < items.size) Text("+ ${items.size - shown.size} more ›", fontSize = TextSmall, color = Muted,
                 modifier = Modifier.clickable { all = true }.padding(horizontal = 14.dp, vertical = 10.dp))
         }
         SectionLabel("Your first pick")
@@ -294,22 +294,22 @@ private fun TomorrowStep(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Text("◎", fontSize = 15.sp, color = Muted)
+            Text("◎", fontSize = TextBody, color = Muted)
             Column(Modifier.weight(1f)) {
-                Text(pick?.let { TaskViews.plainText(it) } ?: "Nothing picked yet", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(pick?.let { TaskViews.plainText(it) } ?: "Nothing picked yet", fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = if (pick == null) Muted else TextMain)
                 val meta = pick?.let { taskMeta(it, about = false) }.orEmpty()
-                if (meta.isNotEmpty()) Text(meta, fontSize = 12.5.sp, color = Muted)
+                if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, color = Muted)
             }
-            Text(if (pick == null) "Choose" else "Change", fontSize = 13.sp, color = Primary)
+            Text(if (pick == null) "Choose" else "Change", fontSize = TextSmall, color = Primary)
         }
         BigButton(if (saving) "Saving…" else "Done for today 🌙") { onDone(pick) }
     }
     if (choosing) ModalBottomSheet(onDismissRequest = { choosing = false }, containerColor = Surface2) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("What's first tomorrow?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+            Text("What's first tomorrow?", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
             val choices = DayQueue.choices(tasks, tomorrow, max = 12)
-            if (choices.isEmpty()) Text("No open tasks to pick from.", fontSize = 14.sp, color = Muted)
+            if (choices.isEmpty()) Text("No open tasks to pick from.", fontSize = TextBody, color = Muted)
             RowsCard(choices.map { c ->
                 @Composable {
                     QuietRow(if (c.raw == pick?.raw) "●" else "○", TaskViews.plainText(c), Deck.minutes(c)?.let { TaskRules.minutesLabel(it) },
@@ -322,5 +322,5 @@ private fun TomorrowStep(
 
 @Composable
 private fun BigButton(text: String, onClick: () -> Unit) =
-    Text(text, color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    Text(text, color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth().clip(CircleShape).background(Primary).clickable(onClick = onClick).padding(vertical = 13.dp))

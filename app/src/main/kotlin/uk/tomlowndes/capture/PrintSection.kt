@@ -70,8 +70,8 @@ internal fun PrintSection(vault: Uri?, onOpen: (Printable) -> Unit, onBack: () -
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Print", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = 13.sp, color = Muted, maxLines = 1)
+            Text("Print", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("🖨 " + (printer?.name ?: "No printer yet"), fontSize = TextSmall, color = Muted, maxLines = 1)
         }
         Printable.values().groupBy { it.group }.forEach { (group, items) ->
             Box(Modifier.padding(top = 14.dp, bottom = 7.dp)) { GroupLabel(group) }
@@ -80,12 +80,12 @@ internal fun PrintSection(vault: Uri?, onOpen: (Printable) -> Unit, onBack: () -
                 items.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.icon, fontSize = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp).clearAndSetSemantics { })
+                        Text(p.icon, fontSize = TextTitle, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp).clearAndSetSemantics { })
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(p.title, fontSize = 14.5.sp)
-                            Text(if (p == Printable.TICKETS && waiting > 0) "$waiting waiting for the rail" else p.line, fontSize = 12.sp, color = Muted)
+                            Text(p.title, fontSize = TextBody)
+                            Text(if (p == Printable.TICKETS && waiting > 0) "$waiting waiting for the rail" else p.line, fontSize = TextCaption, color = Muted)
                         }
-                        Text("›", fontSize = 18.sp, color = Muted, modifier = Modifier.clearAndSetSemantics { })
+                        Text("›", fontSize = TextTitle, color = Muted, modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }

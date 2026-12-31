@@ -113,12 +113,12 @@ private fun Panel(content: @Composable () -> Unit) =
 
 @Composable
 private fun Title(text: String, open: androidx.glance.action.Action) =
-    Text(text, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+    Text(text, maxLines = 1, style = TextStyle(color = cp(Muted), fontSize = TextCaption, fontWeight = FontWeight.Bold),
         modifier = GlanceModifier.fillMaxWidth().clickable(open))
 
 @Composable
 private fun Quiet(text: String, open: androidx.glance.action.Action) =
-    Box(GlanceModifier.fillMaxSize().clickable(open), contentAlignment = Alignment.Center) { Text(text, style = TextStyle(color = cp(Muted), fontSize = 13.sp)) }
+    Box(GlanceModifier.fillMaxSize().clickable(open), contentAlignment = Alignment.Center) { Text(text, style = TextStyle(color = cp(Muted), fontSize = TextSmall)) }
 
 // ---- Next step ----
 
@@ -144,9 +144,9 @@ private fun NextContent(ctx: Context, d: WidgetNext?) {
             !d.hasVault -> Quiet("Open Flight Deck to pick your vault", open)
             t == null -> Quiet("Nothing next. Nice.", open)
             else -> {
-                Text(TaskViews.plainText(t), maxLines = 2, style = TextStyle(color = cp(TextMain), fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                Text(TaskViews.plainText(t), maxLines = 2, style = TextStyle(color = cp(TextMain), fontSize = TextBody, fontWeight = FontWeight.Bold),
                     modifier = GlanceModifier.clickable(open))
-                if (d.meta.isNotEmpty()) Text(d.meta, style = TextStyle(color = cp(Muted), fontSize = 12.sp))
+                if (d.meta.isNotEmpty()) Text(d.meta, style = TextStyle(color = cp(Muted), fontSize = TextCaption))
                 Spacer(GlanceModifier.height(10.dp))
                 val p = actionParametersOf(RawKey to t.raw, PathKey to t.path)
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +164,7 @@ private fun NextContent(ctx: Context, d: WidgetNext?) {
 @Composable
 private fun Pill(label: String, bg: Color, fg: Color, action: androidx.glance.action.Action) =
     Box(GlanceModifier.cornerRadius(99.dp).background(bg).padding(horizontal = 12.dp, vertical = 7.dp).clickable(action), contentAlignment = Alignment.Center) {
-        Text(label, style = TextStyle(color = cp(fg), fontSize = 13.sp, fontWeight = FontWeight.Bold))
+        Text(label, style = TextStyle(color = cp(fg), fontSize = TextSmall, fontWeight = FontWeight.Bold))
     }
 
 class NextDoneAction : ActionCallback {
@@ -218,8 +218,8 @@ private fun ChoresContent(ctx: Context, d: WidgetChores?) {
                     val colour = if (fill >= Chores.OVERDUE) Warn else if (fill >= Chores.DUE) Amber else Green
                     Column(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp).clickable(actionRunCallback<ChoreDoneAction>(actionParametersOf(NameKey to c.name)))) {
                         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.label, maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = 14.sp), modifier = GlanceModifier.defaultWeight())
-                            Text(c.ageLabel(today).substringBefore(" ·"), style = TextStyle(color = cp(colour), fontSize = 12.sp))
+                            Text(c.label, maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = TextBody), modifier = GlanceModifier.defaultWeight())
+                            Text(c.ageLabel(today).substringBefore(" ·"), style = TextStyle(color = cp(colour), fontSize = TextCaption))
                         }
                         // The bar: a filled part in a track, widths in whole dp so Glance can lay them out.
                         val w = (fill.coerceIn(0.0, 1.0) * 120).toInt()
@@ -276,8 +276,8 @@ private fun ShopContent(ctx: Context, d: WidgetShop?) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         CheckBox(checked = false, onCheckedChange = actionRunCallback<ShopTickAction>(actionParametersOf(ItemKey to raw)),
                             colors = CheckboxDefaults.colors(checkedColor = cp(Primary), uncheckedColor = cp(Muted)))
-                        Text(i.text, maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = 14.sp), modifier = GlanceModifier.defaultWeight())
-                        if (i.partner) Text("partner", style = TextStyle(color = cp(Muted), fontSize = 12.sp))
+                        Text(i.text, maxLines = 1, style = TextStyle(color = cp(TextMain), fontSize = TextBody), modifier = GlanceModifier.defaultWeight())
+                        if (i.partner) Text("partner", style = TextStyle(color = cp(Muted), fontSize = TextCaption))
                     }
                 }
             }

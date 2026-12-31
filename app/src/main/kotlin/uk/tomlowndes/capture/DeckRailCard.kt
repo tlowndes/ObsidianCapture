@@ -83,13 +83,13 @@ internal fun DeckRailCard(vault: Uri?, snack: SnackbarHostState, refresh: Int, o
             .clickable(onClick = onOpen).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("▤", fontSize = 16.sp, color = Paper)
-        Text("Ticket Rail$status", fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+        Text("▤", fontSize = TextBody, color = Paper)
+        Text("Ticket Rail$status", fontSize = TextBody, maxLines = 1, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
         if (printer && r.toPrint.isNotEmpty()) Text(
             printing ?: "Print ${r.toPrint.size}",
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
+            fontSize = TextBody, fontWeight = FontWeight.Bold, color = PaperInk, maxLines = 1,
             modifier = Modifier.clip(CircleShape).background(Paper).clickable { printRun() }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) else Text("Open ›", fontSize = 13.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+        ) else Text("Open ›", fontSize = TextSmall, color = Muted, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
     }
 }

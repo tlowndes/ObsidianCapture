@@ -97,16 +97,16 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(routine?.name ?: "Routine", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(routine?.name ?: "Routine", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         }
         val r = routine ?: run {
-            Text("Add routines in 99 - Meta/Flight Deck/Routines.md: a ## heading each, then steps like \"- 🧘 Stretch · 10m\".", fontSize = 13.sp, color = Muted)
+            Text("Add routines in 99 - Meta/Flight Deck/Routines.md: a ## heading each, then steps like \"- 🧘 Stretch · 10m\".", fontSize = TextSmall, color = Muted)
             return@Column
         }
         val finished = step >= r.steps.size
         Text(
             if (finished) "All done · ${done.size} of ${r.steps.size}" else "Step ${step + 1} of ${r.steps.size} · done by ${Routines.doneBy(r, step, LocalTime.now()).format(DateTimeFormatter.ofPattern("HH:mm"))}",
-            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
+            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 12.dp)
         )
         if (!finished) {
             val s = r.steps[step]
@@ -119,13 +119,13 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
                     drawArc(Primary, -90f, 360f * left / total.coerceAtLeast(1), false, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Text("of ${s.minutes}:00", fontSize = 12.sp, color = Muted)
+                    Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextNumber, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text("of ${s.minutes}:00", fontSize = TextCaption, color = Muted)
                 }
             }
-            Text(s.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(s.label, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             habits?.all?.let { Routines.habitFor(s, it) }?.let {
-                Text("ticks the ${it.name} habit", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text("ticks the ${it.name} habit", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
         ListCard(Modifier.padding(top = 14.dp)) {
@@ -134,21 +134,21 @@ fun RoutineScreen(vault: Uri?, name: String?, snack: SnackbarHostState, onPlan: 
                 val cur = i == step
                 val past = i in done || i in skipped
                 Row(Modifier.fillMaxWidth().background(if (cur) PrimaryTint else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    Text(s.label, fontSize = 13.5.sp, color = when { cur -> Primary; past -> Muted; else -> TextMain }, modifier = Modifier.weight(1f),
+                    Text(s.label, fontSize = TextSmall, color = when { cur -> Primary; past -> Muted; else -> TextMain }, modifier = Modifier.weight(1f),
                         textDecoration = if (past) TextDecoration.LineThrough else null)
-                    Text("${s.minutes}m", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                    Text("${s.minutes}m", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                 }
             }
         }
         Row(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!finished) {
-                Text("Skip", fontSize = 14.sp, color = Muted, textAlign = TextAlign.Center,
+                Text("Skip", fontSize = TextBody, color = Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { next(r, false) }.padding(vertical = 12.dp))
-                Text("Done ›", fontSize = 14.sp, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("Done ›", fontSize = TextBody, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable { next(r, true) }.padding(vertical = 12.dp))
-            } else Text("Close", fontSize = 14.sp, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            } else Text("Close", fontSize = TextBody, color = OnPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable(onClick = onBack).padding(vertical = 12.dp))
         }
-        Text("Started ${startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · edit steps in Routines.md", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 16.dp))
+        Text("Started ${startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · edit steps in Routines.md", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 16.dp))
     }
 }

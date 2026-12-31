@@ -100,12 +100,12 @@ internal fun TaskLine(
                 if (t.recurrence != null) append(" ↻")
                 // Up to two tags, coloured like the Tag row: Work amber, Personal green, the rest purple.
                 TaskViews.tags(t).take(2).forEach { tag ->
-                    withStyle(SpanStyle(color = tagColour(tag).first, fontFamily = FontFamily.Monospace, fontSize = 12.sp)) {
+                    withStyle(SpanStyle(color = tagColour(tag).first, fontFamily = FontFamily.Monospace, fontSize = TextCaption)) {
                         append(" ${if (Tags.kind(tag) == TagKind.OTHER) tag else tag.removePrefix("#")}")
                     }
                 }
                 Deck.minutes(t)?.let { m ->
-                    withStyle(SpanStyle(color = Muted, fontFamily = FontFamily.Monospace, fontSize = 12.sp)) { append(" ${TaskRules.minutesLabel(m)}") }
+                    withStyle(SpanStyle(color = Muted, fontFamily = FontFamily.Monospace, fontSize = TextCaption)) { append(" ${TaskRules.minutesLabel(m)}") }
                 }
                 // printed-marks-v1: a printed task carries its paper tag, drawn as the rounded PrintedChip so it
                 // stays in one piece and wraps to the next line whole.
@@ -114,7 +114,7 @@ internal fun TaskLine(
                     appendInlineContent(PRINTED_CHIP, tag)
                 }
             },
-            fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            fontSize = TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             inlineContent = printedTag(t)?.let { printedInline(it) } ?: emptyMap(),
             color = if (faded) Muted else TextMain,
             modifier = Modifier.weight(1f).padding(vertical = 9.dp)
@@ -202,7 +202,7 @@ internal fun TaskRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PriorityFlag(Priority.of(t))
                 // ! idea, ? explore (capture-compact-v3).
-                TaskViews.kindMark(t)?.let { m -> Text(m, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (m == "!") Amber else Purple) }
+                TaskViews.kindMark(t)?.let { m -> Text(m, fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (m == "!") Amber else Purple) }
                 Text(
                     TaskViews.plainText(t), fontSize = if (sub) 14.sp else 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = textColour, textDecoration = if (ticked) TextDecoration.LineThrough else null,
@@ -211,7 +211,7 @@ internal fun TaskRow(
                 printed?.let { PrintedChip(it) }
             }
             if (printed != null && !ticked) TicketMarks.line(t)?.let {
-                Text(it, color = Paper, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                Text(it, color = Paper, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             }
             val tags = TaskViews.tags(t).take(2)
             val mins = Deck.minutes(t)
@@ -223,24 +223,24 @@ internal fun TaskRow(
                     val (fg, tint) = tagColour(tag)
                     Text(
                         if (Tags.kind(tag) == TagKind.OTHER) tag else tag.removePrefix("#"),
-                        fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = fg, maxLines = 1,
+                        fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = fg, maxLines = 1,
                         modifier = Modifier.clip(CircleShape).background(tint).padding(horizontal = 7.dp)
                     )
                 }
-                note?.let { Text(it, fontSize = 12.sp, color = Muted, maxLines = 1) }
-                mins?.let { Text(TaskRules.minutesLabel(it), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                note?.let { Text(it, fontSize = TextCaption, color = Muted, maxLines = 1) }
+                mins?.let { Text(TaskRules.minutesLabel(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                 // Subtasks pop out from here (subtasks-popout-v1): folded in place or in a sheet, per Settings.
                 if (steps > 0) Text(
                     "$steps step${if (steps > 1) "s" else ""} ${if (stepsOpen) "▴" else "▾"}",
-                    fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
+                    fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary, maxLines = 1,
                     modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onSteps).padding(horizontal = 8.dp, vertical = 1.dp)
                 )
                 t.recurrence?.let {
-                    Text("↻ $it", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("↻ $it", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        if (ticked) Text("✓ Done", fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Green)
+        if (ticked) Text("✓ Done", fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = Green)
         else if (select == null) trailing()
     }
 }
@@ -255,7 +255,7 @@ internal fun SelectMark(on: Boolean, onClick: () -> Unit, size: Dp = 24.dp) {
             .border(1.5.dp, if (on) Primary else Muted, CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (on) Text("✓", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnPrimary)
+        if (on) Text("✓", fontSize = TextCaption, fontWeight = FontWeight.Bold, color = OnPrimary)
     }
 }
 
@@ -268,14 +268,14 @@ internal fun TickedRow(d: TickedTask, onUntick: () -> Unit) {
     ) {
         TickBox(true, onUntick, size = 20.dp, radius = 7.dp, fill = DoneFill, mark = DoneMark)
         Text(
-            d.text, fontSize = 13.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            d.text, fontSize = TextSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = TextDecoration.LineThrough, modifier = Modifier.weight(1f)
         )
         d.done?.let { day ->
             val today = LocalDate.now()
             Text(
                 when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)) },
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Faint
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Faint
             )
         }
     }
@@ -294,7 +294,7 @@ internal fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
     if (p == Priority.NONE) return
     val (fg, tint) = priorityColours(p)
     Text(
-        p.flag, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
+        p.flag, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape(5.dp)).background(tint).padding(horizontal = 5.dp)
     )
 }
@@ -304,7 +304,7 @@ internal fun PriorityFlag(p: Priority, modifier: Modifier = Modifier) {
 internal fun DuePill(d: LocalDate, onClick: (() -> Unit)? = null) {
     val overdue = d.isBefore(LocalDate.now())
     Text(
-        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+        d.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)), fontSize = TextCaption, fontFamily = FontFamily.Monospace,
         color = if (overdue) Warn else Muted,
         modifier = Modifier.clip(CircleShape).border(1.dp, if (overdue) OverdueLine else Outline, CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -319,7 +319,7 @@ internal val ESTIMATES = TaskRules.ESTIMATE_CHOICES
 @Composable
 internal fun StartPill(minutes: Int, onClick: () -> Unit) {
     Text(
-        "▶ ${TaskRules.minutesLabel(minutes)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        "▶ ${TaskRules.minutesLabel(minutes)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.clip(CircleShape).background(PrimaryTint).clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 3.dp)
     )

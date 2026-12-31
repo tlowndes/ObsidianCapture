@@ -76,7 +76,7 @@ internal fun copyText(ctx: Context, label: String, text: String) {
 @Composable
 internal fun SheetButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Text(
-        text, fontSize = 13.sp, fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center,
+        text, fontSize = TextSmall, fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center,
         color = if (primary) OnPrimary else if (enabled) TextMain else Muted,
         modifier = modifier.clip(CircleShape)
             .then(if (primary) Modifier.background(if (enabled) Primary else Primary.copy(alpha = 0.4f)) else Modifier.border(1.dp, Outline, CircleShape))
@@ -88,7 +88,7 @@ internal fun SheetButton(text: String, modifier: Modifier = Modifier, primary: B
 private fun Thinking(text: String) {
     Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 13.sp, color = Muted)
+        Text(text, fontSize = TextSmall, color = Muted)
     }
 }
 
@@ -99,8 +99,8 @@ private fun Thinking(text: String) {
 internal fun StuckNudge(t: TaskItem, days: Long, onTalk: () -> Unit, onNotToday: () -> Unit) {
     DeckCard(border = Purple.copy(alpha = 0.5f), modifier = Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("🧩 \"${TaskViews.plainText(t)}\" has waited $days days", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("Want to talk it through? 2 minutes.", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
+            Text("🧩 \"${TaskViews.plainText(t)}\" has waited $days days", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+            Text("Want to talk it through? 2 minutes.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton("Talk it through", primary = true, onClick = onTalk)
                 SheetButton("Not today", onClick = onNotToday)
@@ -145,26 +145,26 @@ internal fun TalkSheet(t: TaskItem, vault: Uri?, prefs: AppPrefs, snack: Snackba
 
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Talk it through", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(name, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+            Text("Talk it through", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(name, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
             turns.forEach { turn ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 3.dp), contentAlignment = if (turn.mine) Alignment.CenterEnd else Alignment.CenterStart) {
-                    Text(turn.text, fontSize = 14.sp, color = if (turn.mine) OnPrimary else TextMain,
+                    Text(turn.text, fontSize = TextBody, color = if (turn.mine) OnPrimary else TextMain,
                         modifier = Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(14.dp)).background(if (turn.mine) Primary else Surface2)
                             .padding(horizontal = 12.dp, vertical = 8.dp))
                 }
             }
             if (busy) Thinking("$who is thinking…")
-            error?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
-            if (key == null) Text("Turn on Claude from the phone in Settings to use this.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 8.dp))
+            error?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (key == null) Text("Turn on Claude from the phone in Settings to use this.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(vertical = 8.dp))
             val s = steps
             if (s != null) {
                 ListCard(Modifier.padding(top = 10.dp)) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (saved) "Steps added to $name" else "Steps for $name", fontSize = 12.sp, color = Muted)
+                        Text(if (saved) "Steps added to $name" else "Steps for $name", fontSize = TextCaption, color = Muted)
                         s.forEachIndexed { i, st ->
                             Text((if (i == 0) "● " else "○ ") + st.text + (st.minutes?.let { " (${it}m)" } ?: "") + (if (i == 0) " · Next step" else ""),
-                                fontSize = 13.5.sp, color = if (i == 0) Primary else TextMain)
+                                fontSize = TextSmall, color = if (i == 0) Primary else TextMain)
                         }
                     }
                 }
@@ -241,17 +241,17 @@ internal fun JobSaveSheet(url: String, vault: Uri?, prefs: AppPrefs, snack: Snac
 
     ModalBottomSheet(onDismissRequest = { onDone(null) }, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("💼 Save job", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("💼 Save job", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             val a = ad
             when {
-                error != null -> Text(error!!, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(vertical = 10.dp))
+                error != null -> Text(error!!, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 10.dp))
                 a == null -> Thinking("Reading the ad…")
                 else -> {
                     ListCard(Modifier.padding(top = 10.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf("Role" to a.role, "Company" to a.company, "Where" to a.where, "Salary" to a.salary,
                                 "Closes" to a.closes?.let { shortDate(it) }).forEach { (k, v) ->
-                                if (!v.isNullOrBlank()) Row { Text(k, fontSize = 12.sp, color = Muted, modifier = Modifier.width(76.dp)); Text(v, fontSize = 13.5.sp) }
+                                if (!v.isNullOrBlank()) Row { Text(k, fontSize = TextCaption, color = Muted, modifier = Modifier.width(76.dp)); Text(v, fontSize = TextSmall) }
                             }
                         }
                     }
@@ -269,11 +269,11 @@ internal fun JobSaveSheet(url: String, vault: Uri?, prefs: AppPrefs, snack: Snac
 @Composable
 private fun FitBlock(fit: Int, good: List<String>, gaps: List<String>) {
     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$fit", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = fitColour(fit))
-        Text(if (fit >= 80) "Strong fit" else if (fit >= 60) "Good fit" else "A stretch", fontSize = 13.sp, color = Muted)
+        Text("$fit", fontSize = TitleSize, fontWeight = FontWeight.Bold, color = fitColour(fit))
+        Text(if (fit >= 80) "Strong fit" else if (fit >= 60) "Good fit" else "A stretch", fontSize = TextSmall, color = Muted)
     }
-    good.forEach { Text("✓ $it", fontSize = 13.sp, color = Green, modifier = Modifier.padding(top = 2.dp)) }
-    gaps.forEach { Text("△ $it", fontSize = 13.sp, color = Amber, modifier = Modifier.padding(top = 2.dp)) }
+    good.forEach { Text("✓ $it", fontSize = TextSmall, color = Green, modifier = Modifier.padding(top = 2.dp)) }
+    gaps.forEach { Text("△ $it", fontSize = TextSmall, color = Amber, modifier = Modifier.padding(top = 2.dp)) }
 }
 
 internal fun fitColour(fit: Int): Color = if (fit >= 80) Green else if (fit >= 60) Primary else Amber
@@ -311,12 +311,12 @@ internal fun LetterSheet(job: Job, vault: Uri?, prefs: AppPrefs, onDone: () -> U
     }
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Cover letter", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(listOf(job.role, job.company).filter { it.isNotBlank() }.joinToString(" · ") + (if (draft > 0) " · draft $draft" else ""), fontSize = 13.sp, color = Muted)
+            Text("Cover letter", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(listOf(job.role, job.company).filter { it.isNotBlank() }.joinToString(" · ") + (if (draft > 0) " · draft $draft" else ""), fontSize = TextSmall, color = Muted)
             val l = letter
             if (busy) Thinking("Writing…")
-            error?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
-            if (l != null) Text(l, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 10.dp))
+            error?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (l != null) Text(l, fontSize = TextBody, lineHeight = 21.sp, modifier = Modifier.padding(top = 10.dp))
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (l == null) SheetButton("Draft letter", Modifier.weight(1f), primary = true, enabled = !busy) { redo(JobCopilot.Tone.FIRST) }
                 else {
@@ -362,13 +362,13 @@ internal fun CaseStudySheet(title: String, vault: Uri?, prefs: AppPrefs, snack: 
     LaunchedEffect(title) { write(CaseStudy.Tone.FIRST) }
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("✨ Case study", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            if (from.isNotEmpty()) Text("Built from $from", fontSize = 12.sp, color = Muted)
+            Text("✨ Case study", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            if (from.isNotEmpty()) Text("Built from $from", fontSize = TextCaption, color = Muted)
             if (busy) Thinking("Writing the draft… (about 30 seconds)")
-            error?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
+            error?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(vertical = 8.dp)) }
             draft?.let { d ->
-                Text("Draft · ${"%,d".format(Locale.UK, CaseStudy.words(d))} words", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                Text(d, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("Draft · ${"%,d".format(Locale.UK, CaseStudy.words(d))} words", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                Text(d, fontSize = TextBody, lineHeight = 21.sp, modifier = Modifier.padding(top = 6.dp))
                 Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SheetButton("Shorter", enabled = !busy) { write(CaseStudy.Tone.SHORTER) }
                     SheetButton("For a recruiter", enabled = !busy) { write(CaseStudy.Tone.RECRUITER) }
@@ -455,18 +455,18 @@ internal fun BriefingCard(vault: Uri?, prefs: AppPrefs, hasWeather: Boolean, fac
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(36.dp).clip(CircleShape).background(Primary).clickable(enabled = !busy) {
                     if (playing >= 0) { tts?.stop(); playing = -1 } else play()
-                }, contentAlignment = Alignment.Center) { Text(if (playing >= 0) "❚❚" else "▶", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-                Text("Your briefing", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                lines?.let { Text(Briefing.length(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                }, contentAlignment = Alignment.Center) { Text(if (playing >= 0) "❚❚" else "▶", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold) }
+                Text("Your briefing", fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                lines?.let { Text(Briefing.length(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
             }
             if (busy) Thinking("Writing today's briefing…")
-            error?.let { Text(it, fontSize = 12.5.sp, color = Warn, modifier = Modifier.padding(top = 6.dp)) }
+            error?.let { Text(it, fontSize = TextCaption, color = Warn, modifier = Modifier.padding(top = 6.dp)) }
             lines?.forEachIndexed { i, l ->
-                Text((if (i < playing) "✓ " else if (i == playing) "▸ " else "○ ") + l, fontSize = 13.sp, maxLines = if (i == playing) 4 else 1,
+                Text((if (i < playing) "✓ " else if (i == playing) "▸ " else "○ ") + l, fontSize = TextSmall, maxLines = if (i == playing) 4 else 1,
                     color = if (i == playing) Primary else if (i < playing) Muted else TextMain,
                     modifier = Modifier.fillMaxWidth().clickable { speakFrom(i) }.padding(top = 6.dp))
             }
-            if (lines == null && !busy && error == null) Text("A 2-minute spoken rundown of your day.", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            if (lines == null && !busy && error == null) Text("A 2-minute spoken rundown of your day.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
         }
     }
     Box(Modifier.height(0.dp))

@@ -137,14 +137,14 @@ internal fun HaSetup(prefs: AppPrefs, current: HaApi.Setup?, onSaved: (HaApi.Set
     var result by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
     Column(Modifier.padding(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Connect Home Assistant", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text("Connect Home Assistant", fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
         Text("Home Did I? asks Home Assistant about your doors, plugs and lights. " +
-            "Make a long-lived access token in your HA profile, at the bottom of the Security tab.", color = Muted, fontSize = 14.sp, lineHeight = 19.sp)
+            "Make a long-lived access token in your HA profile, at the bottom of the Security tab.", color = Muted, fontSize = TextBody, lineHeight = 19.sp)
         OutlinedTextField(address, { address = it.trim() }, singleLine = true, colors = fieldColors(), label = { Text("Address") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(token, { token = it.trim() }, singleLine = true, colors = fieldColors(), label = { Text("Long-lived access token") },
             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        result?.let { Text(it, color = if (it.startsWith("Connected")) Green else Warn, fontSize = 13.sp) }
+        result?.let { Text(it, color = if (it.startsWith("Connected")) Green else Warn, fontSize = TextSmall) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (testing) Surface2 else Primary)
                 .clickable(enabled = !testing && address.isNotBlank() && token.isNotBlank()) {

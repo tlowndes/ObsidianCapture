@@ -59,8 +59,8 @@ internal fun SettingRow(title: String, sub: String? = null, trailing: @Composabl
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            if (sub != null) Text(sub, fontSize = 12.sp, color = Muted)
+            Text(title, fontSize = TextBody)
+            if (sub != null) Text(sub, fontSize = TextCaption, color = Muted)
         }
         trailing()
     }
@@ -149,7 +149,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
                 Column {
                     OutlinedTextField(draft, { draft = it }, singleLine = true, colors = fieldColors(),
                         visualTransformation = PasswordVisualTransformation(), placeholder = { Text("sk-ant-…") })
-                    Text("From console.anthropic.com › API keys. Kept encrypted on this phone only.", fontSize = 12.sp, color = Muted,
+                    Text("From console.anthropic.com › API keys. Kept encrypted on this phone only.", fontSize = TextCaption, color = Muted,
                         modifier = Modifier.padding(top = 8.dp))
                 }
             },
@@ -223,7 +223,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             // Swipes (multiselect-swipes-v1) have their own page: on/off and what each swipe does.
             Box(Modifier.clickable { page = SettingsPage.SWIPES }.padding(horizontal = 14.dp)) {
                 SettingRow("Swipe on tasks", if (prefs.taskSwipe) "Right ${prefs.swipeRight.short.lowercase()}, left ${prefs.swipeLeft.short.lowercase()}" else "Off") {
-                    Text("›", fontSize = 18.sp, color = Muted)
+                    Text("›", fontSize = TextTitle, color = Muted)
                 }
             }
             HorizontalDivider(color = Outline)
@@ -238,10 +238,10 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Box(Modifier.padding(horizontal = 14.dp)) {
                 SettingRow("Usual day", "Actions that fit at 100% on ⚡ Reshuffle") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("−", fontSize = 20.sp, color = if (usual > 1) Primary else Outline,
+                        Text("−", fontSize = TextTitle, color = if (usual > 1) Primary else Outline,
                             modifier = Modifier.clip(CircleShape).clickable(enabled = usual > 1) { usual -= 1; prefs.reshuffleUsual = usual }.padding(horizontal = 10.dp))
-                        Text("$usual", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("+", fontSize = 20.sp, color = if (usual < 30) Primary else Outline,
+                        Text("$usual", fontSize = TextBody, fontWeight = FontWeight.Bold)
+                        Text("+", fontSize = TextTitle, color = if (usual < 30) Primary else Outline,
                             modifier = Modifier.clip(CircleShape).clickable(enabled = usual < 30) { usual += 1; prefs.reshuffleUsual = usual }.padding(horizontal = 10.dp))
                     }
                 }
@@ -250,7 +250,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             // Quick Task guard (quick-task-guard-v1).
             Box(Modifier.clickable { page = SettingsPage.BACKUPS }.padding(horizontal = 14.dp)) {
                 SettingRow("Quick Task backups", if (prefs.quickGuard) "Watching for odd changes" else "Off") {
-                    Text("›", fontSize = 18.sp, color = Muted)
+                    Text("›", fontSize = TextTitle, color = Muted)
                 }
             }
             HorizontalDivider(color = Outline)
@@ -273,10 +273,10 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         ) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(if (vault != null) Green else Amber))
             Column(Modifier.weight(1f)) {
-                Text(vaultName ?: "No vault chosen", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                Text(vaultName ?: "No vault chosen", fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+                Text(if (vault != null) "vault folder" else "tap to pick your vault", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             }
-            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(if (vault == null) "Choose ›" else "Change ›", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         }
 
         var wlSetup by remember { mutableStateOf(false) }
@@ -312,7 +312,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                 DisplayText.CHOICES.forEach { (label, v) -> AppChip(DisplayText.scale == v, { DisplayText.save(ctx, v) }, { Text(label) }) }
             }
-            Text("Scales the text everywhere in the app. Taps and layouts stay as they are.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
+            Text("Scales the text everywhere in the app. Taps and layouts stay as they are.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 10.dp))
         }
         SettingsPage.SWIPES -> {
             SubPageTitle("Swipes", back)
@@ -336,16 +336,16 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         SettingRow("Claude key", ckMasked?.let { "$it · kept in secure storage" } ?: "Not set") {
             TextButton(onClick = { editingCk = true }) { Text(if (ckMasked == null) "Add" else "Change", color = Primary) }
         }
-        Text("Model", fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+        Text("Model", fontSize = TextBody, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
         PillSwitch(listOf("Fast", "Clever"), if (clever) 1 else 0) { clever = it == 1; prefs.brainClever = clever }
         Text(if (clever) "Clever is for everyday chat. Sorting, research, steps and summaries stay on Fast." else "Fast is the usual model. A quiet month stays very cheap.",
-            fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
         SettingRow("On this phone", "Worked out from what Claude reports") {
-            Text(prefs.brainSpend.label(), fontSize = 13.sp, color = Muted, fontFamily = FontFamily.Monospace)
+            Text(prefs.brainSpend.label(), fontSize = TextSmall, color = Muted, fontFamily = FontFamily.Monospace)
         }
         CapSettings(prefs, vault)
         Text("Used for the Daily Brief, print summaries and similar jobs. Capture itself is Task, Read later and Note.",
-            fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            fontSize = TextCaption, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         }
         SettingsPage.UPDATES -> {
             SubPageTitle("Updates", back)
@@ -355,7 +355,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
         }
         Text(
             "Read-only: ObsidianCapture repo only, Contents read.",
-            fontSize = 12.sp, color = Muted, modifier = Modifier.padding(bottom = 4.dp)
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(bottom = 4.dp)
         )
         TextButton(onClick = {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new"))) }
@@ -376,7 +376,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             )
         }
         SettingRow("Last checked") { Text(checkedAgo(prefs.updateCheckedAt), color = Muted, modifier = Modifier.padding(end = 12.dp)) }
-        AppUpdate.error?.let { Text(it, fontSize = 12.sp, color = Amber, modifier = Modifier.padding(bottom = 4.dp)) }
+        AppUpdate.error?.let { Text(it, fontSize = TextCaption, color = Amber, modifier = Modifier.padding(bottom = 4.dp)) }
         TextButton(onClick = {
             scope.launch {
                 AppUpdate.check(ctx, force = true)
@@ -402,7 +402,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
                 TextButton(onClick = {
                     staleMin = STALE_STEPS.getOrNull(STALE_STEPS.indexOf(staleMin) + 1) ?: STALE_STEPS[0]
                     prefs.fallbackStaleMin = staleMin
-                }) { Text("$staleMin min ▾", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp) }
+                }) { Text("$staleMin min ▾", color = Muted, fontFamily = FontFamily.Monospace, fontSize = TextSmall) }
             }
             val rs = VaultRoute.state
             val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -421,7 +421,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
                     scope.launch { withContext(Dispatchers.IO) { VaultRoute.check(ctx, uri, force = true) }; checking = false }
                 }) { Text(if (checking) "Checking…" else "Check now", color = Primary) }
             }
-            Text("Uses the server address and token above.", fontSize = 12.sp, color = Muted,
+            Text("Uses the server address and token above.", fontSize = TextCaption, color = Muted,
                 modifier = Modifier.padding(bottom = 6.dp))
         }
         }
@@ -435,7 +435,7 @@ fun SettingsScreen(vault: Uri?, prefs: AppPrefs, startOnBackups: Boolean = false
             PathField("Projects folder", prefs.ideasDir) { prefs.ideasDir = it }
             PathField("Images folder", prefs.imagesDir) { prefs.imagesDir = it }
             listOf(VaultTasks.QUICK_TASK, Jobs.DIR, FlightNotes.STUCK, FlightNotes.FOCUS_LOG, Habits.PATH, DeckConfig.PATH).forEach {
-                Text(it, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 2.dp))
+                Text(it, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
         }

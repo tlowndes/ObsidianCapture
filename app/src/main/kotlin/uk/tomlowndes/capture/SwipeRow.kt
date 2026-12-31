@@ -104,7 +104,7 @@ internal fun SwipeRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End
             ) {
-                Text(shown.label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary)
+                Text(shown.label, fontSize = TextCaption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = OnPrimary)
             }
         }
         Box(

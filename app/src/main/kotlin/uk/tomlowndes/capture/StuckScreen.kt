@@ -87,7 +87,7 @@ fun StuckScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Stuck? Pick one.", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Stuck? Pick one.", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.padding(top = 8.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StuckLength.values().forEach { l -> AppChip(l == length, { length = l; pick = 0 }, { Text(l.title) }) }
@@ -96,13 +96,13 @@ fun StuckScreen(
         if (big != null) {
             ListCard(border = NextBorder, bg = NextBg) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(big.emoji, fontSize = 40.sp)
-                    Text(big.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                    Text("${big.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+                    Text(big.emoji, fontSize = TextNumber)
+                    Text(big.name, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                    Text("${big.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Start", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center,
+                        Text("Start", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = TextSmall, textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable { onStart(big) }.padding(vertical = 10.dp))
-                        Text("Another", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                        Text("Another", color = Muted, fontSize = TextSmall, textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape)
                                 .clickable(enabled = items.size > 1) { pick++ }.padding(vertical = 10.dp))
                     }
@@ -116,13 +116,13 @@ fun StuckScreen(
                 rest.forEachIndexed { i, it ->
                     if (i > 0) HorizontalDivider(color = Outline)
                     Row(Modifier.fillMaxWidth().clickable { pick = items.indexOf(it) }.padding(horizontal = 16.dp, vertical = 11.dp)) {
-                        Text("${it.emoji} ${it.name}", fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-                        Text("${it.minutes} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${it.emoji} ${it.name}", fontSize = TextSmall, modifier = Modifier.weight(1f))
+                        Text("${it.minutes} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
             }
         }
-        Text("＋ Add", color = Primary, fontSize = 14.sp, modifier = Modifier.clickable { adding = true }.padding(vertical = 10.dp))
+        Text("＋ Add", color = Primary, fontSize = TextBody, modifier = Modifier.clickable { adding = true }.padding(vertical = 10.dp))
     }
 
     talking?.let { t -> prefs?.let { p -> TalkSheet(t, vault, p, snack, onFocus = onFocus) { talking = null; snooze(t) } } }

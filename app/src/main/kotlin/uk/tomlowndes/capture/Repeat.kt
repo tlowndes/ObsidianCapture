@@ -78,7 +78,7 @@ internal fun RepeatPicker(repeat: String?, due: LocalDate?, inlineCustom: Boolea
         val plain = it in REPEAT_PRESETS.map { p -> p.second }
         Text(
             (if (plain) "" else "🔁 $it · ") + "Next one appears when you tick it · first due ${dueLabel(due ?: LocalDate.now())}",
-            fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 6.dp)
+            fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp)
         )
     }
     if (custom && inlineCustom) {
@@ -156,7 +156,7 @@ internal fun rememberRepeatDraft(initial: String?): RepeatDraft =
 internal fun RepeatControls(draft: RepeatDraft) {
     val byUnit = !draft.weekdays
     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Every", fontSize = 15.sp, color = if (byUnit) TextMain else Muted)
+        Text("Every", fontSize = TextBody, color = if (byUnit) TextMain else Muted)
         Stepper(draft.every.toString(), { draft.nudge(-1) }, { draft.nudge(1) }, Modifier.padding(start = 10.dp))
     }
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -178,13 +178,13 @@ internal fun RepeatControls(draft: RepeatDraft) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Count from when I tick it", fontSize = 14.sp)
-            Text("Off: from the due date, like the Tasks plugin", fontSize = 12.sp, color = Muted)
+            Text("Count from when I tick it", fontSize = TextBody)
+            Text("Off: from the due date, like the Tasks plugin", fontSize = TextCaption, color = Muted)
         }
         Switch(draft.whenDone, { draft.whenDone = it })
     }
     Text(
-        "🔁 ${draft.rule}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+        "🔁 ${draft.rule}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     )
@@ -239,9 +239,9 @@ private fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit, modi
         modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("−", color = Muted, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onMinus).padding(horizontal = 14.dp, vertical = 7.dp))
-        Text(label, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 8.dp))
-        Text("+", color = Muted, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onPlus).padding(horizontal = 14.dp, vertical = 7.dp))
+        Text("−", color = Muted, fontSize = TextBody, modifier = Modifier.clickable(onClick = onMinus).padding(horizontal = 14.dp, vertical = 7.dp))
+        Text(label, fontWeight = FontWeight.Bold, fontSize = TextBody, modifier = Modifier.padding(horizontal = 8.dp))
+        Text("+", color = Muted, fontSize = TextBody, modifier = Modifier.clickable(onClick = onPlus).padding(horizontal = 14.dp, vertical = 7.dp))
     }
 }
 
@@ -252,7 +252,7 @@ internal fun RepeatSheet(current: String?, onPick: (String?) -> Unit, onDismiss:
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Repeat", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Repeat", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             RepeatControls(draft)
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SheetButton("Clear", filled = false) { onPick(null) }
@@ -265,7 +265,7 @@ internal fun RepeatSheet(current: String?, onPick: (String?) -> Unit, onDismiss:
 @Composable
 internal fun RowScope.SheetButton(label: String, filled: Boolean, onClick: () -> Unit) {
     Text(
-        label, color = if (filled) OnPrimary else Muted, fontSize = 14.sp,
+        label, color = if (filled) OnPrimary else Muted, fontSize = TextBody,
         fontWeight = if (filled) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center,
         modifier = Modifier.weight(1f).clip(CircleShape)
             .then(if (filled) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))

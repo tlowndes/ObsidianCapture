@@ -623,8 +623,8 @@ fun JarvisScreen(
                 .padding(vertical = 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("🔒", fontSize = 17.sp)
-            Text(if (locking) "Lock" else "▲", fontSize = 12.sp, color = if (locking) Primary else Muted)
+            Text("🔒", fontSize = TextTitle)
+            Text(if (locking) "Lock" else "▲", fontSize = TextCaption, color = if (locking) Primary else Muted)
         }
     }
 
@@ -633,7 +633,7 @@ fun JarvisScreen(
     fun RecordingPanel() {
         Text(
             "%d:%02d".format(elapsed / 60_000, (elapsed / 1000) % 60),
-            fontSize = 22.sp, fontFamily = FontFamily.Monospace, color = RecRed,
+            fontSize = TextTitle, fontFamily = FontFamily.Monospace, color = RecRed,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center
         )
         Row(
@@ -643,19 +643,19 @@ fun JarvisScreen(
             levels.forEach { l -> Box(Modifier.width(5.dp).height((6 + 28 * l).dp).clip(RoundedCornerShape(3.dp)).background(RecRed)) }
         }
         if (listening) speechIn.soFar.takeIf { it.isNotBlank() }?.let { heard ->
-            Text("“${heard.takeLast(160)}”", fontSize = 13.sp, color = TextMain, lineHeight = 19.sp, textAlign = TextAlign.Center,
+            Text("“${heard.takeLast(160)}”", fontSize = TextSmall, color = TextMain, lineHeight = 19.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         }
         if (locked) {
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("✕ Cancel", color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("✕ Cancel", color = Muted, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape)
                         .clickable { finish(false) }.padding(vertical = 14.dp))
-                Text("↑ Send to $who", color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text("↑ Send to $who", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(Primary)
                         .clickable { finish(true) }.padding(vertical = 14.dp))
             }
-            Text("🔒 Locked · keep talking. Sends on its own at 10:00.", fontSize = 12.5.sp, color = Muted,
+            Text("🔒 Locked · keep talking. Sends on its own at 10:00.", fontSize = TextCaption, color = Muted,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp), textAlign = TextAlign.Center)
         } else Text(
             when {
@@ -663,7 +663,7 @@ fun JarvisScreen(
                 locking -> "Let go to lock"
                 else -> "Let go to send · Slide up to lock\nSlide sideways to cancel"
             },
-            fontSize = 13.sp, color = if (locking) Primary else Muted, lineHeight = 19.sp,
+            fontSize = TextSmall, color = if (locking) Primary else Muted, lineHeight = 19.sp,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp), textAlign = TextAlign.Center
         )
     }
@@ -683,11 +683,11 @@ fun JarvisScreen(
             ScreenTitle(title.ifBlank { who }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (usesBrain(worker) || usesNano(worker)) Text(
-                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+                        if (usesBrain(worker)) "⚡ phone" else "📱 phone", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
                         modifier = Modifier.clip(CircleShape).background(PrimaryTint).border(1.dp, NextBorder, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 5.dp)
                     )
-                    if (last != null) Text("🧾", fontSize = 18.sp,
+                    if (last != null) Text("🧾", fontSize = TextTitle,
                         modifier = Modifier.clip(CircleShape).clickable { summarising = true }.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
@@ -728,7 +728,7 @@ fun JarvisScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         when { rec -> "●"; phase == Phase.SENDING -> "…"; else -> "🎙" },
-                                        fontSize = 46.sp, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
+                                        fontSize = TextNumber, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
                                     )
                                     Text(
                                         when {
@@ -739,7 +739,7 @@ fun JarvisScreen(
                                             phase == Phase.SENDING -> "Sending"
                                             else -> "Hold to talk"
                                         },
-                                        fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                        fontSize = TextBody, fontWeight = FontWeight.Bold,
                                         color = when { rec && cancelling -> Muted; rec -> Color(0xFF2A0F0E); phase == Phase.SENDING -> Muted; else -> OnPrimary }
                                     )
                                 }
@@ -751,7 +751,7 @@ fun JarvisScreen(
                 else if (sendingText == null) Text(
                     if (ready) "Ask anything, or ramble and $who sorts it.\nHold to talk, or type below."
                     else "Turn on Claude from the phone in Settings, or add the server there.",
-                    fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
+                    fontSize = TextSmall, color = Muted, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 26.dp).let { if (ready) it else it.clickable(onClick = onOpenSettings) },
                     textAlign = TextAlign.Center
                 )
@@ -759,17 +759,17 @@ fun JarvisScreen(
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Chat · $who · ${chat.messages.size} messages".uppercase(Locale.UK),
-                        fontSize = 12.sp, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF5C6478),
+                        fontSize = TextCaption, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace, color = Faint,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        if (speakOn) "🔊 Sound on" else "🔇 Muted", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                        if (speakOn) "🔊 Sound on" else "🔇 Muted", fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                         color = if (speakOn) Muted else Amber,
                         modifier = Modifier.padding(end = 8.dp).clip(CircleShape).border(1.dp, if (speakOn) Outline else Amber, CircleShape)
                             .clickable { toggleMute() }.padding(horizontal = 11.dp, vertical = 5.dp)
                     )
                     Text(
-                        "＋ New chat", fontSize = 12.5.sp, color = if (phase == Phase.IDLE) Primary else Muted,
+                        "＋ New chat", fontSize = TextCaption, color = if (phase == Phase.IDLE) Primary else Muted,
                         modifier = Modifier.clip(CircleShape).border(1.dp, NextBorder, CircleShape)
                             .clickable(enabled = phase == Phase.IDLE) { newChat() }.padding(horizontal = 11.dp, vertical = 5.dp)
                     )
@@ -810,7 +810,7 @@ fun JarvisScreen(
             }
 
             found?.let { r -> JarvisFound(r, onCheck) }
-            if (demo) Text("Demo mode: no server, replies are canned.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))
+            if (demo) Text("Demo mode: no server, replies are canned.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 14.dp))
         }
         }
 
@@ -825,16 +825,16 @@ fun JarvisScreen(
                             .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (!inChat) Text("⌨️", fontSize = 15.sp)
+                        if (!inChat) Text("⌨️", fontSize = TextBody)
                         BasicTextField(
                             typed, { typed = it; prefs.setDraft("capture", it) },
                             modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                            textStyle = TextStyle(color = TextMain, fontSize = 15.sp),
+                            textStyle = TextStyle(color = TextMain, fontSize = TextBody),
                             cursorBrush = SolidColor(Primary), maxLines = 5,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { sendText(typed) }),
                             decorationBox = { field ->
-                                if (typed.isEmpty()) Text(if (inChat) "Message $who…" else "Type to $who…", color = Muted, fontSize = 15.sp)
+                                if (typed.isEmpty()) Text(if (inChat) "Message $who…" else "Type to $who…", color = Muted, fontSize = TextBody)
                                 field()
                             }
                         )
@@ -844,7 +844,7 @@ fun JarvisScreen(
                                 Modifier.size(36.dp).clip(CircleShape).background(if (canSend) Primary else Surface2)
                                     .clickable(enabled = canSend) { sendText(typed) },
                                 contentAlignment = Alignment.Center
-                            ) { Text("↑", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (canSend) OnPrimary else Muted) }
+                            ) { Text("↑", fontSize = TextBody, fontWeight = FontWeight.Bold, color = if (canSend) OnPrimary else Muted) }
                         }
                     }
                     if (inChat) {
@@ -854,7 +854,7 @@ fun JarvisScreen(
                                 Modifier.size(46.dp).clip(CircleShape).background(if (canSend) Primary else Surface2)
                                     .clickable(enabled = canSend) { sendText(typed) },
                                 contentAlignment = Alignment.Center
-                            ) { Text("↑", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (canSend) OnPrimary else Muted) }
+                            ) { Text("↑", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = if (canSend) OnPrimary else Muted) }
                         } else Box(
                             Modifier.size(46.dp).clip(CircleShape)
                                 .background(
@@ -870,7 +870,7 @@ fun JarvisScreen(
                         ) {
                             Text(
                                 when { rec -> "●"; phase == Phase.SENDING -> "…"; else -> "🎙" },
-                                fontSize = 18.sp, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
+                                fontSize = TextTitle, color = if (rec) Color(0xFF2A0F0E) else OnPrimary
                             )
                         }
                     }

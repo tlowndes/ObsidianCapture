@@ -53,7 +53,7 @@ private val AmberLine = Color(0xFF5A4A26)
 private fun Pill(label: String, filled: Boolean = false, quiet: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(99.dp)
     Text(
-        label, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        label, fontSize = TextSmall, fontWeight = FontWeight.Bold,
         color = when { filled -> OnPrimary; quiet -> Muted; else -> Primary },
         modifier = Modifier.clip(shape)
             .then(if (filled) Modifier.background(Primary) else if (quiet) Modifier else Modifier.border(1.dp, Outline, shape))
@@ -68,8 +68,8 @@ internal fun QuickGuardBanner(a: QuickGuard.Alert, onFix: () -> Unit, onShow: ()
         Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(AmberTint)
             .border(1.dp, AmberLine, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Text("⚠ Quick Task changed outside the app", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(a.headline() + ".", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+        Text("⚠ Quick Task changed outside the app", color = Amber, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+        Text(a.headline() + ".", fontSize = TextSmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (a.fixable) Pill("Fix it", filled = true, onClick = onFix)
             Pill("Show me", filled = !a.fixable, onClick = onShow)
@@ -84,14 +84,14 @@ private fun DiffBox(title: String, content: @Composable () -> Unit) {
         Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Surface1)
             .border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(title, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
+        Text(title, color = Muted, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
         content()
     }
 }
 
 @Composable
 private fun Mono(text: String, color: Color) = Text(
-    text, color = color, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false,
+    text, color = color, fontSize = TextCaption, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false,
     modifier = Modifier.horizontalScroll(rememberScrollState())
 )
 
@@ -101,10 +101,10 @@ private fun Mono(text: String, color: Color) = Text(
 internal fun QuickGuardSheet(a: QuickGuard.Alert, since: Long?, onFix: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("What changed in Quick Task", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("What changed in Quick Task", fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
             Text(
                 (since?.let { "since ${copyTime(it)} · " } ?: "") + "compared with the app's last copy",
-                fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             )
             if (a.emptied) DiffBox("Note emptied or missing") { Mono("Restore puts the last good copy back.", Muted) }
             if (a.flattened.isNotEmpty()) DiffBox("Steps lost their indent (${a.flattened.size})") {
@@ -171,7 +171,7 @@ internal fun QuickBackupsSection(vault: Uri?, prefs: AppPrefs, snack: (String) -
         }
     }
     GroupLabel("Copies on this phone · last ${QuickGuard.KEEP}")
-    if (copies.isEmpty()) Text("No copies yet. One is saved the next time Tasks opens.", fontSize = 13.sp, color = Muted)
+    if (copies.isEmpty()) Text("No copies yet. One is saved the next time Tasks opens.", fontSize = TextSmall, color = Muted)
     else DeckCard {
         Column {
             val good = copies.firstOrNull { it.good }?.let { runCatching { it.text() }.getOrNull() }
@@ -192,19 +192,19 @@ internal fun QuickBackupsSection(vault: Uri?, prefs: AppPrefs, snack: (String) -
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(copyTime(c.at), fontSize = 14.sp)
-                        Text("${open.size - steps} open" + if (steps > 0) " · $steps steps" else "", fontSize = 12.sp, color = Muted)
+                        Text(copyTime(c.at), fontSize = TextBody)
+                        Text("${open.size - steps} open" + if (steps > 0) " · $steps steps" else "", fontSize = TextCaption, color = Muted)
                     }
-                    Text(tag, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = if (c.good) Muted else Amber,
+                    Text(tag, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = if (c.good) Muted else Amber,
                         modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (c.good) Surface2 else AmberTint).padding(horizontal = 7.dp, vertical = 1.dp))
-                    Text(if (c.good) "Restore" else "View", color = Primary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                    Text(if (c.good) "Restore" else "View", color = Primary, fontSize = TextCaption, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { if (c.good) restoring = c else viewing = c }.padding(4.dp))
                 }
             }
         }
     }
     Text("Restore puts the old copy back into the vault (keeping a copy of the current one first), so Sync carries it to your other devices. Copies stay on this phone.",
-        fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
 
     viewing?.let { c ->
         AlertDialog(
@@ -212,7 +212,7 @@ internal fun QuickBackupsSection(vault: Uri?, prefs: AppPrefs, snack: (String) -
             title = { Text(copyTime(c.at)) },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    Text(runCatching { c.text() }.getOrDefault(""), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text(runCatching { c.text() }.getOrDefault(""), fontSize = TextCaption, fontFamily = FontFamily.Monospace)
                 }
             },
             confirmButton = { TextButton(onClick = { viewing = null; restoring = c }) { Text("Restore this", color = Primary) } },

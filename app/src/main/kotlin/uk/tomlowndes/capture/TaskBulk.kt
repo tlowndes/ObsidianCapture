@@ -42,9 +42,9 @@ internal fun SelectBar(count: Int, onClose: () -> Unit, onAll: () -> Unit, modif
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("✕", fontSize = 18.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).wrapContentSize(Alignment.Center))
-        Text("$count selected", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("Select all", fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold,
+        Text("✕", fontSize = TextTitle, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).wrapContentSize(Alignment.Center))
+        Text("$count selected", fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("Select all", fontSize = TextSmall, color = Primary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAll).padding(4.dp))
     }
 }
@@ -63,8 +63,8 @@ internal fun BulkActionBar(modifier: Modifier = Modifier, onAction: (BulkAction)
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onAction(a) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(a.icon, fontSize = 18.sp, color = if (a == BulkAction.REMOVE) Warn else TextMain)
-                Text(a.label, fontSize = 12.sp, color = Muted, maxLines = 1)
+                Text(a.icon, fontSize = TextTitle, color = if (a == BulkAction.REMOVE) Warn else TextMain)
+                Text(a.label, fontSize = TextCaption, color = Muted, maxLines = 1)
             }
         }
     }
@@ -76,7 +76,7 @@ internal fun BulkActionBar(modifier: Modifier = Modifier, onAction: (BulkAction)
 internal fun PrioritySheet(count: Int, current: Priority?, onPick: (Priority) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text(if (count == 1) "Priority" else "Priority for $count tasks", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+            Text(if (count == 1) "Priority" else "Priority for $count tasks", fontSize = TextTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Priority.CHOICES.forEach { p ->
                     AppChip(current == p, { onPick(p) }, {
@@ -97,7 +97,7 @@ internal fun PrioritySheet(count: Int, current: Priority?, onPick: (Priority) ->
 internal fun BulkTagSheet(count: Int, data: TagData, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text("Tag $count task${if (count == 1) "" else "s"}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Tag $count task${if (count == 1) "" else "s"}", fontSize = TextTitle, fontWeight = FontWeight.SemiBold)
             TagRow(data, emptyList()) { tag -> onPick(tag) }
         }
     }
@@ -109,17 +109,17 @@ internal fun BulkTagSheet(count: Int, data: TagData, onPick: (String) -> Unit, o
 internal fun SwipeChoiceSheet(title: String, current: SwipeChoice, onPick: (SwipeChoice) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Bg) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 28.dp)) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(title, fontSize = TextTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
             SwipeChoice.values().forEach { c ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(c) }.padding(vertical = 9.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        c.icon, fontSize = 14.sp, color = c.colour,
+                        c.icon, fontSize = TextBody, color = c.colour,
                         modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(c.colour.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp)
                     )
-                    Text(c.title, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(c.title, fontSize = TextBody, modifier = Modifier.weight(1f))
                     SelectMark(c == current, { onPick(c) }, 18.dp)
                 }
             }

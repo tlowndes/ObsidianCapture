@@ -52,12 +52,12 @@ internal fun WorklogPlay(running: Boolean, startTs: Long, enabled: Boolean, onCl
     }
     if (running) {
         Text(
-            worklogElapsed(startTs, nowMs), color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+            worklogElapsed(startTs, nowMs), color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
             modifier = Modifier.clip(CircleShape).background(Warn).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
         )
     } else {
         Text(
-            "▶", fontSize = 16.sp, color = if (enabled) Primary else Muted,
+            "▶", fontSize = TextBody, color = if (enabled) Primary else Muted,
             modifier = Modifier.clip(CircleShape).background(if (enabled) PrimaryTint else Surface2)
                 .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
         )
@@ -86,7 +86,7 @@ internal fun WorklogSetupDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
             Column {
                 OutlinedTextField(url, { url = it }, label = { Text("Address, e.g. nas:3000 or worklog.example.com") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 OutlinedTextField(token, { token = it }, label = { Text(if (saved) "API key (leave blank to keep)" else "API key") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
-                message?.let { Text(it, color = if (it == "Connected") Green else Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp)) }
+                message?.let { Text(it, color = if (it == "Connected") Green else Warn, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp)) }
             }
         },
         confirmButton = {
@@ -195,30 +195,30 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text("WORKLOG", fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Text("WORKLOG", fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
         if (client == null) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { setup = true }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("⏱", fontSize = 17.sp, color = Muted, modifier = Modifier.width(30.dp))
-                Text("Set up Worklog", fontSize = 14.5.sp, color = TextMain)
+                Text("⏱", fontSize = TextTitle, color = Muted, modifier = Modifier.width(30.dp))
+                Text("Set up Worklog", fontSize = TextBody, color = TextMain)
             }
         } else if (linkId != null) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface2).padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("⏱", fontSize = 17.sp, color = Green, modifier = Modifier.width(30.dp))
-                    Text("Linked to Worklog", fontSize = 14.5.sp, color = TextMain, modifier = Modifier.weight(1f))
-                    Text("Change", color = Primary, fontSize = 13.sp, modifier = Modifier.clickable { tasks = null; picking = true })
-                    Text("Unlink", color = Warn, fontSize = 13.sp, modifier = Modifier.clickable { onLink(null) })
+                    Text("⏱", fontSize = TextTitle, color = Green, modifier = Modifier.width(30.dp))
+                    Text("Linked to Worklog", fontSize = TextBody, color = TextMain, modifier = Modifier.weight(1f))
+                    Text("Change", color = Primary, fontSize = TextSmall, modifier = Modifier.clickable { tasks = null; picking = true })
+                    Text("Unlink", color = Warn, fontSize = TextSmall, modifier = Modifier.clickable { onLink(null) })
                 }
                 if (gone) {
-                    Text("This Worklog task is done. Its hours are kept in Worklog.", color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
-                    Text("Unlink", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).clickable { onLink(null) })
+                    Text("This Worklog task is done. Its hours are kept in Worklog.", color = Warn, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp))
+                    Text("Unlink", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).clickable { onLink(null) })
                 } else {
                 val r = running
                 if (isRunning && r != null) {
-                    Text(worklogElapsed(r.startTs, nowMs), color = Green, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 6.dp))
+                    Text(worklogElapsed(r.startTs, nowMs), color = Green, fontSize = TextNumber, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 6.dp))
                 }
                 val label = when {
                     busy -> "…"
@@ -226,13 +226,13 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
                     else -> "Start timer"
                 }
                 Text(
-                    label, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    label, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     color = OnPrimary,
                     modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape)
                         .background(if (isRunning) Warn else if (error == null) Primary else Primary.copy(alpha = 0.35f))
                         .clickable(enabled = error == null && !busy) { toggle() }.padding(vertical = 12.dp)
                 )
-                error?.let { Text(it, color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp)) }
+                error?.let { Text(it, color = Warn, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
         } else {
@@ -240,24 +240,24 @@ internal fun WorklogRow(linkId: Long?, onLink: (Long?) -> Unit) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { picking = !picking }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("⏱", fontSize = 17.sp, color = Muted, modifier = Modifier.width(30.dp))
-                Text("Track in Worklog", fontSize = 14.5.sp, color = TextMain, modifier = Modifier.weight(1f))
-                Text("Not linked", fontSize = 12.sp, color = Muted)
+                Text("⏱", fontSize = TextTitle, color = Muted, modifier = Modifier.width(30.dp))
+                Text("Track in Worklog", fontSize = TextBody, color = TextMain, modifier = Modifier.weight(1f))
+                Text("Not linked", fontSize = TextCaption, color = Muted)
             }
         }
         if (picking && client != null) {
             val list = tasks
             when {
-                error != null -> Text(error!!, color = Warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
-                list == null -> Text("Loading Worklog tasks…", color = Muted, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
-                list.isEmpty() -> Text("No open Worklog tasks.", color = Muted, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
+                error != null -> Text(error!!, color = Warn, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp))
+                list == null -> Text("Loading Worklog tasks…", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp))
+                list.isEmpty() -> Text("No open Worklog tasks.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 8.dp))
                 else -> list.forEach { w ->
                     Column(
                         Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(Surface2)
                             .clickable { onLink(w.id); picking = false }.padding(12.dp)
                     ) {
-                        Text(w.title, fontSize = 14.sp, color = TextMain)
-                        if (w.client.isNotBlank()) Text(w.client, fontSize = 12.sp, color = Muted)
+                        Text(w.title, fontSize = TextBody, color = TextMain)
+                        if (w.client.isNotBlank()) Text(w.client, fontSize = TextCaption, color = Muted)
                     }
                 }
             }

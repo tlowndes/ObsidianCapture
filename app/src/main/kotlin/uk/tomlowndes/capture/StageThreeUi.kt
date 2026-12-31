@@ -104,11 +104,11 @@ class HealthRationaleActivity : ComponentActivity() {
         setContent {
             CaptureTheme {
                 Column(Modifier.fillMaxSize().background(Bg).padding(28.dp), verticalArrangement = Arrangement.Center) {
-                    Text("Sleep and steps", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("Sleep and steps", fontSize = TextTitle, fontWeight = FontWeight.Bold)
                     Text("Flight Deck reads last night's sleep and yesterday's steps to show them on your Deck, pick a shorter task after a short night, " +
                         "and find patterns in What helps you. They're saved as two numbers a day in your Habits note in your own vault. Nothing else is read, and nothing is sent anywhere.",
-                        fontSize = 14.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
-                    Text("Close", color = Primary, fontSize = 15.sp, modifier = Modifier.padding(top = 18.dp).clickable { finish() })
+                        fontSize = TextBody, color = Muted, modifier = Modifier.padding(top = 10.dp))
+                    Text("Close", color = Primary, fontSize = TextBody, modifier = Modifier.padding(top = 18.dp).clickable { finish() })
                 }
             }
         }
@@ -178,11 +178,11 @@ internal fun HelpsCard(p: MonthPatterns, onAll: () -> Unit, onClose: () -> Unit)
     DeckCard(border = Purple.copy(alpha = 0.5f), modifier = Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("What helped in ${Patterns.monthName(p.month)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("What helped in ${Patterns.monthName(p.month)}", fontSize = TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("✕", color = Muted, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(onClick = onClose).padding(6.dp))
             }
             p.patterns.take(3).forEach { pt -> PatternRow(pt) }
-            Text("See all ${p.patterns.size} ›", color = Primary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).clickable(onClick = onAll))
+            Text("See all ${p.patterns.size} ›", color = Primary, fontSize = TextSmall, modifier = Modifier.padding(top = 8.dp).clickable(onClick = onAll))
         }
     }
 }
@@ -190,10 +190,10 @@ internal fun HelpsCard(p: MonthPatterns, onAll: () -> Unit, onClose: () -> Unit)
 @Composable
 private fun PatternRow(pt: Pattern) {
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(pt.emoji.ifEmpty { if (pt.helps) "↑" else "↓" }, fontSize = 17.sp)
+        Text(pt.emoji.ifEmpty { if (pt.helps) "↑" else "↓" }, fontSize = TextTitle)
         Column(Modifier.weight(1f)) {
-            Text(pt.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (pt.helps) TextMain else Amber)
-            Text(pt.detail, fontSize = 12.5.sp, color = Muted)
+            Text(pt.title, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = if (pt.helps) TextMain else Amber)
+            Text(pt.detail, fontSize = TextCaption, color = Muted)
         }
     }
 }
@@ -204,11 +204,11 @@ internal fun HelpsSheet(p: MonthPatterns, onDone: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("${Patterns.monthName(p.month)}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            if (p.summary.isNotEmpty()) Text(p.summary, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("${Patterns.monthName(p.month)}", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            if (p.summary.isNotEmpty()) Text(p.summary, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             if (p.helps.isNotEmpty()) { GroupLabel("Helps"); p.helps.forEach { PatternRow(it) } }
             if (p.drags.isNotEmpty()) { Box(Modifier.height(10.dp)); GroupLabel("Drags"); p.drags.forEach { PatternRow(it) } }
-            Text("Saved in ${Patterns.path(p.month)}", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 14.dp))
+            Text("Saved in ${Patterns.path(p.month)}", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 14.dp))
         }
     }
 }

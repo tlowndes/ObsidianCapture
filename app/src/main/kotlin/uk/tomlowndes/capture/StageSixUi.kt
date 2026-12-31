@@ -53,7 +53,7 @@ internal fun SharedPill(vault: Uri?) {
         val uri = vault ?: return@LaunchedEffect
         on = runCatching { VaultMirror.load(ctx, uri, { on = it }) { v -> SharedList.on(v) } }.getOrDefault(false)
     }
-    if (on) Text("👥 Shared", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
+    if (on) Text("👥 Shared", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Primary,
         modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(99.dp)).background(PrimaryTint).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
@@ -68,7 +68,7 @@ internal fun CapBanner(prefs: AppPrefs, vault: Uri?, refresh: Int = 0) {
     }
     val line = s?.let { ClaudeCap.banner(it) } ?: return
     val paused = s?.paused == true
-    Text(line, fontSize = 13.sp, color = if (paused) Warn else Primary,
+    Text(line, fontSize = TextSmall, color = if (paused) Warn else Primary,
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryTint).padding(horizontal = 14.dp, vertical = 10.dp))
 }
 
@@ -90,24 +90,24 @@ internal fun CapSettings(prefs: AppPrefs, vault: Uri?) {
         scope.launch { withContext(Dispatchers.IO) { runCatching { ClaudeCap.saveCap(appVault(ctx, uri), cap, shared) } }; tick++ }
     }
     SettingRow("This month", ClaudeCap.breakdown(cur)) {
-        Text(ClaudeCap.label(cur), fontSize = 13.sp, color = if (cur.paused) Warn else Muted, fontFamily = FontFamily.Monospace)
+        Text(ClaudeCap.label(cur), fontSize = TextSmall, color = if (cur.paused) Warn else Muted, fontFamily = FontFamily.Monospace)
     }
-    Text("Monthly cap", fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+    Text("Monthly cap", fontSize = TextBody, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
     val opts = listOf<Double?>(null) + ClaudeCap.CAPS
     PillSwitch(opts.map { it?.let { c -> "£%.0f".format(c) } ?: "Off" }, opts.indexOf(cur.capGbp).coerceAtLeast(0)) { save(opts[it], cur.shared) }
-    Text("Warn at 80% on the Deck, stop at 100%. Everything else still works.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    Text("Warn at 80% on the Deck, stop at 100%. Everything else still works.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 6.dp))
     SettingRow("Phone and PC share the cap", "Spend is kept in 99 - Meta, so both count. The box's inbox cost counts too.") {
         AppSwitch(cur.shared) { save(cur.capGbp, it) }
     }
     if (cur.paused && !dismissed) {
         val cap = cur.capGbp ?: 0.0
         Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryTint).padding(14.dp)) {
-            Text(ClaudeCap.pausedText(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Warn)
-            Text("You've used ${ClaudeCap.money(cur.spentGbp)} this month.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 2.dp))
+            Text(ClaudeCap.pausedText(), fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = Warn)
+            Text("You've used ${ClaudeCap.money(cur.spentGbp)} this month.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 val next = ClaudeCap.CAPS.firstOrNull { it > maxOf(cap, cur.spentGbp) } ?: (Math.ceil(cur.spentGbp / 10) * 10 + 10)
-                Box(Modifier.clickable { save(next, cur.shared) }) { Text("Raise to £%.0f".format(next), color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-                Box(Modifier.clickable { dismissed = true }) { Text("Okay", color = Muted, fontSize = 14.sp) }
+                Box(Modifier.clickable { save(next, cur.shared) }) { Text("Raise to £%.0f".format(next), color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.clickable { dismissed = true }) { Text("Okay", color = Muted, fontSize = TextBody) }
             }
         }
     }

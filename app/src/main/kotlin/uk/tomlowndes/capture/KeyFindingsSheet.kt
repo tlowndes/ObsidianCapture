@@ -103,23 +103,23 @@ internal fun KeyFindingsSheet(
 
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(if (findings == null) "Key findings" else "Check and save", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(VaultTasks.noteName(path), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+            Text(if (findings == null) "Key findings" else "Check and save", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(VaultTasks.noteName(path), fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
             if (findings == null) {
-                Text("Long is a few short paragraphs. Short is a handful of one-line bullets.", fontSize = 13.sp, color = Muted)
+                Text("Long is a few short paragraphs. Short is a handful of one-line bullets.", fontSize = TextSmall, color = Muted)
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KeyFindings.Length.entries.forEach { option ->
                         AppChip(length == option, { if (!busy) length = option }, { Text(option.label) }, RoundedCornerShape(99.dp))
                     }
                 }
             } else {
-                Text("Nothing else in the note changes.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+                Text("Nothing else in the note changes.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
                 FindingsBody(findings!!)
             }
-            problem?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(top = 10.dp)) }
+            problem?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(top = 10.dp)) }
             if (busy) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.width(18.dp).height(18.dp))
-                Text("$who is reading the article…", fontSize = 13.sp, color = Muted)
+                Text("$who is reading the article…", fontSize = TextSmall, color = Muted)
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ready = findings != null && proposed != null
@@ -156,8 +156,8 @@ internal fun KeyFindingsSheet(
 private fun FindingsBody(findings: KeyFindings.Findings) {
     Column(verticalArrangement = Arrangement.spacedBy(if (findings.length == KeyFindings.Length.LONG) 10.dp else 6.dp)) {
         findings.parts.forEach { part ->
-            Text(if (findings.length == KeyFindings.Length.SHORT) "• $part" else part, fontSize = 15.sp, lineHeight = 22.sp, color = TextMain)
+            Text(if (findings.length == KeyFindings.Length.SHORT) "• $part" else part, fontSize = TextBody, lineHeight = 22.sp, color = TextMain)
         }
-        findings.worthTrying?.let { Text("Worth trying: $it", fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = TextMain) }
+        findings.worthTrying?.let { Text("Worth trying: $it", fontSize = TextBody, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = TextMain) }
     }
 }

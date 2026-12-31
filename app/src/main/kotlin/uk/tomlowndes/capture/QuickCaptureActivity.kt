@@ -112,13 +112,13 @@ class QuickCaptureActivity : ComponentActivity() {
                     .navigationBarsPadding().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(if (link) "Read later" else "New task", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                Text(if (link) "Read later" else "New task", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = TextMain)
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(16.dp),
                     label = { Text(if (link) "Paste a link" else "What needs doing?") },
                     singleLine = link, maxLines = 4,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = TextTitle),
                     keyboardOptions = if (link) KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                     else KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
@@ -140,7 +140,7 @@ class QuickCaptureActivity : ComponentActivity() {
                 ) {
                     Text(
                         when { busy && link -> "Saving…"; link -> "Save link"; else -> "Add task" },
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp
+                        fontWeight = FontWeight.Bold, fontSize = TextBody
                     )
                 }
             }

@@ -105,7 +105,7 @@ internal fun PlaceRow(
         }
         if (compact) Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
         else FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
-        if (hint != null && !compact) Text(hint, fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        if (hint != null && !compact) Text(hint, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 
     if (adding) AddPlaceSheet(
@@ -139,7 +139,7 @@ internal fun PlaceRow(
 private fun PlaceChip(label: String, selected: Boolean, muted: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Text(
-        label, fontSize = 14.sp, maxLines = 1,
+        label, fontSize = TextBody, maxLines = 1,
         color = when { selected -> Green; muted -> Muted; else -> TextMain },
         modifier = Modifier.clip(shape).background(if (selected) TaskTint else Color.Transparent)
             .border(1.dp, if (selected) Green else Outline, shape)

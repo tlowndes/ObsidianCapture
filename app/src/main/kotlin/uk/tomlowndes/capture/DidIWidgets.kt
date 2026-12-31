@@ -97,14 +97,14 @@ private fun DidContent(ctx: Context, d: WidgetDid?) {
     val open = actionStartActivity(DidWidgets.open(ctx))
     Column(GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(Bg).padding(12.dp)) {
         Row(GlanceModifier.fillMaxWidth().clickable(open), verticalAlignment = Alignment.CenterVertically) {
-            Text("DID I?", style = TextStyle(color = cp(Green), fontSize = 12.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.defaultWeight())
-            if (d != null && d.status.isNotEmpty()) Text(DidI.progress(d.status), style = TextStyle(color = cp(Muted), fontSize = 12.sp))
+            Text("DID I?", style = TextStyle(color = cp(Green), fontSize = TextCaption, fontWeight = FontWeight.Bold), modifier = GlanceModifier.defaultWeight())
+            if (d != null && d.status.isNotEmpty()) Text(DidI.progress(d.status), style = TextStyle(color = cp(Muted), fontSize = TextCaption))
         }
         Spacer(GlanceModifier.height(8.dp))
         when {
-            d == null -> Text("Loading…", style = TextStyle(color = cp(Muted), fontSize = 13.sp))
-            !d.hasVault -> Text("Open Flight Deck to pick your vault", style = TextStyle(color = cp(Muted), fontSize = 13.sp), modifier = GlanceModifier.clickable(open))
-            d.status.isEmpty() -> Text("No checks yet", style = TextStyle(color = cp(Muted), fontSize = 13.sp), modifier = GlanceModifier.clickable(open))
+            d == null -> Text("Loading…", style = TextStyle(color = cp(Muted), fontSize = TextSmall))
+            !d.hasVault -> Text("Open Flight Deck to pick your vault", style = TextStyle(color = cp(Muted), fontSize = TextSmall), modifier = GlanceModifier.clickable(open))
+            d.status.isEmpty() -> Text("No checks yet", style = TextStyle(color = cp(Muted), fontSize = TextSmall), modifier = GlanceModifier.clickable(open))
             else -> Row(GlanceModifier.fillMaxWidth()) {
                 d.status.take(4).forEachIndexed { i, s ->
                     if (i > 0) Spacer(GlanceModifier.width(6.dp))
@@ -116,8 +116,8 @@ private fun DidContent(ctx: Context, d: WidgetDid?) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(if (done) "✓ ${s.check.name}" else s.check.name, maxLines = 1,
-                            style = TextStyle(color = cp(if (done) Green else TextMain), fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                        Text(s.at?.format(HM) ?: "tap", style = TextStyle(color = cp(Muted), fontSize = 12.sp))
+                            style = TextStyle(color = cp(if (done) Green else TextMain), fontSize = TextSmall, fontWeight = FontWeight.Bold))
+                        Text(s.at?.format(HM) ?: "tap", style = TextStyle(color = cp(Muted), fontSize = TextCaption))
                     }
                 }
             }

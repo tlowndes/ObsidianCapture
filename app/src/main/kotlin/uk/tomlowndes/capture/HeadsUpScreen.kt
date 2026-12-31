@@ -85,7 +85,7 @@ fun HeadsUpScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, switch
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Heads Up", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Primary, modifier = Modifier.weight(1f))
+            Text("Heads Up", fontSize = TextTitle, fontWeight = FontWeight.Bold, color = Primary, modifier = Modifier.weight(1f))
         }
         if (showSwitch) SwitchView(vault, prefs, snack, focus!!, clock, onDone = onBack)
         else Settings(prefs) { scope.launch { withContext(Dispatchers.IO) { runCatching { HeadsAlarms.reschedule(ctx) } } } }
@@ -116,19 +116,19 @@ private fun SwitchView(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, f
                 drawArc(Outline, 0f, 360f, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w))
                 drawArc(Primary, -90f, 360f * frac, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w))
             }
-            Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("%d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextNumber, fontWeight = FontWeight.Bold)
         }
-        Text("Wrapping up: ${f.task}", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-        Text(next?.let { "Next: $it" } ?: "Next: take a breather", fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Wrapping up: ${f.task}", color = Muted, fontSize = TextSmall, textAlign = TextAlign.Center)
+        Text(next?.let { "Next: $it" } ?: "Next: take a breather", fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         OutlinedTextField(note, { note = it }, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Where you got to, in one line") })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val canMore = prefs.headsExtendedFor != f.startedAt
-            Text(if (canMore) "5 more min" else "Extra time used", color = if (canMore) TextMain else Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
+            Text(if (canMore) "5 more min" else "Extra time used", color = if (canMore) TextMain else Muted, fontSize = TextBody, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(enabled = canMore) {
                     if (HeadsAlarms.moreTime(ctx)) scope.launch { snack.showSnackbar("5 more minutes") }
                 }.padding(vertical = 13.dp))
-            Text("Save note", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            Text("Save note", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(CircleShape).background(Primary).clickable(enabled = note.isNotBlank()) {
                     val uri = vault ?: return@clickable
                     scope.launch {
@@ -150,7 +150,7 @@ private fun Settings(prefs: AppPrefs, onChanged: () -> Unit) {
     var stages by remember { mutableStateOf(HeadsUp.parseStages(prefs.headsStages)) }
     val next = prefs.headsNext.takeIf { it > 0 }?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
     Text(if (!prefs.headsOn) "Off. Add Heads Up in Hangar to turn it on." else next?.let { "Next buzz ${it.format(HM)}" } ?: "On. Nothing to warn you about yet today.",
-        color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
     GroupLabel("Buzz me before…")
     ListCard(Modifier.padding(top = 6.dp)) {
         Toggle("Leave-by times", leave) { leave = it; prefs.headsLeave = it; onChanged() }
@@ -172,12 +172,12 @@ private fun Settings(prefs: AppPrefs, onChanged: () -> Unit) {
     }
     GroupLabel("Quiet")
     ListCard(Modifier.padding(top = 6.dp)) { Toggle("Not after 21:00 or before 07:00", quiet) { quiet = it; prefs.headsQuiet = it; onChanged() } }
-    Text("Each warning buzzes differently: one tap at 10, two at 5, three long ones at 1.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+    Text("Each warning buzzes differently: one tap at 10, two at 5, three long ones at 1.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
 }
 
 @Composable
 private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(label, fontSize = TextBody, modifier = Modifier.weight(1f))
         Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary))
     }

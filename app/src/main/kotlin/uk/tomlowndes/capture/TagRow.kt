@@ -98,7 +98,7 @@ internal fun TagChip(tag: String, selected: Boolean, onClick: () -> Unit, onLong
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(fg))
-        Text(Tags.label(tag) + (count?.let { " $it" } ?: ""), fontSize = 14.sp, color = if (selected) fg else TextMain)
+        Text(Tags.label(tag) + (count?.let { " $it" } ?: ""), fontSize = TextBody, color = if (selected) fg else TextMain)
     }
 }
 
@@ -121,7 +121,7 @@ internal fun TagRow(data: TagData, on: List<String>, compact: Boolean = false, o
                     onLongClick = if (pinned) ({ scope.launch { data.setPinned(data.pinned - tag) }; Unit }) else null)
             }
             Text(
-                "＋ Tag", fontSize = 14.sp, color = Muted,
+                "＋ Tag", fontSize = TextBody, color = Muted,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))
                     .clickable { adding = true }.padding(horizontal = 12.dp, vertical = 7.dp)
             )
@@ -130,7 +130,7 @@ internal fun TagRow(data: TagData, on: List<String>, compact: Boolean = false, o
         else FlowRow(
             Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
         ) { chips() }
-        if (!compact) Text("Tap to add, tap again to remove · more than one is fine", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        if (!compact) Text("Tap to add, tap again to remove · more than one is fine", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
     if (adding) AddTagSheet(
         data.known.filter { it.first !in Tags.BUILT_IN },
@@ -156,7 +156,7 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Add a tag", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Add a tag", fontSize = TextTitle, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = query, onValueChange = { query = it; picked = null },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(14.dp), singleLine = true,
@@ -177,21 +177,21 @@ internal fun AddTagSheet(known: List<Pair<String, Int>>, onAdd: (tag: String, pi
                         Box(
                             Modifier.size(20.dp).clip(shape).then(if (on) Modifier.background(Purple) else Modifier.border(1.5.dp, Muted, shape)),
                             contentAlignment = Alignment.Center
-                        ) { if (on) Text("✓", fontSize = 12.sp, color = OnPrimary) }
-                        Text(tag, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        ) { if (on) Text("✓", fontSize = TextCaption, color = OnPrimary) }
+                        Text(tag, fontSize = TextBody, modifier = Modifier.weight(1f))
+                        Text(if (n == 1) "1 task" else "$n tasks", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                     HorizontalDivider(color = Outline)
                 }
             }
             if (typed != null && matches.none { it.first == typed }) {
-                Text("＋ Create “$typed”", color = Primary, fontSize = 15.sp,
+                Text("＋ Create “$typed”", color = Primary, fontSize = TextBody,
                     modifier = Modifier.fillMaxWidth().clickable { picked = typed }.padding(vertical = 11.dp, horizontal = 4.dp))
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pin to the ＋ sheet", fontSize = 14.sp)
-                    Text("Shows as a chip every time. Long-press a chip to unpin.", fontSize = 12.sp, color = Muted)
+                    Text("Pin to the ＋ sheet", fontSize = TextBody)
+                    Text("Shows as a chip every time. Long-press a chip to unpin.", fontSize = TextCaption, color = Muted)
                 }
                 Switch(pin, { pin = it }, colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary))
             }

@@ -277,8 +277,8 @@ internal fun AddSheet(
                                         .padding(vertical = 10.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(icon, fontSize = 18.sp, color = if (on) Primary else Muted)
-                                    Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
+                                    Text(icon, fontSize = TextTitle, color = if (on) Primary else Muted)
+                                    Text(name, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = TextMain, modifier = Modifier.padding(top = 2.dp))
                                 }
                             }
                         }
@@ -288,12 +288,12 @@ internal fun AddSheet(
                     value = text, onValueChange = { text = it },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus), shape = RoundedCornerShape(16.dp),
                     placeholder = { Text(if (asLink) "Paste a link" else if (kindPick == LogKind.NOTE) "A thought, a quote, anything" else "What needs doing?") }, maxLines = 5,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = TextTitle),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = fieldColors()
                 )
-                Text("OPTIONAL DETAILS", fontSize = 11.sp, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                Text("OPTIONAL DETAILS", fontSize = TextCaption, letterSpacing = 1.1.sp, color = Faint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
@@ -366,30 +366,30 @@ internal fun AddSheet(
                         }
                     }
                 }
-                problem?.let { Text(it, fontSize = 13.sp, color = Warn, modifier = Modifier.padding(top = 10.dp)) }
+                problem?.let { Text(it, fontSize = TextSmall, color = Warn, modifier = Modifier.padding(top = 10.dp)) }
                 if (waiting > 0) Text(
                     if (waiting == 1) "1 thing is waiting to save. It will be tried again on its own." else "$waiting things are waiting to save. They will be tried again on their own.",
-                    fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 10.dp)
+                    fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 10.dp)
                 )
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Bg).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Destination", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                Text("Destination", fontSize = TextSmall, color = Muted, modifier = Modifier.weight(1f))
                 Text(
                     when { asLink -> "Read later"; kindPick == LogKind.NOTE -> "Inbox note"; else -> "Tasks · Today's queue" },
-                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextMain
+                    fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = TextMain
                 )
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Cancel", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    "Cancel", color = TextMain, fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface2).clickable { close() }.padding(vertical = 13.dp)
                 )
                 Text(
                     when { busy -> "Saving…"; asLink -> "Save link"; kindPick == LogKind.NOTE -> "Save note"; else -> "Save task" },
-                    color = OnPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1.4f).clip(RoundedCornerShape(14.dp)).background(if (canAdd) Primary else Primary.copy(alpha = 0.4f))
                         .clickable(enabled = canAdd) { submit() }.padding(vertical = 13.dp)
                 )
@@ -429,7 +429,7 @@ private fun placeholder(kind: LogKind, link: Boolean) = if (link) "Paste a link"
 @Composable
 private fun AddChip(label: String, on: Boolean, onClick: () -> Unit) {
     Text(
-        label, fontSize = 13.sp, maxLines = 1, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        label, fontSize = TextSmall, maxLines = 1, color = if (on) Primary else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent)
             .border(1.dp, if (on) Primary else Outline, CircleShape).clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp)
     )
@@ -440,7 +440,7 @@ private fun RoundTool(icon: String, label: String, onClick: () -> Unit) {
     Box(
         Modifier.size(46.dp).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center
-    ) { Text(icon, fontSize = 18.sp) }
+    ) { Text(icon, fontSize = TextTitle) }
 }
 
 @Composable
@@ -451,8 +451,8 @@ private fun SwitchLine(title: String, sub: String, on: Boolean, onChange: (Boole
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp)
-            Text(sub, fontSize = 12.sp, color = Muted)
+            Text(title, fontSize = TextBody)
+            Text(sub, fontSize = TextCaption, color = Muted)
         }
         AppSwitch(on, onChange)
     }

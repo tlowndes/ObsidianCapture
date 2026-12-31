@@ -57,26 +57,26 @@ internal fun QuietDeckSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onLater, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold)
             Text(body,
-                fontSize = 13.sp, color = Muted, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                fontSize = TextSmall, color = Muted, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
             cards.forEach { c ->
                 HorizontalDivider(color = Outline)
                 Row(Modifier.fillMaxWidth().clickable { keep = if (c in keep) keep - c else keep + c }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(c.label, fontSize = 15.sp)
-                        c.stillAt()?.let { Text(it, fontSize = 12.sp, color = Muted) }
+                        Text(c.label, fontSize = TextBody)
+                        c.stillAt()?.let { Text(it, fontSize = TextCaption, color = Muted) }
                     }
                     Switch(checked = c in keep, onCheckedChange = { on -> keep = if (on) keep + c else keep - c },
                         colors = SwitchDefaults.colors(checkedTrackColor = Primary, checkedThumbColor = OnPrimary))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Keep it as it is", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                Text("Keep it as it is", fontSize = TextBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).border(1.dp, Outline, RoundedCornerShape(99.dp))
                         .clickable(onClick = onKeep).padding(vertical = 13.dp))
-                Text("Make it quieter", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = OnPrimary, textAlign = TextAlign.Center,
+                Text("Make it quieter", fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(Primary)
                         .clickable { onQuiet(keep) }.padding(vertical = 13.dp))
             }

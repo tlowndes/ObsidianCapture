@@ -123,21 +123,21 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
         val asked = list?.count { it.kind != JournalKind.LINE } ?: 0
         val done = list?.filter { it.kind != JournalKind.LINE }?.let { JournalEntry(answers).answered(it) } ?: 0
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (asked > 0) Text("$done of $asked", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text(title, fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (asked > 0) Text("$done of $asked", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         }
         Box(Modifier.padding(top = 8.dp, bottom = 6.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(Surface2)) {
             if (asked > 0) Box(Modifier.fillMaxWidth(done / asked.toFloat()).height(4.dp).clip(CircleShape).background(Primary))
         }
         if (list == null) {
-            Text(if (vault == null) "Pick your vault in Settings first." else "Loading…", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 16.dp))
+            Text(if (vault == null) "Pick your vault in Settings first." else "Loading…", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(vertical = 16.dp))
             return@Column
         }
         list.forEachIndexed { i, p ->
             if (i > 0) HorizontalDivider(color = Outline)
             val a = answers[p.key]
             Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${p.emoji} ${p.label}", fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                Text("${p.emoji} ${p.label}", fontSize = TextSmall, modifier = Modifier.weight(1f))
                 when (p.kind) {
                     JournalKind.SCALE, JournalKind.MOOD -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         p.options.forEachIndexed { n, o ->
@@ -157,7 +157,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
         }
         val chips = facts.parts()
         if (chips.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            chips.forEach { Text(it, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            chips.forEach { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
                 modifier = Modifier.clip(CircleShape).background(Surface2).padding(horizontal = 9.dp, vertical = 3.dp)) }
         }
         if (noteOpen) OutlinedTextField(
@@ -176,7 +176,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
                 contentAlignment = Alignment.Center
             ) { Text(if (listening) "■ Stop" else "🎤", fontSize = if (listening) 13.sp else 17.sp, color = if (listening) Warn else TextMain) }
             if (!noteOpen) Box(Modifier.height(46.dp).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable { noteOpen = true }.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center) { Text("+ Note", fontSize = 13.5.sp) }
+                contentAlignment = Alignment.Center) { Text("+ Note", fontSize = TextSmall) }
             Box(
                 Modifier.weight(1f).height(46.dp).clip(CircleShape).background(Primary).clickable {
                     val uri = vault ?: return@clickable
@@ -192,10 +192,10 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
                     }
                 },
                 contentAlignment = Alignment.Center
-            ) { Text(if (saving) "Saving…" else "Save", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = OnPrimary) }
+            ) { Text(if (saving) "Saving…" else "Save", fontSize = TextBody, fontWeight = FontWeight.Bold, color = OnPrimary) }
         }
-        if (listening) Text(heardNow.ifBlank { "Listening…" }, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
-        Text("Saves to ${Journal.path(today)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        if (listening) Text(heardNow.ifBlank { "Listening…" }, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        Text("Saves to ${Journal.path(today)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
     }
 }
@@ -203,7 +203,7 @@ internal fun JournalSheet(vault: Uri?, events: Int, snack: SnackbarHostState, on
 @Composable
 private fun Choice(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
-        text, fontSize = 12.sp, color = if (on) Primary else Muted,
+        text, fontSize = TextCaption, color = if (on) Primary else Muted,
         modifier = Modifier.clip(CircleShape).background(if (on) PrimaryTint else Color.Transparent)
             .border(1.dp, if (on) Primary else Outline, CircleShape).clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 3.dp)
@@ -217,5 +217,5 @@ private fun TickSquare(on: Boolean, onClick: () -> Unit) {
         Modifier.size(24.dp).clip(shape).background(if (on) Green else Color.Transparent)
             .border(1.8.dp, if (on) Green else Muted, shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { if (on) Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1F17)) }
+    ) { if (on) Text("✓", fontSize = TextSmall, fontWeight = FontWeight.Bold, color = Color(0xFF0B1F17)) }
 }

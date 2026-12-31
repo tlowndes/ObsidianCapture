@@ -2,9 +2,12 @@ package uk.tomlowndes.capture
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,7 +53,14 @@ internal val OnPrimary = Color(0xFF0D1630)
 internal val TextMain = Color(0xFFE8ECF5)
 internal val Muted = Color(0xFFA3ABBF)
 internal val Faint = Color(0xFF7A8299)
-/** One page-title size for every main screen (polish step 2). */
+/** Five named text sizes (type scale). Screens use these; the raw numbers live only here. */
+internal val TextCaption = 12.sp
+internal val TextSmall = 13.sp
+internal val TextBody = 15.sp
+internal val TextTitle = 20.sp
+/** Numerals and hero text, such as the weather and big counts. */
+internal val TextNumber = 34.sp
+/** One page-title size for every main screen. */
 internal val TitleSize = 28.sp
 internal val Green = Color(0xFF5FD39A)
 internal val Amber = Color(0xFFF5C06A)
@@ -217,4 +227,36 @@ internal fun PickDateDialog(initial: LocalDate?, onPick: (LocalDate?) -> Unit, o
         },
         dismissButton = { TextButton(onClick = { onPick(null) }) { Text("No date") } }
     ) { DatePicker(state) }
+}
+
+/** The one card (look A): Surface1, a thin Outline edge, 14dp corners. Screens use this, not their own box. */
+@Composable
+internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape).padding(14.dp), content = content)
+}
+
+/** The one hero card (look A): the next thing, on a navy tint with a blue edge. */
+@Composable
+internal fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(NextBg).border(1.dp, NextBorder, shape).padding(16.dp), content = content)
+}
+
+/** The one main button (look A): filled Primary, dark text. */
+@Composable
+internal fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).background(Primary).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = OnPrimary) }
+}
+
+/** The one quiet button (look A): outlined, Primary text. */
+@Composable
+internal fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).border(1.dp, Outline, CircleShape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, color = Primary) }
 }

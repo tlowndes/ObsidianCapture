@@ -94,22 +94,22 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text("Migrate", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("Done", color = Primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { finish() }.padding(8.dp))
+            Text("Migrate", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Done", color = Primary, fontSize = TextBody, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { finish() }.padding(8.dp))
         }
         val tasks = list
         Text(
             Migrate.title(today) + (tasks?.let { " · ${it.size} open" } ?: ""),
-            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 10.dp)
+            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(bottom = 10.dp)
         )
         if (tasks == null) return@Column
         if (tasks.isEmpty()) {
-            Text("Nothing left over from last month", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp))
+            Text("Nothing left over from last month", color = Muted, fontSize = TextBody, modifier = Modifier.padding(vertical = 16.dp))
             return@Column
         }
         val done = tasks.count { it.raw in chosen }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text("$done of ${tasks.size} sorted", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
+            Text("$done of ${tasks.size} sorted", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Surface2)) {
             Box(Modifier.fillMaxWidth(done / tasks.size.toFloat()).height(5.dp).clip(CircleShape).background(Primary))
@@ -122,7 +122,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(TaskViews.plainText(t), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        Text(TaskViews.plainText(t), fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             color = if (c != null) Muted else TextMain, textDecoration = if (c == MigrateChoice.DROP) TextDecoration.LineThrough else null)
                         Text(
                             when (c) {
@@ -131,7 +131,7 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                                 MigrateChoice.DROP -> "dropped"
                                 null -> "since " + t.due!!.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
                             },
-                            fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
+                            fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                     MigrateButton(">", c == MigrateChoice.CARRY, Primary, enabled = c == null) { choose(t, MigrateChoice.CARRY) }
@@ -140,9 +140,9 @@ fun MigrateScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack
                 }
             }
         }
-        Text("> carry on, no date · < pick a date · ✕ drop it", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        Text("> carry on, no date · < pick a date · ✕ drop it", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         if (done == tasks.size) Text(
-            "All sorted", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            "All sorted", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Primary).clickable { finish() }.padding(vertical = 13.dp)
         )
         Box(Modifier.height(16.dp))
@@ -160,6 +160,6 @@ private fun MigrateButton(label: String, on: Boolean, colour: Color, enabled: Bo
             .border(1.dp, if (on) colour else Outline, RoundedCornerShape(9.dp)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = if (on) OnPrimary else Muted)
+        Text(label, fontSize = TextBody, fontFamily = FontFamily.Monospace, color = if (on) OnPrimary else Muted)
     }
 }

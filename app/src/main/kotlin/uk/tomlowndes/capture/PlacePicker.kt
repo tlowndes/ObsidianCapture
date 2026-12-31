@@ -94,7 +94,7 @@ internal fun AddPlaceSheet(onSearch: () -> Unit, onMap: () -> Unit, onHere: () -
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Add a place", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            Text("Add a place", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
             listOf(
                 Triple("🔍", "Search" to "Shop name, street or postcode", onSearch),
                 Triple("🗺️", "Pick on map" to "Drop a pin anywhere", onMap),
@@ -103,10 +103,10 @@ internal fun AddPlaceSheet(onSearch: () -> Unit, onMap: () -> Unit, onHere: () -
                 if (i > 0) HorizontalDivider(color = Outline)
                 Row(Modifier.fillMaxWidth().clickable { go() }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PrimaryTint), contentAlignment = Alignment.Center) { Text(icon, fontSize = 15.sp) }
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PrimaryTint), contentAlignment = Alignment.Center) { Text(icon, fontSize = TextBody) }
                     Column {
-                        Text(words.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(words.second, fontSize = 12.5.sp, color = Muted)
+                        Text(words.first, fontSize = TextBody, fontWeight = FontWeight.SemiBold)
+                        Text(words.second, fontSize = TextCaption, color = Muted)
                     }
                 }
             }
@@ -132,7 +132,7 @@ internal fun PlaceSearchScreen(near: Pair<Double, Double>?, onPick: (PlaceHit) -
     }
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 18.dp)) {
         Row(Modifier.padding(top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("←", fontSize = 20.sp, color = Muted, modifier = Modifier.clickable(onClick = onBack).padding(6.dp))
+            Text("←", fontSize = TextTitle, color = Muted, modifier = Modifier.clickable(onClick = onBack).padding(6.dp))
             OutlinedTextField(q, { q = it }, singleLine = true, colors = fieldColors(), shape = RoundedCornerShape(14.dp),
                 placeholder = { Text("Shop, street or postcode") }, leadingIcon = { Text("🔍") },
                 trailingIcon = { if (busy) CircularProgressIndicator(color = Primary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp)) else if (q.isNotEmpty()) Text("✕", color = Muted, modifier = Modifier.clickable { q = "" }.padding(8.dp)) },
@@ -142,28 +142,28 @@ internal fun PlaceSearchScreen(near: Pair<Double, Double>?, onPick: (PlaceHit) -
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             val list = hits?.let { PlaceSearch.sorted(it, near) }
             when {
-                list == null -> Text("Couldn't search just now. Check your connection, or pick on the map.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
-                q.trim().length >= PlaceSearch.MIN_CHARS && list.isEmpty() && !busy -> Text("Nothing found for \"${q.trim()}\".", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
+                list == null -> Text("Couldn't search just now. Check your connection, or pick on the map.", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
+                q.trim().length >= PlaceSearch.MIN_CHARS && list.isEmpty() && !busy -> Text("Nothing found for \"${q.trim()}\".", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
                 list.isNotEmpty() -> {
                     GroupLabel(if (near != null) "Near you" else "Results")
                     list.forEachIndexed { i, h ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (i == 0 && near != null) PrimaryTint else Bg)
                             .clickable { onPick(h) }.padding(horizontal = 10.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("📍", fontSize = 15.sp)
+                            Text("📍", fontSize = TextBody)
                             Column(Modifier.weight(1f)) {
-                                Text(h.name, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (h.address.isNotEmpty()) Text(h.address, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(h.name, fontSize = TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (h.address.isNotEmpty()) Text(h.address, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            h.metres?.let { Text(PlaceSearch.distance(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                            h.metres?.let { Text(PlaceSearch.distance(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                         }
                     }
                 }
             }
             GroupLabel("Or")
-            Text("🗺️  Pick on map instead", color = Primary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onMap).padding(vertical = 12.dp))
+            Text("🗺️  Pick on map instead", color = Primary, fontSize = TextBody, modifier = Modifier.fillMaxWidth().clickable(onClick = onMap).padding(vertical = 12.dp))
         }
-        Text(PlaceSearch.ATTRIBUTION, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
+        Text(PlaceSearch.ATTRIBUTION, fontSize = TextCaption, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
     }
 }
 
@@ -245,18 +245,18 @@ internal fun PlaceEditorScreen(
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             AndroidView({ map }, Modifier.fillMaxSize())
-            Text("📍", fontSize = 34.sp, modifier = Modifier.align(Alignment.Center).padding(bottom = 40.dp)) // tip sits on the centre
+            Text("📍", fontSize = TextNumber, modifier = Modifier.align(Alignment.Center).padding(bottom = 40.dp)) // tip sits on the centre
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("←", fontSize = 20.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface2).clickable(onClick = onCancel).padding(horizontal = 12.dp, vertical = 6.dp))
+                Text("←", fontSize = TextTitle, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface2).clickable(onClick = onCancel).padding(horizontal = 12.dp, vertical = 6.dp))
                 Text(draft.original?.let { "Edit ${it.tag}" } ?: "Drag the map to place the pin", fontSize = if (draft.original != null) 16.sp else 13.sp,
                     fontWeight = if (draft.original != null) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface2).padding(horizontal = 12.dp, vertical = 8.dp))
             }
-            Text("◎", fontSize = 20.sp, color = Primary, modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp).size(46.dp)
+            Text("◎", fontSize = TextTitle, color = Primary, modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp).size(46.dp)
                 .clip(RoundedCornerShape(14.dp)).background(Surface2).border(1.dp, Outline, RoundedCornerShape(14.dp))
                 .clickable { scope.launch { locate()?.let { (la, lo) -> map.controller.animateTo(GeoPoint(la, lo)) } } }
                 .padding(top = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text("© OpenStreetMap contributors", fontSize = 12.sp, color = Muted, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+            Text("© OpenStreetMap contributors", fontSize = TextCaption, color = Muted, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         }
         Column(Modifier.fillMaxWidth().background(Surface2).padding(horizontal = 18.dp, vertical = 14.dp)) {
             OutlinedTextField(name, { name = it; if (!tagTouched) tag = PlaceSearch.tagFor(it) }, singleLine = true, colors = fieldColors(),
@@ -268,18 +268,18 @@ internal fun PlaceEditorScreen(
             OutlinedTextField(tag, { tag = it; tagTouched = true }, singleLine = true, colors = fieldColors(), shape = RoundedCornerShape(12.dp),
                 label = { Text("Tag") }, supportingText = {
                     Text(listOfNotNull(if (clash) "replaces your saved $clean" else null, if (n > 0) "$n task${if (n == 1) "" else "s"} use this" else null, if (shop) "shopping list goes here" else null)
-                        .joinToString(" · ").ifEmpty { "Add $clean to any task to do it here" }, fontSize = 12.sp, color = Muted)
+                        .joinToString(" · ").ifEmpty { "Add $clean to any task to do it here" }, fontSize = TextCaption, color = Muted)
                 }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            Text("HOW CLOSE COUNTS", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+            Text("HOW CLOSE COUNTS", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Outline, RoundedCornerShape(12.dp))) {
                 PlaceSearch.RADII.forEach { r ->
-                    Text("$r m", fontSize = 13.sp, color = if (r == radius) Primary else Muted, fontWeight = if (r == radius) FontWeight.Bold else FontWeight.Normal,
+                    Text("$r m", fontSize = TextSmall, color = if (r == radius) Primary else Muted, fontWeight = if (r == radius) FontWeight.Bold else FontWeight.Normal,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.weight(1f).background(if (r == radius) PrimaryTint else Surface2).clickable { radius = r }.padding(vertical = 9.dp))
                 }
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onRemove != null) Text("Remove", fontSize = 13.sp, color = Warn, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                if (onRemove != null) Text("Remove", fontSize = TextSmall, color = Warn, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(0.7f).clip(RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)).clickable(onClick = onRemove).padding(vertical = 10.dp))
                 else SheetButton("Cancel", Modifier.weight(1f), onClick = onCancel)
                 val ok = clean.length > 1 && clean[1].isLetter()

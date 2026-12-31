@@ -93,8 +93,8 @@ fun DrinksScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (editing) editing = false else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            Text(if (editing) "Edit drinks" else "Drinks", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (note != null) Text(if (editing) "Done" else "Edit", color = Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+            Text(if (editing) "Edit drinks" else "Drinks", fontSize = TextTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (note != null) Text(if (editing) "Done" else "Edit", color = Primary, fontWeight = FontWeight.SemiBold, fontSize = TextBody,
                 modifier = Modifier.clip(CircleShape).clickable { editing = !editing }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         if (vault == null) { Text("Pick your vault in Settings first.", color = Muted, modifier = Modifier.padding(top = 12.dp)); return@Column }
@@ -102,7 +102,7 @@ fun DrinksScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
         if (n == null) { Text("Loading…", color = Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp)); return@Column }
         if (editing) EditDrinks(n.drinks) { list, renames -> save(list, renames) }
         else {
-            Text(today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)), color = Muted, fontSize = 13.sp,
+            Text(today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)), color = Muted, fontSize = TextSmall,
                 modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
             n.drinks.drinks.forEachIndexed { i, d ->
                 val count = Drinks.count(n, d, today)
@@ -113,7 +113,7 @@ fun DrinksScreen(vault: Uri?, snack: SnackbarHostState, onBack: () -> Unit) {
                 BigDrink(d, count, sub, drinkColour(i)) { add(d) }
             }
             val mg = Drinks.caffeineMg(n, today)
-            if (mg > 0) Text("Caffeine today: $mg mg", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+            if (mg > 0) Text("Caffeine today: $mg mg", color = Muted, fontSize = TextSmall, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
             Text("＋ Add a drink", color = Primary, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Outline, RoundedCornerShape(16.dp))
                     .clickable { editing = true }.padding(14.dp))
@@ -131,14 +131,14 @@ private fun BigDrink(d: Drink, count: Int, sub: String, colour: Color, onAdd: ()
             .semantics { contentDescription = "Add one ${d.name}. $count today" }.padding(horizontal = 16.dp, vertical = 22.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(d.emoji.ifEmpty { "•" }, fontSize = 34.sp)
+        Text(d.emoji.ifEmpty { "•" }, fontSize = TextNumber)
         Column(Modifier.weight(1f)) {
-            Text(d.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(sub, color = Muted, fontSize = 13.sp)
+            Text(d.name, fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(sub, color = Muted, fontSize = TextSmall)
         }
-        Text("$count", color = colour, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text("$count", color = colour, fontSize = TextNumber, fontWeight = FontWeight.Bold)
         Box(Modifier.size(52.dp).clip(CircleShape).background(Primary), contentAlignment = Alignment.Center) {
-            Text("＋", color = OnPrimary, fontSize = 26.sp)
+            Text("＋", color = OnPrimary, fontSize = TitleSize)
         }
     }
 }
@@ -154,7 +154,7 @@ private fun EditDrinks(list: DrinkList, save: (DrinkList, Map<String, String>) -
         list.drinks.forEach { d ->
             Row(Modifier.fillMaxWidth().clickable { renaming = d }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(d.label, modifier = Modifier.weight(1f))
-                Text("Rename", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Rename", color = Primary, fontSize = TextSmall, fontWeight = FontWeight.SemiBold)
             }
         }
         Text("＋ Add a drink", color = Primary, fontWeight = FontWeight.SemiBold,
@@ -166,18 +166,18 @@ private fun EditDrinks(list: DrinkList, save: (DrinkList, Map<String, String>) -
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Count caffeine")
-                Text("Adds a line to the receipt.", color = Muted, fontSize = 12.5.sp)
+                Text("Adds a line to the receipt.", color = Muted, fontSize = TextCaption)
             }
             Switch(list.caffeine, { save(list.copy(caffeine = it), emptyMap()) })
         }
         if (list.caffeine) list.drinks.filter { !it.water }.forEach { d ->
             Row(Modifier.fillMaxWidth().clickable { dosing = d }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(d.label, modifier = Modifier.weight(1f))
-                Text(if (d.mg > 0) "${d.mg} mg" else "Add mg", color = Primary, fontSize = 14.sp)
+                Text(if (d.mg > 0) "${d.mg} mg" else "Add mg", color = Primary, fontSize = TextBody)
             }
         }
     }
-    if (list.caffeine) Text("Type the figure from the can or packet.", color = Muted, fontSize = 12.5.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+    if (list.caffeine) Text("Type the figure from the can or packet.", color = Muted, fontSize = TextCaption, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
 
     renaming?.let { old ->
         val adding = old.name.isEmpty()
@@ -193,12 +193,12 @@ private fun EditDrinks(list: DrinkList, save: (DrinkList, Map<String, String>) -
                     OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") })
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Drinks.ICONS.forEach { i ->
-                            Text(i, fontSize = 20.sp, modifier = Modifier.clip(CircleShape)
+                            Text(i, fontSize = TextTitle, modifier = Modifier.clip(CircleShape)
                                 .background(if (i == emoji) PrimaryTint else Color.Transparent).clickable { emoji = i }.padding(5.dp))
                         }
                     }
-                    if (taken) Text("You already have that one.", color = Amber, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                    if (!adding && !old.water) Text("Remove from the list", color = Amber, fontSize = 14.sp,
+                    if (taken) Text("You already have that one.", color = Amber, fontSize = TextSmall, modifier = Modifier.padding(top = 6.dp))
+                    if (!adding && !old.water) Text("Remove from the list", color = Amber, fontSize = TextBody,
                         modifier = Modifier.padding(top = 12.dp).clickable { save(list.copy(drinks = list.drinks - old), emptyMap()); renaming = null }.padding(vertical = 4.dp))
                 }
             },

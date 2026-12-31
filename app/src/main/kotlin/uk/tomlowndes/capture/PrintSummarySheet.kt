@@ -125,8 +125,8 @@ internal fun PrintSummarySheet(source: SummarySource, snack: SnackbarHostState, 
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Print summary", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(if (chat) "Your last chat" else title, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+            Text("Print summary", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text(if (chat) "Your last chat" else title, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
 
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(6.dp)).background(Color.White).padding(vertical = 10.dp),
@@ -135,12 +135,12 @@ internal fun PrintSummarySheet(source: SummarySource, snack: SnackbarHostState, 
                 val b = paper
                 when {
                     !ready -> Text("Turn on Claude from the phone in Settings, or add the server there.",
-                        fontSize = 13.sp, color = Color.DarkGray, modifier = Modifier.padding(20.dp))
+                        fontSize = TextSmall, color = Color.DarkGray, modifier = Modifier.padding(20.dp))
                     loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(color = Color.DarkGray, strokeWidth = 2.dp, modifier = Modifier.width(18.dp).height(18.dp))
-                        Text("$who is summing it up…", fontSize = 13.sp, color = Color.DarkGray)
+                        Text("$who is summing it up…", fontSize = TextSmall, color = Color.DarkGray)
                     }
-                    error != null -> Text(error!!, fontSize = 13.sp, color = Color(0xFFB3261E), modifier = Modifier.padding(20.dp))
+                    error != null -> Text(error!!, fontSize = TextSmall, color = Color(0xFFB3261E), modifier = Modifier.padding(20.dp))
                     b != null -> Image(b.asImageBitmap(), "Preview of the summary slip", Modifier.fillMaxWidth(0.86f),
                         contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
                 }
@@ -161,7 +161,7 @@ internal fun PrintSummarySheet(source: SummarySource, snack: SnackbarHostState, 
         var t by remember(e) { mutableStateOf(e) }
         AlertDialog(
             onDismissRequest = { editing = null }, containerColor = Surface1,
-            title = { Text("Edit before printing", fontSize = 17.sp) },
+            title = { Text("Edit before printing", fontSize = TextTitle) },
             text = {
                 OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp), colors = fieldColors(),
                     supportingText = { Text("Lines starting with - print as points.", color = Muted) })
@@ -190,8 +190,8 @@ internal fun PrintListSheet(title: String, body: String, snack: SnackbarHostStat
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Surface1) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Print as list", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("$title · $count open", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+            Text("Print as list", fontSize = TextTitle, fontWeight = FontWeight.Bold)
+            Text("$title · $count open", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
             SettingRow("Group by heading", "Uses the note's ## headings") { AppSwitch(byHeading) { byHeading = it } }
             SettingRow("Leave out ticked items") { AppSwitch(skipTicked) { skipTicked = it } }
             Box(
@@ -199,7 +199,7 @@ internal fun PrintListSheet(title: String, body: String, snack: SnackbarHostStat
                 contentAlignment = Alignment.Center
             ) {
                 val b = paper
-                if (b == null) Text("No list lines in this note (- or - [ ]).", fontSize = 13.sp, color = Color.DarkGray, modifier = Modifier.padding(20.dp))
+                if (b == null) Text("No list lines in this note (- or - [ ]).", fontSize = TextSmall, color = Color.DarkGray, modifier = Modifier.padding(20.dp))
                 else Image(b.asImageBitmap(), "Preview of the list slip", Modifier.fillMaxWidth(0.86f), contentScale = ContentScale.FillWidth, filterQuality = FilterQuality.Medium)
             }
             SlipPrintButton(paper, snack, Modifier.padding(top = 10.dp))
@@ -252,9 +252,9 @@ internal fun SlipPrintButton(bitmap: Bitmap?, snack: SnackbarHostState, modifier
             shape = RoundedCornerShape(99.dp), modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
             if (busy) CircularProgressIndicator(Modifier.width(20.dp).height(20.dp), color = OnPrimary, strokeWidth = 2.dp)
-            else Text(if (printer == null) "Choose a printer" else "Print", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            else Text(if (printer == null) "Choose a printer" else "Print", fontWeight = FontWeight.SemiBold, fontSize = TextBody)
         }
-        status?.let { Text(it, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
+        status?.let { Text(it, fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 8.dp)) }
     }
 
     if (picking) PrinterPicker(

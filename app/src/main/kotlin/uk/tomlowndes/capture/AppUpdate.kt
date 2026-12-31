@@ -156,7 +156,7 @@ fun UpdateBanner() {
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PrimaryTint), contentAlignment = Alignment.Center) {
-                Text(if (phase == AppUpdate.Phase.READY) "✓" else "↓", color = if (phase == AppUpdate.Phase.READY) Green else Primary, fontSize = 15.sp)
+                Text(if (phase == AppUpdate.Phase.READY) "✓" else "↓", color = if (phase == AppUpdate.Phase.READY) Green else Primary, fontSize = TextBody)
             }
             Column(Modifier.weight(1f)) {
                 val title = when (phase) {
@@ -164,24 +164,24 @@ fun UpdateBanner() {
                     AppUpdate.Phase.READY -> "${rel.version} downloaded"
                     else -> "Version ${rel.version} is ready"
                 }
-                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                Text(title, fontSize = TextBody, fontWeight = FontWeight.Bold, color = TextMain)
                 val sub = when (phase) {
                     AppUpdate.Phase.DOWNLOADING -> "keep the app open"
                     AppUpdate.Phase.READY -> "tap Install to finish"
                     else -> "you have ${AppUpdate.installed(ctx)}" + (rel.asset(".apk")?.let { " · ${Updater.size(it.size)}" } ?: "")
                 }
-                Text(sub, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                Text(sub, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted, modifier = Modifier.padding(top = 2.dp))
             }
-            if (phase == AppUpdate.Phase.AVAILABLE) Text("✕", color = Muted, fontSize = 14.sp, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { later() }.padding(4.dp))
+            if (phase == AppUpdate.Phase.AVAILABLE) Text("✕", color = Muted, fontSize = TextBody, modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable { later() }.padding(4.dp))
         }
         Column(Modifier.padding(start = 40.dp)) {
             when (phase) {
                 AppUpdate.Phase.AVAILABLE -> {
-                    rel.notes.forEach { Text("•  $it", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp)) }
+                    rel.notes.forEach { Text("•  $it", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 4.dp)) }
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Pill("Update", filled = true) { scope.launch { AppUpdate.download(ctx) } }
                         Pill("Later") { later() }
-                        if (rel.url.isNotBlank()) Text("What's new", fontSize = 12.5.sp, color = Muted,
+                        if (rel.url.isNotBlank()) Text("What's new", fontSize = TextCaption, color = Muted,
                             modifier = Modifier.clip(CircleShape).clickable {
                                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }.padding(horizontal = 6.dp, vertical = 7.dp))
@@ -193,13 +193,13 @@ fun UpdateBanner() {
                         Box(Modifier.fillMaxWidth(f).height(6.dp).clip(CircleShape).background(Primary))
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                        Text("${(f * 100).toInt()}%", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${Updater.size(AppUpdate.done)} of ${Updater.size(AppUpdate.total)}", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+                        Text("${(f * 100).toInt()}%", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
                     }
                 }
                 else -> Row(Modifier.padding(top = 10.dp)) { Pill("Install", filled = true) { AppUpdate.install(ctx) } }
             }
-            AppUpdate.error?.let { Text(it, fontSize = 12.sp, color = Amber, modifier = Modifier.padding(top = 8.dp)) }
+            AppUpdate.error?.let { Text(it, fontSize = TextCaption, color = Amber, modifier = Modifier.padding(top = 8.dp)) }
         }
     }
 }
@@ -207,7 +207,7 @@ fun UpdateBanner() {
 @Composable
 private fun Pill(text: String, filled: Boolean = false, onClick: () -> Unit) {
     Text(
-        text, fontSize = 12.5.sp, fontWeight = if (filled) FontWeight.Bold else FontWeight.Normal,
+        text, fontSize = TextCaption, fontWeight = if (filled) FontWeight.Bold else FontWeight.Normal,
         color = if (filled) OnPrimary else Muted,
         modifier = Modifier.clip(CircleShape).background(if (filled) Primary else Color.Transparent)
             .then(if (filled) Modifier else Modifier.border(1.dp, Outline, CircleShape))

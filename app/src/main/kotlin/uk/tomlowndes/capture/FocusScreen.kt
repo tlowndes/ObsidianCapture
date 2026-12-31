@@ -132,7 +132,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
             HeroTitle(if (t == null) "Nothing left for today" else TaskViews.plainText(t))
             if (t != null) {
                 val meta = taskMeta(t)
-                if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+                if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
             }
             Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) {
@@ -156,7 +156,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Muted) }
-            if (finished == null) Text("Focus", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (finished == null) Text("Focus", fontSize = TextTitle, fontWeight = FontWeight.Bold)
         }
         val s = state
         val f = finished
@@ -165,47 +165,47 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
                 // Not ticked means it was stopped part way, or it was a break.
                 val tick = f.done
                 Box(Modifier.size(76.dp).clip(CircleShape).background(if (tick) TaskTint else PrimaryTint), contentAlignment = Alignment.Center) {
-                    Text(if (tick) "✓" else if (f.wasBreak) "☕" else "⏱", fontSize = 32.sp, color = Green)
+                    Text(if (tick) "✓" else if (f.wasBreak) "☕" else "⏱", fontSize = TextNumber, color = Green)
                 }
-                Text(if (f.wasBreak) "Break over" else f.task, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                Text(if (f.wasBreak) "Break over" else f.task, fontSize = TextTitle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 14.dp))
                 if (!f.wasBreak) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (tick) "Done in ${f.minutes} min" else "${f.minutes} min logged", fontSize = 14.sp, color = Muted)
+                    Text(if (tick) "Done in ${f.minutes} min" else "${f.minutes} min logged", fontSize = TextBody, color = Muted)
                     f.ticked?.let { t ->
-                        Text("Undo", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Primary,
+                        Text("Undo", fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = Primary,
                             modifier = Modifier.clip(CircleShape).clickable { undo(t) }.padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                 }
             }
             NextUp()
-            Text("Back to Deck", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Primary, textAlign = TextAlign.Center,
+            Text("Back to Deck", fontSize = TextBody, fontWeight = FontWeight.SemiBold, color = Primary, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 24.dp).clip(CircleShape).clickable(onClick = onDeck).padding(vertical = 12.dp))
             return@Column
         }
         if (s == null) NextUp()
         if (s != null) {
             val left = s.remaining(now)
-            Text(s.task, fontSize = 15.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+            Text(s.task, fontSize = TextBody, color = Muted, modifier = Modifier.padding(top = 8.dp))
             Text(
-                "%02d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = 64.sp, fontWeight = FontWeight.Bold,
+                "%02d:%02d".format(left / 60_000, (left / 1000) % 60), fontSize = TextNumber, fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
             )
             Box(Modifier.fillMaxWidth().padding(top = 16.dp).height(6.dp).clip(CircleShape).background(Surface2)) {
                 Box(Modifier.fillMaxWidth(((s.totalMs - left).toFloat() / s.totalMs).coerceIn(0f, 1f)).height(6.dp).background(Primary))
             }
-            Text("of ${s.totalMs / 60_000} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted,
+            Text("of ${s.totalMs / 60_000} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    if (s.running) "Pause" else "Resume", color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center,
+                    if (s.running) "Pause" else "Resume", color = Muted, fontSize = TextBody, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).border(1.dp, Outline, CircleShape).clickable {
                         if (s.running) Focus.pause(ctx) else Focus.resume(ctx)
                         state = Focus.state(ctx)
                     }.padding(vertical = 13.dp)
                 )
                 Text(
-                    "Finish", color = OnPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    "Finish", color = OnPrimary, fontSize = TextBody, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(CircleShape).background(Primary)
                         .clickable { if (s.raw != null) asking = true else finish(false) }.padding(vertical = 13.dp)
                 )
@@ -214,7 +214,7 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
 
         Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             GroupLabel("Today")
-            Text("${today.sumOf { it.minutes }} min", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+            Text("${today.sumOf { it.minutes }} min", fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         }
         if (today.isNotEmpty() || s != null) ListCard {
             today.forEachIndexed { i, f ->
@@ -240,8 +240,8 @@ fun FocusScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onStart:
 @Composable
 private fun SessionRow(time: String, task: String, mins: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(time, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-        Text(task, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-        Text(mins, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(time, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
+        Text(task, fontSize = TextSmall, modifier = Modifier.weight(1f))
+        Text(mins, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
     }
 }

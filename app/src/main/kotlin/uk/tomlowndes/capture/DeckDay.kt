@@ -62,19 +62,19 @@ internal fun HeroCard(label: String, modifier: Modifier = Modifier, content: @Co
         modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF221E16), Surface1)))
             .border(1.dp, NextBorder, shape).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
-        Text(label.uppercase(), fontSize = 12.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
+        Text(label.uppercase(), fontSize = TextCaption, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp, color = Amber)
         content()
     }
 }
 
 @Composable
 internal fun HeroTitle(text: String) =
-    Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+    Text(text, fontSize = TextTitle, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
 
 @Composable
 internal fun HeroButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     Text(
-        text, fontSize = 14.sp, maxLines = 1, textAlign = TextAlign.Center,
+        text, fontSize = TextBody, maxLines = 1, textAlign = TextAlign.Center,
         fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal, color = if (primary) OnPrimary else TextMain,
         modifier = modifier.clip(CircleShape)
             .then(if (primary) Modifier.background(Primary) else Modifier.border(1.dp, Outline, CircleShape))
@@ -84,7 +84,7 @@ internal fun HeroButton(text: String, modifier: Modifier = Modifier, primary: Bo
 
 @Composable
 private fun QuietLink(text: String, onClick: () -> Unit) =
-    Text(text, fontSize = 13.sp, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp))
+    Text(text, fontSize = TextSmall, color = Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp))
 
 /**
  * "What matters today?": three to pick from, eight under More. [ticked] are ticked to begin with. Up to
@@ -112,8 +112,8 @@ internal fun PickDayCard(choices: List<TaskItem>, ticked: List<TaskItem>, label:
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     TickBox(done = DayQueue.key(t) in on, onClick = { toggle(t) }, outline = Primary)
-                    Text(TaskViews.plainText(t), fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted) }
+                    Text(TaskViews.plainText(t), fontSize = TextBody, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Deck.minutes(t)?.let { Text(TaskRules.minutesLabel(it), fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted) }
                 }
             }
         }
@@ -124,7 +124,7 @@ internal fun PickDayCard(choices: List<TaskItem>, ticked: List<TaskItem>, label:
             ) { onStart(chosen) }
             if (choices.size > 3) HeroButton(if (all) "Fewer" else "More") { all = !all }
         }
-        if (on.size >= DayPlan.PICK_MAX) Text("${DayPlan.PICK_MAX} is plenty. Untick one to swap it.", fontSize = 12.5.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        if (on.size >= DayPlan.PICK_MAX) Text("${DayPlan.PICK_MAX} is plenty. Untick one to swap it.", fontSize = TextCaption, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -153,7 +153,7 @@ internal fun NowHero(
         }
         HeroTitle(TaskViews.plainText(t))
         val meta = taskMeta(t)
-        if (meta.isNotEmpty()) Text(meta, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
+        if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Muted)
         val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             HeroButton("Start focus", Modifier.weight(1.3f), primary = true) { onStart(t, mins) }
@@ -172,9 +172,9 @@ internal fun ThenRow(t: TaskItem, onTick: () -> Unit) {
     ) {
         TickBox(done = false, onClick = onTick, outline = Primary)
         Column(Modifier.weight(1f)) {
-            Text(TaskViews.plainText(t), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(TaskViews.plainText(t), fontSize = TextBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = taskMeta(t, about = false)
-            if (meta.isNotEmpty()) Text(meta, fontSize = 12.5.sp, color = Muted)
+            if (meta.isNotEmpty()) Text(meta, fontSize = TextCaption, color = Muted)
         }
     }
 }
@@ -189,7 +189,7 @@ internal fun SlippedRow(n: Int, modifier: Modifier = Modifier, onSort: () -> Uni
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(Warn))
-        Text("Late · $n item${if (n == 1) "" else "s"}", fontSize = 14.sp, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
-        Text("Show ›", fontSize = 13.sp, color = Warn, fontWeight = FontWeight.SemiBold)
+        Text("Late · $n item${if (n == 1) "" else "s"}", fontSize = TextBody, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
+        Text("Show ›", fontSize = TextSmall, color = Warn, fontWeight = FontWeight.SemiBold)
     }
 }

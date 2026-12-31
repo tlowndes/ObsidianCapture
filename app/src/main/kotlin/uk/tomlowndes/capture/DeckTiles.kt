@@ -56,8 +56,8 @@ private fun DeckToolTile(t: HangarTool, status: String, modifier: Modifier, onCl
         modifier.clip(shape).background(Surface1).border(1.dp, Outline, shape).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(t.icon, fontSize = 20.sp, color = t.colour(), modifier = Modifier.clearAndSetSemantics { })
-        Text(t.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        if (status.isNotEmpty()) Text(status, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(t.icon, fontSize = TextTitle, color = t.colour(), modifier = Modifier.clearAndSetSemantics { })
+        Text(t.title, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        if (status.isNotEmpty()) Text(status, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
