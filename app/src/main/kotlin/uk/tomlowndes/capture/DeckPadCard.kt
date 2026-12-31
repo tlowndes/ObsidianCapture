@@ -146,7 +146,8 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
     val events = UpNext.events(cache.filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }, now)
     if (events.isEmpty()) return
     val shape = CardShape
-    SectionLabel(if (events.all { !it.start.toLocalDate().isAfter(now.toLocalDate()) }) "Today" else "Coming up", "Calendar ›", onOpen)
+    // Up next (polish-main-v4): title on the left, the time on the right, All › in the heading.
+    SectionLabel("Up next", "All ›", onOpen)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Surface1).border(1.dp, Outline, shape)
             .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -159,16 +160,16 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClick = onOpen).padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(Modifier.width(58.dp)) {
-                    Text(a, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
-                    Text(b, fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
-                }
                 Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(colour).clearAndSetSemantics { })
                 Column(Modifier.weight(1f)) {
-                    Text(e.title.ifBlank { "(no title)" }, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(e.title.ifBlank { "(no title)" }, fontSize = TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     e.location?.let { Text("📍 $it", fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(a, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    Text(b, fontSize = TextCaption, color = Muted, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    if (i == 0) UpNext.soon(e, now)?.let { Text(it, fontSize = TextCaption, fontFamily = FontFamily.Monospace, color = Green, maxLines = 1) }
+                }
             }
         }
     }
