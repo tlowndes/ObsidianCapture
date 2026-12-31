@@ -66,20 +66,15 @@ internal const val SIDE_SLOTS = 5
 internal fun HangarTool.deskColour(): Color = when (this) {
     HangarTool.DID_I -> TaskGreen
     HangarTool.LAUNCH_PAD -> Amber
-    HangarTool.HEADS_UP, HangarTool.INBOX, HangarTool.SORT_NOTES -> Primary
+    HangarTool.HEADS_UP, HangarTool.SORT_NOTES -> Primary
     HangarTool.NIGHT_PAD -> Color(0xFFB9A2FF)
     HangarTool.HOME -> Color(0xFFFF9E7A)
     HangarTool.COOL_OFF -> Color(0xFF7AD3FF)
-    HangarTool.REFILL, HangarTool.PROJECTS -> Color(0xFFC6E06A)
-    HangarTool.MEALS -> Color(0xFFE0C49A)
-    HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> Color(0xFFFFB36B)
+    HangarTool.REFILL -> Color(0xFFC6E06A)
+    HangarTool.ERRANDS -> Color(0xFFFFB36B)
     HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Color(0xFFE9D9B4)
     HangarTool.BRIEF -> Amber
-    HangarTool.HABITS -> TaskGreen
     HangarTool.DRINKS -> Primary
-    HangarTool.PEOPLE -> Color(0xFFFF8AC0)
-    HangarTool.LEARN -> Color(0xFFB9A2FF)
-    HangarTool.JOBS -> Color(0xFF5FC8D3)
     HangarTool.PLAN -> Primary
     HangarTool.NOTEBOOK -> Color(0xFFE9D9B4)
 }
@@ -104,7 +99,7 @@ internal fun withPhoneOnly(all: List<HangarTool>, shown: List<HangarTool>): List
  * Until the phone has shared its Hangar list, Windows shows every ready tool, so Hangar is never missing from the
  * sidebar. The phone's list replaces this as soon as it lands in the vault.
  */
-internal val DESK_FALLBACK: List<HangarTool> = HangarTool.values().filter { it.ready && it != HangarTool.ERRAND_RUN && it !in PHONE_ONLY }
+internal val DESK_FALLBACK: List<HangarTool> = HangarTool.values().filter { it.ready && it !in PHONE_ONLY }
 
 /** Reads the Hangar list the phone shares through the vault, and each tool's status. Off the UI thread. */
 internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
@@ -130,18 +125,10 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
         lines[HangarTool.BRIEF] = when { d == null -> "Not written yet"; d.heard -> "Heard ✓"; d.opened -> "Read"; else -> "Ready" }
         if (d != null && !d.heard && !d.opened) needs += HangarTool.BRIEF
     }
-    look(HangarTool.INBOX) {
-        val n = state.inboxOpen
-        lines[HangarTool.INBOX] = if (n > 0) "$n need you" else "All caught up"
-        if (n > 0) needs += HangarTool.INBOX
-    }
     look(HangarTool.HOME) {
         val n = Chores.due(Chores.load(v, today), today).size
         lines[HangarTool.HOME] = if (n > 0) "$n need doing" else "All fresh"
         if (n > 0) needs += HangarTool.HOME
-    }
-    look(HangarTool.PROJECTS) {
-        lines[HangarTool.PROJECTS] = state.ideaStore()?.list()?.firstOrNull { it.status.lowercase() == "active" }?.title ?: "No active project"
     }
     look(HangarTool.COOL_OFF) {
         val cs = CoolOff.load(v)
@@ -165,17 +152,11 @@ internal fun loadDeskHangar(state: AppState, v: Vault): DeskHangar? {
 /** Opens a tool: the ones with a Windows page go there; the rest are on the phone for now. */
 internal fun openDeskTool(state: AppState, t: HangarTool) {
     when (t) {
-        HangarTool.INBOX -> state.tab = Tab.INBOX
         // Ticket Rail is a view in Tasks now (rail-in-tasks-v2), the same as the phone.
         HangarTool.TICKET_RAIL -> { state.taskNote = null; state.tab = Tab.RAIL }
-        HangarTool.HOME, HangarTool.ERRANDS, HangarTool.MEALS -> state.tab = Tab.HOME
-        HangarTool.PROJECTS -> state.openProjects(null)
-        HangarTool.PEOPLE -> state.tab = Tab.PEOPLE
-        HangarTool.JOBS -> state.tab = Tab.JOBS
+        HangarTool.HOME, HangarTool.ERRANDS -> state.tab = Tab.HOME
         in DESK_TOOLS -> { state.hangarTool = t; state.tab = Tab.HANGAR }
         // These live on the Deck as dialogs: open the Deck and ask for the one wanted.
-        HangarTool.HABITS -> { state.deckRequest = "habits"; state.tab = Tab.DECK }
-        HangarTool.LEARN -> { state.deckRequest = "learn"; state.tab = Tab.DECK }
         HangarTool.PLAN -> { state.deckRequest = "plan"; state.tab = Tab.DECK }
         else -> state.say("${t.title} works on your phone only.")
     }

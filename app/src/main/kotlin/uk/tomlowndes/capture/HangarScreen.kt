@@ -76,19 +76,11 @@ internal fun HangarTool.colour(): Color = when (this) {
     HangarTool.NIGHT_PAD -> Violet
     HangarTool.COOL_OFF -> Ice
     HangarTool.REFILL -> Lime
-    HangarTool.ERRAND_RUN -> Orange
     HangarTool.TICKET_RAIL, HangarTool.RECEIPT_QUEST, HangarTool.DAY_RECEIPT -> Paper
-    HangarTool.INBOX -> Primary
     HangarTool.HOME -> Coral
-    HangarTool.PROJECTS -> Lime
     HangarTool.ERRANDS -> Orange
-    HangarTool.MEALS -> Sand
     HangarTool.BRIEF -> Amber
-    HangarTool.HABITS -> Green
     HangarTool.DRINKS -> Primary
-    HangarTool.PEOPLE -> Pink
-    HangarTool.LEARN -> Violet
-    HangarTool.JOBS -> Teal
     HangarTool.PLAN -> Primary
     HangarTool.NOTEBOOK -> Paper
 }
@@ -101,16 +93,14 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
 private class DayStatus(val cools: List<CoolItem>, val meds: List<Pair<Med, Int>>, val stops: List<RunStop>)
 
 /** What the Around home tiles show (hangar-dock-v2): the Deck's old Inbox card and tiles. */
-internal class AroundStatus(val mail: Int, val chores: Int, val project: String?, val errands: Int, val planned: Int)
+internal class AroundStatus(val chores: Int, val errands: Int)
 
 internal fun loadAround(ctx: Context, uri: Uri, prefs: AppPrefs, tools: List<HangarTool>): AroundStatus {
     val today = LocalDate.now()
-    val home = if (HangarTool.ERRANDS in tools || HangarTool.MEALS in tools) runCatching { loadHomeBits(ctx, uri, prefs, today) }.getOrNull() else null
+    val home = if (HangarTool.ERRANDS in tools) runCatching { loadHomeBits(ctx, uri, prefs, today) }.getOrNull() else null
     return AroundStatus(
-        mail = if (HangarTool.INBOX in tools) runCatching { loadInbox(ctx, uri).open(today).size }.getOrDefault(0) else 0,
         chores = if (HangarTool.HOME in tools) runCatching { Chores.due(Chores.load(appVault(ctx, uri), today), today).size }.getOrDefault(0) else 0,
-        project = if (HangarTool.PROJECTS in tools) runCatching { IdeaStore(ctx, uri, prefs).list().firstOrNull { it.status == "active" }?.title }.getOrNull() else null,
-        errands = home?.errands ?: 0, planned = home?.planned ?: 0,
+        errands = home?.errands ?: 0,
     )
 }
 
@@ -128,9 +118,6 @@ fun HangarScreen(
     val haptics = LocalHapticFeedback.current
     /** The tools shown here; Plan today is left out but stays saved for Windows. */
     var tools by remember { mutableStateOf(Hangar.parse(prefs.hangarTools)?.let { Hangar.onPhone(it) }) }
-    // Errand Run moved to the Errands list (fold-doors-v1): say so once, then forget it.
-    var hadRun by remember { mutableStateOf(Hangar.hadRun(prefs.hangarTools)) }
-    fun forgetRun() { hadRun = false; prefs.hangarTools = Hangar.format(Hangar.parse(prefs.hangarTools).orEmpty()) }
     var editing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var did by remember { mutableStateOf<List<DidStatus>?>(null) }
@@ -173,15 +160,9 @@ fun HangarScreen(
                     val t = tools.orEmpty()
                     val today = LocalDate.now()
                     val meds = if (HangarTool.REFILL in t) Refill.load(v).let { ms -> val st = Refill.stamps(v, ms, today); ms.map { it to Refill.left(it, st) } } else emptyList()
-                    val tasks = if (HangarTool.ERRAND_RUN in t) VaultWriter(ctx, uri).listTasks() else emptyList()
-                    val stops = if (HangarTool.ERRAND_RUN in t) {
-                        val places = Errands.places(v)
-                        val shopping = Recipes.shopping(v)?.let { Recipes.shoppingOpen(it) }.orEmpty()
-                        ErrandRun.stops(Errands.errands(tasks, shopping, places, ErrandNudges.shopTag(ctx)), null, today)
-                    } else emptyList()
                     DayStatus(
                         if (HangarTool.COOL_OFF in t) CoolOff.load(v) else emptyList(), meds,
-                        stops,
+                        emptyList(),
                     )
                 }.getOrNull()
             }
@@ -215,9 +196,6 @@ fun HangarScreen(
                 }
             }
             else -> {
-                if (hadRun) Text("⇢ Errand Run moved to Errands. Tap to go there.", fontSize = 13.sp, color = Primary,
-                    modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PrimaryTint)
-                        .clickable { forgetRun(); onOpen(HangarTool.ERRAND_RUN) }.padding(horizontal = 12.dp, vertical = 10.dp))
                 undoOrder?.let { before ->
                     LaunchedEffect(before) { kotlinx.coroutines.delay(5000); undoOrder = null }
                     Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1)
@@ -270,11 +248,8 @@ private fun statusOf(
     !t.ready -> "Coming in the next update" to "soon"
     t == HangarTool.BRIEF -> "Read or listen to today's" to ""
     t.group == "Around home" && around == null -> "Loading…" to ""
-    t == HangarTool.INBOX -> (if (around!!.mail > 0) "${around.mail} need you" else "All caught up") to ""
     t == HangarTool.HOME -> (if (around!!.chores > 0) "${around.chores} need doing" else "All fresh") to ""
-    t == HangarTool.PROJECTS -> (around!!.project ?: "No active project") to ""
     t == HangarTool.ERRANDS -> (if (around!!.errands > 0) "${around.errands} to do" else "None") to ""
-    t == HangarTool.MEALS -> "${around!!.planned} of 7 planned" to ""
     t.group == "Day to day" && day == null -> "Loading…" to ""
     t == HangarTool.COOL_OFF -> day!!.cools.let { cs ->
         val now = java.time.LocalDateTime.now()
@@ -288,9 +263,6 @@ private fun statusOf(
         val low = ms.minByOrNull { (m, left) -> Refill.runsOut(m, left, today) }
         (low?.let { (m, left) -> m.name + if (Refill.needsOrder(m, left, today)) " · reorder today" else " · ${Refill.runsOutWords(m, left, today)}" } ?: "Add a med to count down") to
             (low?.let { "${it.second} left" } ?: "")
-    }
-    t == HangarTool.ERRAND_RUN -> day!!.stops.let { st ->
-        if (st.isEmpty()) "No errands waiting" to "" else ErrandRun.summary(st).let { (n, names) -> names to n }
     }
     t == HangarTool.NIGHT_PAD && night == null -> "Loading…" to ""
     t == HangarTool.NIGHT_PAD -> {
@@ -416,7 +388,7 @@ internal fun pinShortcut(ctx: Context, t: HangarTool) {
     val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
     if (!sm.isRequestPinShortcutSupported) return
     val intent = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.ERRAND_RUN -> "ERRAND_RUN"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.RECEIPT_QUEST -> "RECEIPT_QUEST"; HangarTool.DRINKS -> "DRINKS"; HangarTool.DAY_RECEIPT -> "DAY_RECEIPT"; else -> "HANGAR" })
+        .putExtra("tab", when (t) { HangarTool.DID_I -> "DID_I"; HangarTool.LAUNCH_PAD -> "LAUNCH_PAD"; HangarTool.HEADS_UP -> "HEADS_UP"; HangarTool.NIGHT_PAD -> "NIGHT_PAD"; HangarTool.COOL_OFF -> "COOL_OFF"; HangarTool.REFILL -> "REFILL"; HangarTool.TICKET_RAIL -> "RAIL"; HangarTool.RECEIPT_QUEST -> "RECEIPT_QUEST"; HangarTool.DRINKS -> "DRINKS"; HangarTool.DAY_RECEIPT -> "DAY_RECEIPT"; else -> "HANGAR" })
     val info = ShortcutInfo.Builder(ctx, "hangar-${t.id}")
         .setShortLabel(t.title).setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent).build()
     runCatching { sm.requestPinShortcut(info, null) }

@@ -190,7 +190,7 @@ fun VaultScreen(
     LaunchedEffect(vault) {
         val uri = vault ?: return@LaunchedEffect
         val places = withContext(Dispatchers.IO) { runCatching { PhonePlaces.load(ctx, uri, prefs) }.getOrNull() }
-        showJobs = places?.on(Element.JOBS) == true
+        showJobs = false
         showRecipes = places?.on(Element.RECIPES) == true
     }
     when {

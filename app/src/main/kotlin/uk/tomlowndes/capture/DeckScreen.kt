@@ -438,14 +438,10 @@ fun DeckScreen(
                     earlierOpen = !earlierOpen; prefs.earlierOpenOn = if (earlierOpen) LocalDate.now().toString() else null
                 })
                 data.habits?.let { h ->
-                    Body.sleepLine(h, today)?.let { line -> rows.add { QuietRow(null, line, onClick = { onOpenSub(Sub.HABITS) }) } }
                     if (shortNight) rows.add { QuietRow(null, "🔋 Short night, go easy", "tasks under ${Body.EASY_TASK_MIN}m", rightColour = Amber) }
                     // Steps came off the Deck (deck-ticket-rail-hero-v1); they're still in Habits.
                 }
                 home?.let { hb ->
-                    if (HomeCard.MEALS !in hidden) hb.tonight?.let { m -> rows.add { QuietRow("🍽", "Tonight: ${m.label}", if (m.recipe != null) "Cook this ›" else "Week ›", rightColour = Primary,
-                        onClick = { onOpenSub(if (m.recipe != null) Sub.RECIPES else Sub.MEALS) }) } }
-                    if (HomeCard.PEOPLE !in hidden) hb.people.take(2).forEach { n -> rows.add { QuietRow(null, People.deckLine(n), onClick = { onOpenSub(Sub.PEOPLE) }) } }
                 }
                 if (HomeCard.CHORES !in hidden) Chores.due(chores, today).firstOrNull()?.let { c ->
                     rows.add {

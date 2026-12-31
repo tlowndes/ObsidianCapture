@@ -195,7 +195,6 @@ class MainActivity : ComponentActivity() {
         // Day to day (hangar-phase3): Cool-off and Refill buzzes, and pinned shortcuts.
         if (i?.getStringExtra("tab") == "COOL_OFF") { openRequest = Tab.DECK to "cool"; return }
         if (i?.getStringExtra("tab") == "REFILL") { openRequest = Tab.DECK to "refill"; return }
-        if (i?.getStringExtra("tab") == "ERRAND_RUN") { openRequest = Tab.DECK to "run"; return }
         if (i?.getStringExtra("tab") == "HEADS_SWITCH") { openRequest = Tab.DECK to "heads_switch"; return }
         // flightdeck://launch, flightdeck://did and flightdeck://hangar, from an NFC tag by the door or a link.
         // flightdeck://clear/<id>: a Ticket Rail ticket read by the phone's own camera (ticket-rail-v1).
@@ -301,7 +300,6 @@ private fun subFor(slot: String?) = when (slot) {
     "night" -> Sub.NIGHT_PAD
     "cool" -> Sub.COOL_OFF
     "refill" -> Sub.REFILL
-    "run" -> Sub.ERRAND_RUN
     "brief" -> Sub.BRIEF
     else -> null
 }
@@ -409,16 +407,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
             HangarTool.NIGHT_PAD -> show(Sub.NIGHT_PAD)
             HangarTool.COOL_OFF -> show(Sub.COOL_OFF)
             HangarTool.REFILL -> show(Sub.REFILL)
-            HangarTool.ERRAND_RUN, HangarTool.ERRANDS -> show(Sub.ERRANDS)
-            HangarTool.INBOX -> show(Sub.INBOX)
+            HangarTool.ERRANDS -> show(Sub.ERRANDS)
             HangarTool.HOME -> show(Sub.CHORES)
-            HangarTool.MEALS -> show(Sub.MEALS)
             HangarTool.BRIEF -> show(Sub.BRIEF)
-            HangarTool.PROJECTS -> go(Spot(Tab.PROJECTS))
-            HangarTool.HABITS -> show(Sub.HABITS)
-            HangarTool.PEOPLE -> show(Sub.PEOPLE)
-            HangarTool.LEARN -> show(Sub.LEARN)
-            HangarTool.JOBS -> show(Sub.JOBS)
             HangarTool.PLAN -> show(Sub.PLAN)
             HangarTool.NOTEBOOK -> show(Sub.NOTEBOOK)
         }
@@ -501,7 +492,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.NIGHT_PAD -> NightPadScreen(vault, prefs, snack) { back() }
                 sub == Sub.COOL_OFF -> CoolOffScreen(vault, snack) { back() }
                 sub == Sub.REFILL -> RefillScreen(vault, snack) { back() }
-                sub == Sub.ERRAND_RUN -> ErrandRunScreen(vault, snack, onPlaces = { show(Sub.ERRANDS) }) { back() }
                 sub == Sub.HEADS_UP -> HeadsUpScreen(vault, prefs, snack, headsSwitch) { headsSwitch = false; back() }
                 sub == Sub.TICKET_RAIL -> TicketRailScreen(vault, prefs, snack, TicketInbox.pending, onClearHandled = { TicketInbox.pending = null }) { back() }
                 sub == Sub.DAY_RECEIPT -> DayReceiptScreen(vault, prefs, snack) { back() }
@@ -512,19 +502,13 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                     onDeck = { trail = Trail(Spot(Tab.DECK)) }
                 ) { back() }
                 sub == Sub.FIND -> SearchScreen(vault, snack, onOpen = { show(it) }, onSettings = { go(Spot(trail.here.tab, settings = true)) }, onRead = { go(Spot(Tab.READ)) }) { back() }
-                sub == Sub.HABITS -> HabitsScreen(vault, snack) { back() }
                 sub == Sub.WEEKLY -> WeeklyScreen(vault, snack, prefs, onMigrate = { show(Sub.MIGRATE) }) { back() }
-                sub == Sub.JOBS -> JobsScreen(vault, prefs, snack) { back() }
                 sub == Sub.PRINT -> PrintScreen(vault, snack) { back() }
                 sub == Sub.MIGRATE -> MigrateScreen(vault, prefs, snack) { back() }
                 sub == Sub.SCAN -> ScanScreen(vault, prefs, snack) { back() }
                 sub == Sub.SNAP -> SnapScreen(vault, prefs, snack, onScanPage = { trail = trail.swap(Spot(tab, Sub.SCAN)) }) { back() }
                 sub == Sub.CHORES -> ChoresScreen(vault, snack) { back() }
-                sub == Sub.LEARN -> LearnScreen(vault, prefs, snack) { back() }
-                sub == Sub.INBOX -> InboxScreen(vault, prefs, snack) { back() }
-                sub == Sub.PEOPLE -> PeopleScreen(vault, snack) { back() }
-                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = { show(Sub.ERRAND_RUN) }) { back() }
-                sub == Sub.MEALS -> MealsScreen(vault, snack) { back() }
+                sub == Sub.ERRANDS -> ErrandsScreen(vault, snack, onRun = {}) { back() }
                 sub == Sub.RECIPES -> RecipesScreen(vault, snack) { back() }
                 sub == Sub.TRIAGE -> TriageScreen(vault, prefs, snack) { back() }
                 sub == Sub.SORT_NOTES -> SortNotesScreen(vault, snack) { back() }
