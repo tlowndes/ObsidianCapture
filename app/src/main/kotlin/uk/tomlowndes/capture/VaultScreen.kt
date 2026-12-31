@@ -282,7 +282,7 @@ private fun VaultHome(
             }
             if (quiet.isNotEmpty()) Text(
                 (if (quietOpen) "▴ " else "▾ ") + "${quiet.size} quiet project" + (if (quiet.size > 1) "s" else ""),
-                fontSize = 12.5.sp, color = Amber, modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp))
+                fontSize = 13.sp, color = Amber, modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp))
                     .clickable { quietOpen = !quietOpen }.padding(vertical = 4.dp, horizontal = 2.dp)
             )
         }
@@ -683,8 +683,8 @@ private fun NoteScreen(
                 ) {
                     props.forEach { (k, value) ->
                         Row(Modifier.padding(vertical = 2.dp)) {
-                            Text(k, fontSize = 12.5.sp, color = Muted, fontFamily = FontFamily.Monospace, modifier = Modifier.width(84.dp), maxLines = 1)
-                            Text(value, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(k, fontSize = 13.sp, color = Muted, fontFamily = FontFamily.Monospace, modifier = Modifier.width(84.dp), maxLines = 1)
+                            Text(value, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -720,7 +720,7 @@ private fun NoteScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("✓ $openTasks open task${if (openTasks == 1) "" else "s"}", color = Primary, fontSize = 13.5.sp)
+                        Text("✓ $openTasks open task${if (openTasks == 1) "" else "s"}", color = Primary, fontSize = 14.sp)
                         Text("Open in Tasks, filtered to this note", color = Muted, fontSize = 12.sp)
                     }
                     Text("›", color = Primary, fontWeight = FontWeight.Bold)
@@ -1152,7 +1152,7 @@ private fun QueryCard(
 
 @Composable
 private fun QueryButton(label: String, onClick: () -> Unit) {
-    Text(label, fontSize = 12.5.sp, color = TextMain, modifier = Modifier.clip(RoundedCornerShape(999.dp))
+    Text(label, fontSize = 13.sp, color = TextMain, modifier = Modifier.clip(RoundedCornerShape(999.dp))
         .border(1.dp, Outline, RoundedCornerShape(999.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp))
 }
 

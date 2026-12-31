@@ -904,7 +904,7 @@ private fun GroupHead(
             modifier = Modifier.clip(CircleShape).background(if (red) OverdueTint else Surface2).padding(horizontal = 8.dp, vertical = 1.dp)
         )
         HorizontalDivider(Modifier.weight(1f), color = Outline)
-        if (action != null) Text(action, fontSize = 12.5.sp, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
+        if (action != null) Text(action, fontSize = 13.sp, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
     }
 }
 
