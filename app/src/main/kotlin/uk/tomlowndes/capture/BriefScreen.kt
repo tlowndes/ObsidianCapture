@@ -50,6 +50,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -95,6 +101,7 @@ internal fun loadOrWriteBrief(ctx: Context, prefs: AppPrefs, uri: Uri, weather: 
         val reply = ask(ctx, prefs, DailyBrief.prompt(input, base, DayPlan.candidates(tasks, today, 10)), DailyBrief.system(prefs.assistantName), maxTokens = 3500L)
         val doc = DailyBrief.merge(base, reply)
         DailyBrief.save(v, doc)
+        BriefMark.rewritten()
         BriefState.Ready(doc)
     }.getOrElse { BriefState.Failed(PhoneBrain.failure(prefs.assistantName, it, viaServer = false)) }
 }
@@ -115,11 +122,32 @@ private fun StatStrip(stats: List<BriefRow>) {
 }
 
 /**
- * The brief as one row on the Deck (daily-flow-v2): tap to read, ▶ to play. Once heard or opened it says so and stays,
- * so it's easy to go back to.
+ * Marks the brief as read, or not (deck-arrange-v1). It outlives the page and remembers the answer, so the Deck's card
+ * goes at once instead of coming back until the note has been written.
  */
+internal object BriefMark {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val writing = Mutex()
+    private var said by mutableStateOf<Pair<LocalDate, Boolean>?>(null)
+
+    fun isRead(d: BriefDoc) = said?.takeIf { it.first == d.date }?.second ?: d.read
+
+    fun set(ctx: Context, uri: Uri, d: BriefDoc, read: Boolean, onFail: suspend (Throwable) -> Unit) {
+        val app = ctx.applicationContext
+        said = d.date to read
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            writing.withLock { withContext(Dispatchers.IO) { runCatching { DailyBrief.markRead(appVault(app, uri), d.date, read) } } }
+                .onFailure { said = null; onFail(it) }
+        }
+    }
+
+    /** A brief written again is a new one to read. */
+    fun rewritten() { said = null }
+}
+
+/** The brief on the Deck (deck-arrange-v1). It stays after it's opened or played, until it's marked as read. */
 @Composable
-internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummary?, refresh: Int, onOpen: () -> Unit) {
+internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummary?, refresh: Int, snack: SnackbarHostState, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<BriefState>(BriefState.Loading) }
@@ -127,31 +155,46 @@ internal fun DailyBriefCard(vault: Uri?, prefs: AppPrefs, weather: WeatherSummar
         val uri = vault ?: return@LaunchedEffect
         state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather) { state = BriefState.Writing } }
     }
-    fun heard(uri: Uri, d: BriefDoc) {
-        scope.launch { withContext(Dispatchers.IO) { runCatching { DailyBrief.markHeard(appVault(ctx, uri), d.date) } } }
-        state = BriefState.Ready(d.copy(heard = true))
-    }
-    val s = state
-    if (s is BriefState.Loading || s is BriefState.NoClaude) return
-    val d = (s as? BriefState.Ready)?.doc
-    // Quiet pill (v2): optional, and gone for the rest of the day once heard or opened.
-    if (d != null && (d.heard || d.opened) && !BriefPlayer.playing) return
     fun write() {
         val uri = vault ?: return
         scope.launch { state = withContext(Dispatchers.IO) { loadOrWriteBrief(ctx, prefs, uri, weather, force = true) { state = BriefState.Writing } } }
     }
-    val label = when (s) {
-        is BriefState.Waiting -> "60 seconds · optional"
-        is BriefState.Writing -> "Writing today's…"
-        is BriefState.Failed -> s.message
-        is BriefState.Ready -> "60 seconds · optional"
-        else -> return
+    fun markRead(d: BriefDoc) {
+        val uri = vault ?: return
+        BriefMark.set(ctx, uri, d, true) { snack.showSnackbar("Couldn't save: ${it.message}") }
+        scope.launch {
+            if (snack.showSnackbar("Marked as read", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed)
+                BriefMark.set(ctx, uri, d, false) { snack.showSnackbar("Couldn't save: ${it.message}") }
+        }
     }
-    val failed = s is BriefState.Failed
-    RowSurface(
-        "Daily Brief", label, icon = "☀", link = if (failed) "Try again" else "Read ›", modifier = Modifier.padding(bottom = 10.dp),
-        onClick = if (failed) ({ write() }) else onOpen
-    )
+    when (val s = state) {
+        is BriefState.Loading, is BriefState.NoClaude -> {}
+        is BriefState.Waiting -> RowSurface("Daily Brief", "Today's isn't written yet", icon = "☀", link = "Read ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
+        is BriefState.Writing -> RowSurface("Daily Brief", "Writing today's…", icon = "☀", link = "Read ›", modifier = Modifier.padding(bottom = 10.dp), onClick = onOpen)
+        is BriefState.Failed -> RowSurface("Daily Brief", s.message, icon = "☀", link = "Try again", modifier = Modifier.padding(bottom = 10.dp), onClick = { write() })
+        is BriefState.Ready -> if (!BriefMark.isRead(s.doc)) SurfaceCard(Modifier.padding(bottom = 10.dp), onClick = onOpen) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Text("☀", fontSize = TextTitle, color = Primary, modifier = Modifier.clearAndSetSemantics { }) }
+                Column(Modifier.weight(1f)) {
+                    Text("Daily Brief", fontSize = TextBody)
+                    Text("Today's, not marked read", fontSize = TextSmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton("Read", Modifier.weight(1f), onClick = onOpen)
+                WideButton("✓ Mark as read", Modifier.weight(1f), primary = false, colour = TextMain) { markRead(s.doc) }
+            }
+        }
+    }
+}
+
+/** The end of the brief: the button that takes it off the Deck, or what it did and a way back. */
+@Composable
+private fun MarkReadFoot(read: Boolean, onSet: (Boolean) -> Unit) {
+    if (read) WideButton("Marked as read · Undo", Modifier.padding(top = 16.dp), primary = false) { onSet(false) }
+    else WideButton("✓ Mark as read", Modifier.padding(top = 16.dp)) { onSet(true) }
+    Text(if (read) "It's off the Deck until tomorrow's." else "It stays on the Deck until you tap this.", fontSize = TextSmall, color = Muted, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
 }
 
 /**
@@ -217,9 +260,13 @@ fun BriefScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: 
                 is BriefState.Waiting -> EmptyState("No brief yet", "The box writes it at 06:15, with the news. If it hasn't by ${DailyBrief.APP_FROM}, the app writes its own.", "Write it now") { force = true; rev++ }
                 is BriefState.NoClaude -> EmptyState("No Daily Brief yet", "Turn on Claude from the phone in Settings, or set up the box, to get one.")
                 is BriefState.Failed -> EmptyState("Couldn't write the brief", s.message, "Try again") { force = true; rev++ }
-                is BriefState.Ready -> if (listen) ListenBody(s.doc) else BriefBody(s.doc, ticked.value, ::tick, onLink = { url ->
+                is BriefState.Ready -> { if (listen) ListenBody(s.doc) else BriefBody(s.doc, ticked.value, ::tick, onLink = { url ->
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DailyBrief.cleanUrl(url))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }, onRewrite = { askRewrite = true })
+                    MarkReadFoot(BriefMark.isRead(s.doc)) { read ->
+                        vault?.let { uri -> BriefMark.set(ctx, uri, s.doc, read) { snack.showSnackbar("Couldn't save: ${it.message}") } }
+                    }
+                }
             }
             Box(Modifier.height(if (state is BriefState.Ready) 110.dp else 24.dp))
         }

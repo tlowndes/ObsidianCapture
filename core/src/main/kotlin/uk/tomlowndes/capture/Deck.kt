@@ -48,7 +48,11 @@ private val FOLLOWS = mapOf(HomeCard.INBOX to HomeCard.TODAY, HomeCard.SPEND to 
 /** Every card in its default place. */
 fun defaultCardOrder(): List<HomeCard> = DeckLayout(emptyList(), emptySet()).normalised().order
 
-data class DeckLayout(val order: List<HomeCard> = defaultCardOrder(), val hidden: Set<HomeCard> = QUIET_CARDS + QUIET_STILL) {
+data class DeckLayout(
+    val order: List<HomeCard> = defaultCardOrder(), val hidden: Set<HomeCard> = QUIET_CARDS + QUIET_STILL,
+    /** The phone Deck's own order (deck-arrange-v1); empty means the usual one. Saved with [DeckConfig.saveBlocks]. */
+    val blocks: List<DeckBlock> = emptyList(),
+) {
     /** Cards to show, in order. On a low-energy day Stuck? moves to the top. */
     fun visible(lowEnergy: Boolean): List<HomeCard> {
         val on = order.filter { it !in hidden }
@@ -146,6 +150,57 @@ enum class DeckSection(val cards: List<HomeCard>) {
 }
 
 /**
+ * Every section of the phone Deck, in its usual order (deck-arrange-v1). Arrange the Deck moves them; [cards] are the
+ * switches that show or hide each one, and Tools has none because it follows the tools set to + Deck.
+ * Windows keeps using [DeckLayout.order], so arranging the phone never moves the PC's columns.
+ */
+enum class DeckBlock(val label: String, val cards: List<HomeCard>) {
+    RAIL("Ticket Rail", listOf(HomeCard.RAIL)),
+    BRIEF("Daily Brief", listOf(HomeCard.BRIEF)),
+    NOW("Now", listOf(HomeCard.NEXT_STEP, HomeCard.PLAN)),
+    THEN("Then", listOf(HomeCard.TOP_TASKS)),
+    WORKLOG("Worklog", listOf(HomeCard.WORKLOG)),
+    UP_NEXT("Up next", listOf(HomeCard.TODAY)),
+    TOOLS("Tools", emptyList()),
+    ALSO("Also today", listOf(HomeCard.TODAY, HomeCard.CHORES, HomeCard.WEATHER)),
+    SPEND("Spent this month", listOf(HomeCard.SPEND)),
+    MORE("Reading and routines", listOf(HomeCard.READING, HomeCard.ROUTINES));
+
+    fun shown(hidden: Set<HomeCard>) = cards.isEmpty() || cards.any { it !in hidden }
+
+    companion object {
+        /** The usual order. The last few keep any order they were dragged into before Arrange the Deck existed. */
+        fun usual(layout: DeckLayout): List<DeckBlock> {
+            val tail = DeckSection.inOrder(layout).mapNotNull {
+                when (it) { DeckSection.AGENDA -> ALSO; DeckSection.SPEND -> SPEND; DeckSection.MORE -> MORE; else -> null }
+            }
+            return values().filter { it !in tail } + tail
+        }
+
+        /** Every block in the order to draw. One missing from the saved order goes after the one it usually follows. */
+        fun inOrder(layout: DeckLayout): List<DeckBlock> {
+            val usual = usual(layout)
+            if (layout.blocks.isEmpty()) return usual
+            val list = layout.blocks.distinct().toMutableList()
+            usual.forEachIndexed { i, b ->
+                if (b !in list) list.add(usual.take(i).lastOrNull { it in list }?.let { list.indexOf(it) + 1 } ?: 0, b)
+            }
+            return list
+        }
+
+        /** [order] with the block at [from] moved to [to], both counted among those [shown]. Hidden ones keep their places. */
+        fun moved(order: List<DeckBlock>, shown: List<DeckBlock>, from: Int, to: Int): List<DeckBlock> {
+            if (from == to || from !in shown.indices || to !in shown.indices) return order
+            val block = shown[from]
+            val target = shown[to]
+            val list = (order - block).toMutableList()
+            list.add(list.indexOf(target) + (if (to > from) 1 else 0), block)
+            return list
+        }
+    }
+}
+
+/**
  * Flight Deck settings kept in the vault (`99 - Meta/Flight Deck/capture-config.json`) so Obsidian Sync carries them.
  * Other keys in the file are kept as they are.
  */
@@ -154,16 +209,39 @@ object DeckConfig {
 
     fun layout(json: String?): DeckLayout {
         val o = parse(json)
-        val names = o.optJSONArray("cards") ?: return DeckLayout()
+        val names = o.optJSONArray("cards") ?: return DeckLayout(blocks = blocks(o))
         val hidden = o.optJSONArray("hiddenCards")
         fun cards(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { i ->
             HomeCard.values().firstOrNull { it.name == a!!.optString(i) }
         }
         val known = cards(names).toSet()
-        var layout = DeckLayout(cards(names), cards(hidden).toSet()).normalised()
+        var layout = DeckLayout(cards(names), cards(hidden).toSet(), blocks(o)).normalised()
         // Recipes is opt-in. A layout saved before it existed does not name it, so it stays off.
         if (HomeCard.RECIPES !in known) layout = layout.copy(hidden = layout.hidden + HomeCard.RECIPES)
         return layout
+    }
+
+    // ---- Arrange the Deck (deck-arrange-v1): the phone's own order, in its own key so nothing else rewrites it ----
+
+    private const val BLOCKS = "deckBlocks"
+
+    private fun blocks(o: JSONObject): List<DeckBlock> = o.optJSONArray(BLOCKS).let { a ->
+        (0 until (a?.length() ?: 0)).mapNotNull { i -> DeckBlock.values().firstOrNull { it.name == a!!.optString(i) } }.distinct()
+    }
+
+    /** [json] with the phone Deck's order; an empty one goes back to the usual order. */
+    fun withBlocks(json: String?, blocks: List<DeckBlock>): String {
+        val o = parse(json)
+        if (blocks.isEmpty()) o.remove(BLOCKS) else o.put(BLOCKS, JSONArray(blocks.map { it.name }))
+        return o.toString(2)
+    }
+
+    fun saveBlocks(v: Vault, blocks: List<DeckBlock>) {
+        if (v.entry(PATH) == null) {
+            v.mkdirs(parentOf(PATH))
+            v.create(parentOf(PATH), nameOf(PATH).removeSuffix(".json"), "json")
+        }
+        VaultIo.write(v, PATH, withBlocks(v.read(PATH), blocks))
     }
 
     fun withLayout(json: String?, layout: DeckLayout): String {

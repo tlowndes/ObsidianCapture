@@ -184,6 +184,41 @@ class DeckTest {
         assertEquals(l, l.placed(HomeCard.NEXT_STEP, null, emptyList()))
     }
 
+    @Test fun `the Deck starts in its usual order with Ticket Rail first`() {
+        assertEquals(DeckBlock.values().toList(), DeckBlock.inOrder(DeckLayout()))
+        // An order dragged before Arrange the Deck existed carries over.
+        val l = DeckSection.moved(DeckLayout(), DeckSection.MORE, DeckSection.AGENDA)
+        assertEquals(listOf(DeckBlock.TOOLS, DeckBlock.MORE, DeckBlock.ALSO, DeckBlock.SPEND), DeckBlock.inOrder(l).takeLast(4))
+    }
+
+    @Test fun `arranging moves a section and hidden ones keep their places`() {
+        val order = DeckBlock.values().toList()
+        val shown = order.filter { it.shown(setOf(HomeCard.WORKLOG, HomeCard.SPEND)) }
+        assertEquals(false, DeckBlock.WORKLOG in shown)
+        val up = DeckBlock.moved(order, shown, shown.indexOf(DeckBlock.TOOLS), 1)
+        assertEquals(listOf(DeckBlock.RAIL, DeckBlock.TOOLS, DeckBlock.BRIEF, DeckBlock.NOW, DeckBlock.THEN, DeckBlock.WORKLOG), up.take(6))
+        val down = DeckBlock.moved(order, shown, 0, shown.lastIndex)
+        assertEquals(DeckBlock.RAIL, down.last())
+        assertEquals(order.toSet(), down.toSet())
+        assertEquals(order, DeckBlock.moved(order, shown, 2, 2))
+        assertEquals(order, DeckBlock.moved(order, shown, 0, 99))
+    }
+
+    @Test fun `the arranged order is saved on its own and survives other saves`() {
+        val mine = listOf(DeckBlock.TOOLS) + (DeckBlock.values().toList() - DeckBlock.TOOLS)
+        val json = DeckConfig.withBlocks("{\"reminders\":1}", mine)
+        assertEquals(mine, DeckBlock.inOrder(DeckConfig.layout(json)))
+        // Saving the switches, as Windows does, leaves it alone, and the PC's own order isn't touched by it.
+        val after = DeckConfig.withLayout(json, DeckLayout().toggled(HomeCard.WORKLOG))
+        assertEquals(mine, DeckConfig.layout(after).blocks)
+        assertEquals(DeckLayout().order, DeckConfig.layout(json).order)
+        assertEquals(true, "reminders" in after)
+        assertEquals(DeckBlock.values().toList(), DeckBlock.inOrder(DeckConfig.layout(DeckConfig.withBlocks(after, emptyList()))))
+        // Unknown names are dropped, and missing sections slot in where they usually sit.
+        assertEquals(listOf(DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE, DeckBlock.RAIL, DeckBlock.BRIEF),
+            DeckBlock.inOrder(DeckConfig.layout("{\"deckBlocks\":[\"TOOLS\",\"LATER_THING\",\"RAIL\"]}")).take(6))
+    }
+
     @Test fun `phone sections put the agenda after the weather and they move apart`() {
         val l = DeckLayout()
         assertEquals(listOf(DeckSection.WEATHER, DeckSection.AGENDA, DeckSection.INBOX, DeckSection.TOP_TASKS, DeckSection.SPEND, DeckSection.MORE), DeckSection.inOrder(l))
