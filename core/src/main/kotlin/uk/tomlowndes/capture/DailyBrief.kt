@@ -18,6 +18,9 @@ data class BriefNews(val cat: String, val title: String, val url: String, val li
 /** One inbox row on the Email card: sender, subject, and a one-line summary. */
 data class BriefMail(val sender: String, val subject: String, val summary: String = "")
 
+/** One TLDR row: edition label, headline, and a one-line why it matters. */
+data class BriefTldr(val edition: String, val headline: String, val why: String = "")
+
 /**
  * The Email section of the Daily Brief. [stats] is the Last 24 hours line, [more] is "N more in the inbox",
  * [filed] is the sorter's tally. Empty sections are left off the page.
@@ -54,6 +57,7 @@ data class BriefDoc(
     val things: List<BriefThing> = emptyList(),
     val comingUp: List<BriefRow> = emptyList(),
     val email: BriefEmail? = null,
+    val tldr: List<BriefTldr> = emptyList(),
     val news: List<BriefNews> = emptyList(),
     /** label "16:00", text the reason. */
     val hardStop: BriefRow? = null,
@@ -87,7 +91,7 @@ object DailyBrief {
     /** Chapter keys and the names the player shows, in reading order. */
     val CHAPTERS = listOf(
         "opening" to "Opening & today", "weather" to "Weather & travel", "things" to "Three things",
-        "coming" to "Coming up", "email" to "Email", "news" to "The TL;DR", "stop" to "Hard stop",
+        "coming" to "Coming up", "email" to "Email", "tldr" to "TLDR", "news" to "The TL;DR", "stop" to "Hard stop",
     )
 
     fun chapterTitle(key: String) = CHAPTERS.firstOrNull { it.first == key }?.second ?: key
@@ -100,6 +104,7 @@ object DailyBrief {
             "three" in t || "thing" in t -> "things"
             "coming" in t || "week" in t -> "coming"
             "inbox" in t || "email" in t -> "email"
+            t.trim() == "tldr" -> "tldr"
             "tl;dr" in t || "tldr" in t || "news" in t -> "news"
             "stop" in t -> "stop"
             else -> "opening"
@@ -140,6 +145,7 @@ object DailyBrief {
             },
             comingUp = items("Coming up").map { row(it) },
             email = parseEmail(items("Email")),
+            tldr = parseTldr(items("TLDR")),
             news = items("TL;DR").map { fields(it) }.filter { it.size >= 3 }.map {
                 BriefNews(it[0], it[1], it[2], it.drop(3).joinToString(" | "))
             },
@@ -172,6 +178,7 @@ object DailyBrief {
         sec("Three things", d.things.map { "- ${it.area} | ${it.energy} | ${it.title} | ${it.why}" })
         sec("Coming up", d.comingUp.map { "- ${it.label} | ${it.text}" })
         sec("Email", emailLines(d.email))
+        sec("TLDR", tldrLines(d.tldr))
         sec("TL;DR", d.news.map { "- ${it.cat} | ${it.title} | ${it.url} | ${it.line}" })
         sec("Hard stop", listOfNotNull(d.hardStop?.let { "${it.label} | ${it.text}" }))
         if (d.audio.isNotEmpty()) {
@@ -406,6 +413,27 @@ Spoken style: no emoji, no markdown, no lists, times like "nine forty", money li
             if (filed.startsWith("Filed", ignoreCase = true)) filed else "Filed by the sorter · $filed"
         },
     )
+
+    /**
+     * `## TLDR` rows: `Edition | headline | why it matters`, or two fields with no why.
+     * Missing or empty → empty list, so the card stays off the page.
+     */
+    fun parseTldr(items: List<String>): List<BriefTldr> = items.mapNotNull { raw ->
+        val line = plainBrief(raw)
+        if (line.isEmpty()) return@mapNotNull null
+        val f = line.split(" | ").map { it.trim() }.filter { it.isNotEmpty() }
+        when {
+            f.size >= 3 -> BriefTldr(f[0], f[1], f.drop(2).joinToString(" | "))
+            f.size == 2 -> BriefTldr(f[0], f[1])
+            else -> null
+        }
+    }
+
+    /** Note lines for [tldr], or empty when there is nothing to write. */
+    fun tldrLines(tldr: List<BriefTldr>): List<String> = tldr.map { row ->
+        if (row.why.isBlank()) "- ${row.edition} | ${row.headline}"
+        else "- ${row.edition} | ${row.headline} | ${row.why}"
+    }
 
     private val URL = Regex("https?://\\S+")
     private val TRACKING = setOf(

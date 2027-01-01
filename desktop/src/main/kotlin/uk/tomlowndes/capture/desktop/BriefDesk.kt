@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 import uk.tomlowndes.capture.BriefDoc
 import uk.tomlowndes.capture.BriefEmail
 import uk.tomlowndes.capture.BriefRow
+import uk.tomlowndes.capture.BriefTldr
 import uk.tomlowndes.capture.BriefThing
 import uk.tomlowndes.capture.DailyBrief
 import uk.tomlowndes.capture.DayPlan
@@ -355,6 +356,10 @@ private fun DeskBriefBody(state: AppState, d: BriefDoc, ticked: Set<String>, onT
                     DeskEmailCard(email)
                 }
             }
+            if (d.tldr.isNotEmpty()) Hl("tldr") {
+                Label("TLDR", "tldr")
+                DeskTldrCard(d.tldr)
+            }
             if (d.news.isNotEmpty()) Hl("news") {
                 Label("📰 The TL;DR", "news")
                 d.news.groupBy { it.cat }.forEach { (cat, items) ->
@@ -409,6 +414,32 @@ private fun DeskEmailCard(email: BriefEmail) {
         if (footer.isNotEmpty()) {
             footer.forEachIndexed { i, line ->
                 Text(line, fontSize = 12.sp, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = if (i == 0) 10.dp else 3.dp))
+            }
+        }
+    }
+}
+
+/** TLDR card: edition label, bold headline (two lines max), muted why-it-matters on one line. */
+@Composable
+private fun DeskTldrCard(items: List<BriefTldr>) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface1)
+            .border(1.dp, Outline, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text("TLDR", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
+        items.forEachIndexed { i, row ->
+            if (i > 0) HorizontalDivider(color = Outline, modifier = Modifier.padding(vertical = 8.dp))
+            else Box(Modifier.height(8.dp))
+            if (row.edition.isNotBlank()) {
+                Text(row.edition, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                row.headline, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = if (row.edition.isNotBlank()) 2.dp else 0.dp),
+            )
+            if (row.why.isNotBlank()) {
+                Text(row.why, fontSize = 12.5.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
             }
         }
     }
