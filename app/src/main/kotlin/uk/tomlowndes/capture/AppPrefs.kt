@@ -78,10 +78,10 @@ class AppPrefs(ctx: Context) : SharedSettings(AndroidStore(prefsOf(ctx)), reader
     var journalSkippedOn: String?
         get() = p.getString("journal_skipped_on", null)
         set(v) { p.edit().putString("journal_skipped_on", v).apply() }
-    /** The day the Today card's "✓ N earlier" row was left open; it closes again tomorrow. */
-    var earlierOpenOn: String?
-        get() = p.getString("earlier_open_on", null)
-        set(v) { p.edit().putString("earlier_open_on", v).apply() }
+    /** The Projects tile on the Deck was left open (deck-flow-v4). */
+    var projectsOpen: Boolean
+        get() = p.getBoolean("projects_open", false)
+        set(v) { p.edit().putBoolean("projects_open", v).apply() }
     /** Daily highlights: passages already kept or skipped (so they don't come back), and today's picks. */
     var highlightsSeen: Set<String>
         get() = p.getString("highlights_seen", "").orEmpty().split("\u0001").filter { it.isNotEmpty() }.toSet()

@@ -294,7 +294,7 @@ private fun statusOf(
     t == HangarTool.LAUNCH_PAD -> {
         val by = trip?.let { LaunchPad.leaveBy(it) }
         if (trip?.title != null && by != null) "${trip.title} · leave by ${by.format(HM)}" to by.format(HM)
-        else "Nothing planned · everyday list" to ""
+        else "Nothing planned · everyday list" to "No trips"
     }
     t == HangarTool.HEADS_UP -> {
         val next = prefs.headsNext.takeIf { it > System.currentTimeMillis() }

@@ -3,7 +3,6 @@ package uk.tomlowndes.capture.desktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,41 +34,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import uk.tomlowndes.capture.FlightNotes
-import uk.tomlowndes.capture.Habit
 import uk.tomlowndes.capture.Habits
 import uk.tomlowndes.capture.Job
 import uk.tomlowndes.capture.Jobs
 import uk.tomlowndes.capture.Recap
 import uk.tomlowndes.capture.Recaps
 import uk.tomlowndes.capture.Review
-import uk.tomlowndes.capture.Routine
-import uk.tomlowndes.capture.Routines
 import uk.tomlowndes.capture.TaskItem
 import uk.tomlowndes.capture.TaskViews
 import uk.tomlowndes.capture.WeeklyReview
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Weekly review, Routines and Jobs (windows-weekly-routines-jobs-v1): the phone screens Windows didn't have.
+// Weekly review and Jobs (windows-weekly-routines-jobs-v1): the phone screens Windows didn't have.
 
 private val DAY = DateTimeFormatter.ofPattern("EEE d", Locale.UK)
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
@@ -219,109 +205,6 @@ fun WeeklyPane(state: AppState) {
                     }
                 }
                 Text("Your picks go in the recap note as next week's focus.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
-            }
-        }
-    }
-}
-
-/** A routine that's running; it keeps going while you switch panes. */
-data class RoutineRun(val routine: Routine, val step: Int, val stepEndsAt: Long, val startedAt: LocalTime, val done: Set<Int> = emptySet())
-
-/** Routines from 99 - Meta/Routines.md, and the running one step by step with a timer. Space = Done. */
-@Composable
-fun RoutinesPane(state: AppState) {
-    var routines by remember { mutableStateOf<List<Routine>?>(null) }
-    var habits by remember { mutableStateOf<List<Habit>>(emptyList()) }
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(state.vault, state.changes) {
-        val v = state.vault ?: return@LaunchedEffect
-        routines = state.io("Couldn't read Routines.md") { Routines.load(v) }
-        habits = state.io { Habits.load(v).all } ?: emptyList()
-    }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
-    LaunchedEffect(state.routine != null) { runCatching { focus.requestFocus() } }
-
-    fun start(r: Routine) {
-        state.routine = RoutineRun(r, 0, System.currentTimeMillis() + r.steps[0].minutes * 60_000L, LocalTime.now())
-    }
-    fun next(ticked: Boolean) {
-        val run = state.routine ?: return
-        val s = run.routine.steps[run.step]
-        if (ticked) Routines.habitFor(s, habits)?.let { h ->
-            val v = state.vault
-            if (v != null) scope.launch { state.io("Couldn't tick ${h.name}") { Habits.update(v, LocalDate.now()) { d -> if (h.name in d.done) d else d.toggle(h) } }; state.changed() }
-        }
-        val done = if (ticked) run.done + run.step else run.done
-        val n = run.step + 1
-        if (n >= run.routine.steps.size) { state.routine = null; state.say("${run.routine.name} done · ${done.size} of ${run.routine.steps.size}"); return }
-        state.routine = run.copy(step = n, stepEndsAt = System.currentTimeMillis() + run.routine.steps[n].minutes * 60_000L, done = done)
-    }
-
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 26.dp).focusRequester(focus).focusable()
-            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Spacebar && state.routine != null) { next(true); true } else false },
-        horizontalArrangement = Arrangement.spacedBy(26.dp)
-    ) {
-        Column(Modifier.width(300.dp)) {
-            H1("Routines", 26)
-            Row(Modifier.padding(top = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${routines?.size ?: 0} routines · ", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                Text("✎ edit in Obsidian", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Primary,
-                    modifier = Modifier.hand().clickable { state.openInObsidian(Routines.PATH) })
-            }
-            routines.orEmpty().forEach { r ->
-                val on = state.routine?.routine?.name == r.name
-                val shape = RoundedCornerShape(14.dp)
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(if (on) PrimaryTint else Surface1)
-                        .border(1.dp, if (on) Primary else Outline, shape).hand().clickable { if (!on) start(r) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(r.name, fontSize = 14.sp, color = if (on) Primary else TextMain, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("${r.minutes}m", fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                }
-            }
-            if (routines?.isEmpty() == true) Sub("No routines yet. Add some to Routines.md.")
-        }
-        val run = state.routine
-        Panel(Modifier.weight(1f).fillMaxHeight()) {
-            if (run == null) {
-                Sub("Pick a routine to start it. Each step gets a timer; Space ticks it off. A step named like a habit ticks that habit.")
-                return@Panel
-            }
-            val r = run.routine
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                Text(r.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f))
-                Text("Started ${run.startedAt.format(DateTimeFormatter.ofPattern("HH:mm"))} · ${run.step} of ${r.steps.size} · done by ${Routines.doneBy(r, run.step, LocalTime.now()).format(DateTimeFormatter.ofPattern("HH:mm"))}",
-                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                r.steps.forEachIndexed { i, s ->
-                    val current = i == run.step
-                    val past = i < run.step
-                    val shape = RoundedCornerShape(14.dp)
-                    Row(
-                        Modifier.fillMaxWidth().clip(shape).background(if (current) PrimaryTint else Surface2)
-                            .border(1.dp, if (current) Primary else Outline, shape).padding(horizontal = 16.dp, vertical = if (current) 14.dp else 11.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(s.label, fontSize = 14.sp, color = if (past) Muted else TextMain, modifier = Modifier.weight(1f),
-                            textDecoration = if (past && i in run.done) TextDecoration.LineThrough else null)
-                        if (current) {
-                            val left = ((run.stepEndsAt - now) / 1000).toInt()
-                            val shown = if (left >= 0) "%02d:%02d".format(left / 60, left % 60) else "+%02d:%02d".format(-left / 60, -left % 60)
-                            Text(shown, fontSize = 32.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = if (left >= 0) TextMain else Amber)
-                        } else Text("${s.minutes}m" + (Routines.habitFor(s, habits)?.let { " · ticks habit" } ?: ""), fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Muted)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton("Done ›", hint = "Space") { next(true) }
-                Chip("Skip", small = true) { next(false) }
-                Spacer(Modifier.weight(1f))
-                Chip("Stop", small = true) { state.routine = null }
             }
         }
     }

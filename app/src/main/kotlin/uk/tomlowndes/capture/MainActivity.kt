@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screens opened from Flight Deck that sit over the tabs. */
-enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PROJECTS, LENT_OUT, PLAN, ROUTINE, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
+enum class Sub { FOCUS, STUCK, WEEKLY, MIGRATE, SCAN, TRIAGE, SORT_NOTES, PROJECTS, LENT_OUT, PLAN, PRINT, PRINTS, CHORES, RECIPES, SNAP, NOTEBOOK, ERRANDS, DID_I, LAUNCH_PAD, HEADS_UP, TICKET_RAIL, RECEIPT_QUEST, NIGHT_PAD, COOL_OFF, REFILL, BRIEF, PLACES, FIND, DRINKS, DAY_RECEIPT, ARRANGE }
 
 enum class Tab(val label: String, val icon: String) {
     DECK("Deck", "◎"), CAPTURE("Capture", "＋"), TASKS("Tasks", "✓"), READ("Read", "📖"), VAULT("Vault", "🗂");
@@ -317,7 +317,6 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
     var peek by remember { mutableStateOf(false) }
     var dueN by remember { mutableStateOf(0) }
     var deckRev by remember { mutableIntStateOf(0) }
-    var routineName by remember { mutableStateOf<String?>(null) }
     fun startFocus(task: String, raw: String?, path: String?, minutes: Int) {
         Focus.start(ctx, task, raw, path, minutes)
         show(Sub.FOCUS)
@@ -352,8 +351,9 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
         // Where things live (where-things-live-v1): the one-off move (Bills to Hangar only), then a list Windows
         // changed later than the phone did wins outright, tools added or removed there included.
         val before = prefs.deckTiles to prefs.hangarTools
-        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.projectsOnce(ctx, uri, prefs); PhonePlaces.lentOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs) } }
-        if (prefs.deckTiles to prefs.hangarTools != before) deckRev++
+        var flowed = false
+        if (uri != null && prefs.hangarTools != null) withContext(Dispatchers.IO) { runCatching { PhonePlaces.moveOnce(ctx, uri, prefs); PhonePlaces.cutOnce(ctx, uri, prefs); PhonePlaces.notebookOnce(ctx, uri, prefs); PhonePlaces.printOnce(ctx, uri, prefs); PhonePlaces.projectsOnce(ctx, uri, prefs); PhonePlaces.lentOnce(ctx, uri, prefs); PhonePlaces.briefOnce(ctx, uri, prefs); if (PhonePlaces.flowOnce(ctx, uri)) flowed = true } }
+        if (flowed || prefs.deckTiles to prefs.hangarTools != before) deckRev++
         val phone = Hangar.parse(prefs.hangarTools)
         if (uri != null && phone != null) withContext(Dispatchers.IO) {
             runCatching {
@@ -516,22 +516,18 @@ fun App(prefs: AppPrefs, request: Pair<Tab, String?>?, onRequestHandled: () -> U
                 sub == Sub.BRIEF -> BriefScreen(vault, prefs, snack) { back() }
                 sub == Sub.ARRANGE -> ArrangeDeckScreen(vault, prefs, snack, onShowOrHide = { show(Sub.PLACES) }) { back(); deckRev++ }
                 sub == Sub.PLACES -> PlacesScreen(vault, prefs, snack) { back(); deckRev++ }
-                sub == Sub.ROUTINE -> RoutineScreen(vault, routineName, snack, onPlan = {
-                    // In the morning the Deck does the picking; in the evening it's Shut down.
-                    trail = if (DayPlan.isEvening(java.time.LocalDateTime.now())) trail.swap(Spot(tab, Sub.PLAN)) else Trail(Spot(Tab.DECK))
-                }) { back() }
                 sub == Sub.STUCK -> StuckScreen(vault, snack, prefs, onFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) }, onBack = { back() }) { i -> startFocus(i.name, null, null, i.minutes) }
                 settings -> SettingsScreen(vault, prefs, startOnBackups = settingsBackups, onPickVault = { picker.launch(null) }, onOpenPlaces = { show(Sub.PLACES) }, onOpenPrint = { show(Sub.PRINT) })
                 tab == Tab.DECK -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onArrange = { show(Sub.ARRANGE) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
-                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
+                    onOpenArticle = { go(Spot(Tab.READ, article = it)) },
                     onFind = { show(Sub.FIND) }, onPrint = ::openPrintable,
                 ) { go(Spot(tab, settings = true)) }
                 tab == Tab.CAPTURE -> DeckScreen(
                     vault, prefs, snack, deckRev, onEditDeck = { show(Sub.PLACES) }, onArrange = { show(Sub.ARRANGE) }, onOpenTool = { openTool(it) }, onOpenTab = { tasksNote = null; go(Spot(it)) }, onOpenSub = { show(it) },
                     onStartFocus = { t, m -> startFocus(t.text, t.raw.ifEmpty { null }, t.path.ifEmpty { null }, m) },
-                    onOpenArticle = { go(Spot(Tab.READ, article = it)) }, onPlayRoutine = { routineName = it; show(Sub.ROUTINE) },
+                    onOpenArticle = { go(Spot(Tab.READ, article = it)) },
                     onFind = { show(Sub.FIND) }, onPrint = ::openPrintable,
                 ) { go(Spot(tab, settings = true)) }
                 tab == Tab.TASKS -> TasksScreen(

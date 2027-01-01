@@ -96,7 +96,6 @@ internal data class DeckData(
     val habits: HabitsNote? = null,
     val calendars: List<CalendarSource>? = null,
     val jobs: List<Job> = emptyList(),
-    val routines: List<Routine> = emptyList(),
     val passages: List<Passage> = emptyList(),
     val dayDone: DayDone = DayDone(),
 )
@@ -106,7 +105,7 @@ internal data class DeckData(
 internal fun DeckScreen(
     vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, layoutRev: Int = 0, onEditDeck: () -> Unit = {}, onArrange: () -> Unit = {}, onOpenTool: (HangarTool) -> Unit = {},
     onOpenTab: (Tab) -> Unit, onOpenSub: (Sub) -> Unit, onStartFocus: (TaskItem, Int) -> Unit,
-    onOpenArticle: (ReadRef) -> Unit = {}, onPlayRoutine: (String) -> Unit = {},
+    onOpenArticle: (ReadRef) -> Unit = {},
     onFind: () -> Unit = {}, onPrint: (Printable) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
@@ -167,7 +166,6 @@ internal fun DeckScreen(
                 habits = runCatching { Habits.load(appVault(ctx, uri)) }.getOrNull(),
                 calendars = runCatching { CalendarConfig.load(appVault(ctx, uri)) }.getOrNull(),
                 jobs = runCatching { Jobs.list(appVault(ctx, uri)) }.getOrDefault(emptyList()),
-                routines = runCatching { Routines.load(appVault(ctx, uri)) }.getOrDefault(emptyList()),
             ).also { DeckCache.save(ctx, it) }
         }
     }
@@ -368,8 +366,6 @@ internal fun DeckScreen(
         // Monthly Migrate now sits in the weekly review (evening-week-v1).
     }
 
-    var earlierOpen by remember { mutableStateOf(prefs.earlierOpenOn == LocalDate.now().toString()) }
-    var routinesOpen by remember { mutableStateOf(false) }
     var pulling by remember { mutableStateOf(false) }
     LaunchedEffect(data) { pulling = false }
 
@@ -377,7 +373,7 @@ internal fun DeckScreen(
     val places = remember(layoutRev, refresh, data.layout) { PlaceState(data.layout, Hangar.parse(prefs.hangarTools).orEmpty(), deckTiles(prefs)) }
     val cardTools = places.cardTools()
 
-    /** The smaller sections: Also today, spend, and reading and routines. */
+    /** The smaller sections: Also today, spend, and reading. */
     @Composable
     fun Section(section: DeckSection) {
         when (section) {
@@ -385,10 +381,6 @@ internal fun DeckScreen(
             DeckSection.WEATHER -> {}
             DeckSection.AGENDA -> {
                 val rows = mutableListOf<@Composable () -> Unit>()
-                // Events themselves are in Up next at the top now (deck-pads-calendar-v1); this keeps Connect and Reconnect.
-                if (HomeCard.TODAY !in hidden) rows.addAll(calendarRows(data.calendars, cal, onOpenSettings, earlierOpen, withEvents = false) {
-                    earlierOpen = !earlierOpen; prefs.earlierOpenOn = if (earlierOpen) LocalDate.now().toString() else null
-                })
                 data.habits?.let { h ->
                     if (shortNight) rows.add { QuietRow(null, "🔋 Short night, go easy", "tasks under ${Body.EASY_TASK_MIN}m", rightColour = Amber) }
                     // Steps came off the Deck (deck-ticket-rail-hero-v1); they're still in Habits.
@@ -416,8 +408,7 @@ internal fun DeckScreen(
             // Top tasks are the Then rows under Now (daily-flow-v2).
             DeckSection.TOP_TASKS -> {}
             DeckSection.MORE -> {
-                // The More tiles went (daily-flow-v2): Hangar has the tools, and Shut down has the journal. Routines
-                // have no other door, so they keep a row while they're switched on.
+                // The More tiles went (daily-flow-v2): Hangar has the tools, and Shut down has the journal.
                 val passage = passages.getOrNull(passageIdx).takeIf { HomeCard.READING !in hidden }
                 if (passage != null) {
                     SectionLabel("From your reading")
@@ -425,13 +416,6 @@ internal fun DeckScreen(
                         onOpen = { onOpenArticle(passage.ref) },
                         onKeep = { passageSeen(passage, keep = true) },
                         onNext = { passageSeen(passage, keep = false) })
-                }
-                if (HomeCard.ROUTINES !in hidden && data.routines.isNotEmpty()) Box {
-                    RowsCard(listOf {
-                        QuietRow("🔁", data.routines.singleOrNull()?.name ?: "${data.routines.size} routines", "Start ›", rightColour = Primary, onClick = {
-                            data.routines.singleOrNull()?.let { onPlayRoutine(it.name) } ?: run { routinesOpen = true }
-                        })
-                    })
                 }
             }
         }
@@ -486,31 +470,41 @@ internal fun DeckScreen(
                 DeckBlock.BRIEF -> if (HomeCard.BRIEF !in hidden) DailyBriefCard(vault, prefs, weather, refresh, snack) { onOpenSub(Sub.BRIEF) }
                 // One thing at the top (daily-flow-v2): pick what matters, then Now, then what follows it.
                 // While you're leaving, that's the one thing, and Now waits at the top of Then.
-                DeckBlock.NOW -> if (asking || (!leaving && HomeCard.NEXT_STEP !in hidden)) Box(Modifier.padding(bottom = 10.dp)) {
-                    if (asking) PickDayCard(
-                        choices, ticked = if (toPlan) DayQueue.today(data.tasks, data.dayDone.picks(today), today) else emptyList(),
-                        label = if (toPlan) "Start the day" else "One more", onStart = ::startDay
-                    ) else NowHero(
-                        queue, onStart = onStartFocus, onDone = { tick(it) },
-                        onNotNow = { later = later + it.raw; prefs.laterToday = later },
-                        onSplit = { breaking = it }, onStuck = { onOpenSub(Sub.STUCK) },
-                        onBringBack = { later = emptySet(); prefs.laterToday = later },
-                        onPick = if (choices.isNotEmpty()) ({ pickMore = true }) else null
-                    )
-                }
-                DeckBlock.THEN -> {
-                    val then = if (leaving) listOfNotNull(queue.now) + queue.then else queue.then
-                    if (!asking && (leaving || HomeCard.TOP_TASKS !in hidden) && then.isNotEmpty()) {
-                        SectionLabel("Then", "All ›") { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
-                        RowsCard(then.take(if (energy == Energy.HIGH) 3 else 2).map { t -> @Composable { ThenRow(t) { tick(t) } } })
+                DeckBlock.NOW -> {
+                    val some = if (energy == Energy.HIGH) 3 else 2
+                    val onAll = { TasksOpen.view = TasksView.LIST; onOpenTab(Tab.TASKS) }
+                    val onLate = { onOpenSub(Sub.TRIAGE) }
+                    val gap = Modifier.padding(bottom = 10.dp)
+                    if (!asking && !leaving && HomeCard.NEXT_STEP !in hidden) Box(gap) {
+                        NowHero(
+                            queue, onStart = onStartFocus, onDone = { tick(it) },
+                            onNotNow = { later = later + it.raw; prefs.laterToday = later },
+                            onSplit = { breaking = it }, onStuck = { onOpenSub(Sub.STUCK) },
+                            onBringBack = { later = emptySet(); prefs.laterToday = later },
+                            onPick = if (choices.isNotEmpty()) ({ pickMore = true }) else null,
+                            then = if (HomeCard.TOP_TASKS in hidden) emptyList() else queue.then.take(some), onTick = { tick(it) },
+                            onAll = onAll, late = queue.slipped, onLate = onLate,
+                        )
+                    } else {
+                        if (asking) Box(gap) {
+                            PickDayCard(
+                                choices, ticked = if (toPlan) DayQueue.today(data.tasks, data.dayDone.picks(today), today) else emptyList(),
+                                label = if (toPlan) "Start the day" else "One more", onStart = ::startDay
+                            )
+                        }
+                        val then = if (leaving) listOfNotNull(queue.now) + queue.then else queue.then
+                        if (!asking && (leaving || HomeCard.TOP_TASKS !in hidden) && then.isNotEmpty()) Column(Modifier.gapBelow()) {
+                            SectionLabel("Then", "All ›", onAll)
+                            RowsCard(then.take(some).map { t -> @Composable { ThenRow(t) { tick(t) } } })
+                        }
+                        // Late tasks wait here until they're sorted; they don't take over Now.
+                        SlippedRow(queue.slipped, gap, onLate)
                     }
                 }
                 // Shows once Worklog is set up (worklog-deck-card-v2).
                 DeckBlock.WORKLOG -> if (HomeCard.WORKLOG !in hidden) WorklogDeckCard(snack)
-                DeckBlock.UP_NEXT -> {
-                    if (HomeCard.TODAY !in hidden) Column(Modifier.gapBelow()) { UpNextCard(data.calendars, cal) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) } }
-                    // Late tasks wait here until they're sorted; they don't take over Now.
-                    SlippedRow(queue.slipped, Modifier.padding(bottom = 10.dp)) { onOpenSub(Sub.TRIAGE) }
+                DeckBlock.UP_NEXT -> if (HomeCard.TODAY !in hidden) Column(Modifier.gapBelow()) {
+                    UpNextCard(data.calendars, cal, calendarNotice(data.calendars, cal, onOpenSettings)) { TasksOpen.calendar(); onOpenTab(Tab.TASKS) }
                 }
                 DeckBlock.TOOLS -> {
                     // The tools set to Hangar + Deck (deck-tools-v1) that don't have a card of their own.
@@ -533,13 +527,13 @@ internal fun DeckScreen(
             }
         }
 
-        val rows = DeckItem.inOrder(data.layout).filter { r -> r.block?.shown(hidden) ?: (r.tool in cardTools) }
+        val rows = DeckItem.inOrder(data.layout).filter { r -> r.block?.shown(data.layout) ?: (r.tool in cardTools) }
         // Under Ticket Rail while that's first; otherwise above everything.
         val railFirst = rows.firstOrNull()?.block == DeckBlock.RAIL
         if (!railFirst) Alerts()
         rows.forEach { r ->
             // Sections made of cards bring their own gap; the ones under a heading get theirs here, so any two can meet.
-            val headed = r.block in setOf(DeckBlock.THEN, DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE)
+            val headed = r.block in setOf(DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE)
             key(r.id) {
                 Column(Modifier.fillMaxWidth().holdToArrange(onArrange).then(if (headed) Modifier.gapBelow() else Modifier)) {
                     r.block?.let { Block(it) }
@@ -571,7 +565,6 @@ internal fun DeckScreen(
             talking = null; snoozed = TalkThrough.snooze(snoozed, t, today); prefs.talkSnoozed = snoozed; refresh++
         }
     }
-    if (routinesOpen) DeckSheet({ routinesOpen = false }) { RoutinesCard(data.routines) { routinesOpen = false; onPlayRoutine(it.name) } }
     if (quietAsk && data.layout.loudCards.isNotEmpty()) {
         fun answer(l: DeckLayout) {
             quietAsk = false

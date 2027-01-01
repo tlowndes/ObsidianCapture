@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -117,14 +119,18 @@ internal fun PickDayCard(choices: List<TaskItem>, ticked: List<TaskItem>, label:
     }
 }
 
-/** Now: the first thing you picked that's still open. With nothing left it says so and offers another. */
+/**
+ * Now: the first thing you picked that's still open, then [then], what follows it, and how many are late, all in one
+ * card (deck-flow-v4). With nothing left it says so and offers another.
+ */
 @Composable
 internal fun NowHero(
     q: DayQueue, onStart: (TaskItem, Int) -> Unit, onDone: (TaskItem) -> Unit, onNotNow: (TaskItem) -> Unit,
-    onSplit: (TaskItem) -> Unit, onStuck: () -> Unit, onBringBack: () -> Unit, onPick: (() -> Unit)?
+    onSplit: (TaskItem) -> Unit, onStuck: () -> Unit, onBringBack: () -> Unit, onPick: (() -> Unit)?,
+    then: List<TaskItem>, onTick: (TaskItem) -> Unit, onAll: () -> Unit, late: Int, onLate: () -> Unit,
 ) {
     val t = q.now
-    HeroCard(listOfNotNull("Now", q.placeLabel).joinToString(" · ")) {
+    HeroCard(listOfNotNull("Now", q.placeLabel).joinToString(" · "), link = "All ›", onLink = onAll) {
         if (t == null) {
             HeroTitle(
                 when {
@@ -138,25 +144,37 @@ internal fun NowHero(
                 if (onPick != null) HeroButton("Pick another", primary = q.aside == 0, onClick = onPick)
                 HeroButton("Stuck?", onClick = onStuck)
             }
-            return@HeroCard
+        } else {
+            HeroTitle(TaskViews.plainText(t))
+            val meta = taskMeta(t)
+            if (meta.isNotEmpty()) Text(meta, fontSize = TextLink, color = Muted)
+            val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
+            Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                HeroButton("Start focus", Modifier.weight(1.3f), primary = true) { onStart(t, mins) }
+                HeroButton("Done", Modifier.weight(1f)) { onDone(t) }
+                HeroButton("Later", Modifier.weight(1f)) { onNotNow(t) }
+            }
         }
-        HeroTitle(TaskViews.plainText(t))
-        val meta = taskMeta(t)
-        if (meta.isNotEmpty()) Text(meta, fontSize = TextLink, color = Muted)
-        val mins = Deck.minutes(t) ?: TaskViews.SHORT_MIN
-        Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            HeroButton("Start focus", Modifier.weight(1.3f), primary = true) { onStart(t, mins) }
-            HeroButton("Done", Modifier.weight(1f)) { onDone(t) }
-            HeroButton("Later", Modifier.weight(1f)) { onNotNow(t) }
+        if (then.isNotEmpty()) {
+            HorizontalDivider(color = NextBorder, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
+            GroupLabel("Then")
+            then.forEachIndexed { i, n ->
+                if (i > 0) HorizontalDivider(color = NextBorder)
+                ThenRow(n, inset = 0.dp) { onTick(n) }
+            }
+        }
+        if (late > 0) {
+            HorizontalDivider(color = NextBorder, modifier = Modifier.padding(top = if (then.isEmpty()) 16.dp else 0.dp))
+            Row(Modifier.fillMaxWidth().clickable(onClick = onLate).padding(top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) { LateWords(late) }
         }
     }
 }
 
 /** What follows Now: a tick, the task, and its tag and length underneath. */
 @Composable
-internal fun ThenRow(t: TaskItem, onTick: () -> Unit) {
+internal fun ThenRow(t: TaskItem, inset: Dp = 16.dp, onTick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         TickBox(done = false, onClick = onTick, outline = Primary)
@@ -176,9 +194,12 @@ internal fun SlippedRow(n: Int, modifier: Modifier = Modifier, onSort: () -> Uni
         modifier.fillMaxWidth().clip(CardShape).background(OverdueTint).border(1.dp, OverdueLine, CardShape)
             .clickable(onClick = onSort).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(Warn))
-        Text("Late · $n item${if (n == 1) "" else "s"}", fontSize = TextBody, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
-        Text("Show ›", fontSize = TextLink, color = Warn, fontWeight = FontWeight.SemiBold)
-    }
+    ) { LateWords(n) }
+}
+
+@Composable
+private fun RowScope.LateWords(n: Int) {
+    Box(Modifier.size(7.dp).clip(CircleShape).background(Warn))
+    Text("Late · $n item${if (n == 1) "" else "s"}", fontSize = TextBody, color = Warn, modifier = Modifier.weight(1f).padding(start = 10.dp))
+    Text("Show ›", fontSize = TextLink, color = Warn, fontWeight = FontWeight.SemiBold)
 }
