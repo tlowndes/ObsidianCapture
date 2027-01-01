@@ -71,7 +71,6 @@ import uk.tomlowndes.capture.JournalKind
 import uk.tomlowndes.capture.JournalPrompt
 import uk.tomlowndes.capture.Mood
 import uk.tomlowndes.capture.Priority
-import uk.tomlowndes.capture.Routines
 import uk.tomlowndes.capture.Deck
 import uk.tomlowndes.capture.DayDone
 import uk.tomlowndes.capture.DeckConfig
@@ -109,7 +108,7 @@ data class FocusRun(val task: TaskItem, val minutes: Int, val endsAt: Long, val 
  * Now line; Stuck? is a button on Next step. Dragging a card across (deck-drag-v1) keeps its column in [Prefs.deckLeft].
  */
 private val LEFT = setOf(HomeCard.NEXT_STEP, HomeCard.CHORES, HomeCard.TOP_TASKS, HomeCard.SPEND)
-private val RIGHT = setOf(HomeCard.TODAY, HomeCard.WEATHER, HomeCard.READ_LATER, HomeCard.ROUTINES, HomeCard.HIGHLIGHTS, HomeCard.READING)
+private val RIGHT = setOf(HomeCard.TODAY, HomeCard.WEATHER, HomeCard.READ_LATER, HomeCard.HIGHLIGHTS, HomeCard.READING)
 
 private data class DeckData(
     val tasks: List<TaskItem> = emptyList(),
@@ -118,7 +117,6 @@ private data class DeckData(
     val layout: DeckLayout = DeckLayout(),
     val focusMin: Int = 0,
     val habits: HabitsNote? = null,
-    val routines: Int = 0,
     val jobs: Int = 0,
     val events: List<CalEvent> = emptyList(),
     val dayDone: DayDone = DayDone(),
@@ -191,7 +189,6 @@ fun DeckPane(state: AppState) {
                 dayDone = runCatching { DeckConfig.loadDayDone(v) }.getOrDefault(DayDone()),
                 focusMin = runCatching { FlightNotes.loadToday(v).sumOf { it.minutes } }.getOrDefault(0),
                 habits = runCatching { Habits.load(v) }.getOrNull(),
-                routines = runCatching { Routines.load(v).size }.getOrDefault(0),
                 jobs = runCatching { Jobs.list(v).count { !it.closed } }.getOrDefault(0),
                 events = runCatching { DesktopCalendar.load(v).second }.getOrDefault(emptyList()),
                 journalDone = runCatching { Journal.written(v, LocalDate.now()) }.getOrDefault(false),
@@ -285,7 +282,6 @@ fun DeckPane(state: AppState) {
                     onToggleEarlier = { earlierOpen = !earlierOpen; state.prefs.earlierOpenOn = if (earlierOpen) today.toString() else "" }
                 )
             }
-            HomeCard.ROUTINES -> if (data.routines > 0) RowCard("🔁 Routines", "${data.routines} ›") { state.tab = Tab.ROUTINES }
             HomeCard.HIGHLIGHTS -> JournalCard(state, data.events.count { it.on(today) }, data.journalDone) { reload() }
             HomeCard.TOP_TASKS -> if (top.isNotEmpty()) TopTasksCard(top, ::tick) { state.tab = Tab.TASKS }
             HomeCard.WEATHER -> {
@@ -308,7 +304,6 @@ fun DeckPane(state: AppState) {
     fun shows(card: HomeCard): Boolean = when (card) {
         HomeCard.NEXT_STEP, HomeCard.TODAY, HomeCard.READ_LATER -> true
         HomeCard.HIGHLIGHTS -> true
-        HomeCard.ROUTINES -> data.routines > 0
         HomeCard.TOP_TASKS -> top.isNotEmpty()
         // Weather sits full width above the columns now.
         HomeCard.WEATHER -> false

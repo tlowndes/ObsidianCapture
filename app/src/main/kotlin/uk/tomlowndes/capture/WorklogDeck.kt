@@ -61,8 +61,9 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
     val ctx = LocalContext.current
     val secrets = remember { SecretStore(ctx) }
     val scope = rememberCoroutineScope()
-    var setup by remember { mutableStateOf(false) }
-    var configured by remember { mutableStateOf(secrets.worklogClient() != null) }
+    // Off the Deck until it's set up, from Arrange the Deck or Settings (deck-flow-v4).
+    val configured = remember { secrets.worklogClient() != null }
+    if (!configured) return
     var running by remember { mutableStateOf<WorklogRunning?>(null) }
     var today by remember { mutableStateOf<Long?>(null) }
     var tasks by remember { mutableStateOf<List<WorklogTask>?>(null) }
@@ -77,7 +78,7 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
     fun rememberLast(id: Long) { prefs.edit().putLong(WL_LAST_TASK, id).apply(); lastTask = id }
 
     // Poll Worklog every 30 seconds while the Deck is open.
-    LaunchedEffect(configured) {
+    LaunchedEffect(Unit) {
         val c = secrets.worklogClient() ?: return@LaunchedEffect
         while (true) {
             val startOfDay = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -121,10 +122,7 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
         }
     }
 
-    if (!configured) {
-        // Before it's set up, one line.
-        RowSurface("Worklog", "Time your work from here", icon = "⏱", link = "Set up ›", modifier = Modifier.padding(bottom = 10.dp), onClick = { setup = true })
-    } else {
+    run {
         val r = running
         val title: String = r?.let { run -> tasks?.firstOrNull { it.id == run.taskId }?.title ?: "Running task" } ?: ""
         val last = tasks?.firstOrNull { it.id == lastTask }
@@ -162,10 +160,6 @@ internal fun WorklogDeckCard(snack: SnackbarHostState) {
                     modifier = Modifier.clip(CircleShape).background(Primary).clickable { rememberLast(last.id); act { it.start(last.id) } }.padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
-    }
-
-    if (setup) {
-        WorklogSetupDialog(onDismiss = { setup = false }, onChanged = { configured = secrets.worklogClient() != null; reload() })
     }
 
     if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }, containerColor = Surface1) {

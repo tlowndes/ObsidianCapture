@@ -941,10 +941,17 @@ private fun PickFiveSheet(ideas: List<IdeaSummary>, onConfirm: (Set<String>) -> 
     }
 }
 
+/** A project tapped on the Deck, for [ProjectsScreen] to open straight away. */
+internal object ProjectsOpen {
+    private var title: String? = null
+    fun on(t: String) { title = t }
+    fun take(): String? = title.also { title = null }
+}
+
 /** The Projects screen as a Hangar tool: the list, and a project's own page when one is opened. */
 @Composable
 internal fun ProjectsScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack: () -> Unit) {
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf(ProjectsOpen.take()) }
     val images = remember { mutableMapOf<String, Uri>() }
     BackHandler { if (open != null) open = null else onBack() }
     var fiveStart by remember { mutableStateOf<String?>(null) }

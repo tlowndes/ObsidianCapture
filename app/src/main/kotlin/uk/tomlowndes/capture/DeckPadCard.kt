@@ -134,12 +134,12 @@ internal fun LeavingCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onShowing: 
  * Headed Today, or Coming up when any of them is on another day.
  */
 @Composable
-internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCache>, onOpen: () -> Unit) {
+internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCache>, notice: List<@Composable () -> Unit> = emptyList(), onOpen: () -> Unit) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = LocalDateTime.now() } }
     val on = sources.orEmpty().filter { it.enabled }.associateBy { it.id }
     val events = UpNext.events(cache.filter { it.id in on || it.id == AppEvents.CAL_ID }.flatMap { it.events }, now)
-    if (events.isEmpty()) return
+    if (events.isEmpty() && notice.isEmpty()) return
     SectionLabel("Up next", "All ›", onOpen)
     RowsCard(events.mapIndexed { i, e ->
         @Composable {
@@ -163,7 +163,7 @@ internal fun UpNextCard(sources: List<CalendarSource>?, cache: List<CalendarCach
                 }
             }
         }
-    })
+    } + notice)
 }
 
 /** A kit for the chips and tiles: carry kits (Pocket, Backpack) and list kits (Packing, Car, Go bag). */

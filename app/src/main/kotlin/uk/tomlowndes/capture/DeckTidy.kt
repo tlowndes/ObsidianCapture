@@ -41,8 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 // Tidy-up (mockups/tidy-v1): one hero per screen, the rest as quiet rows.
 
@@ -151,59 +149,14 @@ internal fun RowsCard(rows: List<@Composable () -> Unit>) {
     }
 }
 
-/**
- * Today's rows from the calendar: current event highlighted, finished ones faded and, from two up, folded into
- * "✓ N earlier" (past-events-highlights-v1); Connect or Reconnect when needed.
- */
-internal fun calendarRows(
-    sources: List<CalendarSource>?, cache: List<CalendarCache>, onConnect: () -> Unit,
-    earlierOpen: Boolean = false, withEvents: Boolean = true, onToggleEarlier: () -> Unit = {}
-): List<@Composable () -> Unit> {
+/** Connect or Reconnect, as a row under Up next. The events themselves are [UpNextCard]'s. */
+internal fun calendarNotice(sources: List<CalendarSource>?, cache: List<CalendarCache>, onConnect: () -> Unit): List<@Composable () -> Unit> {
     if (sources == null) return emptyList()
     val hasApp = cache.any { it.id == AppEvents.CAL_ID && it.events.any { e -> e.on(LocalDate.now()) } }
     if (sources.isEmpty() && !hasApp) return listOf<@Composable () -> Unit>({ QuietRow("📅", "Calendar", "Connect ›", Primary, onClick = onConnect) })
     val on = sources.filter { it.enabled }.map { it.id }.toSet()
-    val mine = cache.filter { it.id in on || it.id == AppEvents.CAL_ID }
-    val today = LocalDate.now()
-    val now = LocalDateTime.now()
-    val hm = DateTimeFormatter.ofPattern("HH:mm")
-    val events = mine.flatMap { it.events }.filter { it.on(today) }
-    val out = mutableListOf<@Composable () -> Unit>()
-    if (mine.any { !it.ok }) out.add { QuietRow("📅", "Calendar out of date", "Reconnect ›", Amber, onClick = onConnect) }
-    if (withEvents) TodayEvents.rows(events, now, earlierOpen).forEach { r ->
-        when (r) {
-            is TodayRow.Earlier -> out.add {
-                QuietRow(
-                    null, TodayEvents.earlierLabel(r), if (r.open) "▴" else "show ▾", textColour = Muted, onClick = onToggleEarlier
-                )
-            }
-            is TodayRow.Event -> {
-                val e = r.event
-                val live = e.isNow(now)
-                out.add {
-                    // Events added in the app (tower-bar-events-v1): teal ○, with the place.
-                    val mineApp = e.calendarId == AppEvents.CAL_ID
-                    QuietRow(
-                        if (mineApp) "○" else "📅", e.title + (if (mineApp) e.location?.let { " · 📍 $it" } ?: "" else ""), if (e.allDay) "all day" else e.start.toLocalTime().format(hm), highlight = live,
-                        rightColour = if (r.past) PastFaint else if (live) Primary else Muted,
-                        textColour = if (r.past) PastFaint else TextMain,
-                        trailing = if (live) ({ NowBadge() }) else null
-                    )
-                }
-            }
-        }
-    }
-    return out
-}
-
-private val PastFaint = Faint
-
-@Composable
-private fun NowBadge() {
-    Text(
-        "now", fontSize = TextCaption, color = Primary,
-        modifier = Modifier.border(1.dp, PinnedEdge, PillShape).padding(horizontal = 7.dp, vertical = 1.dp)
-    )
+    val stale = cache.any { !it.ok && (it.id in on || it.id == AppEvents.CAL_ID) }
+    return if (stale) listOf<@Composable () -> Unit>({ QuietRow("📅", "Calendar out of date", "Reconnect ›", Amber, onClick = onConnect) }) else emptyList()
 }
 
 /** A More tile, drawn like Hangar's grid tiles (same icon size, label, border and corner) so the two match. */

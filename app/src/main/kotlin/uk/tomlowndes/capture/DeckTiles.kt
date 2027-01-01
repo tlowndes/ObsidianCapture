@@ -59,7 +59,9 @@ internal fun ToolTileBody(t: HangarTool, status: String, modifier: Modifier) {
         modifier.heightIn(min = 96.dp).padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
-        Text(t.icon, fontSize = TextTitle, color = t.colour(), modifier = Modifier.clearAndSetSemantics { })
+        // Launch Pad's arrow is a thin character next to the others, so it's drawn bigger and bolder.
+        val thin = t == HangarTool.LAUNCH_PAD
+        Text(t.icon, fontSize = if (thin) TextHero else TextTitle, fontWeight = if (thin) FontWeight.Black else null, color = t.colour(), modifier = Modifier.clearAndSetSemantics { })
         Text(t.title, fontSize = TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 15.sp, textAlign = TextAlign.Center)
         if (status.isNotEmpty()) Text(status, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }

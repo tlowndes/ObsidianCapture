@@ -28,7 +28,7 @@ fun obsidianOpenUrl(vaultName: String, path: String): String {
     return "obsidian://open?vault=${enc(vaultName)}&file=${enc(path.removeSuffix(".md"))}"
 }
 
-enum class Tab { DECK, TASKS, UPCOMING, VAULT, READ, FIND, SETTINGS, WEEKLY, ROUTINES, JARVIS, HOME, HANGAR, RAIL, CHORES, SORT_NOTES }
+enum class Tab { DECK, TASKS, UPCOMING, VAULT, READ, FIND, SETTINGS, WEEKLY, JARVIS, HOME, HANGAR, RAIL, CHORES, SORT_NOTES }
 
 /** Everything the windows share: the vault, settings, and a nudge to reload when the vault changed elsewhere. */
 class AppState(val prefs: DesktopPrefs) {
@@ -44,8 +44,6 @@ class AppState(val prefs: DesktopPrefs) {
     var openProject by mutableStateOf<String?>(null)
     /** The focus timer started from Deck; it keeps running while you switch tabs. */
     var focus by mutableStateOf<FocusRun?>(null)
-    /** The routine running from the Routines pane; it keeps going while you switch tabs. */
-    var routine by mutableStateOf<RoutineRun?>(null)
     var windowVisible by mutableStateOf(true)
     /** Narrow mode: the full sidebar popped open over the page (Ctrl+B or the ☰ on the rail). */
     var railOpen by mutableStateOf(false)

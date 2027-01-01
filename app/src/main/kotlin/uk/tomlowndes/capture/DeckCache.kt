@@ -35,7 +35,7 @@ internal object DeckCache {
         p(ctx).edit().putString("deck", o.toString()).apply()
     }
 
-    private fun layoutJson(l: DeckLayout) = DeckConfig.withBlocks(DeckConfig.withLayout(null, l), l.blocks, l.toolCards)
+    private fun layoutJson(l: DeckLayout) = DeckConfig.withBlocks(DeckConfig.withLayout(null, l), l.blocks, l.toolCards, l.hiddenBlocks)
 
     /** Just the layout, so the Deck opens in it before the vault has been read again. */
     fun saveLayout(ctx: Context, layout: DeckLayout) = runCatching {

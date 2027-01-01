@@ -103,7 +103,6 @@ fun MainWindow(state: AppState) {
                 }
                 Tab.SETTINGS -> SettingsPane(state)
                 Tab.WEEKLY -> WeeklyPane(state)
-                Tab.ROUTINES -> RoutinesPane(state)
                 Tab.JARVIS -> { state.quickVisible = true; DeckPane(state) }
                 else -> Unit
             }
@@ -174,9 +173,6 @@ private fun Sidebar(state: AppState) {
         NavItem(state, Tab.TASKS, Icons.Outlined.Check, "Tasks", also = TASK_VIEWS.toSet())
         NavItem(state, Tab.VAULT, Icons.Outlined.Inventory2, "Vault", also = VAULT_ALSO)
         NavItem(state, Tab.HANGAR, Icons.Outlined.GridView, "Hangar")
-        state.routine?.let { r ->
-            NavItem(state, Tab.ROUTINES, Icons.Outlined.Check, r.routine.name) { Text("${r.step + 1}/${r.routine.steps.size}", fontSize = 12.sp, color = Faint, fontWeight = FontWeight.SemiBold) }
-        }
         Spacer(Modifier.weight(1f))
         HeadlessSync.sidebarLine()?.let { (line, good) ->
             Text(line, fontSize = 12.sp, color = if (good) TaskGreen else Amber, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
