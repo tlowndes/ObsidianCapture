@@ -26,6 +26,7 @@ enum class Element(
     CHORES("chores", "Home chores", "🏠", "Home", HangarTool.HOME, HomeCard.CHORES),
     RECIPES("recipes", "Recipes", "🍳", "Home", card = HomeCard.RECIPES),
     ERRANDS("errands", "Errands", "📍", "Home", HangarTool.ERRANDS),
+    LENT_OUT("lent", "Lent Out", "🤝", "Home", HangarTool.LENT_OUT),
 
     NEXT_STEP("next", "Next step", "◎", "Day", card = HomeCard.NEXT_STEP),
     BRIEF("brief", "Daily Brief", "☀", "Day", HangarTool.BRIEF, HomeCard.BRIEF),
@@ -247,6 +248,7 @@ object Places {
     private const val NOTEBOOK_ADDED = "notebookAdded"
     private const val PRINT_ADDED = "printAdded"
     private const val PROJECTS_ADDED = "projectsAdded"
+    private const val LENT_ADDED = "lentAdded"
     private const val BRIEF_BACK = "briefBack"
 
     private fun parse(json: String?): JSONObject =
@@ -285,6 +287,12 @@ object Places {
         layout = s.layout.copy(toolCards = (s.layout.toolCards + HangarTool.PROJECTS).distinct()),
     )
 
+    /** True once Lent Out has been put in Hangar (see [withLentOut]) for this vault. */
+    fun lentAdded(json: String?): Boolean = parse(json).optBoolean(LENT_ADDED, false)
+
+    /** Lent Out arrives in Hangar only, once (lent-out-tile-v1). Its Deck card waits for Arrange the Deck. Taking it out later sticks. */
+    fun withLentOut(s: PlaceState): PlaceState = s.copy(hangar = Hangar.add(s.hangar, HangarTool.LENT_OUT))
+
     /** True once Daily Brief has been switched back on (see [withBrief]) for this vault. */
     fun briefBack(json: String?): Boolean = parse(json).optBoolean(BRIEF_BACK, false)
 
@@ -305,17 +313,17 @@ object Places {
         viewsOff = viewsOff(json),
     )
 
-    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false) {
+    fun save(v: Vault, s: PlaceState, at: Long = System.currentTimeMillis(), cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false, lent: Boolean = false) {
         val path = DeckConfig.PATH
         if (v.entry(path) == null) {
             v.mkdirs(parentOf(path))
             v.create(parentOf(path), nameOf(path).removeSuffix(".json"), "json")
         }
-        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief, projects = projects))
+        VaultIo.write(v, path, withState(v.read(path), s, at, cut = cut, notebook = notebook, print = print, brief = brief, projects = projects, lent = lent))
     }
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
-    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false): String {
+    fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false, lent: Boolean = false): String {
         val laid = DeckConfig.withLayout(json, s.layout)
         // Which tools are cards is Arrange the Deck's to save; Projects arriving is the one time it's set from here.
         val o = JSONObject(if (projects) DeckConfig.withToolCards(laid, s.layout.toolCards) else laid)
@@ -329,6 +337,7 @@ object Places {
         if (print) o.put(PRINT_ADDED, true)
         if (brief) o.put(BRIEF_BACK, true)
         if (projects) o.put(PROJECTS_ADDED, true)
+        if (lent) o.put(LENT_ADDED, true)
         return o.toString(2)
     }
 

@@ -207,6 +207,8 @@ enum class HangarTool(val id: String, val title: String, val icon: String, val b
     /** One In, One Out: five active projects, a simple list (projects-one-in-one-out). */
     PROJECTS("projects", "Projects", "▣", "Five active projects, and the rest waiting", true),
     ERRANDS("errands", "Errands", "📍", "Errands and shopping, by place", true),
+    /** Who has what, and what you've borrowed (lent-out-tile-v1). A view of the loan tasks, which stay in Quick Task. */
+    LENT_OUT("lent", "Lent Out", "🤝", "Who's got what, and what you've borrowed", true),
     /** The morning email as a page, read or listened to (daily-brief-v1). Opens its own screen. */
     BRIEF("brief", "Daily Brief", "☀", "Your morning brief, to read or listen to", true),
     /** Elements that can live in Hangar (where-things-live-v1). */

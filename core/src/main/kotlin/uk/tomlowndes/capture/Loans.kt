@@ -48,10 +48,14 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
 
         /** The due date and the day it was lent, read from a saved loan line. Null when either is missing. */
         fun dates(line: String): Pair<LocalDate, LocalDate>? {
-            val due = DUE.find(line)?.groupValues?.get(1)?.let(LocalDate::parse) ?: return null
-            val since = SINCE.find(line)?.groupValues?.get(1)?.let(LocalDate::parse) ?: return null
-            return since to due
+            val due = DUE.find(line)?.groupValues?.get(1)?.let(::date) ?: return null
+            return (since(line) ?: return null) to due
         }
+
+        private fun date(s: String) = runCatching { LocalDate.parse(s) }.getOrNull()
+
+        /** The day it was lent or borrowed, from its stamp. */
+        private fun since(line: String): LocalDate? = SINCE.find(line)?.groupValues?.get(1)?.let(::date)
 
         /** Pushes the due date out by [weeks], as "Give them longer" does (two weeks). */
         fun extend(line: String, weeks: Long = 2): String {
@@ -60,7 +64,8 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
         }
 
     private val ASK = Regex("""(?i)\bwho['’]?s got\b|^\s*(lent|borrowed|loans?)\s*$""")
-    private val WHO = Regex("""#(lent|borrowed)\s+(.+?)\s+(?:to|from)\s+(.+?)\s+\(""")
+    /** The last "to" or "from" is the one before the person, so "Guide to Rome to Sam" is with Sam. */
+    private val WHO = Regex("""#(lent|borrowed)\s+(.+)\s+(?:to|from)\s+(.+?)\s*(?:\(|📅|$)""")
 
     /** True when a search asks about loans: "who's got", "lent", "borrowed", "loans". */
     fun isAsk(query: String): Boolean = ASK.containsMatchIn(query.trim())
@@ -77,7 +82,31 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
         return hits.sortedBy { it.due ?: LocalDate.MAX }
     }
 
-    private fun day(d: LocalDate) = "${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}"
+    /** Every open loan in [tasks], soonest back first; one without a date goes last (lent-out-tile-v1). */
+    fun open(tasks: List<TaskItem>): List<OpenLoan> = matching(tasks, "").map { t ->
+        val m = WHO.find(t.raw)
+        val lent = LINE.find(t.raw)!!.groupValues[1] == "lent"
+        OpenLoan(t, lent, m?.groupValues?.get(2)?.trim()?.replaceFirstChar { it.uppercaseChar() } ?: TaskViews.plainText(t), m?.groupValues?.get(3)?.trim(), since(t.raw))
+    }
+
+    /** "2 lent · 1 borrowed", or "Nothing out". */
+    fun totals(loans: List<OpenLoan>): String {
+        val lent = loans.count { it.lent }
+        return listOfNotNull("$lent lent".takeIf { lent > 0 }, "${loans.size - lent} borrowed".takeIf { loans.size > lent }).joinToString(" · ").ifEmpty { "Nothing out" }
+    }
+
+    /** What the tile says: how many are due, else how many are out, else how many are borrowed. */
+    fun tile(loans: List<OpenLoan>, today: LocalDate): String {
+        val due = loans.count { it.isDue(today) }
+        val lent = loans.count { it.lent }
+        return when { due > 0 -> "$due due"; lent > 0 -> "$lent out"; loans.isNotEmpty() -> "${loans.size} borrowed"; else -> "Nothing out" }
+    }
+
+    /** "Give them longer": two more weeks, counted from today when it's already late, so it never lands in the past. */
+    fun longer(due: LocalDate?, today: LocalDate): LocalDate = maxOf(due ?: today, today).plusWeeks(2)
+
+    /** "31 January". */
+    fun day(d: LocalDate) = "${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}"
 
     /** "Lent since 31 December · back by 31 January" or "Borrowed 2 December · give back 2 January". Null if the line isn't a loan. */
     fun subline(raw: String): String? {
@@ -95,5 +124,23 @@ data class Loan(val kind: Kind, val item: String, val person: String, val lentOn
         val since = dates(raw)?.first?.let { " since ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" }.orEmpty()
         return "$item, ${if (lent) "with" else "from"} $person$since"
     }
+    }
+}
+
+/** One open loan as Lent Out shows it: [task] is the line in Quick Task, which is all there is of it. */
+data class OpenLoan(val task: TaskItem, val lent: Boolean, val item: String, val person: String?, val since: LocalDate?) {
+    /** "Tent, with Dave" or "Ladder, from Mum". */
+    val title: String get() = if (person == null) item else "$item, ${if (lent) "with" else "from"} $person"
+
+    /** "Lent since 30 November" or "Borrowed 20 December". */
+    val sub: String get() = since?.let { (if (lent) "Lent since " else "Borrowed ") + Loan.day(it) } ?: if (lent) "Lent" else "Borrowed"
+
+    fun isDue(today: LocalDate) = task.due?.let { !it.isAfter(today) } == true
+
+    /** When it's due back: "Back today", "3 days late", "Tomorrow", "31 January". */
+    fun whenWord(today: LocalDate): String {
+        val due = task.due ?: return "No date"
+        val days = java.time.temporal.ChronoUnit.DAYS.between(today, due)
+        return when { days == 0L -> "Back today"; days == 1L -> "Tomorrow"; days == -1L -> "1 day late"; days < 0 -> "${-days} days late"; else -> Loan.day(due) }
     }
 }
