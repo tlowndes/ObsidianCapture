@@ -107,6 +107,15 @@ internal object PhonePlaces {
         save(ctx, uri, prefs, Places.withLentOut(load(ctx, uri, prefs)), lent = true)
     }
 
+    /** Once per vault, after the cut: the phone Deck takes its new usual order (see [DeckConfig.withFlow]). True when it just did. */
+    fun flowOnce(ctx: Context, uri: Uri): Boolean {
+        val v = appVault(ctx, uri)
+        val json = v.read(DeckConfig.PATH)
+        if (DeckConfig.flowed(json) || !Places.cut(json)) return false
+        VaultIo.write(v, DeckConfig.PATH, DeckConfig.withFlow(json))
+        return true
+    }
+
     /** Once per vault, after the cut: Print and Drinks go on the Deck (print-tile-v1, see [Places.withPrint]). */
     fun printOnce(ctx: Context, uri: Uri, prefs: AppPrefs) {
         val json = appVault(ctx, uri).read(DeckConfig.PATH)
@@ -158,7 +167,7 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
             Column(Modifier.fillMaxWidth().clip(CardShape).background(Surface1).border(1.dp, Outline, CardShape)) {
                 rows.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider(color = Outline)
-                    PlaceRow(e, s.place(e), onSet = { p -> set(e, p) }) { editing = e }
+                    PlaceRow(e, s.place(e), tucked = s.tucked(e), onSet = { p -> set(e, p) }) { editing = e }
                 }
             }
         }
@@ -186,23 +195,25 @@ fun PlacesScreen(vault: Uri?, prefs: AppPrefs, snack: SnackbarHostState, onBack:
 
 /**
  * One element: icon, name, and where it is. A Hangar tool has a Hangar / + Deck switch (print-tile-v1); the rest show
- * one coloured word. Tapping the row opens the full choice, with Off.
+ * one coloured word. Tapping the row opens the full choice, with Off. [tucked] when Arrange the Deck hid its section:
+ * switching it on brings that back.
  */
 @Composable
-private fun PlaceRow(e: Element, p: Lives, onSet: ((Lives) -> Unit)? = null, onClick: () -> Unit) {
+private fun PlaceRow(e: Element, p: Lives, tucked: Boolean = false, onSet: ((Lives) -> Unit)? = null, onClick: () -> Unit) {
     val on = p != Lives.OFF
-    val alwaysOn = e == Element.NEXT_STEP
-    Row(Modifier.fillMaxWidth().clickable(enabled = !alwaysOn, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+    val alwaysOn = e == Element.NEXT_STEP && !tucked
+    // The next step has no Off, so there is no choice to open: a tap just brings it back.
+    Row(Modifier.fillMaxWidth().clickable(enabled = !alwaysOn) { if (e == Element.NEXT_STEP) onSet?.invoke(Lives.MAIN) else onClick() }.padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(e.icon, fontSize = TextTitle, color = if (on) TextMain else Muted, modifier = Modifier.width(30.dp))
         Text(e.label, fontSize = TextBody, color = if (on) TextMain else Muted, modifier = Modifier.weight(1f))
-        val word = e.pill(p)
-        val (fg, bg) = when (p) {
+        val word = if (tucked) "Hidden" else e.pill(p)
+        val (fg, bg) = when (if (tucked) Lives.OFF else p) {
             Lives.HANGAR -> Primary to PrimaryTint
             Lives.BOTH, Lives.MAIN -> Green to Green.copy(alpha = 0.14f)
             Lives.OFF -> Muted to Surface2
         }
-        if (onSet != null && e.hangarOk) DeckSwitch(e.label, p == Lives.BOTH) { onSet(if (it) Lives.BOTH else Lives.HANGAR) }
+        if (onSet != null && e.hangarOk) DeckSwitch(e.label, p == Lives.BOTH && !tucked) { onSet(if (it) Lives.BOTH else Lives.HANGAR) }
         else if (alwaysOn) Text(word, fontSize = TextCaption, color = Muted)
         else {
             Text(word, fontSize = TextCaption, fontWeight = FontWeight.SemiBold, color = fg,

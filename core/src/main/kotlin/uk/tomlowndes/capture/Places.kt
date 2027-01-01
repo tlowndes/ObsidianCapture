@@ -36,7 +36,6 @@ enum class Element(
     UPCOMING("upcoming", "Later", "📆", "Day", view = "UPCOMING"),
     PLAN("plan", "Plan today · Shut down", "☑", "Day", HangarTool.PLAN, HomeCard.PLAN),
     STUCK("stuck", "Stuck? Pick one.", "⚑", "Day", card = HomeCard.STUCK),
-    ROUTINES("routines", "Routines", "🔁", "Day", card = HomeCard.ROUTINES),
     MOOD("mood", "Mood at night", "☾", "Day", card = HomeCard.MOOD),
     JOURNAL("journal", "Journal check-in", "📓", "Day", card = HomeCard.HIGHLIGHTS),
 
@@ -108,7 +107,7 @@ enum class Element(
         fun byId(id: String) = values().firstOrNull { it.id == id.trim() }
         fun forTool(t: HangarTool) = values().firstOrNull { it.tool == t }
         /** HomeCards that show as tiles in the Deck's More row rather than cards. */
-        val TILE_CARDS = setOf(HomeCard.PEOPLE, HomeCard.LEARN, HomeCard.ROUTINES, HomeCard.HIGHLIGHTS)
+        val TILE_CARDS = setOf(HomeCard.PEOPLE, HomeCard.LEARN, HomeCard.HIGHLIGHTS)
         /**
          * Cards the phone Deck no longer draws (they moved to Hangar in hangar-dock-v2) but Windows still does, so
          * Both adds their Windows Deck card.
@@ -164,12 +163,27 @@ data class PlaceState(
 
     /** Gives [t] its own card, switching it to Hangar + Deck if it wasn't. Its place in the order comes from [DeckItem.inOrder]. */
     fun withCard(t: HangarTool): PlaceState {
-        val s = Element.forTool(t)?.let { with(it, Lives.BOTH) } ?: this
-        return s.copy(layout = s.layout.copy(toolCards = (s.layout.toolCards + t).distinct()))
+        val s = copy(layout = layout.copy(toolCards = (layout.toolCards + t).distinct()))
+        return Element.forTool(t)?.let { s.with(it, Lives.BOTH) } ?: s
     }
+
+    /** Brings [b] back onto the Deck, switching its parts on too when all of them are off. */
+    fun withBlock(b: DeckBlock): PlaceState = copy(layout = layout.copy(
+        hiddenBlocks = layout.hiddenBlocks - b, hidden = if (b.shown(layout.hidden)) layout.hidden else layout.hidden - b.cards.toSet(),
+    ))
+
+    /** Hides [b] from the phone Deck. Nothing in it changes. */
+    fun withoutBlock(b: DeckBlock): PlaceState = copy(layout = layout.copy(hiddenBlocks = layout.hiddenBlocks + b))
 
     /** Turns [t]'s card back into a small tile. */
     fun withoutCard(t: HangarTool): PlaceState = copy(layout = layout.copy(toolCards = layout.toolCards - t, blocks = layout.blocks - DeckItem(tool = t)))
+
+    /** True when [e] is switched on but Arrange the Deck has hidden the section it sits in. */
+    fun tucked(e: Element): Boolean = main(e) && when {
+        e.tool != null && e.tool in tileTools() -> DeckBlock.TOOLS in layout.hiddenBlocks
+        e.tool != null && e.tool in layout.toolCards -> false
+        else -> e.card != null && layout.hiddenBlocks.any { e.card in it.cards }
+    }
 
     /** True when the element shows in the main app (its card, Tasks view or More tile). */
     fun main(e: Element) = place(e).let { it == Lives.BOTH || it == Lives.MAIN }
@@ -181,7 +195,9 @@ data class PlaceState(
         var s = this
         e.card?.let { c ->
             val hidden = if (toMain) s.layout.hidden - c else s.layout.hidden + c
-            s = s.copy(layout = s.layout.copy(hidden = hidden))
+            // Switching something on here also brings back its section if Arrange the Deck had hidden it.
+            val blocks = if (toMain) s.layout.hiddenBlocks.filter { c !in it.cards }.toSet() else s.layout.hiddenBlocks
+            s = s.copy(layout = s.layout.copy(hidden = hidden, hiddenBlocks = blocks))
         }
         e.view?.let { v -> s = s.copy(viewsOff = if (toMain) s.viewsOff - v else s.viewsOff + v) }
         e.tool?.let { t ->
@@ -189,6 +205,7 @@ data class PlaceState(
             // A plain tool's main-app spot is a tile in the Deck's Tools group; a tool with a card keeps its tile list as it was.
             if (e.card == null && e.view == null) s = s.copy(tiles = if (toMain) Hangar.add(s.tiles, t) else s.tiles - t)
             else if (!toHangar && !toMain) s = s.copy(tiles = s.tiles - t)
+            if (toMain && t in s.tileTools()) s = s.copy(layout = s.layout.copy(hiddenBlocks = s.layout.hiddenBlocks - DeckBlock.TOOLS))
         }
         return s
     }
@@ -324,7 +341,7 @@ object Places {
 
     /** [json] with [s] written in, other keys kept. [at] stamps the Hangar list so the other device takes it. */
     fun withState(json: String?, s: PlaceState, at: Long, moved: Boolean = true, cut: Boolean = false, notebook: Boolean = false, print: Boolean = false, brief: Boolean = false, projects: Boolean = false, lent: Boolean = false): String {
-        val laid = DeckConfig.withLayout(json, s.layout)
+        val laid = DeckConfig.withHiddenBlocks(DeckConfig.withLayout(json, s.layout), s.layout.hiddenBlocks)
         // Which tools are cards is Arrange the Deck's to save; Projects arriving is the one time it's set from here.
         val o = JSONObject(if (projects) DeckConfig.withToolCards(laid, s.layout.toolCards) else laid)
         o.put("hangar", Hangar.format(s.hangar))

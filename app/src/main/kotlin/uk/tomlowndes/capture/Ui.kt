@@ -68,7 +68,7 @@ internal val TitleSize = 30.sp
 internal val TextHero = 24.sp
 /** Links beside a heading, and small buttons. */
 internal val TextLink = 14.sp
-/** Clocks and single big symbols: the routine and Stuck? screens, and the Focus timer. */
+/** Clocks and single big symbols: the Stuck? screen, and the Focus timer. */
 internal val TextBig = 40.sp
 internal val TextDisplay = 64.sp
 /** Only where space is fixed: calendar columns, and drawings of paper. */
@@ -282,12 +282,15 @@ internal fun RowSurface(
 
 /** The one hero card (look A): what to do now, on a navy tint. One to a screen. */
 @Composable
-internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour: Color = Primary, tint: Color = NextBg, line: Color = NextBorder, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun HeroCard(label: String, modifier: Modifier = Modifier, labelColour: Color = Primary, tint: Color = NextBg, line: Color = NextBorder, onClick: (() -> Unit)? = null, link: String? = null, onLink: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(HeroShape).background(tint).border(1.dp, line, HeroShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
-        Text(label.uppercase(Locale.UK), fontSize = TextCaption, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, color = labelColour)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label.uppercase(Locale.UK), fontSize = TextCaption, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, color = labelColour, modifier = Modifier.weight(1f))
+            if (link != null) Text(link, fontSize = TextLink, color = Primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onLink))
+        }
         content()
     }
 }
@@ -309,7 +312,6 @@ internal val HeroShape = RoundedCornerShape(20.dp)
 internal val SmallShape = RoundedCornerShape(8.dp)
 internal val PillShape = RoundedCornerShape(99.dp)
 internal val NightTint = Color(0xFF1C2236)
-internal val PinnedEdge = Color(0xFF2F3D63)
 internal val SelectTint = Color(0xFF1A2440)
 internal val DoneFill = Color(0xFF2C5A47)
 internal val DoneMark = Color(0xFFBFEEDD)

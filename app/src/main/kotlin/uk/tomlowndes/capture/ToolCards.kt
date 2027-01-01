@@ -3,6 +3,7 @@ package uk.tomlowndes.capture
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -437,12 +439,36 @@ private fun ProjectsCard(vault: Uri?, prefs: AppPrefs, refresh: Int, onOpen: () 
         all = withContext(Dispatchers.IO) { runCatching { IdeaStore(ctx, uri, prefs).list().also { ProjectsCache.save(ctx, it) } } }.getOrDefault(all)
     }
     val active = all?.let { list -> ActiveSlots.counted(list).sortedByDescending { it.modified } }
-    ToolShell(HangarTool.PROJECTS, onOpen, sub = active?.let { ActiveSlots.words(it.size) }) {
-        if (active == null) return@ToolShell CardNote("Loading…")
-        if (active.isEmpty()) return@ToolShell CardNote("Nothing active. Open it to pick a project.")
-        CardRows(active, onOpen, max = ActiveSlots.LIMIT) { p, line ->
-            val next = p.next?.takeIf { it.isNotBlank() }
-            LineRow("${p.title}: ${next ?: "no next step yet"}", titleColour = if (next == null) Amber else TextMain, divider = line, onClick = onOpen)
+    var open by remember { mutableStateOf(prefs.projectsOpen) }
+    val stuck = active?.count { it.next.isNullOrBlank() } ?: 0
+    val sub = when {
+        active == null -> "Loading…"
+        active.isEmpty() -> "Nothing active"
+        else -> ActiveSlots.words(active.size) + if (stuck > 0) " · $stuck ${if (stuck == 1) "has" else "have"} no next step" else ""
+    }
+    // Like weather used to: a slim tile, and its blue panel when it's open. It stays how it was left.
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(CardShape).background(if (open) WeatherBg else Surface1).border(1.dp, if (open) WeatherBorder else Outline, CardShape)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close Projects" else "Show projects") { open = !open; prefs.projectsOpen = open }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                Text(HangarTool.PROJECTS.icon, fontSize = TextTitle, color = HangarTool.PROJECTS.colour(), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+            }
+            Column(Modifier.weight(1f)) {
+                Text(HangarTool.PROJECTS.title, fontSize = TextBody, maxLines = 1)
+                Text(sub, fontSize = TextSmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
+            Text(if (open) "▴" else "▾", fontSize = TextTitle, color = Primary, modifier = Modifier.clearAndSetSemantics { })
+        }
+        if (open) Column(Modifier.padding(horizontal = 16.dp)) {
+            active.orEmpty().forEach { p ->
+                val next = p.next?.takeIf { it.isNotBlank() }
+                HorizontalDivider(color = WeatherBorder)
+                LineRow(p.title, next ?: "No next step yet", subColour = if (next == null) Amber else Muted, divider = false, onClick = { ProjectsOpen.on(p.title); onOpen() })
+            }
+            HorizontalDivider(color = WeatherBorder)
+            AddLink("Open Projects ›", Modifier.padding(vertical = 2.dp), onClick = onOpen)
         }
     }
 }

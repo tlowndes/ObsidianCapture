@@ -146,16 +146,6 @@ class BuildQueueTest {
         assertEquals("Best days had a walk.", Mood.insight(note, days, emptyMap()))
     }
 
-    // ---- Routines ----
-    @Test fun `routines parse from headings and steps`() {
-        val r = Routines.parse(Routines.STARTER)
-        assertEquals(listOf("Morning", "Wind down"), r.map { it.name })
-        assertEquals(RoutineStep("🧘", "Stretch", 10), r[0].steps[2])
-        assertEquals(27, r[0].minutes)
-        assertEquals("Stretch", Routines.habitFor(r[0].steps[2], note.all)?.name)
-        assertEquals(LocalTime.of(7, 27), Routines.doneBy(r[0], 0, LocalTime.of(7, 0)))
-    }
-
     // ---- Weekly recap ----
     @Test fun `recap counts the last seven days`() {
         val done = listOf(DoneTask("a", today, "p"), DoneTask("b", today, "p"), DoneTask("c", today.minusDays(2), "p"))

@@ -188,15 +188,52 @@ class DeckTest {
     private val drinks = DeckItem(tool = HangarTool.DRINKS)
     private val errands = DeckItem(tool = HangarTool.ERRANDS)
 
-    /** The usual order on a new install: weather, Drinks, then the rest. */
-    private val usual = DeckBlock.values().map { DeckItem(it) }.let { it.take(1) + drinks + it.drop(1) }
+    /** The usual order on a new install: your day, what to do, Drinks, then the rest (deck-flow-v4). */
+    private val usual = rows(DeckBlock.WEATHER, DeckBlock.BRIEF, DeckBlock.NOW, DeckBlock.UP_NEXT, DeckBlock.ALSO) + drinks +
+        rows(DeckBlock.RAIL, DeckBlock.WORKLOG, DeckBlock.SPEND, DeckBlock.MORE, DeckBlock.TOOLS)
 
-    @Test fun `the Deck starts in its usual order with weather and Drinks first`() {
+    @Test fun `the Deck starts with your day, then what to do, then the tools`() {
         assertEquals(usual, DeckItem.inOrder(DeckLayout()))
-        assertEquals(listOf(DeckItem(DeckBlock.WEATHER), drinks, DeckItem(DeckBlock.RAIL)), usual.take(3))
-        // An order dragged before Arrange the Deck existed carries over.
-        val l = DeckSection.moved(DeckLayout(), DeckSection.MORE, DeckSection.AGENDA)
-        assertEquals(rows(DeckBlock.TOOLS, DeckBlock.MORE, DeckBlock.ALSO, DeckBlock.SPEND), DeckItem.inOrder(l).takeLast(4))
+        // Projects is a slim row, so it goes before the bigger cards.
+        val both = DeckItem.inOrder(DeckLayout(toolCards = listOf(HangarTool.DRINKS, HangarTool.PROJECTS)))
+        assertEquals(listOf(DeckItem(tool = HangarTool.PROJECTS), drinks), both.subList(5, 7))
+    }
+
+    @Test fun `hiding a section is the phone's own and the switches stay as they were`() {
+        val s = PlaceState(DeckLayout()).withoutBlock(DeckBlock.UP_NEXT).withoutBlock(DeckBlock.TOOLS)
+        val json = DeckConfig.withBlocks("{\"reminders\":1}", s.layout.blocks, s.layout.toolCards, s.layout.hiddenBlocks)
+        val l = DeckConfig.layout(json)
+        assertEquals(setOf(DeckBlock.UP_NEXT, DeckBlock.TOOLS), l.hiddenBlocks)
+        assertEquals(false, DeckBlock.UP_NEXT.shown(l))
+        assertEquals(true, DeckBlock.ALSO.shown(l))
+        assertEquals(false, HomeCard.TODAY in l.hidden)
+        // Windows saving its own switches keeps it, and so does saving where things live.
+        assertEquals(l.hiddenBlocks, DeckConfig.layout(DeckConfig.withLayout(json, DeckLayout())).hiddenBlocks)
+        assertEquals(l.hiddenBlocks, Places.state(Places.withState(json, Places.state(json), 1L)).layout.hiddenBlocks)
+        // Show brings it back; a section that was switched off gets its parts switched on.
+        assertEquals(setOf(DeckBlock.TOOLS), PlaceState(l).withBlock(DeckBlock.UP_NEXT).layout.hiddenBlocks)
+        assertEquals(true, DeckBlock.MORE.shown(PlaceState(l).withBlock(DeckBlock.MORE).layout))
+        // What's on screen says which ones Arrange the Deck has hidden.
+        assertEquals(true, PlaceState(l).tucked(Element.TODAY))
+        val errands = PlaceState(l, hangar = listOf(HangarTool.ERRANDS)).with(Element.ERRANDS, Lives.BOTH)
+        assertEquals(setOf(DeckBlock.UP_NEXT), errands.layout.hiddenBlocks)
+        assertEquals(true, errands.withoutBlock(DeckBlock.TOOLS).tucked(Element.ERRANDS))
+        assertEquals(l.hiddenBlocks, PlaceState(l).withCard(HangarTool.ERRANDS).layout.hiddenBlocks)
+        // So does switching it on in What's on screen.
+        assertEquals(setOf(DeckBlock.TOOLS), PlaceState(l).with(Element.TODAY, Lives.MAIN).layout.hiddenBlocks)
+    }
+
+    @Test fun `the new order arrives once and dragging after that sticks`() {
+        val before = DeckConfig.withBlocks("{\"reminders\":1}", rows(DeckBlock.TOOLS, DeckBlock.WEATHER), listOf(HangarTool.DRINKS), setOf(DeckBlock.RAIL))
+        assertEquals(false, DeckConfig.flowed(before))
+        val json = DeckConfig.withFlow(before)
+        assertEquals(true, DeckConfig.flowed(json))
+        assertEquals(usual, DeckItem.inOrder(DeckConfig.layout(json)))
+        assertEquals(setOf(DeckBlock.RAIL), DeckConfig.layout(json).hiddenBlocks)
+        val mine = rows(DeckBlock.TOOLS) + (usual - DeckItem(DeckBlock.TOOLS))
+        val dragged = DeckConfig.withBlocks(json, mine, listOf(HangarTool.DRINKS))
+        assertEquals(true, DeckConfig.flowed(dragged))
+        assertEquals(mine, DeckItem.inOrder(DeckConfig.layout(dragged)))
     }
 
     @Test fun `arranging moves a section and hidden ones keep their places`() {
@@ -204,7 +241,7 @@ class DeckTest {
         val shown = order.filter { it.block!!.shown(setOf(HomeCard.WORKLOG, HomeCard.SPEND)) }
         assertEquals(false, DeckItem(DeckBlock.WORKLOG) in shown)
         val up = DeckItem.moved(order, shown, shown.indexOf(DeckItem(DeckBlock.TOOLS)), 1)
-        assertEquals(rows(DeckBlock.WEATHER, DeckBlock.TOOLS, DeckBlock.RAIL, DeckBlock.BRIEF, DeckBlock.NOW, DeckBlock.THEN, DeckBlock.WORKLOG), up.take(7))
+        assertEquals(rows(DeckBlock.WEATHER, DeckBlock.TOOLS, DeckBlock.BRIEF, DeckBlock.NOW), up.take(4))
         val down = DeckItem.moved(order, shown, 0, shown.lastIndex)
         assertEquals(DeckItem(DeckBlock.WEATHER), down.last())
         assertEquals(order.toSet(), down.toSet())
@@ -223,21 +260,22 @@ class DeckTest {
         assertEquals(true, "reminders" in after)
         assertEquals(usual, DeckItem.inOrder(DeckConfig.layout(DeckConfig.withBlocks(after, emptyList(), DeckItem.STARTER))))
         // Unknown names are dropped, and missing sections slot in where they usually sit.
-        assertEquals(rows(DeckBlock.WEATHER) + drinks + rows(DeckBlock.TOOLS, DeckBlock.ALSO, DeckBlock.SPEND, DeckBlock.MORE, DeckBlock.RAIL, DeckBlock.BRIEF),
-            DeckItem.inOrder(DeckConfig.layout("{\"deckBlocks\":[\"TOOLS\",\"LATER_THING\",\"tool:gone\",\"RAIL\"]}")).take(8))
+        assertEquals(usual.take(6) + rows(DeckBlock.TOOLS, DeckBlock.RAIL, DeckBlock.WORKLOG, DeckBlock.SPEND, DeckBlock.MORE),
+            DeckItem.inOrder(DeckConfig.layout("{\"deckBlocks\":[\"TOOLS\",\"THEN\",\"tool:gone\",\"RAIL\"]}")))
     }
 
-    @Test fun `an order saved before tool cards gets weather and Drinks at the top and keeps the rest`() {
+    @Test fun `an order saved before tool cards gets weather, Drinks after Also today, and keeps the rest`() {
         val saved = listOf("BRIEF", "UP_NEXT", "RAIL", "NOW", "THEN", "WORKLOG", "ALSO", "TOOLS", "SPEND", "MORE")
         val l = DeckConfig.layout("{\"deckBlocks\":[${saved.joinToString(",") { "\"$it\"" }}]}")
-        assertEquals(listOf("WEATHER", "tool:drinks") + saved, DeckItem.inOrder(l).map { it.id })
+        // Then is part of Now now, so its row goes.
+        assertEquals(listOf("WEATHER") + (saved - "THEN").flatMap { if (it == "ALSO") listOf(it, "tool:drinks") else listOf(it) }, DeckItem.inOrder(l).map { it.id })
     }
 
     @Test fun `tool cards are saved, move like sections and none stays none`() {
         val cards = listOf(HangarTool.DRINKS, HangarTool.ERRANDS)
         val order = DeckItem.inOrder(DeckLayout(toolCards = cards))
-        assertEquals(listOf(drinks, errands), order.subList(1, 3))
-        val moved = DeckItem.moved(order, order, 2, order.lastIndex)
+        assertEquals(listOf(drinks, errands), order.subList(5, 7))
+        val moved = DeckItem.moved(order, order, 6, order.lastIndex)
         val l = DeckConfig.layout(DeckConfig.withBlocks(null, moved, cards))
         assertEquals(cards, l.toolCards)
         assertEquals(errands, DeckItem.inOrder(l).last())
