@@ -163,6 +163,7 @@ class DailyBriefTest {
         assertEquals("6h 30m", DailyBrief.hours(390))
         assertEquals("weather", DailyBrief.chapterKey("Weather & travel"))
         assertEquals("news", DailyBrief.chapterKey("The TL;DR"))
+        assertEquals("tldr", DailyBrief.chapterKey("TLDR"))
         assertEquals("email", DailyBrief.chapterKey("Email"))
     }
 
@@ -226,6 +227,48 @@ class DailyBriefTest {
         assertEquals("", two.items.single().summary)
         assertEquals("2 new", two.stats)
         assertNull(DailyBrief.parse("---\ndate: 2026-11-25\n---\n## Opening\nQuiet.\n")!!.email)
+        assertEquals("Note", DailyBrief.plainBrief("[[Note]]"))
+        assertEquals("label", DailyBrief.plainBrief("[[Note|label]]"))
+    }
+
+    @Test fun `tldr section and spoken chapter parse from the daily note`() {
+        val d = DailyBrief.parse(TLDR_NOTE)!!
+        assertEquals(3, d.tldr.size)
+        assertEquals("TLDR", d.tldr[0].edition)
+        assertEquals("OpenAI chip verticalization", d.tldr[0].headline)
+        assertEquals("Shows OpenAI moving to own hardware, cutting reliance on Nvidia", d.tldr[0].why)
+        assertEquals("TLDR AI", d.tldr[1].edition)
+        assertEquals("Headline two", d.tldr[1].headline)
+        assertEquals("One-line why it matters", d.tldr[1].why)
+        assertEquals("TLDR Web Dev", d.tldr[2].edition)
+        assertTrue(d.tldr[2].why.contains("plain label"))
+        assertFalse(d.tldr[2].why.contains("[["))
+        assertEquals(listOf("coming", "email", "tldr", "stop"), d.chapters.map { it.key })
+        assertEquals("TLDR", d.chapters[2].title)
+        assertEquals(
+            listOf(
+                "On Sat 2: 10:30 Bearhugs · 18:30 Food with Nats Dad.",
+                "In the last day, 39 emails came in, and 30 are unread.",
+                "OpenAI is moving to own more of its chips.",
+                "Stop at four.",
+            ),
+            DailyBrief.listenScript(d),
+        )
+        val back = DailyBrief.parse(DailyBrief.render(d))!!
+        assertEquals(d.tldr, back.tldr)
+        assertEquals(listOf("coming", "email", "tldr", "stop"), back.chapters.map { it.key })
+        assertEquals(2, d.news.size)
+        assertEquals("news", DailyBrief.parse(BOX_NOTE)!!.chapters.last().key)
+    }
+
+    @Test fun `tldr rows tolerate two fields and a missing section stays hidden`() {
+        val two = DailyBrief.parseTldr(listOf("TLDR | OpenAI chip verticalization", "TLDR AI | Headline two | Why it matters"))
+        assertEquals("TLDR", two[0].edition)
+        assertEquals("OpenAI chip verticalization", two[0].headline)
+        assertEquals("", two[0].why)
+        assertEquals("Why it matters", two[1].why)
+        assertTrue(DailyBrief.parseTldr(emptyList()).isEmpty())
+        assertTrue(DailyBrief.parse("---\ndate: 2026-11-25\n---\n## TLDR\n\n")!!.tldr.isEmpty())
         assertEquals("Note", DailyBrief.plainBrief("[[Note]]"))
         assertEquals("label", DailyBrief.plainBrief("[[Note|label]]"))
     }
@@ -305,6 +348,43 @@ class DailyBriefTest {
             ### Email
             In the last day, 39 emails came in, and 30 are unread.
             15 are still in your inbox.
+            ### Hard stop
+            Stop at four.
+        """.trimIndent()
+
+        val TLDR_NOTE = """
+            ---
+            date: 2026-12-31
+            writer: box
+            made: "06:15"
+            ---
+
+            ## Coming up
+            - Sat 2 | 10:30 Bearhugs · 18:30 Food with Nats Dad
+
+            ## Email
+            - Last 24 hours | 39 new, 30 unread · 15 still in the inbox · 24 filed by the sorter
+            - PayPal | Receipt for your payment to Ticketmaster UK Limi... | Tom Lowndes, you've successfully sent a payment
+
+            ## TLDR
+            - TLDR | OpenAI chip verticalization | Shows OpenAI moving to own hardware, cutting reliance on Nvidia
+            - TLDR AI | Headline two | One-line why it matters
+            - TLDR Web Dev | Headline three | Why [[plain label]] matters
+
+            ## TL;DR
+            - Design | Design system foundations | https://example.com/a | Start from what you use.
+            - AI | Slides ships | https://example.com/b | Decks and exports.
+
+            ## Hard stop
+            16:00 | Dark by four.
+
+            ## Audio
+            ### Coming up
+            On Sat 2: 10:30 Bearhugs · 18:30 Food with Nats Dad.
+            ### Email
+            In the last day, 39 emails came in, and 30 are unread.
+            ### TLDR
+            OpenAI is moving to own more of its chips.
             ### Hard stop
             Stop at four.
         """.trimIndent()

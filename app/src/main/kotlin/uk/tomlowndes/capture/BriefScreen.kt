@@ -324,6 +324,7 @@ private fun BriefBody(d: BriefDoc, ticked: Set<String>, onTick: (BriefThing) -> 
         }
     }
     d.email?.takeUnless { it.isEmpty }?.let { EmailCard(it) }
+    if (d.tldr.isNotEmpty()) TldrCard(d.tldr)
     val picks = DailyBrief.calmPicks(d)
     if (picks.isNotEmpty()) {
         QuietLabel("Today's ${picks.size} calm picks", "No overdue nag")
@@ -383,6 +384,28 @@ private fun EmailCard(email: BriefEmail) {
         if (footer.isNotEmpty()) {
             footer.forEachIndexed { i, line ->
                 Text(line, fontSize = TextCaption, color = Muted, lineHeight = 17.sp, modifier = Modifier.padding(top = if (i == 0) 10.dp else 3.dp))
+            }
+        }
+    }
+}
+
+/** TLDR card: edition label, bold headline (two lines max), muted why-it-matters on one line. */
+@Composable
+private fun TldrCard(items: List<BriefTldr>) {
+    SectionLabel("TLDR")
+    SurfaceCard {
+        items.forEachIndexed { i, row ->
+            if (i > 0) HorizontalDivider(color = Outline, modifier = Modifier.padding(vertical = 8.dp))
+            if (row.edition.isNotBlank()) {
+                Text(row.edition, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                row.headline, fontSize = TextBody, fontWeight = FontWeight.Bold, color = TextMain,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = if (row.edition.isNotBlank()) 2.dp else 0.dp),
+            )
+            if (row.why.isNotBlank()) {
+                Text(row.why, fontSize = TextCaption, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
             }
         }
     }
